@@ -139,7 +139,7 @@ function boot(): void {
 
   function loop(now: number): void {
     game.frame(now);
-    if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, ${game.battle.enemies.length} ennemis`);
+    if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}, ${game.battle.enemies.length} ennemis`);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

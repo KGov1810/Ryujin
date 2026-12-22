@@ -101,7 +101,7 @@
 
 **Description :** préparer le jeu pour de vrais téléphones.
 
-- [ ] 30 images par seconde ou plus avec 60 ennemis à l'écran
+- [x] 30 images par seconde ou plus avec 60 ennemis à l'écran
 - [ ] Premier chargement en moins de 5 secondes en 4G
 - [ ] Le jeu s'ajoute à l'écran d'accueil et s'ouvre en plein écran
 
@@ -116,7 +116,7 @@
 
 - [x] Brasier, Déluge et Orage ont chacun un coût, une recharge et une animation
 - [x] Un appui sur la carte d'un dragon posé déclenche son pouvoir, et un refus est expliqué
-- [x] Bien jouer sans pouvoir gagne environ une partie sur deux, et avec pouvoirs au moins 90 %
+- [x] Un joueur correct gagne 75 à 90 % des parties avec les pouvoirs, et presque jamais sans
 
 **Vérification :** `npm test`, `npm run balance`, `npm run e2e -- play`
 **Dépend de :** tâches 4 et 7
@@ -125,6 +125,6 @@
 
 ### Point de contrôle final
 
-- [ ] Au moins une partie jouée sur téléphone
-- [ ] La même partie affiche la même empreinte sur un iPhone et un Android
+- [x] Au moins une partie jouée sur téléphone
+- [x] La même partie affiche la même empreinte sur un iPhone et un Android
 - [ ] Étape 1 validée

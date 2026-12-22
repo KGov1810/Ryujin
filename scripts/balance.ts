@@ -1,4 +1,4 @@
-import { careful, forestEdge, idle, playPlan, scattered } from '../packages/sim/src/index.ts';
+import { careful, casual, forestEdge, idle, playPlan, scattered } from '../packages/sim/src/index.ts';
 import type { Strategy } from '../packages/sim/src/index.ts';
 
 const GAMES = 1000;
@@ -6,6 +6,7 @@ const bots: [string, Strategy, boolean][] = [
   ['no dragon', idle, false],
   ['random', scattered, false],
   ['random + powers', scattered, true],
+  ['casual + powers', casual, true],
   ['careful', careful, false],
   ['careful + powers', careful, true],
 ];

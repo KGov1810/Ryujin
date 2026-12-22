@@ -1,19 +1,17 @@
 import * as THREE from 'three';
+import { Quality } from './quality.ts';
 
 const SKY = '#bfe0dc';
-const SLOW_FRAME = 1 / 40;
 
 export class Stage {
   readonly scene = new THREE.Scene();
   readonly renderer: THREE.WebGLRenderer;
   private readonly fog = new THREE.Fog(SKY, 40, 80);
-  private pixelRatio = Math.min(window.devicePixelRatio, 2);
-  private averageFrame = 1 / 60;
-  private settling = 90;
+  private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(this.pixelRatio);
+    this.renderer.setPixelRatio(this.quality.ratio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
@@ -46,24 +44,14 @@ export class Stage {
 
   render(camera: THREE.Camera, elapsed: number): void {
     this.renderer.render(this.scene, camera);
-    this.adaptQuality(elapsed);
+    if (this.quality.update(elapsed)) this.renderer.setPixelRatio(this.quality.ratio);
   }
 
   get framesPerSecond(): number {
-    return Math.round(1 / this.averageFrame);
+    return this.quality.framesPerSecond;
   }
 
-  private adaptQuality(elapsed: number): void {
-    if (elapsed > 0.25) return;
-    this.averageFrame += (elapsed - this.averageFrame) * 0.03;
-    if (this.settling > 0) {
-      this.settling -= 1;
-      return;
-    }
-    if (this.averageFrame > SLOW_FRAME && this.pixelRatio > 1) {
-      this.pixelRatio = Math.max(1, this.pixelRatio - 0.35);
-      this.renderer.setPixelRatio(this.pixelRatio);
-      this.settling = 90;
-    }
+  get sharpness(): number {
+    return this.quality.ratio;
   }
 }

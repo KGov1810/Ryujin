@@ -34,6 +34,22 @@ export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
   return level.path.filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach).length;
 }
 
+export const casual: Strategy = (level, seed) => {
+  const random = createRandom(seed ^ 0x2545f491);
+  const order = [...dragonIds];
+  const taken = new Set<string>();
+  return dragonIds.map(() => {
+    const dragon = order.splice(random.below(order.length), 1)[0]!;
+    const ranked = buildableCells(level)
+      .filter((cell) => !taken.has(hexKey(cell)))
+      .map((hex) => ({ hex, coverage: pathCoverage(level, dragon, hex) }))
+      .sort((a, b) => b.coverage - a.coverage);
+    const { hex } = ranked[random.below(Math.ceil(ranked.length / 2))]!;
+    taken.add(hexKey(hex));
+    return { dragon, hex };
+  });
+};
+
 export const careful: Strategy = (level) => {
   const taken = new Set<string>();
   const order: DragonId[] = ['hibana', 'okibi', 'shizuku'];

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { careful, combineFingerprints, forestEdge, idle, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, scattered } from '../src/index.ts';
+import { careful, casual, combineFingerprints, forestEdge, idle, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, scattered } from '../src/index.ts';
 import type { Strategy } from '../src/index.ts';
 
 function winRate(strategy: Strategy, games: number, usePowers = true): number {
@@ -25,10 +25,16 @@ describe('forest edge balance', () => {
     expect(left.sort((a, b) => a - b)[25]).toBeLessThan(30);
   });
 
+  it('challenges a casual player without blocking them', () => {
+    const rate = winRate(casual, 200);
+    expect(rate).toBeGreaterThanOrEqual(0.75);
+    expect(rate).toBeLessThanOrEqual(0.9);
+  });
+
   it('leaves random placement a fair chance', () => {
     const rate = winRate(scattered, 200);
     expect(rate).toBeGreaterThanOrEqual(0.4);
-    expect(rate).toBeLessThanOrEqual(0.8);
+    expect(rate).toBeLessThanOrEqual(0.6);
   });
 });
 
