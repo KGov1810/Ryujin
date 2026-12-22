@@ -66,11 +66,25 @@ it('draws a health bar only for wounded hunters', async () => {
   expect(meshes.at(-1)!.count).toBe(1);
 });
 
-it('draws every kind of enemy without a model of its own with the built-in one', async () => {
+const heavy: EnemyKind[] = ['bearer', 'healer', 'colossus'];
+
+it('asks for the models of the bearer, healer and colossus, and draws the built-in ones meanwhile', async () => {
   const { show, meshes } = await createCrowd();
-  show(battleWith('bearer', 'healer', 'colossus'));
-  expect(models.modelOf).not.toHaveBeenCalled();
+  show(battleWith(...heavy));
+  expect(models.modelOf.mock.calls).toEqual(heavy.map((kind) => [kind]));
   expect(meshes.filter((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count === 1)).toHaveLength(3);
+});
+
+it('replaces the bearer, healer and colossus by their models during a battle', async () => {
+  const { show, meshes } = await createCrowd();
+  const battle = battleWith(...heavy);
+  show(battle);
+  const batches = meshes.length;
+  models.readyModel.mockImplementation((name) => (heavy.includes(name) ? model : null));
+  show(battle);
+  expect(meshes).toHaveLength(batches);
+  const upgraded = meshes.filter((mesh) => (mesh.material as THREE.MeshLambertMaterial).map === model.map);
+  expect(upgraded.map((mesh) => mesh.count)).toEqual([1, 1, 1]);
 });
 
 it('remembers the height of a glider that dies, and lays its shadow on the land', async () => {

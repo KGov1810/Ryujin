@@ -15,7 +15,7 @@ export interface Model extends HunterModel {
 }
 
 const dragonNames: DragonId[] = ['okibi', 'shizuku', 'hibana'];
-const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm'];
+const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
 const modelNames: ModelName[] = [...dragonNames, ...hunterNames];
 
 const ready = new Map<ModelName, HunterModel & Partial<Model>>();

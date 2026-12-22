@@ -8,10 +8,12 @@ const TOTAL_BYTES = 3 * KB * KB;
 const dragon = { triangles: 15_000, bytes: 700 * KB, pictures: ['', '-mask'] };
 const hunter = { triangles: 1500, bytes: 66 * KB, pictures: [''] };
 const hound = { ...hunter, triangles: 600 };
+const giant = { ...hunter, triangles: 3000, bytes: 140 * KB };
 const models = [
   ...['okibi', 'shizuku', 'hibana'].map((name) => ({ name, ...dragon })),
-  ...['soldier', 'runner'].map((name) => ({ name, ...hunter })),
+  ...['soldier', 'runner', 'bearer', 'healer'].map((name) => ({ name, ...hunter })),
   { name: 'swarm', ...hound },
+  { name: 'colossus', ...giant },
 ];
 
 interface Gltf {

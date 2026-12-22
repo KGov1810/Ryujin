@@ -10,6 +10,9 @@ All models were generated with Meshy (meshy.ai) on 2026-12-22 and converted with
 | Soldier (`soldier`) | `Meshy_AI_Red_Armor_Spearman_20261222_image-to-3d-texture.glb` |
 | Runner (`runner`) | `Meshy_AI_Orange_Hood_Rogue_20261222_image-to-3d-texture.glb` |
 | Hound (`swarm`) | `Meshy_AI_Black_Wolf_Warrior_20261222_image-to-3d-texture.glb` |
+| Shield bearer (`bearer`) | `Meshy_AI_Samurai_Warrior_with_Shield_20261222_image-to-3d-texture.glb` |
+| Healer (`healer`) | `Meshy_AI_Green_Robe_Mage_20261222_image-to-3d-texture.glb` |
+| Colossus (`colossus`) | `Meshy_AI_Armored_Ogre_Warrior_20261222_image-to-3d-texture.glb` |
 
 The flying hunter (`glider`) has no download: it is built in `packages/client/src/scene/glider.ts`.
 

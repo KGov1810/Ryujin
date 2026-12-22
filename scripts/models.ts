@@ -25,11 +25,13 @@ interface Detail {
 const dragon: Detail = { triangles: 12_000, color: 1024, quality: 0.76, repaint: false };
 const hunter: Detail = { triangles: 1500, color: 384, quality: 0.72, repaint: true };
 const hound: Detail = { ...hunter, triangles: 600 };
+const giant: Detail = { ...hunter, triangles: 3000, color: 512 };
 
 interface Shape {
   height: number;
   turn: number;
   depth: number;
+  base?: number;
   detail: Detail;
 }
 
@@ -40,6 +42,9 @@ const shapes: Record<string, Shape> = {
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
   swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },
+  bearer: { height: 1.2, turn: 0, depth: 1, detail: { ...hunter, triangles: 1350 } },
+  healer: { height: 1.3, turn: 0, depth: 1, detail: hunter },
+  colossus: { height: 2.3, turn: 0, depth: 1, base: 0.0275, detail: giant },
 };
 
 const [source, name] = process.argv.slice(2);
@@ -90,6 +95,19 @@ function readSource(path: string): Source {
   geometry.applyMatrix4(placed);
   const image = gltf.images[gltf.textures[gltf.materials[material].pbrMetallicRoughness.baseColorTexture.index].source];
   return { geometry, picture: `data:${image.mimeType};base64,${Buffer.from(slice(image.bufferView)).toString('base64')}` };
+}
+
+function removeBase(geometry: THREE.BufferGeometry, share: number): void {
+  geometry.computeBoundingBox();
+  const { min, max } = geometry.boundingBox!;
+  const floor = min.y + (max.y - min.y) * share;
+  const position = geometry.getAttribute('position');
+  const index = geometry.getIndex()!.array as Uint32Array;
+  const kept = index.filter((_, i) => {
+    const first = i - (i % 3);
+    return [0, 1, 2].every((n) => position.getY(index[first + n]!) >= floor);
+  });
+  geometry.setIndex(new THREE.BufferAttribute(kept, 1));
 }
 
 async function reduce(full: THREE.BufferGeometry, { triangles, repaint }: Detail): Promise<THREE.BufferGeometry> {
@@ -397,7 +415,8 @@ async function writePicture(page: Page, pixels: Uint8Array, side: number, path: 
 const folder = 'packages/client/public/models';
 mkdirSync(folder, { recursive: true });
 const { geometry, picture } = readSource(source);
-const { detail } = shape;
+const { detail, base } = shape;
+if (base) removeBase(geometry, base);
 const reduced = await reduce(geometry, detail);
 const small = detail.repaint ? unwrap(reduced, detail.color) : reduced;
 const channel = process.env['BROWSER_CHANNEL'];

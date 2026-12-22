@@ -2,16 +2,16 @@ import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import type { HunterModel } from './models.ts';
 
-const walk = (step: string, lift: string): string => `
+const walk = (step: string, lift: string, still = '0.0'): string => `
   float side = clamp(position.x * 12.0, -1.0, 1.0);
-  float leg = smoothstep(0.45, 0.05, position.y);
+  float leg = smoothstep(0.45, 0.05, position.y) * (1.0 - ${still});
   transformed.z += sin(stride) * side * leg * ${step};
   transformed.y += max(0.0, cos(stride) * side) * leg * ${lift};
   transformed.x += sin(stride) * smoothstep(0.3, 1.0, position.y) * 0.05;
 `;
 
 const gaits: Record<EnemyKind, string> = {
-  bearer: walk('0.1', '0.07'),
+  bearer: walk('0.1', '0.07', 'smoothstep(0.16, 0.24, position.z)'),
   healer: walk('0.05', '0.03'),
   colossus: walk('0.16', '0.1'),
   huntsman: walk('0.15', '0.08'),
