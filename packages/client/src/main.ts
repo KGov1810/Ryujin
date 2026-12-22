@@ -223,7 +223,7 @@ function boot(): void {
     const framed = screen === 'play' || screen === 'map';
     const under = element(header!).getBoundingClientRect().bottom + 6;
     if (framed) document.body.style.setProperty('--under-header', `${under}px`);
-    element('edge').hidden = !isInstalled() || isShallow() || safeArea().top > 0 || window.innerHeight >= window.screen.height;
+    element('edge').hidden = !isInstalled() || isShallow() || screen === 'home' || (safeArea().top === 0 && window.innerHeight >= window.screen.height);
     const top = framed ? under + (screen === 'play' && !isShallow() ? HINT_HEIGHT : 0) : 20;
     const bottom = framed ? spaceUnder(element(footer!)) : 20;
     game.resize(window.innerWidth, window.innerHeight, { top, bottom, right: framed ? spaceBeside(element(footer!)) : 0 });

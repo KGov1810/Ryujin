@@ -42,6 +42,14 @@ test('the band of the status bar melts into the picture', async ({ page }) => {
   expect(sky).toBe('#bcd0cb');
   await openFromIcon(page, { height: 852, top: 59 });
   await expect(page.locator('#edge')).toBeHidden();
+  await openMap(page);
+  await expect(page.locator('#edge')).toBeVisible();
+  const edge = await boxOf(page, '#edge');
+  expect(edge.y).toBe(0);
+  expect(edge.height).toBeGreaterThan(59 + 40);
+  await page.locator('#map-home').click();
+  await page.getByRole('button', { name: 'Mon compte' }).click();
+  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe('rgb(188, 208, 203)');
 });
 
 test('the loading screen shows before the game is downloaded', async ({ page }) => {

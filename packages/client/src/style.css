@@ -39,6 +39,10 @@ body {
   background: var(--mist);
 }
 
+body:is([data-screen='join'], [data-screen='recover'], [data-screen='code'], [data-screen='account']) { background: color-mix(in srgb, var(--ink) 90%, var(--mist)); }
+body[data-screen='result'] { background: color-mix(in srgb, var(--ink) 30%, var(--mist)); }
+body:has(#veil:not([hidden])) { background: color-mix(in srgb, var(--ink) 72%, var(--mist)); }
+
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html { height: 100vh; height: 100lvh; }
 }
@@ -69,8 +73,8 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 #edge {
   position: absolute;
   inset: 0 0 auto;
-  height: 64px;
-  background: linear-gradient(var(--mist), rgb(188 208 203 / 0));
+  height: calc(var(--safe-top) + 80px);
+  background: linear-gradient(var(--mist) var(--safe-top), rgb(188 208 203 / 0));
   pointer-events: none;
 }
 
@@ -758,6 +762,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #home .kanji { display: none; }
 }
 
+#home:has(#check-report:not([hidden])) .kanji { display: none; }
+
 @media (max-height: 700px) {
   #home { gap: 10px; padding-bottom: calc(var(--safe-bottom) + 16px); background: linear-gradient(rgb(30 34 51 / 0) 10%, rgb(30 34 51 / 0.82) 42%, rgb(30 34 51 / 0.95)); }
   #home h1 { font-size: 72px; }
@@ -777,7 +783,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   #bottom { inset: auto max(12px, env(safe-area-inset-right)) 0 auto; margin: 0; max-width: 380px; }
-  #sheet { inset: auto max(12px, env(safe-area-inset-right)) 12px auto; width: 340px; margin: 0; }
+  #sheet { inset: auto max(12px, env(safe-area-inset-right)) 12px auto; width: 340px; margin: 0; padding-block: 8px 14px; }
   #map-top { right: calc(max(12px, env(safe-area-inset-right)) + 352px); left: max(12px, env(safe-area-inset-left)); max-width: none; margin: 0; }
   #friends { right: calc(max(12px, env(safe-area-inset-right)) + 352px); max-height: calc(100dvh - var(--safe-top) - 126px); }
   #toast { left: max(12px, env(safe-area-inset-left)); max-width: 220px; transform: translateY(-8px); }
