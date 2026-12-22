@@ -1,4 +1,4 @@
-import { hexKey } from '@ryujin/sim';
+import { fromOffset } from '@ryujin/sim';
 import type { Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { hexToWorld } from './units.ts';
@@ -13,7 +13,7 @@ const MIN_ZOOM = 0.45;
 
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
-  private readonly bounds: THREE.Box3;
+  private readonly bounds = new THREE.Box3();
   private readonly raycaster = new THREE.Raycaster();
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly home = new THREE.Vector3();
@@ -24,8 +24,14 @@ export class CameraRig {
   private size = { width: 1, height: 1 };
 
   constructor(level: Level) {
-    const cells = [...new Map([...level.path, ...level.obstacles].map((hex) => [hexKey(hex), hex])).values()];
-    this.bounds = new THREE.Box3().setFromPoints(cells.map((hex) => hexToWorld(hex))).expandByVector(new THREE.Vector3(0.95, 0, 0.95));
+    this.frame(level);
+  }
+
+  frame({ columns, rows }: Level): void {
+    const corners = [fromOffset(0, 0), fromOffset(columns - 1, 1), fromOffset(0, rows - 1), fromOffset(columns - 1, rows - 1)];
+    this.bounds.setFromPoints(corners.map((hex) => hexToWorld(hex))).expandByVector(new THREE.Vector3(0.95, 0, 0.95));
+    this.pan.set(0, 0, 0);
+    this.zoom = 1;
   }
 
   fit(width: number, height: number, insets: Insets): void {

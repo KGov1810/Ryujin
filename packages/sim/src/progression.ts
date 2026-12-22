@@ -39,3 +39,7 @@ export function teamSize(rank: number): number {
 export function strengthen(damage: number, rank: number): number {
   return Math.trunc((damage * (100 + DAMAGE_PER_RANK * (rank - 1))) / 100);
 }
+
+export function withBonus(amount: number, percent: number): number {
+  return Math.trunc((amount * (100 + percent) + 50) / 100);
+}

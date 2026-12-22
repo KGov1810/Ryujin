@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : comptes, sauvegarde et progression, sur un premier niveau avec Okibi, Shizuku et Hibana. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
+Étape actuelle : une carte du monde infinie, la même pour tous, avec Okibi, Shizuku et Hibana. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 
@@ -24,7 +24,9 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | `npm test` | Tests des règles et du serveur |
 | `npm run build` | Vérification des types et construction |
 | `npm run e2e` | Parties complètes dans un navigateur |
-| `npm run balance` | 1 000 parties jouées par des robots |
+| `npm run balance` | 1 000 parties jouées par des robots sur le niveau d'entraînement |
+| `npm run balance:world` | Taux de victoire des cartes, difficulté par difficulté |
+| `npm run terrains` | Nouvelle sélection des 40 terrains de forêt (15 minutes environ) |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |
 | `npm run deploy` | Mise en ligne sur Cloudflare, lancée par GitHub |
 

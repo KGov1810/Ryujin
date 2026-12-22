@@ -5,8 +5,8 @@
 ### Tâche 1 : serveur et mise en ligne
 
 - [x] Le serveur rejoue une partie sur le moteur Cloudflare local
-- [ ] Le jeu s'ouvre à la nouvelle adresse, et l'ancienne y renvoie
-- [ ] Une victoire est comptée par le serveur en ligne
+- [x] Le jeu s'ouvre à la nouvelle adresse, et l'ancienne y renvoie
+- [x] Une victoire est comptée par le serveur en ligne
 
 **Vérification :** `npm test`, CI verte, partie jouée sur téléphone
 
@@ -34,14 +34,17 @@
 
 ### Point de contrôle
 
-- [ ] Une partie commencée sur un téléphone se retrouve sur un autre avec le code
+- [x] Une partie commencée sur un téléphone se retrouve sur un autre avec le code
 
 ## Livraison 2 : la carte du monde
 
-- [ ] Tâche 5 : carte infinie, la même pour tous, qui se dévoile carte après carte
-- [ ] Tâche 6 : 40 terrains de forêt assemblés automatiquement, tous gagnables
-- [ ] Tâche 7 : cases spéciales, règles, défis et vague suivante
-- [ ] Tâche 8 : planeurs, puis réglage pour 75 à 90 % de victoires aux difficultés 1 à 10
+- [x] Tâche 5 : carte infinie, la même pour tous, qui se dévoile carte après carte
+- [x] Tâche 6 : 40 terrains de forêt assemblés automatiquement, tous gagnables
+- [x] Tâche 7 : cases spéciales, règles, défis et vague suivante
+- [x] Tâche 8 : planeurs, puis réglage pour 75 à 90 % de victoires aux difficultés 1 à 10
+
+**Vérification :** `npm test`, `npm run balance:world`, `npm run e2e -- map`
+
 - [ ] Point de contrôle : 10 cartes gagnées, toutes différentes à jouer
 
 ## Livraison 3 : ennemis et boss

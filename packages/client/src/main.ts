@@ -3,10 +3,11 @@ import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import type { Ticket } from '@ryujin/server/protocol';
-import { dragons, forestEdge, formatFingerprint } from '@ryujin/sim';
-import type { BattleStatus, Ranks } from '@ryujin/sim';
+import { describeCard, dragons, forestEdge, formatFingerprint, levelOf } from '@ryujin/sim';
+import type { BattleStatus, Card, Hex, Ranks } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
 import { Game } from './game.ts';
+import { Atlas } from './ui/atlas.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
 import { element, setText } from './ui/dom.ts';
@@ -17,11 +18,11 @@ import type { AccountScreen } from './ui/profile.ts';
 
 declare global {
   interface Window {
-    ryujin?: { game: Game; start(seed: number): void };
+    ryujin?: { game: Game; atlas: Atlas; start(seed: number): void; preview(hex: Hex): void };
   }
 }
 
-type Screen = AccountScreen | 'play' | 'result';
+type Screen = AccountScreen | 'map' | 'play' | 'result';
 
 const PANELS = ['home', 'join', 'recover', 'code', 'account', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
@@ -48,6 +49,9 @@ function boot(): void {
       game.speed = game.speed === 1 ? 2 : 1;
       hud.showSpeed(game.speed, game.paused);
     },
+    callWave: () => {
+      if (!game.paused) game.callWave();
+    },
     unleash: (dragon) => controls.unleash(dragon),
     retreat: (dragon) => {
       game.retreat(dragon);
@@ -69,12 +73,17 @@ function boot(): void {
   });
 
   const controls = new Controls(game, hud, canvas);
+  const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
   let ticket: Ticket | null = null;
+  let card: Card | null = null;
 
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
     for (const name of PANELS) element(name).hidden = name !== screen;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
+    for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
+    element('goals').hidden = screen !== 'play' || !card;
+    game.showMap(screen === 'map');
     if (screen !== 'result') layout();
   }
 
@@ -88,15 +97,27 @@ function boot(): void {
     element('veil').hidden = !paused || document.body.classList.contains('is-waiting');
   }
 
-  function start(seed = (Date.now() % 1_000_000_000) + 1, ranks: Ranks = {}): void {
+  function start(chosen: Card | null, seed = (Date.now() % 1_000_000_000) + 1, ranks: Ranks = {}): void {
+    card = chosen;
     document.body.classList.add('is-waiting');
     controls.cancel();
     game.paused = true;
+    game.open(chosen ? levelOf(chosen) : forestEdge);
+    hud.prepare(chosen);
     game.restart(seed, ranks);
     element('veil').hidden = true;
     show('play');
     hud.showSpeed(game.speed, false);
     hud.say('Glisse un dragon sur une case d’herbe.', 0);
+  }
+
+  function openMap(near: Hex | null = null): void {
+    if (!account.player) return show('home');
+    const arriving = document.body.dataset['screen'] !== 'map';
+    hud.hush();
+    show('map');
+    atlas.open(account.player, near, arriving);
+    layout();
   }
 
   function reloadOnce(): boolean {
@@ -106,18 +127,22 @@ function boot(): void {
     return true;
   }
 
-  async function launch(button: HTMLButtonElement): Promise<void> {
+  function train(): void {
     ticket = null;
-    if (account.status !== 'member') return start();
+    start(null);
+  }
+
+  async function explore(chosen: Card, button: HTMLButtonElement): Promise<void> {
     button.disabled = true;
     try {
-      ticket = await account.startBattle();
+      ticket = await account.startBattle(chosen.hex);
       sessionStorage.removeItem(RELOAD_KEY);
-      start(ticket.seed, ticket.ranks);
+      start(describeCard(ticket.hex), ticket.seed, ticket.ranks);
     } catch (error) {
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
-      start();
-      hud.say(`${explain(error)} Cette partie ne rapportera rien.`, 5000);
+      openMap(chosen.hex);
+      hud.say(explain(error), 5000);
+      if (error instanceof ServerError && error.code !== 'offline') void account.load();
     } finally {
       button.disabled = false;
     }
@@ -149,41 +174,63 @@ function boot(): void {
       setText(element('result-title'), won ? 'Victoire' : 'Défaite');
       setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${game.battle.lives} vies sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
+      setText(element('replay'), !card ? 'Rejouer' : won ? 'Continuer' : 'Réessayer');
+      setText(element('leave'), card ? 'Carte du monde' : 'Accueil');
+      element('leave').hidden = card !== null && won;
       element('result').classList.toggle('is-lost', !won);
       show('result');
     }, 900);
   }
 
+  function spaceUnder(panel: HTMLElement): number {
+    const { left, top } = panel.getBoundingClientRect();
+    return left > window.innerWidth / 3 ? 20 : window.innerHeight - top + 6;
+  }
+
   function layout(): void {
-    const playing = document.body.dataset['screen'] === 'play';
-    const top = playing ? element('top').getBoundingClientRect().bottom + 6 : 20;
-    const bottom = playing ? window.innerHeight - element('bottom').getBoundingClientRect().top + 6 : 20;
+    const screen = document.body.dataset['screen'];
+    const [header, footer] = screen === 'map' ? ['map-top', 'sheet'] : [card ? 'goals' : 'top', 'bottom'];
+    const framed = screen === 'play' || screen === 'map';
+    const top = framed ? element(header!).getBoundingClientRect().bottom + 6 : 20;
+    const bottom = framed ? spaceUnder(element(footer!)) : 20;
     game.resize(window.innerWidth, window.innerHeight, { top, bottom });
   }
 
-  for (const id of ['play', 'replay']) {
-    const button = element<HTMLButtonElement>(id);
-    button.addEventListener('click', () => void launch(button));
-  }
-  element('leave').addEventListener('click', () => show('home'));
+  element('play').addEventListener('click', () => (account.status === 'member' ? openMap() : train()));
+  element('replay').addEventListener('click', () => {
+    if (!card) return train();
+    if (game.battle.status === 'won') return openMap(card.hex);
+    void explore(card, element<HTMLButtonElement>('replay'));
+  });
+  element('leave').addEventListener('click', () => (card ? openMap(card.hex) : show('home')));
+  element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
   element('quit').addEventListener('click', () => {
     element('veil').hidden = true;
-    show('home');
+    if (card) openMap(card.hex);
+    else show('home');
   });
   window.addEventListener('resize', layout);
+  new ResizeObserver(() => {
+    if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')));
+  }).observe(element('sheet'));
   document.addEventListener('visibilitychange', () => {
     if (document.hidden && !game.paused && game.battle.status === 'running') setPaused(true);
   });
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
   if (debug) {
-    window.ryujin = { game, start };
+    window.ryujin = { game, atlas, start: (seed) => start(null, seed), preview: (hex) => start(describeCard(hex), 1) };
     element('meter').hidden = false;
   }
 
   show('home');
-  const account = new Account(() => profile.update());
+  const account = new Account(() => {
+    profile.update();
+    if (document.body.dataset['screen'] !== 'map') return;
+    if (account.player) atlas.refresh(account.player);
+    else show('home');
+  });
   const profile = new Profile(account, show);
   void account.load();
   window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));

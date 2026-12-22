@@ -15,6 +15,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && npm run types -w packages/server && tsc --noEmit -p packages/server/tsconfig.json",
     "test": "vitest run",
     "balance": "node scripts/balance.ts",
+    "balance:world": "node scripts/balance-world.ts",
+    "terrains": "node scripts/terrains.ts",
     "fingerprint": "node scripts/fingerprint.ts",
     "deploy": "node scripts/deploy.ts",
     "e2e": "playwright test"

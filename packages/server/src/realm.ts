@@ -1,6 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import { dragonIds, experienceFor, forestEdge, gainExperience, parseRecording, replay, RULES, shardsFor } from '@ryujin/sim';
-import type { Ranks, Recording } from '@ryujin/sim';
+import { describeCard, dragonIds, gainExperience, hexKey, isReachable, levelOf, parseHex, parseRecording, replay, rewardOf, RULES } from '@ryujin/sim';
+import type { Hex, Ranks, Recording, Reward } from '@ryujin/sim';
 import { addressOf, readBody, readSession, refuse, Refusal, reply, sessionCookie } from './http.ts';
 import type { DragonProgress, Outcome, Player, Ticket, Welcome } from './protocol.ts';
 import { digest, digestRecoveryCode, randomRecoveryCode, randomSeed, randomToken, sameInvitation } from './secrets.ts';
@@ -12,7 +12,6 @@ const MIN_INVITE_LENGTH = 12;
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
 const SESSION_RENEWAL = 24 * 60 * 60 * 1000;
 const KEPT_BATTLES = 20;
-const DIFFICULTY = 1;
 const NAME = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,14}[\p{L}\p{N}]$/u;
 
 const SCHEMA = `
@@ -38,15 +37,25 @@ const SCHEMA = `
     player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
     expires_at INTEGER NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS battles (
+  DROP TABLE IF EXISTS battles;
+  CREATE TABLE IF NOT EXISTS expeditions (
     id TEXT PRIMARY KEY,
     player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
     seed INTEGER NOT NULL,
     ranks TEXT NOT NULL,
     started_at INTEGER NOT NULL,
     outcome TEXT
   );
-  CREATE INDEX IF NOT EXISTS battles_by_player ON battles (player, started_at);
+  CREATE INDEX IF NOT EXISTS expeditions_by_player ON expeditions (player, started_at);
+  CREATE TABLE IF NOT EXISTS victories (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    won_at INTEGER NOT NULL,
+    PRIMARY KEY (player, q, r)
+  );
   CREATE TABLE IF NOT EXISTS failures (
     address TEXT NOT NULL,
     at INTEGER NOT NULL
@@ -71,9 +80,15 @@ interface DragonRow extends Row {
 
 interface BattleRow extends Row {
   id: string;
+  q: number;
+  r: number;
   seed: number;
   ranks: string;
   outcome: string | null;
+}
+
+interface Result extends Reward {
+  won: boolean;
 }
 
 export class Realm extends DurableObject<Env> {
@@ -173,39 +188,61 @@ export class Realm extends DurableObject<Env> {
 
   private async startBattle(request: Request): Promise<Response> {
     const { player } = await this.authenticate(request);
-    this.assertRules((await readBody(request))['rules']);
+    const body = await readBody(request);
+    this.assertRules(body['rules']);
+    const hex = parseHex(body['hex']);
+    if (!hex) throw new Refusal(422, 'request');
+    if (!this.canExplore(player, hex)) throw new Refusal(409, 'unreachable');
     const ranks: Ranks = Object.fromEntries(this.dragonsOf(player).map(({ id, rank }) => [id, rank]));
-    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ranks };
-    this.sql.exec('INSERT INTO battles (id, player, seed, ranks, started_at) VALUES (?, ?, ?, ?, ?)', ticket.id, player, ticket.seed, JSON.stringify(ranks), Date.now());
-    this.sql.exec('DELETE FROM battles WHERE player = ?1 AND id NOT IN (SELECT id FROM battles WHERE player = ?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2)', player, KEPT_BATTLES);
+    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ranks, hex };
+    this.sql.exec('INSERT INTO expeditions (id, player, q, r, seed, ranks, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)', ticket.id, player, hex.q, hex.r, ticket.seed, JSON.stringify(ranks), Date.now());
+    this.sql.exec('DELETE FROM expeditions WHERE player = ?1 AND id NOT IN (SELECT id FROM expeditions WHERE player = ?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2)', player, KEPT_BATTLES);
     return reply(ticket, 201);
   }
 
   private async finishBattle(request: Request, id: string): Promise<Response> {
     const { player } = await this.authenticate(request);
     const body = await readBody(request);
-    const [battle] = this.sql.exec<BattleRow>('SELECT * FROM battles WHERE id = ? AND player = ?', id, player);
+    const [battle] = this.sql.exec<BattleRow>('SELECT * FROM expeditions WHERE id = ? AND player = ?', id, player);
     if (!battle) throw new Refusal(404, 'battle');
-    if (battle.outcome) return reply(JSON.parse(battle.outcome));
+    if (battle.outcome) return reply(this.describeOutcome(player, JSON.parse(battle.outcome) as Result));
     this.assertRules(body['rules']);
     const recording = parseRecording(body['recording']);
     if (!recording) throw new Refusal(422, 'request');
     return reply(this.settle(player, battle, recording));
   }
 
-  private settle(player: string, battle: BattleRow, recording: Recording): Outcome {
-    const won = replay(forestEdge, battle.seed, JSON.parse(battle.ranks) as Ranks, recording).status === 'won';
-    const experience = won ? experienceFor(DIFFICULTY) : 0;
-    const shards = won ? shardsFor() : 0;
+  private settle(player: string, row: BattleRow, recording: Recording): Outcome {
+    const card = describeCard({ q: row.q, r: row.r });
+    const battle = replay(levelOf(card), row.seed, JSON.parse(row.ranks) as Ranks, recording);
+    const won = battle.status === 'won';
     return this.ctx.storage.transactionSync(() => {
-      if (won) this.reward(player, experience, shards);
-      const outcome: Outcome = { won, experience, shards, player: this.playerOf(player) };
-      this.sql.exec('UPDATE battles SET outcome = ? WHERE id = ?', JSON.stringify(outcome), battle.id);
-      return outcome;
+      const fresh = won && this.canExplore(player, card.hex);
+      const result: Result = { won, ...(fresh ? rewardOf(card, battle) : { experience: 0, shards: 0, challenge: false }) };
+      if (fresh) {
+        this.sql.exec('INSERT INTO victories (player, q, r, won_at) VALUES (?, ?, ?, ?)', player, row.q, row.r, Date.now());
+        this.reward(player, result);
+      }
+      this.sql.exec('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify(result), row.id);
+      return this.describeOutcome(player, result);
     });
   }
 
-  private reward(player: string, experience: number, shards: number): void {
+  private describeOutcome(player: string, result: Result): Outcome {
+    return { ...result, player: this.playerOf(player) };
+  }
+
+  private canExplore(player: string, hex: Hex): boolean {
+    const won = new Set(this.victoriesOf(player).map(([q, r]) => hexKey({ q, r })));
+    return isReachable(hex, (cell) => won.has(hexKey(cell)));
+  }
+
+  private victoriesOf(player: string): [number, number][] {
+    const rows = this.sql.exec<{ q: number; r: number }>('SELECT q, r FROM victories WHERE player = ? ORDER BY won_at, rowid', player).toArray();
+    return rows.map(({ q, r }) => [q, r]);
+  }
+
+  private reward(player: string, { experience, shards }: Reward): void {
     const progress = gainExperience(this.playerOf(player), experience);
     this.sql.exec('UPDATE players SET rank = ?, experience = ?, shards = shards + ? WHERE id = ?', progress.rank, progress.experience, shards, player);
     for (const dragon of this.dragonsOf(player)) {
@@ -216,7 +253,7 @@ export class Realm extends DurableObject<Env> {
 
   private playerOf(id: string): Player {
     const { name, rank, experience, shards } = this.sql.exec<PlayerRow>('SELECT * FROM players WHERE id = ?', id).one();
-    return { name, rank, experience, shards, dragons: this.dragonsOf(id) };
+    return { name, rank, experience, shards, dragons: this.dragonsOf(id), won: this.victoriesOf(id) };
   }
 
   private dragonsOf(player: string): DragonProgress[] {

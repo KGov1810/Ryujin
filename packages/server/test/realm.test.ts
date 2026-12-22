@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
-import { createBattle, dragonIds, experienceFor, forestEdge, playPlan, careful, canPlace, canUnleash, countPowerTargets, RULES, shardsFor, step } from '@ryujin/sim';
-import type { Command, Recording } from '@ryujin/sim';
+import { careful, casual, describeCard, dragonIds, levelOf, recordPlan, replay, rewardOf, RULES } from '@ryujin/sim';
+import type { Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
 import type { Outcome, Player, Ticket, Welcome } from '../src/protocol.ts';
@@ -36,26 +36,18 @@ async function call<T = object>(path: string, { method = 'POST', body, cookie = 
 
 const join = (name: string, invite = INVITE) => call<Welcome>('/api/join', { body: { name, invite } });
 const me = (cookie: string) => call<Player>('/api/me', { method: 'GET', cookie });
-const startBattle = (cookie: string, rules: string = RULES) => call<Ticket>('/api/battles', { cookie, body: { rules } });
+const FIRST: Hex = { q: 1, r: 0 };
+const startBattle = (cookie: string, hex: unknown = FIRST, rules: string = RULES) => call<Ticket>('/api/battles', { cookie, body: { rules, hex } });
 const finishBattle = (cookie: string, id: string, recording: unknown, rules: string = RULES) => call<Outcome>(`/api/battles/${id}/finish`, { cookie, body: { rules, recording } });
 
-function winningRecording({ seed, ranks }: Ticket): Recording {
-  const battle = createBattle(forestEdge, seed, ranks);
-  const waiting = careful(forestEdge, seed);
-  const recording: Recording = [];
-  while (battle.status === 'running') {
-    const next = waiting[0];
-    let commands: Command[] = [];
-    if (next && canPlace(battle, next.dragon, next.hex) === 'ok') commands = [{ type: 'place', ...waiting.shift()! }];
-    else if (!next) {
-      const ready = dragonIds.find((id) => canUnleash(battle, id) === 'ok' && countPowerTargets(battle, id) >= 5);
-      if (ready) commands = [{ type: 'power', dragon: ready }];
-    }
-    for (const command of commands) recording.push({ tick: battle.tick, command });
-    step(battle, commands);
+function winningRecording({ seed, ranks, hex }: Ticket): Recording {
+  const level = levelOf(describeCard(hex));
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const plan = attempt === 0 ? careful(level, seed) : casual(level, attempt);
+    const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks });
+    if (battle.status === 'won') return recording;
   }
-  expect(battle.status).toBe('won');
-  return recording;
+  throw new Error(`No victory found on ${hex.q},${hex.r}`);
 }
 
 beforeAll(async () => {
@@ -71,7 +63,7 @@ describe('joining', () => {
   it('creates a player with three dragons and a protected session', async () => {
     const { status, body, cookie, setCookie } = await join('Kévin');
     expect(status).toBe(201);
-    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: dragonIds.map((id) => ({ id, rank: 1, experience: 0 })) });
+    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: dragonIds.map((id) => ({ id, rank: 1, experience: 0 })), won: [] });
     expect(body.recovery).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(setCookie).toContain(flag);
     expect(setCookie).toMatch(/^__Host-/);
@@ -177,32 +169,62 @@ describe('battles', () => {
     const { cookie } = await join('Hana');
     const { status, body: ticket } = await startBattle(cookie);
     expect(status).toBe(201);
-    expect(ticket.ranks).toEqual({ okibi: 1, shizuku: 1, hibana: 1 });
+    expect(ticket).toMatchObject({ hex: FIRST, ranks: { okibi: 1, shizuku: 1, hibana: 1 } });
     const recording = winningRecording(ticket);
+    const card = describeCard(FIRST);
+    const reward = rewardOf(card, replay(levelOf(card), ticket.seed, ticket.ranks, recording));
     const first = await finishBattle(cookie, ticket.id, recording);
     expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ won: true, experience: experienceFor(1), shards: shardsFor() });
-    expect(first.body.player).toMatchObject({ rank: 1, experience: 33, shards: 12, dragons: dragonIds.map((id) => ({ id, rank: 1, experience: 33 })) });
+    expect(first.body).toMatchObject({ won: true, ...reward });
+    expect(reward.experience).toBeGreaterThanOrEqual(33);
+    expect(first.body.player).toMatchObject({ rank: 1, experience: reward.experience, shards: 12, won: [[1, 0]], dragons: dragonIds.map((id) => ({ id, rank: 1, experience: reward.experience })) });
     const second = await finishBattle(cookie, ticket.id, recording);
     expect(second.body).toEqual(first.body);
     expect((await me(cookie)).body.shards).toBe(12);
   });
 
+  it('opens the neighbors of a won map, and never the same map twice', async () => {
+    const { cookie } = await join('Hana');
+    const next: Hex = { q: 2, r: 0 };
+    for (const hex of [next, { q: 0, r: 0 }, { q: 40, r: -3 }]) {
+      const { status, body } = await startBattle(cookie, hex);
+      expect([status, body.error]).toEqual([409, 'unreachable']);
+    }
+    const { body: ticket } = await startBattle(cookie);
+    await finishBattle(cookie, ticket.id, winningRecording(ticket));
+    expect((await startBattle(cookie)).body.error).toBe('unreachable');
+    expect((await startBattle(cookie, next)).status).toBe(201);
+  });
+
+  it('pays a map once even when two battles were started on it', async () => {
+    const { cookie } = await join('Hana');
+    const { body: first } = await startBattle(cookie);
+    const { body: second } = await startBattle(cookie);
+    await finishBattle(cookie, first.id, winningRecording(first));
+    const { body } = await finishBattle(cookie, second.id, winningRecording(second));
+    expect(body).toMatchObject({ won: true, experience: 0, shards: 0 });
+    expect(body.player).toMatchObject({ shards: 12, won: [[1, 0]] });
+  });
+
+  it('refuses a place that is not one', async () => {
+    const { cookie } = await join('Hana');
+    for (const hex of [null, 'home', { q: 1 }, { q: 0.5, r: 0 }, { q: '1', r: 0 }]) expect((await startBattle(cookie, hex)).status).toBe(422);
+  });
+
   it('ranks up after enough victories and lends the new ranks to the next battle', async () => {
     const { cookie } = await join('Hana');
-    for (let i = 0; i < 4; i++) {
-      const { body: ticket } = await startBattle(cookie);
+    for (const hex of [{ q: 1, r: 0 }, { q: 0, r: 1 }, { q: -1, r: 1 }, { q: -1, r: 0 }]) {
+      const { body: ticket } = await startBattle(cookie, hex);
       expect((await finishBattle(cookie, ticket.id, winningRecording(ticket))).body.won).toBe(true);
     }
     const { body } = await me(cookie);
-    expect(body).toMatchObject({ rank: 2, experience: 32, shards: 48 });
-    expect((await startBattle(cookie)).body.ranks).toEqual({ okibi: 2, shizuku: 2, hibana: 2 });
+    expect(body).toMatchObject({ rank: 2, shards: 48 });
+    expect((await startBattle(cookie, { q: 0, r: -1 })).body.ranks).toEqual({ okibi: 2, shizuku: 2, hibana: 2 });
   });
 
   it('gives nothing for a lost or abandoned battle', async () => {
     const { cookie } = await join('Hana');
     const { body: ticket } = await startBattle(cookie);
-    expect(playPlan(forestEdge, ticket.seed, [], false).status).toBe('lost');
     const { status, body } = await finishBattle(cookie, ticket.id, []);
     expect(status).toBe(200);
     expect(body).toMatchObject({ won: false, experience: 0, shards: 0 });
@@ -238,7 +260,7 @@ describe('battles', () => {
 
   it('asks an outdated game to reload', async () => {
     const { cookie } = await join('Hana');
-    const { status, body } = await startBattle(cookie, 'DEADBEEF');
+    const { status, body } = await startBattle(cookie, FIRST, 'DEADBEEF');
     expect([status, body.error]).toEqual([409, 'outdated']);
     const { body: ticket } = await startBattle(cookie);
     expect((await finishBattle(cookie, ticket.id, [], 'DEADBEEF')).status).toBe(409);

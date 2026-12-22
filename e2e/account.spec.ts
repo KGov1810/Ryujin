@@ -1,44 +1,16 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
-import { careful, forestEdge } from '@ryujin/sim';
-import { INVITATION } from './invitation.ts';
-
-async function createGame(page: Page, name: string): Promise<string> {
-  await page.goto(`/?debug#invitation=${INVITATION}`);
-  await expect(page.getByLabel('Code d’invitation')).toHaveValue(INVITATION);
-  await page.getByLabel('Pseudo').fill(name);
-  await page.getByRole('button', { name: 'Créer ma partie' }).click();
-  await expect(page.locator('#code-value')).toHaveText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
-  const code = (await page.locator('#code-value').textContent())!;
-  await page.getByRole('button', { name: 'C’est noté' }).click();
-  await expect(page.locator('#player-name')).toHaveText(name);
-  return code;
-}
-
-async function winBattle(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Jouer', exact: true }).click();
-  await expect(page.locator('#toast')).toContainText('Glisse un dragon');
-  await page.evaluate((plan) => {
-    const { game } = window.ryujin!;
-    const waiting = [...plan];
-    while (game.battle.status === 'running') {
-      const next = waiting[0];
-      if (next && game.place(next.dragon, next.hex) === 'ok') waiting.shift();
-      if (!next && game.battle.enemies.length >= 5) for (const { id } of [...game.battle.dragons]) game.unleash(id);
-      game.skip(1);
-    }
-  }, careful(forestEdge, 1));
-  await expect(page.locator('#result-title')).toHaveText('Victoire');
-}
+import { createGame, openMap, winCard } from './explorer.ts';
 
 test('a victory is rewarded and the game follows its player to another phone', async ({ page, browser }, { retry }) => {
   const name = `Kévin ${retry}`;
   const code = await createGame(page, name);
   await expect(page).not.toHaveURL(/invitation/);
   await expect(page.locator('#player-experience')).toHaveText('0 sur 100 d’expérience');
-  await winBattle(page);
+  await openMap(page);
+  await winCard(page);
   await expect(page.locator('#gains-experience')).toHaveText('+33');
   await expect(page.locator('#gains-shards')).toHaveText('+12');
+  await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#player-experience')).toHaveText('33 sur 100 d’expérience');
 
@@ -60,13 +32,14 @@ test('a victory is rewarded and the game follows its player to another phone', a
 
 test('a victory survives a network cut', async ({ page, context }, { retry }) => {
   await createGame(page, `Tunnel ${retry}`);
-  await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor();
+  await openMap(page);
   await page.route('**/finish', (route) => route.abort());
-  await winBattle(page);
+  await winCard(page);
   await expect(page.locator('#gains-text')).toContainText('Pas de réseau');
   await page.unroute('**/finish');
   await context.setOffline(true);
   await context.setOffline(false);
+  await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#player-shards')).toHaveText('12');
   await page.reload();

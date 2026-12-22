@@ -1,4 +1,4 @@
-import type { DragonId, Progress, Ranks, Recording } from '@ryujin/sim';
+import type { DragonId, Hex, Progress, Ranks, Recording } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -8,16 +8,19 @@ export interface Player extends Progress {
   name: string;
   shards: number;
   dragons: DragonProgress[];
+  won: [number, number][];
 }
 
 export interface Ticket {
   id: string;
   seed: number;
   ranks: Ranks;
+  hex: Hex;
 }
 
 export interface Outcome {
   won: boolean;
+  challenge: boolean;
   experience: number;
   shards: number;
   player: Player;
@@ -31,6 +34,11 @@ export interface Welcome {
 export interface JoinRequest {
   invite: string;
   name: string;
+}
+
+export interface StartRequest {
+  rules: string;
+  hex: Hex;
 }
 
 export interface FinishRequest {
@@ -53,4 +61,5 @@ export type ErrorCode =
   | 'signed-out'
   | 'taken'
   | 'unknown'
+  | 'unreachable'
   | 'wait';

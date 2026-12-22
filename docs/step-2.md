@@ -75,6 +75,7 @@ En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on f
 
 - **Expérience :** 33 points pour une carte de difficulté 1, puis 3 de plus par niveau de difficulté. Une tanière de boss en donne le double.
 - **Dragons :** Okibi, Shizuku et Hibana gagnent la même expérience que toi. Chaque niveau leur donne +2 % d’attaque.
+- **Ennemis :** ils ont 1,3 % de vie en plus par niveau de difficulté. À niveau égal, un joueur simulé correct gagne 83 à 91 % des cartes.
 - **Quatrième place :** elle s’ouvre au niveau 10, après 34 cartes environ. Elle restera vide jusqu’au gacha de l’étape 3.
 - **Éclats draconiques :** ils sont comptés dès l’étape 2 et gardés pour le gacha de l’étape 3.
 

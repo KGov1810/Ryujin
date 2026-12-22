@@ -1,5 +1,6 @@
-import { canUnleash, dragonIds, dragons, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
-import type { Battle, DragonId, PlacementCheck, PowerCheck } from '@ryujin/sim';
+import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dragons, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import type { Battle, Card, ChallengeId, DragonId, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
+import { challengeTexts, circleText, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
 const abilities: Record<DragonId, string> = {
@@ -8,10 +9,15 @@ const abilities: Record<DragonId, string> = {
   hibana: 'Son éclair rebondit sur un deuxième ennemi proche.',
 };
 
-const powers: Record<DragonId, string> = {
-  okibi: 'Embrase tous les ennemis à 3 cases ou moins.',
-  shizuku: 'Inonde les ennemis à 4 cases ou moins et les ralentit de 80 % pendant 4 secondes.',
-  hibana: 'Foudroie les 8 ennemis les plus avancés, où qu’ils soient.',
+const powers: Record<DragonId, (range: number) => string> = {
+  okibi: (range) => `Embrase tous les ennemis à ${range} cases ou moins.`,
+  shizuku: (range) => `Inonde les ennemis à ${range} cases ou moins et les ralentit de 80 % pendant 4 secondes.`,
+  hibana: () => 'Foudroie les 8 ennemis les plus avancés, où qu’ils soient.',
+};
+
+const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
+  powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
+  swift: ({ stats }) => ` (${Math.min(stats.calls, CALLS_FOR_CHALLENGE)} sur ${CALLS_FOR_CHALLENGE})`,
 };
 
 type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
@@ -28,6 +34,7 @@ const refusals: Record<Refusal, string> = {
 export interface HudActions {
   pause(): void;
   speed(): void;
+  callWave(): void;
   unleash(dragon: DragonId): void;
   retreat(dragon: DragonId): void;
 }
@@ -35,18 +42,20 @@ export interface HudActions {
 export class Hud {
   readonly cards = new Map<DragonId, HTMLButtonElement>();
   private readonly lives = element('lives');
-  private readonly wave = element('wave');
+  private readonly wave = element<HTMLButtonElement>('wave');
   private readonly energy = element('energy');
   private readonly toast = element('toast');
   private readonly details = element('details');
   private shownLives = 0;
   private toastTimer = 0;
   private inspected: DragonId | null = null;
-  private ranks: Battle['ranks'] = {};
+  private battle: Battle | null = null;
+  private card: Card | null = null;
 
   constructor(actions: HudActions) {
     element('pause').addEventListener('click', () => actions.pause());
     element('speed').addEventListener('click', () => actions.speed());
+    this.wave.addEventListener('click', () => actions.callWave());
     element('unleash').addEventListener('click', () => this.inspected && actions.unleash(this.inspected));
     element('retreat').addEventListener('click', () => this.inspected && actions.retreat(this.inspected));
     const tray = element('tray');
@@ -62,17 +71,27 @@ export class Hud {
     }
   }
 
+  prepare(card: Card | null): void {
+    this.card = card;
+    element('goals').hidden = !card;
+    element('goal-rule').hidden = !card?.rule;
+    if (card?.rule) setText(element('goal-rule'), ruleTexts[card.rule].name);
+  }
+
   update(battle: Battle): void {
-    this.ranks = battle.ranks;
+    this.battle = battle;
     setText(this.lives, String(battle.lives));
     if (battle.lives < this.shownLives) this.pulse(this.lives.parentElement!);
     this.shownLives = battle.lives;
-    setText(this.wave, battle.wave === 0 ? 'Prépare-toi' : `Vague ${battle.wave} sur ${battle.level.waves.length}`);
+    const callable = battle.wave > 0 && canCall(battle);
+    this.wave.disabled = !callable;
+    setText(this.wave, callable ? `Lancer la vague ${battle.wave + 1}` : battle.wave === 0 ? 'Prépare-toi' : `Vague ${battle.wave} sur ${battle.level.waves.length}`);
+    if (this.card) this.showChallenge(battle, this.card.challenge);
     setText(this.energy, String(battle.energy));
     for (const [id, card] of this.cards) {
       const placed = battle.dragons.some((d) => d.id === id);
       const { name, cost, power } = dragons[id];
-      const price = placed ? power.cost : cost;
+      const price = placed ? powerCostOf(battle.level, id) : cost;
       const recharge = placed ? battle.recharge[id] : 0;
       card.classList.toggle('is-placed', placed);
       card.classList.toggle('is-short', battle.energy < price);
@@ -93,12 +112,15 @@ export class Hud {
   inspect(dragon: DragonId | null): void {
     this.inspected = dragon;
     this.details.hidden = !dragon;
-    if (!dragon) return;
-    const { name, range, power } = dragons[dragon];
-    setText(element('details-name'), `${name}, niveau ${this.ranks[dragon] ?? 1}`);
-    setText(element('details-text'), `${abilities[dragon]} Portée : ${range} cases.`);
-    setText(element('details-power'), `${power.name} : ${powers[dragon]}`);
-    setText(element('unleash'), `${power.name} (${power.cost})`);
+    const placed = this.battle?.dragons.find((d) => d.id === dragon);
+    if (!dragon || !this.battle || !placed) return;
+    const { level, ranks } = this.battle;
+    const { name, power } = dragons[dragon];
+    const place = this.bonusAt(placed.hex);
+    setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}`);
+    setText(element('details-text'), `${abilities[dragon]} Portée : ${rangeOf(level, dragon, placed.hex)} cases. ${place}`.trim());
+    setText(element('details-power'), `${power.name} : ${powers[dragon](powerRangeOf(level, dragon, placed.hex))}`);
+    setText(element('unleash'), `${power.name} (${powerCostOf(level, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
   }
 
@@ -122,6 +144,23 @@ export class Hud {
 
   hush(): void {
     this.toast.classList.remove('is-visible');
+  }
+
+  hint(hex: Hex): void {
+    const text = this.bonusAt(hex);
+    if (text) this.say(text, 1500);
+  }
+
+  private bonusAt(hex: Hex): string {
+    if (!this.battle) return '';
+    if (isCircle(this.battle.level, hex)) return circleText;
+    return isHighland(this.battle.level, hex) ? highlandText : '';
+  }
+
+  private showChallenge(battle: Battle, challenge: ChallengeId): void {
+    const goal = element('goal-challenge');
+    goal.dataset['state'] = challengeState(battle, challenge);
+    setText(goal, `Défi : ${challengeTexts[challenge]}${counters[challenge]?.(battle) ?? ''}`);
   }
 
   private pulse(target: HTMLElement): void {

@@ -15,9 +15,9 @@ export class HexHighlight {
     this.object.frustumCulled = false;
   }
 
-  show(cells: Hex[]): void {
+  show(cells: Hex[], rise: (hex: Hex) => number = () => 0): void {
     const matrix = new THREE.Matrix4();
-    cells.forEach((hex, i) => this.object.setMatrixAt(i, matrix.makeTranslation(hexToWorld(hex, this.height))));
+    cells.forEach((hex, i) => this.object.setMatrixAt(i, matrix.makeTranslation(hexToWorld(hex, this.height + rise(hex)))));
     this.object.count = cells.length;
     this.object.instanceMatrix.needsUpdate = true;
   }

@@ -1,11 +1,8 @@
 export const EMPTY_FINGERPRINT = 0x811c9dc5;
 
 export function mix(fingerprint: number, value: number): number {
-  let result = fingerprint;
-  for (let shift = 0; shift < 32; shift += 8) {
-    result = Math.imul(result ^ ((value >>> shift) & 0xff), 0x01000193) >>> 0;
-  }
-  return result;
+  const stirred = Math.imul(fingerprint ^ value, 0x9e3779b1);
+  return Math.imul(stirred ^ (stirred >>> 15), 0x85ebca6b) >>> 0;
 }
 
 export function formatFingerprint(fingerprint: number): string {

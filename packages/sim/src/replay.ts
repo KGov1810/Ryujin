@@ -28,14 +28,16 @@ function isDragonId(value: unknown): value is DragonId {
   return dragonIds.some((id) => id === value);
 }
 
-function parseHex(value: unknown): Hex | null {
+export function parseHex(value: unknown): Hex | null {
   if (!isRecord(value)) return null;
   const { q, r } = value;
   return Number.isSafeInteger(q) && Number.isSafeInteger(r) ? { q: q as number, r: r as number } : null;
 }
 
 function parseCommand(value: unknown): Command | null {
-  if (!isRecord(value) || !isDragonId(value['dragon'])) return null;
+  if (!isRecord(value)) return null;
+  if (value['type'] === 'call') return { type: 'call' };
+  if (!isDragonId(value['dragon'])) return null;
   const { type, dragon } = value;
   if (type === 'retreat' || type === 'power') return { type, dragon };
   const hex = parseHex(value['hex']);

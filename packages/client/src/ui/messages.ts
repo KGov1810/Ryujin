@@ -16,6 +16,7 @@ const messages: Record<ServerError['code'], string> = {
   'signed-out': 'Ta session a expiré. Retrouve ta partie avec ton code de récupération.',
   taken: 'Ce pseudo est déjà pris.',
   unknown: 'Le serveur n’a pas compris la demande. Recharge la page.',
+  unreachable: 'Cette carte n’est plus accessible. Choisis-en une autre.',
   wait: 'Trop d’essais. Attends 15 minutes avant de recommencer.',
 };
 

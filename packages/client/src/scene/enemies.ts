@@ -1,5 +1,5 @@
-import { CELL_LENGTH, enemyPosition } from '@ryujin/sim';
-import type { Battle, EnemyKind } from '@ryujin/sim';
+import { CELL_LENGTH, enemies, enemyPosition } from '@ryujin/sim';
+import type { Battle, Enemy, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { V, curvedCone, mesh, solid } from '../models/parts.ts';
 import { bake, litMaterial } from './bake.ts';
@@ -7,7 +7,9 @@ import { toWorld } from './units.ts';
 
 const CAPACITY = 90;
 const GROUND = -0.12;
-const kinds: EnemyKind[] = ['soldier', 'swarm', 'runner'];
+const ALTITUDE = 1.15;
+const kinds = Object.keys(enemies) as EnemyKind[];
+const barHeights: Record<EnemyKind, number> = { soldier: 1.55, runner: 1.55, swarm: 0.9, glider: 1.5 };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
   const part = mesh(new THREE.BoxGeometry(...size), solid(color));
@@ -59,7 +61,31 @@ function hound(): THREE.Group {
   return g;
 }
 
-const builders: Record<EnemyKind, () => THREE.Group> = { soldier, runner, swarm: hound };
+function glider(): THREE.Group {
+  const g = new THREE.Group();
+  const cloth = '#d8d2c4';
+  const wing = new THREE.BufferGeometry();
+  const nose = [0, 0.86, 0.62];
+  const tail = [0, 0.98, -0.3];
+  const left = [-1.02, 0.74, -0.34];
+  const right = [1.02, 0.74, -0.34];
+  wing.setAttribute('position', new THREE.Float32BufferAttribute([...nose, ...tail, ...left, ...nose, ...right, ...tail], 3));
+  wing.computeVertexNormals();
+  const stripe = new THREE.BufferGeometry();
+  stripe.setAttribute('position', new THREE.Float32BufferAttribute([...nose, 0, 1, -0.32, -0.3, 0.92, -0.32, ...nose, 0.3, 0.92, -0.32, 0, 1, -0.32], 3));
+  stripe.computeVertexNormals();
+  const tunic = mesh(new THREE.CylinderGeometry(0.11, 0.17, 0.44, 7), solid('#3f5f8a'));
+  tunic.position.set(0, 0.42, 0);
+  tunic.rotation.x = 0.9;
+  const head = mesh(new THREE.IcosahedronGeometry(0.13, 1), solid('#edc09a'));
+  head.position.set(0, 0.6, 0.26);
+  const cap = mesh(new THREE.ConeGeometry(0.15, 0.2, 7), solid('#2f4a70'));
+  cap.position.set(0, 0.7, 0.24);
+  g.add(mesh(wing, solid(cloth)), mesh(stripe, solid('#b5383a')), tunic, head, cap, box([0.03, 0.4, 0.03], [-0.14, 0.7, 0.1], '#5b4636'), box([0.03, 0.4, 0.03], [0.14, 0.7, 0.1], '#5b4636'));
+  return g;
+}
+
+const builders: Record<EnemyKind, () => THREE.Group> = { soldier, runner, swarm: hound, glider };
 
 export class EnemyCrowd {
   readonly object = new THREE.Group();
@@ -72,9 +98,9 @@ export class EnemyCrowd {
 
   constructor() {
     const crowd = (kind: EnemyKind): THREE.InstancedMesh => new THREE.InstancedMesh(bake(builders[kind]()).lit, litMaterial(), CAPACITY);
-    this.bodies = { soldier: crowd('soldier'), swarm: crowd('swarm'), runner: crowd('runner') };
+    this.bodies = { soldier: crowd('soldier'), swarm: crowd('swarm'), runner: crowd('runner'), glider: crowd('glider') };
     const disc = new THREE.CircleGeometry(0.26, 12).rotateX(-Math.PI / 2);
-    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY * 3);
+    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY * 4);
     const bar = new THREE.PlaneGeometry(1, 1);
     this.barBack = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ color: '#1e2233', depthTest: false, transparent: true }), CAPACITY * 3);
     this.barFill = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), CAPACITY * 3);
@@ -98,11 +124,15 @@ export class EnemyCrowd {
     const enemy = battle.enemies.find((e) => e.id === id);
     if (!enemy) return null;
     const before = this.previous.get(id) ?? enemy.progress;
-    return toWorld(enemyPosition(battle.level, before + (enemy.progress - before) * alpha), GROUND);
+    return toWorld(enemyPosition(battle.level, before + (enemy.progress - before) * alpha, enemy.route), GROUND + this.altitudeOf(enemy));
+  }
+
+  private altitudeOf({ kind }: Enemy): number {
+    return enemies[kind].flies ? ALTITUDE : 0;
   }
 
   update(battle: Battle, alpha: number, elapsed: number, time: number, camera: THREE.Camera): void {
-    const counts: Record<EnemyKind, number> = { soldier: 0, swarm: 0, runner: 0 };
+    const counts: Record<EnemyKind, number> = { soldier: 0, swarm: 0, runner: 0, glider: 0 };
     const matrix = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
     const size = V(1.2, 1.2, 1.2);
@@ -113,14 +143,15 @@ export class EnemyCrowd {
     battle.enemies.forEach((enemy, index) => {
       const before = this.previous.get(enemy.id) ?? enemy.progress;
       const progress = before + (enemy.progress - before) * alpha;
-      const at = toWorld(enemyPosition(battle.level, progress), GROUND);
-      const ahead = toWorld(enemyPosition(battle.level, progress + CELL_LENGTH * 0.35), GROUND);
+      const at = toWorld(enemyPosition(battle.level, progress, enemy.route), GROUND);
+      const ahead = toWorld(enemyPosition(battle.level, progress + CELL_LENGTH * 0.35, enemy.route), GROUND);
       const side = ((enemy.id * 37) % 11) / 11 - 0.5;
       const direction = ahead.sub(at).normalize();
       at.x += direction.z * side * 0.55;
       at.z -= direction.x * side * 0.55;
       this.shadows.setMatrixAt(index, matrix.makeTranslation(at.x, GROUND + 0.02, at.z));
-      const hop = Math.abs(Math.sin(progress / (enemy.kind === 'runner' ? 190 : 130) + enemy.id)) * 0.09;
+      const altitude = this.altitudeOf(enemy);
+      const hop = altitude > 0 ? altitude + Math.sin(time * 2 + enemy.id) * 0.08 : Math.abs(Math.sin(progress / (enemy.kind === 'runner' ? 190 : 130) + enemy.id)) * 0.09;
       turn.setFromAxisAngle(up, Math.atan2(direction.x, direction.z));
       const body = this.bodies[enemy.kind];
       const slot = counts[enemy.kind]++;
@@ -134,7 +165,7 @@ export class EnemyCrowd {
       if (flash > 0) this.flashes.set(enemy.id, flash - elapsed);
       if (enemy.health >= enemy.maxHealth) return;
       const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
-      const top = V(at.x, at.y + (enemy.kind === 'swarm' ? 0.9 : 1.55), at.z);
+      const top = V(at.x, at.y + altitude + barHeights[enemy.kind], at.z);
       this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6, 0.12, 1)));
       this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * (1 - ratio)), camera.quaternion, V(0.54 * ratio, 0.07, 1)));
       this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));

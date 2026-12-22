@@ -1,6 +1,6 @@
 import { RULES } from '@ryujin/sim';
-import type { Recording } from '@ryujin/sim';
-import type { ErrorCode, FinishRequest, JoinRequest, Outcome, Player, Ticket, Welcome } from '@ryujin/server/protocol';
+import type { Hex, Recording } from '@ryujin/sim';
+import type { ErrorCode, FinishRequest, JoinRequest, Outcome, Player, StartRequest, Ticket, Welcome } from '@ryujin/server/protocol';
 
 const PENDING_KEY = 'ryujin.pending';
 const MAX_PENDING = 20;
@@ -101,8 +101,9 @@ export class Account {
     this.changed();
   }
 
-  startBattle(): Promise<Ticket> {
-    return call<Ticket>('POST', 'battles', { rules: RULES });
+  startBattle(hex: Hex): Promise<Ticket> {
+    const request: StartRequest = { rules: RULES, hex };
+    return call<Ticket>('POST', 'battles', request);
   }
 
   async finishBattle({ id }: Ticket, recording: Recording): Promise<Outcome | null> {

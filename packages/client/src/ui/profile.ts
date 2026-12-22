@@ -1,4 +1,4 @@
-import { dragons, experienceToNext, MAX_RANK } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, dragons, experienceToNext, MAX_RANK } from '@ryujin/sim';
 import type { Progress } from '@ryujin/sim';
 import type { Outcome, Player } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
@@ -66,6 +66,7 @@ export class Profile {
     const gains = element('gains');
     gains.hidden = false;
     gains.dataset['state'] = outcome ? 'ready' : 'waiting';
+    setText(element('gains-challenge'), outcome ? (outcome.challenge ? `Défi réussi : +${CHALLENGE_EXPERIENCE} % d’expérience` : 'Défi manqué') : '');
     if (!outcome) {
       setText(element('gains-text'), 'Pas de réseau : ta victoire est gardée et partira dès que possible.');
       return;
@@ -86,6 +87,7 @@ export class Profile {
   waitForOutcome(): void {
     element('gains').hidden = false;
     element('gains').dataset['state'] = 'waiting';
+    setText(element('gains-challenge'), '');
     setText(element('gains-text'), 'Vérification de ta victoire…');
   }
 

@@ -106,6 +106,68 @@ button.chip:active { transform: scale(0.93); }
   filter: brightness(1.45);
 }
 
+.chip.wide { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#wave:disabled { cursor: default; }
+#wave:not(:disabled) { background: var(--gold); color: var(--ink); }
+
+.back { width: 13px; height: 13px; margin-left: 5px; border: solid #ffffff; border-width: 0 0 4px 4px; transform: rotate(45deg); }
+
+#map-top {
+  position: absolute;
+  inset: calc(var(--safe-top) + 10px) 12px auto;
+  display: flex;
+  gap: 8px;
+  max-width: 520px;
+  margin-inline: auto;
+}
+
+#map-name { overflow: hidden; text-overflow: ellipsis; }
+
+#goals {
+  position: absolute;
+  inset: calc(var(--safe-top) + 64px) 12px auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+
+#goals li { padding: 2px 11px 4px; border-radius: 9px; background: rgb(30 34 51 / 0.88); color: #ffffff; font-size: 17px; line-height: 1.2; }
+#goals #goal-rule { background: #5a3a86; }
+#goals [data-state='met'] { background: #2f7d4c; }
+#goals [data-state='failed'] { background: rgb(30 34 51 / 0.6); color: #c3c9d6; text-decoration: line-through; }
+#goals:not([hidden]) ~ #toast { top: calc(var(--safe-top) + 126px); }
+
+#sheet {
+  position: absolute;
+  inset: auto 12px calc(var(--safe-bottom) + 12px);
+  max-width: 520px;
+  margin-inline: auto;
+  padding: 14px 16px 20px;
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+#sheet h2 { font-size: 30px; font-weight: 600; line-height: 1; }
+#sheet-level { font-size: 19px; font-weight: 600; }
+#sheet-note { margin-top: 4px; font-size: 18px; line-height: 1.25; }
+#sheet dl { display: grid; gap: 5px; margin: 10px 0 14px; font-size: 18px; line-height: 1.25; }
+#sheet dl > div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
+#sheet dt { font-weight: 600; }
+#sheet dd { margin: 0; }
+#sheet dd b { font-weight: 600; }
+#sheet-challenge { display: inline-block; }
+#sheet-challenge::first-letter { text-transform: uppercase; }
+#sheet #sheet-rule { display: block; padding: 6px 10px 8px; border-radius: 10px; background: #e6dbf5; }
+#sheet:not([data-place='open']) .for-card { display: none; }
+#sheet .button { width: 100%; }
+
 .is-hit { animation: hit 320ms var(--press); }
 
 @keyframes hit {
@@ -481,6 +543,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 #gains[data-state='waiting'] .gains-line, #gains[data-state='waiting'] .bar { display: none; }
 .gains-line { display: flex; justify-content: space-around; font-size: 20px; }
 .gains-line b { font-size: 28px; color: var(--gold); }
+#gains-challenge { margin-top: 8px; font-size: 18px; line-height: 1.25; font-weight: 600; }
+#gains-challenge:empty { display: none; }
 #gains-text { margin-top: 8px; font-size: 18px; line-height: 1.25; }
 
 #check-report { min-height: 24px; font-size: 19px; line-height: 1.25; font-variant-numeric: tabular-nums; }
@@ -512,6 +576,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 
 @media (orientation: landscape) and (max-height: 520px) {
   #bottom { inset: auto 12px 0 auto; margin: 0; max-width: 380px; }
+  #sheet { inset: auto 12px 12px auto; width: 340px; margin: 0; }
   .energy, .card { height: 92px; }
   .card img { width: 80px; height: 80px; }
   .panel { justify-content: center; gap: 8px; }

@@ -37,7 +37,7 @@ export class Controls {
     canvas.addEventListener('pointermove', (event) => this.slide(event));
     canvas.addEventListener('pointerup', (event) => this.lift(event));
     canvas.addEventListener('pointercancel', (event) => this.fingers.delete(event.pointerId));
-    canvas.addEventListener('wheel', (event) => this.game.rig.zoomBy(event.deltaY > 0 ? 0.92 : 1.08), { passive: true });
+    canvas.addEventListener('wheel', (event) => document.body.dataset['screen'] === 'play' && this.game.rig.zoomBy(event.deltaY > 0 ? 0.92 : 1.08), { passive: true });
   }
 
   cancel(): void {
@@ -73,7 +73,9 @@ export class Controls {
       this.hud.inspect(null);
       this.hud.select(drag.dragon);
     }
-    this.game.aim(drag.dragon, this.target(event));
+    const hex = this.target(event);
+    this.game.aim(drag.dragon, hex);
+    if (hex) this.hud.hint(hex);
   }
 
   private release(event: PointerEvent): void {
@@ -118,6 +120,7 @@ export class Controls {
   }
 
   private touch(event: PointerEvent): void {
+    if (document.body.dataset['screen'] !== 'play') return;
     this.canvas.setPointerCapture(event.pointerId);
     this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (this.fingers.size === 1) this.travelled = 0;
@@ -141,8 +144,7 @@ export class Controls {
   }
 
   private lift(event: PointerEvent): void {
-    this.fingers.delete(event.pointerId);
-    if (this.travelled > TAP_DISTANCE || this.game.battle.status !== 'running') return;
+    if (!this.fingers.delete(event.pointerId) || this.travelled > TAP_DISTANCE || this.game.battle.status !== 'running') return;
     const hex = this.game.hexAt(event.clientX, event.clientY);
     if (!hex) return;
     if (this.selected) {

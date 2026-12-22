@@ -1,6 +1,7 @@
 import type { EnemyKind } from './enemies.ts';
 import { fromOffset, hexKey } from './hex.ts';
 import type { Hex } from './hex.ts';
+import type { RuleId } from './modifiers.ts';
 
 export interface WaveGroup {
   enemy: EnemyKind;
@@ -14,22 +15,29 @@ export interface Wave {
   groups: WaveGroup[];
 }
 
+export type Biome = 'forest';
+
 export interface Level {
   id: string;
   name: string;
+  biome: Biome;
   lives: number;
   startEnergy: number;
   columns: number;
   rows: number;
   path: Hex[];
+  detour?: Hex[];
   obstacles: Hex[];
+  highlands?: Hex[];
+  circles?: Hex[];
+  rule?: RuleId;
   waves: Wave[];
 }
 
 const cells = (list: [number, number][]): Hex[] => list.map(([column, row]) => fromOffset(column, row));
 
 export function buildableCells(level: Level): Hex[] {
-  const taken = new Set([...level.path, ...level.obstacles].map(hexKey));
+  const taken = new Set([...level.path, ...(level.detour ?? []), ...level.obstacles].map(hexKey));
   const free: Hex[] = [];
   for (let row = 0; row < level.rows; row++) {
     for (let column = 0; column < level.columns; column++) {
@@ -43,6 +51,7 @@ export function buildableCells(level: Level): Hex[] {
 export const forestEdge: Level = {
   id: 'forest-edge',
   name: 'La lisière',
+  biome: 'forest',
   lives: 20,
   startEnergy: 5,
   columns: 7,

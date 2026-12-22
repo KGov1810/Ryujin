@@ -1,20 +1,21 @@
-import { canPlace, canUnleash, countPowerTargets, createBattle, MAX_TICKS, step } from './battle.ts';
-import type { Battle, Command, Ranks } from './battle.ts';
-import { dragonIds, dragons } from './dragons.ts';
+import { canCall, canPlace, canUnleash, CELL_LENGTH, countPowerTargets, createBattle, enemyPosition, MAX_TICKS, rangeOf, routeLength, step } from './battle.ts';
+import type { Battle, Command, Ranks, Route } from './battle.ts';
+import { dragonIds } from './dragons.ts';
+import { enemies } from './enemies.ts';
 import type { DragonId } from './dragons.ts';
-import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
 import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
-import type { Hex } from './hex.ts';
+import type { Hex, Point } from './hex.ts';
 import { buildableCells } from './levels.ts';
 import type { Level } from './levels.ts';
-import { MAX_RANK } from './progression.ts';
 import { createRandom } from './random.ts';
+import type { Recording } from './replay.ts';
 
 export type Plan = { dragon: DragonId; hex: Hex }[];
 
 export type Strategy = (level: Level, seed: number) => Plan;
 
 const WORTHWHILE_TARGETS = 5;
+const CALM = 2;
 
 export const idle: Strategy = () => [];
 
@@ -28,10 +29,19 @@ export const scattered: Strategy = (level, seed) => {
   }));
 };
 
+function routesOf(level: Level): Route[] {
+  const flies = level.waves.some((wave) => wave.groups.some(({ enemy }) => enemies[enemy].flies));
+  return ['path', ...(level.detour ? (['detour'] as const) : []), ...(flies ? (['air'] as const) : [])];
+}
+
+function milestones(level: Level, route: Route): Point[] {
+  return Array.from({ length: routeLength(level, route) / CELL_LENGTH + 1 }, (_, i) => enemyPosition(level, i * CELL_LENGTH, route));
+}
+
 export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
   const origin = toPlane(hex);
-  const reach = squaredReach(dragons[dragon].range);
-  return level.path.filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach).length;
+  const reach = squaredReach(rangeOf(level, dragon, hex));
+  return routesOf(level).flatMap((route) => milestones(level, route)).filter((point) => squaredDistance(origin, point) <= reach).length;
 }
 
 export const casual: Strategy = (level, seed) => {
@@ -67,29 +77,28 @@ function choosePower(battle: Battle): Command[] {
   return ready ? [{ type: 'power', dragon: ready }] : [];
 }
 
-export function playPlan(level: Level, seed: number, plan: Plan, usePowers: boolean, ranks: Ranks = {}): Battle {
+export interface Habits {
+  powers: boolean;
+  calls?: boolean;
+  ranks?: Ranks;
+}
+
+export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, ranks = {} }: Habits): { battle: Battle; recording: Recording } {
   const battle = createBattle(level, seed, ranks);
+  const recording: Recording = [];
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
     const next = waiting[0];
-    if (next && canPlace(battle, next.dragon, next.hex) === 'ok') {
-      waiting.shift();
-      step(battle, [{ type: 'place', ...next }]);
-    } else {
-      step(battle, usePowers && !next ? choosePower(battle) : []);
-    }
+    let commands: Command[] = [];
+    if (next && canPlace(battle, next.dragon, next.hex) === 'ok') commands = [{ type: 'place', ...waiting.shift()! }];
+    else if (powers && !next) commands = choosePower(battle);
+    if (calls && commands.length === 0 && battle.enemies.length <= CALM && canCall(battle)) commands = [{ type: 'call' }];
+    for (const command of commands) recording.push({ tick: battle.tick, command });
+    step(battle, commands);
   }
-  return battle;
+  return { battle, recording };
 }
 
-function referenceRanks(seed: number): Ranks {
-  return { okibi: 1 + (seed % MAX_RANK), shizuku: 1 + ((seed * 7) % MAX_RANK), hibana: 1 + ((seed * 13) % MAX_RANK) };
-}
-
-export function combineFingerprints(level: Level, firstSeed: number, count: number, start = EMPTY_FINGERPRINT): number {
-  let combined = start;
-  for (let seed = firstSeed; seed < firstSeed + count; seed++) {
-    combined = mix(combined, playPlan(level, seed, scattered(level, seed), true, referenceRanks(seed)).fingerprint);
-  }
-  return combined;
+export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = {}): Battle {
+  return recordPlan(level, seed, plan, { powers, ranks }).battle;
 }

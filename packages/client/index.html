@@ -19,10 +19,32 @@
 
 <header id="top" hidden>
   <button id="pause" class="chip" type="button" aria-label="Pause"><i></i></button>
-  <div class="chip wide"><span id="wave" aria-live="polite"></span></div>
+  <button id="wave" class="chip wide" type="button" disabled></button>
   <div class="chip" aria-label="Vies du sanctuaire"><i class="shrine"></i><span id="lives"></span></div>
   <button id="speed" class="chip" type="button">×1</button>
 </header>
+
+<ul id="goals" hidden>
+  <li id="goal-rule"></li>
+  <li id="goal-challenge"></li>
+</ul>
+
+<header id="map-top" hidden>
+  <button id="map-home" class="chip" type="button" aria-label="Accueil"><i class="back"></i></button>
+  <div class="chip wide"><span id="map-name"></span></div>
+  <div class="chip" aria-label="Éclats draconiques"><i class="shard"></i><span id="map-shards"></span></div>
+</header>
+
+<section id="sheet" aria-live="polite" hidden>
+  <div class="sheet-head"><h2 id="sheet-title"></h2><p id="sheet-level"></p></div>
+  <p id="sheet-note"></p>
+  <dl class="for-card">
+    <div id="sheet-rule"><dt id="sheet-rule-name"></dt><dd id="sheet-rule-effect"></dd></div>
+    <div><dt>Défi</dt><dd><span id="sheet-challenge"></span> <b id="sheet-bonus"></b></dd></div>
+    <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <b id="sheet-shards"></b> éclats</dd></div>
+  </dl>
+  <button id="explore" class="button for-card" type="button">Combattre</button>
+</section>
 
 <p id="toast" role="status"></p>
 
@@ -116,6 +138,7 @@
   <div id="gains" role="status" hidden>
     <div class="gains-line"><span><b id="gains-experience"></b> expérience</span><span><b id="gains-shards"></b> éclats</span></div>
     <div class="bar"><i id="gains-bar"></i></div>
+    <p id="gains-challenge"></p>
     <p id="gains-text"></p>
   </div>
   <button id="replay" class="button" type="button">Rejouer</button>
