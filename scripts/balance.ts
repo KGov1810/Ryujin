@@ -1,0 +1,20 @@
+import { careful, forestEdge, idle, playPlan, scattered } from '../packages/sim/src/index.ts';
+import type { Strategy } from '../packages/sim/src/index.ts';
+
+const GAMES = 1000;
+const strategies: Record<string, Strategy> = { idle, scattered, careful };
+
+for (const [name, strategy] of Object.entries(strategies)) {
+  const battles = Array.from({ length: GAMES }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1)));
+  const wins = battles.filter((b) => b.status === 'won');
+  const lives = wins.map((b) => b.lives).sort((a, b) => a - b);
+  const seconds = battles.map((b) => b.tick / 20).sort((a, b) => a - b);
+  const lostAt = battles.filter((b) => b.status === 'lost').map((b) => b.wave);
+  console.log(
+    name.padEnd(10),
+    `wins ${((wins.length / GAMES) * 100).toFixed(1)}%`.padEnd(14),
+    `median lives ${lives[lives.length >> 1] ?? '-'}`.padEnd(18),
+    `median duration ${seconds[seconds.length >> 1]}s`.padEnd(24),
+    `lost at wave ${lostAt.length ? (lostAt.reduce((a, b) => a + b, 0) / lostAt.length).toFixed(1) : '-'}`,
+  );
+}

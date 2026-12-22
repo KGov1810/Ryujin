@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Ryujin</title>
+<meta name="description" content="Défends le sanctuaire avec tes dragons.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e2233">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ryujin">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+</head>
+<body data-screen="home">
+<canvas id="scene" aria-label="Terrain de jeu"></canvas>
+
+<header id="top" hidden>
+  <button id="pause" class="chip" type="button" aria-label="Pause"><i></i></button>
+  <div class="chip wide"><span id="wave" aria-live="polite"></span></div>
+  <div class="chip" aria-label="Vies du sanctuaire"><i class="shrine"></i><span id="lives"></span></div>
+  <button id="speed" class="chip" type="button">×1</button>
+</header>
+
+<p id="toast" role="status"></p>
+
+<footer id="bottom" hidden>
+  <section id="details" hidden>
+    <div>
+      <h2 id="details-name"></h2>
+      <p id="details-text"></p>
+    </div>
+    <button id="retreat" class="button plain" type="button"></button>
+  </section>
+  <div class="dock">
+    <div class="energy" aria-label="Énergie"><i class="gem"></i><span id="energy"></span></div>
+    <div id="tray"></div>
+  </div>
+</footer>
+
+<section id="veil" class="panel" hidden>
+  <h2>Pause</h2>
+  <button id="resume" class="button" type="button">Reprendre</button>
+  <button id="quit" class="button plain" type="button">Quitter le niveau</button>
+</section>
+
+<main id="home" class="panel">
+  <p class="kanji" lang="ja">龍神</p>
+  <h1>Ryujin</h1>
+  <p id="lead" class="lead">Les chasseurs approchent. Défends le sanctuaire avec tes dragons.</p>
+  <button id="play" class="button" type="button">Jouer</button>
+  <button id="check" class="button plain" type="button">Tester ce téléphone</button>
+  <p id="check-report" role="status" hidden></p>
+</main>
+
+<section id="result" class="panel" hidden>
+  <h2 id="result-title"></h2>
+  <p id="result-text" class="lead"></p>
+  <button id="replay" class="button" type="button">Rejouer</button>
+  <button id="leave" class="button plain" type="button">Accueil</button>
+  <p class="code">Empreinte de la partie : <span id="result-code"></span></p>
+</section>
+
+<output id="meter" hidden></output>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

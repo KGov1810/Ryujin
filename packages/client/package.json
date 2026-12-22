@@ -1,0 +1,17 @@
+{
+  "name": "@ryujin/client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "@fontsource/grenze": "^5.3.1",
+    "@fontsource/grenze-gotisch": "^5.3.1",
+    "@ryujin/sim": "0.1.0",
+    "three": "^0.188.0"
+  }
+}

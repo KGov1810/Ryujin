@@ -1,0 +1,113 @@
+import { hexKey } from '@ryujin/sim';
+import type { Level } from '@ryujin/sim';
+import * as THREE from 'three';
+import { hexToWorld } from './units.ts';
+
+export interface Insets {
+  top: number;
+  bottom: number;
+}
+
+const TILT = 1.07;
+const MIN_ZOOM = 0.45;
+
+export class CameraRig {
+  readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
+  private readonly bounds: THREE.Box3;
+  private readonly raycaster = new THREE.Raycaster();
+  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  private readonly home = new THREE.Vector3();
+  private readonly pan = new THREE.Vector3();
+  private distance = 20;
+  private zoom = 1;
+  private shake = 0;
+  private size = { width: 1, height: 1 };
+
+  constructor(level: Level) {
+    const cells = [...new Map([...level.path, ...level.obstacles].map((hex) => [hexKey(hex), hex])).values()];
+    this.bounds = new THREE.Box3().setFromPoints(cells.map((hex) => hexToWorld(hex))).expandByVector(new THREE.Vector3(0.95, 0, 0.95));
+  }
+
+  fit(width: number, height: number, insets: Insets): void {
+    this.size = { width, height };
+    this.camera.aspect = width / height;
+    this.camera.updateProjectionMatrix();
+    this.bounds.getCenter(this.home);
+    this.distance = 20;
+    const zoom = this.zoom;
+    this.zoom = 1;
+    const wanted = { top: 1 - (2 * insets.top) / height, bottom: -1 + (2 * insets.bottom) / height };
+    for (let i = 0; i < 12; i++) {
+      this.apply(new THREE.Vector3());
+      const seen = this.project();
+      const scale = Math.max((seen.max.x - seen.min.x) / 1.98, (seen.max.y - seen.min.y) / (wanted.top - wanted.bottom));
+      const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
+      this.home.z -= (((seen.max.y + seen.min.y) / 2 - (wanted.top + wanted.bottom) / 2) * half) / Math.sin(TILT);
+      this.distance *= scale;
+    }
+    this.zoom = zoom;
+    this.update(0);
+  }
+
+  get reach(): number {
+    return this.distance * this.zoom;
+  }
+
+  drag(dx: number, dy: number): void {
+    const scale = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.distance * this.zoom) / this.size.height;
+    this.pan.x -= dx * scale;
+    this.pan.z -= (dy * scale) / Math.sin(TILT);
+    this.clamp();
+  }
+
+  zoomBy(factor: number): void {
+    this.zoom = Math.min(1, Math.max(MIN_ZOOM, this.zoom / factor));
+    this.clamp();
+  }
+
+  jolt(): void {
+    this.shake = 0.3;
+  }
+
+  update(elapsed: number): void {
+    this.shake = Math.max(0, this.shake - elapsed);
+    const force = this.shake * 0.5;
+    this.apply(new THREE.Vector3(Math.sin(this.shake * 90) * force, 0, Math.cos(this.shake * 70) * force));
+  }
+
+  groundPoint(clientX: number, clientY: number): THREE.Vector3 | null {
+    const pointer = new THREE.Vector2((clientX / this.size.width) * 2 - 1, 1 - (clientY / this.size.height) * 2);
+    this.raycaster.setFromCamera(pointer, this.camera);
+    return this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
+  }
+
+  toScreen(world: THREE.Vector3): { x: number; y: number } {
+    const p = world.clone().project(this.camera);
+    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
+  }
+
+  private clamp(): void {
+    const room = (1 - this.zoom) * 9;
+    this.pan.x = THREE.MathUtils.clamp(this.pan.x, -room * 0.7, room * 0.7);
+    this.pan.z = THREE.MathUtils.clamp(this.pan.z, -room, room);
+  }
+
+  private apply(offset: THREE.Vector3): void {
+    const target = this.home.clone().add(this.pan).add(offset);
+    this.camera.position.set(target.x, Math.sin(TILT) * this.reach, target.z + Math.cos(TILT) * this.reach);
+    this.camera.lookAt(target.x, 0, target.z);
+    this.camera.updateMatrixWorld();
+  }
+
+  private project(): THREE.Box2 {
+    const { min, max } = this.bounds;
+    const box = new THREE.Box2();
+    for (const x of [min.x, max.x]) {
+      for (const z of [min.z, max.z]) {
+        const p = new THREE.Vector3(x, 0, z).project(this.camera);
+        box.expandByPoint(new THREE.Vector2(p.x, p.y));
+      }
+    }
+    return box;
+  }
+}

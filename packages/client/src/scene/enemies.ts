@@ -1,0 +1,154 @@
+import { CELL_LENGTH, enemyPosition } from '@ryujin/sim';
+import type { Battle, EnemyKind } from '@ryujin/sim';
+import * as THREE from 'three';
+import { V, curvedCone, mesh, solid } from '../models/parts.ts';
+import { bake, litMaterial } from './bake.ts';
+import { toWorld } from './units.ts';
+
+const CAPACITY = 90;
+const GROUND = -0.12;
+const kinds: EnemyKind[] = ['soldier', 'swarm', 'runner'];
+
+function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
+  const part = mesh(new THREE.BoxGeometry(...size), solid(color));
+  part.position.set(...at);
+  return part;
+}
+
+function soldier(): THREE.Group {
+  const g = new THREE.Group();
+  const tunic = mesh(new THREE.CylinderGeometry(0.15, 0.25, 0.44, 7), solid('#8c2f3d'));
+  tunic.position.y = 0.4;
+  const head = mesh(new THREE.IcosahedronGeometry(0.16, 1), solid('#edc09a'));
+  head.position.y = 0.76;
+  const helmet = mesh(new THREE.ConeGeometry(0.2, 0.24, 7), solid('#aeb6c2'));
+  helmet.position.y = 0.92;
+  const shield = mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.05, 8), solid('#d9a35a'));
+  shield.rotation.x = Math.PI / 2;
+  shield.position.set(-0.16, 0.44, 0.2);
+  const spear = mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.15, 5), solid('#6b4a34'));
+  spear.position.set(0.24, 0.6, 0.08);
+  const tip = curvedCone(V(0.24, 1.15, 0.08), V(0, 1, 0), V(0, 0, 0), 0.2, 0.05, '#dfe5ee', { rings: 2, segs: 4 });
+  g.add(tunic, head, helmet, shield, spear, tip, box([0.1, 0.2, 0.12], [-0.09, 0.1, 0], '#3a2f38'), box([0.1, 0.2, 0.12], [0.09, 0.1, 0], '#3a2f38'));
+  return g;
+}
+
+function runner(): THREE.Group {
+  const g = new THREE.Group();
+  const cloak = mesh(new THREE.ConeGeometry(0.23, 0.6, 6), solid('#d98a2b'));
+  cloak.position.set(0, 0.46, 0);
+  cloak.rotation.x = 0.35;
+  const head = mesh(new THREE.IcosahedronGeometry(0.14, 1), solid('#edc09a'));
+  head.position.set(0, 0.76, 0.16);
+  const hood = mesh(new THREE.ConeGeometry(0.19, 0.32, 6), solid('#b86d1c'));
+  hood.position.set(0, 0.86, 0.09);
+  hood.rotation.x = -0.5;
+  g.add(cloak, head, hood, box([0.05, 0.05, 0.34], [-0.2, 0.5, 0.26], '#dfe5ee'), box([0.05, 0.05, 0.34], [0.2, 0.5, 0.26], '#dfe5ee'), box([0.09, 0.22, 0.11], [-0.09, 0.11, -0.08], '#4a3324'), box([0.09, 0.22, 0.11], [0.09, 0.11, 0.12], '#4a3324'));
+  return g;
+}
+
+function hound(): THREE.Group {
+  const g = new THREE.Group();
+  const coat = '#5a4d52';
+  g.add(box([0.18, 0.2, 0.44], [0, 0.3, 0], coat), box([0.17, 0.17, 0.2], [0, 0.44, 0.28], '#6b5c61'), box([0.1, 0.09, 0.14], [0, 0.4, 0.43], '#3b3237'));
+  [-0.06, 0.06].forEach((x) => {
+    g.add(curvedCone(V(x, 0.51, 0.24), V(x * 2, 1, -0.2), V(0, 0, 0), 0.13, 0.04, '#3b3237', { rings: 2, segs: 4 }));
+    [-0.16, 0.16].forEach((z) => g.add(box([0.06, 0.22, 0.07], [x, 0.11, z], '#3b3237')));
+  });
+  g.add(curvedCone(V(0, 0.38, -0.2), V(0, 0.6, -1), V(0, 0.3, 0), 0.26, 0.035, coat, { rings: 3, segs: 4 }), box([0.19, 0.06, 0.08], [0, 0.4, 0.17], '#a8323f'));
+  return g;
+}
+
+const builders: Record<EnemyKind, () => THREE.Group> = { soldier, runner, swarm: hound };
+
+export class EnemyCrowd {
+  readonly object = new THREE.Group();
+  private readonly bodies: Record<EnemyKind, THREE.InstancedMesh>;
+  private readonly shadows: THREE.InstancedMesh;
+  private readonly barBack: THREE.InstancedMesh;
+  private readonly barFill: THREE.InstancedMesh;
+  private readonly previous = new Map<number, number>();
+  private readonly flashes = new Map<number, number>();
+
+  constructor() {
+    const crowd = (kind: EnemyKind): THREE.InstancedMesh => new THREE.InstancedMesh(bake(builders[kind]()).lit, litMaterial(), CAPACITY);
+    this.bodies = { soldier: crowd('soldier'), swarm: crowd('swarm'), runner: crowd('runner') };
+    const disc = new THREE.CircleGeometry(0.26, 12).rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY * 3);
+    const bar = new THREE.PlaneGeometry(1, 1);
+    this.barBack = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ color: '#1e2233', depthTest: false, transparent: true }), CAPACITY * 3);
+    this.barFill = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), CAPACITY * 3);
+    this.barBack.renderOrder = 5;
+    this.barFill.renderOrder = 6;
+    const all = [...Object.values(this.bodies), this.shadows, this.barBack, this.barFill];
+    for (const instances of all) instances.frustumCulled = false;
+    this.object.add(...all);
+  }
+
+  remember(battle: Battle): void {
+    this.previous.clear();
+    for (const enemy of battle.enemies) this.previous.set(enemy.id, enemy.progress);
+  }
+
+  hurt(id: number): void {
+    this.flashes.set(id, 0.14);
+  }
+
+  locate(battle: Battle, id: number, alpha: number): THREE.Vector3 | null {
+    const enemy = battle.enemies.find((e) => e.id === id);
+    if (!enemy) return null;
+    const before = this.previous.get(id) ?? enemy.progress;
+    return toWorld(enemyPosition(battle.level, before + (enemy.progress - before) * alpha), GROUND);
+  }
+
+  update(battle: Battle, alpha: number, elapsed: number, time: number, camera: THREE.Camera): void {
+    const counts: Record<EnemyKind, number> = { soldier: 0, swarm: 0, runner: 0 };
+    const matrix = new THREE.Matrix4();
+    const turn = new THREE.Quaternion();
+    const size = V(1.2, 1.2, 1.2);
+    const up = V(0, 1, 0);
+    const right = V(1, 0, 0).applyQuaternion(camera.quaternion);
+    const color = new THREE.Color();
+    let bars = 0;
+    battle.enemies.forEach((enemy, index) => {
+      const before = this.previous.get(enemy.id) ?? enemy.progress;
+      const progress = before + (enemy.progress - before) * alpha;
+      const at = toWorld(enemyPosition(battle.level, progress), GROUND);
+      const ahead = toWorld(enemyPosition(battle.level, progress + CELL_LENGTH * 0.35), GROUND);
+      const side = ((enemy.id * 37) % 11) / 11 - 0.5;
+      const direction = ahead.sub(at).normalize();
+      at.x += direction.z * side * 0.55;
+      at.z -= direction.x * side * 0.55;
+      this.shadows.setMatrixAt(index, matrix.makeTranslation(at.x, GROUND + 0.02, at.z));
+      const hop = Math.abs(Math.sin(progress / (enemy.kind === 'runner' ? 190 : 130) + enemy.id)) * 0.09;
+      turn.setFromAxisAngle(up, Math.atan2(direction.x, direction.z));
+      const body = this.bodies[enemy.kind];
+      const slot = counts[enemy.kind]++;
+      body.setMatrixAt(slot, matrix.compose(V(at.x, at.y + hop, at.z), turn, size));
+      const flash = this.flashes.get(enemy.id) ?? 0;
+      if (flash > 0) color.setRGB(2.6, 2.4, 2.2);
+      else if (enemy.burnTicks > 0) color.setRGB(1.7, 0.85 + Math.sin(time * 18 + enemy.id) * 0.2, 0.5);
+      else if (enemy.slowTicks > 0) color.setRGB(0.55, 0.95, 1.6);
+      else color.setRGB(1, 1, 1);
+      body.setColorAt(slot, color);
+      if (flash > 0) this.flashes.set(enemy.id, flash - elapsed);
+      if (enemy.health >= enemy.maxHealth) return;
+      const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
+      const top = V(at.x, at.y + (enemy.kind === 'swarm' ? 0.9 : 1.55), at.z);
+      this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6, 0.12, 1)));
+      this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * (1 - ratio)), camera.quaternion, V(0.54 * ratio, 0.07, 1)));
+      this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));
+      bars += 1;
+    });
+    for (const kind of kinds) this.commit(this.bodies[kind], counts[kind]);
+    this.commit(this.shadows, battle.enemies.length);
+    this.commit(this.barBack, bars);
+    this.commit(this.barFill, bars);
+  }
+
+  private commit(instances: THREE.InstancedMesh, count: number): void {
+    instances.count = count;
+    instances.instanceMatrix.needsUpdate = true;
+    if (instances.instanceColor) instances.instanceColor.needsUpdate = true;
+  }
+}

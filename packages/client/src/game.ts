@@ -1,0 +1,214 @@
+import { buildableCells, canPlace, createBattle, dragons, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck } from '@ryujin/sim';
+import * as THREE from 'three';
+import { CameraRig } from './scene/camera.ts';
+import type { Insets } from './scene/camera.ts';
+import { DragonView } from './scene/dragons.ts';
+import { Effects } from './scene/effects.ts';
+import { EnemyCrowd } from './scene/enemies.ts';
+import { HexHighlight } from './scene/highlight.ts';
+import { Stage } from './scene/stage.ts';
+import { createTerrain } from './scene/terrain.ts';
+import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
+
+const TICK = 1 / TICKS_PER_SECOND;
+const MAX_CATCH_UP = 0.25;
+
+export interface GameListener {
+  changed(battle: Battle): void;
+  event(event: BattleEvent): void;
+}
+
+export class Game {
+  readonly stage: Stage;
+  readonly rig: CameraRig;
+  battle: Battle;
+  speed = 1;
+  paused = true;
+  private readonly level: Level;
+  private readonly listener: GameListener;
+  private readonly crowd = new EnemyCrowd();
+  private readonly effects = new Effects();
+  private readonly views = new Map<DragonId, DragonView>();
+  private readonly free = new HexHighlight('#ffffff', 0.34, 0.86, 0.03);
+  private readonly reach = new HexHighlight('#ffd84a', 0.42, 0.92, 0.045);
+  private readonly cursor = new HexHighlight('#ffffff', 0.75, 0.95, 0.06);
+  private readonly commands: Command[] = [];
+  private ghost: DragonView | null = null;
+  private pending = 0;
+  private time = 0;
+  private previousFrame = 0;
+
+  constructor(canvas: HTMLCanvasElement, level: Level, listener: GameListener) {
+    this.level = level;
+    this.listener = listener;
+    this.stage = new Stage(canvas);
+    this.rig = new CameraRig(level);
+    this.battle = createBattle(level, 1);
+    this.stage.scene.add(createTerrain(level), this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
+    this.stage.refreshShadows();
+  }
+
+  restart(seed: number): void {
+    for (const view of this.views.values()) view.dispose();
+    this.views.clear();
+    this.commands.length = 0;
+    this.pending = 0;
+    this.battle = createBattle(this.level, seed);
+    this.crowd.remember(this.battle);
+    this.clearAim();
+    this.stage.refreshShadows();
+    this.listener.changed(this.battle);
+  }
+
+  resize(width: number, height: number, insets: Insets): void {
+    this.stage.resize(width, height);
+    this.rig.fit(width, height, insets);
+    this.stage.setFog(this.rig.reach);
+  }
+
+  hexAt(clientX: number, clientY: number): Hex | null {
+    const point = this.rig.groundPoint(clientX, clientY);
+    return point && worldToHex(point.x, point.z);
+  }
+
+  dragonAt(hex: Hex): DragonId | null {
+    return this.battle.dragons.find((d) => d.hex.q === hex.q && d.hex.r === hex.r)?.id ?? null;
+  }
+
+  aim(dragon: DragonId, hex: Hex | null): PlacementCheck {
+    this.free.show(this.openCells());
+    if (!hex) {
+      this.reach.show([]);
+      this.cursor.show([]);
+      if (this.ghost) this.ghost.object.visible = false;
+      return 'blocked';
+    }
+    const check = canPlace(this.battle, dragon, hex);
+    if (this.ghost?.id !== dragon) {
+      this.ghost?.dispose();
+      this.ghost = new DragonView(dragon);
+      this.stage.scene.add(this.ghost.object);
+    }
+    this.ghost.object.visible = true;
+    this.ghost.moveTo(hex);
+    this.ghost.ghost(check === 'ok');
+    this.cursor.tint(check === 'ok' ? '#ffffff' : '#ff5a4a');
+    this.cursor.show([hex]);
+    this.reach.show(check === 'blocked' ? [] : this.cellsInReach(dragon, hex));
+    return check;
+  }
+
+  inspect(dragon: DragonId | null): void {
+    const placed = this.battle.dragons.find((d) => d.id === dragon);
+    this.clearAim();
+    if (placed) this.reach.show(this.cellsInReach(placed.id, placed.hex));
+  }
+
+  clearAim(): void {
+    this.ghost?.dispose();
+    this.ghost = null;
+    for (const layer of [this.free, this.reach, this.cursor]) layer.show([]);
+  }
+
+  place(dragon: DragonId, hex: Hex): PlacementCheck {
+    const check = canPlace(this.battle, dragon, hex);
+    if (check !== 'ok') return check;
+    this.commands.push({ type: 'place', dragon, hex });
+    this.advance();
+    return check;
+  }
+
+  retreat(dragon: DragonId): void {
+    this.commands.push({ type: 'retreat', dragon });
+    this.advance();
+  }
+
+  screenOf(hex: Hex): { x: number; y: number } {
+    return this.rig.toScreen(hexToWorld(hex));
+  }
+
+  skip(ticks: number): void {
+    for (let i = 0; i < ticks && this.battle.status === 'running'; i++) this.advance();
+  }
+
+  frame(now: number): void {
+    const elapsed = Math.min((now - this.previousFrame) / 1000, 1);
+    this.previousFrame = now;
+    const visible = Math.min(elapsed, 0.05);
+    this.time += visible;
+    if (!this.paused && this.battle.status === 'running') {
+      this.pending += Math.min(elapsed, MAX_CATCH_UP) * this.speed;
+      while (this.pending >= TICK && this.battle.status === 'running') {
+        this.pending -= TICK;
+        this.advance();
+      }
+    }
+    const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
+    this.rig.update(visible);
+    this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
+    for (const view of this.views.values()) view.update(visible, this.time);
+    this.ghost?.update(visible, this.time);
+    this.effects.update(visible * (this.paused ? 0.5 : 1));
+    this.stage.render(this.rig.camera, elapsed);
+  }
+
+  private advance(): void {
+    this.crowd.remember(this.battle);
+    const events = step(this.battle, this.commands.splice(0));
+    this.syncDragons();
+    for (const event of events) {
+      this.play(event);
+      this.listener.event(event);
+    }
+    this.listener.changed(this.battle);
+  }
+
+  private syncDragons(): void {
+    for (const placed of this.battle.dragons) {
+      if (this.views.has(placed.id)) continue;
+      const view = new DragonView(placed.id);
+      view.moveTo(placed.hex);
+      this.views.set(placed.id, view);
+      this.stage.scene.add(view.object);
+      this.effects.land(hexToWorld(placed.hex));
+    }
+    for (const [id, view] of this.views) {
+      if (this.battle.dragons.some((d) => d.id === id)) continue;
+      this.effects.puff(view.object.position, 0);
+      view.dispose();
+      this.views.delete(id);
+    }
+  }
+
+  private play(event: BattleEvent): void {
+    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point) => toWorld(point, 0.4)));
+    if (event.type === 'death') this.effects.puff(toWorld(event.at), event.energy);
+    if (event.type === 'leak') {
+      this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
+      this.rig.jolt();
+    }
+  }
+
+  private playAttack(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
+    const view = this.views.get(dragon);
+    const first = points[0];
+    if (!view || !first) return;
+    view.attack(first);
+    for (const id of targets) this.crowd.hurt(id);
+    const mouth = view.mouth();
+    if (dragon === 'okibi') this.effects.breathe(mouth, first);
+    if (dragon === 'shizuku') this.effects.throwBubble(mouth, first);
+    if (dragon === 'hibana') this.effects.strike([mouth, ...points]);
+  }
+
+  private openCells(): Hex[] {
+    return buildableCells(this.level).filter((hex) => !this.dragonAt(hex));
+  }
+
+  private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
+    const reach = squaredReach(dragons[dragon].range);
+    const origin = toPlane(hex);
+    return [...buildableCells(this.level), ...this.level.path, ...this.level.obstacles].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
+  }
+}
