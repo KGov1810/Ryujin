@@ -5,6 +5,7 @@ import type { ErrorCode, FinishRequest, JoinRequest, Outcome, Player, Ticket, We
 const PENDING_KEY = 'ryujin.pending';
 const MAX_PENDING = 20;
 const PATIENCE = 12_000;
+const RECONNECTION_DELAY = 6000;
 
 export type Status = 'loading' | 'guest' | 'member' | 'offline';
 
@@ -61,17 +62,20 @@ export class Account {
   player: Player | null = null;
   private readonly changed: () => void;
   private flushing: Promise<void> | null = null;
+  private reconnection = 0;
 
   constructor(changed: () => void) {
     this.changed = changed;
   }
 
   async load(): Promise<void> {
+    window.clearTimeout(this.reconnection);
+    const known = this.player;
     try {
       this.welcome(await call<Player>('GET', 'me'));
       await this.flush();
     } catch (error) {
-      this.lose(error);
+      if (this.player === known) this.lose(error);
     }
   }
 
@@ -154,6 +158,7 @@ export class Account {
   private lose(error: unknown): void {
     this.player = null;
     this.status = error instanceof ServerError && error.code === 'signed-out' ? 'guest' : 'offline';
+    if (this.status === 'offline') this.reconnection = window.setTimeout(() => void this.load(), RECONNECTION_DELAY);
     this.changed();
   }
 }

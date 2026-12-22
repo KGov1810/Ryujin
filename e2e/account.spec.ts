@@ -31,8 +31,9 @@ async function winBattle(page: Page): Promise<void> {
   await expect(page.locator('#result-title')).toHaveText('Victoire');
 }
 
-test('a victory is rewarded and the game follows its player to another phone', async ({ page, browser }) => {
-  const code = await createGame(page, 'Kévin');
+test('a victory is rewarded and the game follows its player to another phone', async ({ page, browser }, { retry }) => {
+  const name = `Kévin ${retry}`;
+  const code = await createGame(page, name);
   await expect(page).not.toHaveURL(/invitation/);
   await expect(page.locator('#player-experience')).toHaveText('0 sur 100 d’expérience');
   await winBattle(page);
@@ -41,22 +42,24 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#player-experience')).toHaveText('33 sur 100 d’expérience');
 
+  await page.close();
+
   const otherPhone = await browser.newContext();
   const other = await otherPhone.newPage();
   await other.goto('/');
   await other.getByRole('button', { name: 'Retrouver ma partie' }).click();
   await other.getByLabel('Code de récupération').fill(code);
   await other.getByRole('button', { name: 'Retrouver ma partie' }).click();
-  await expect(other.locator('#player-name')).toHaveText('Kévin');
+  await expect(other.locator('#player-name')).toHaveText(name);
   await expect(other.locator('#player-experience')).toHaveText('33 sur 100 d’expérience');
   await expect(other.locator('#player-shards')).toHaveText('12');
   await other.reload();
-  await expect(other.locator('#player-name')).toHaveText('Kévin');
+  await expect(other.locator('#player-name')).toHaveText(name);
   await otherPhone.close();
 });
 
-test('a victory survives a network cut', async ({ page, context }) => {
-  await createGame(page, 'Tunnel');
+test('a victory survives a network cut', async ({ page, context }, { retry }) => {
+  await createGame(page, `Tunnel ${retry}`);
   await page.getByRole('button', { name: 'Jouer', exact: true }).waitFor();
   await page.route('**/finish', (route) => route.abort());
   await winBattle(page);
@@ -70,14 +73,38 @@ test('a victory survives a network cut', async ({ page, context }) => {
   await expect(page.locator('#player-shards')).toHaveText('12');
 });
 
-test('a wrong invitation is explained and an erased game is gone', async ({ page }) => {
+test('the game reconnects by itself when the server answers again', async ({ page }) => {
+  await page.route('**/api/me', (route) => route.abort());
+  await page.goto('/');
+  await expect(page.getByText('Le serveur ne répond pas')).toBeVisible();
+  await page.unroute('**/api/me');
+  await expect(page.getByRole('button', { name: 'Créer ma partie' })).toBeVisible({ timeout: 30_000 });
+});
+
+test('a slow answer does not sign out a player who has just joined', async ({ page }, { retry }) => {
+  let release = () => {};
+  const joined = new Promise<void>((resolve) => { release = resolve; });
+  await page.route('**/api/me', async (route) => {
+    const answer = await route.fetch();
+    await joined;
+    await route.fulfill({ response: answer });
+  });
+  await createGame(page, `Rapide ${retry}`);
+  const late = page.waitForResponse('**/api/me');
+  release();
+  await late;
+  await page.waitForTimeout(500);
+  await expect(page.getByRole('button', { name: 'Mon compte' })).toBeVisible();
+});
+
+test('a wrong invitation is explained and an erased game is gone', async ({ page }, { retry }) => {
   await page.goto('/?debug');
   await page.getByRole('button', { name: 'Créer ma partie' }).click();
   await page.getByLabel('Pseudo').fill('Intrus');
   await page.getByLabel('Code d’invitation').fill('au-hasard');
   await page.locator('#join-form button').click();
   await expect(page.locator('#join-error')).toHaveText('Ce code d’invitation n’est pas le bon.');
-  const code = await createGame(page, 'Passager');
+  const code = await createGame(page, `Passager ${retry}`);
   await page.getByRole('button', { name: 'Mon compte' }).click();
   await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
   await page.getByRole('button', { name: 'Confirmer : tout effacer' }).click();
