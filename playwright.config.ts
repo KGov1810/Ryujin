@@ -1,13 +1,22 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
+import { INVITATION } from './e2e/invitation.ts';
 
 const chromiumPath = process.env['CHROMIUM_PATH'];
+const state = (process.env['E2E_STATE'] ??= mkdtempSync(join(tmpdir(), 'ryujin-')));
 
 export default defineConfig({
   testDir: 'e2e',
   timeout: 240_000,
   retries: process.env['CI'] ? 1 : 0,
   use: { baseURL: 'http://localhost:4173', screenshot: 'only-on-failure' },
-  webServer: { command: 'npm run preview -w packages/client', url: 'http://localhost:4173', reuseExistingServer: true },
+  webServer: {
+    command: `npm run dev -w packages/server -- --port 4173 --persist-to ${state} --var INVITE_CODE:${INVITATION}`,
+    url: 'http://localhost:4173',
+    reuseExistingServer: false,
+  },
   projects: [
     {
       name: 'android',

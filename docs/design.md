@@ -1,0 +1,322 @@
+# Ryujin : document de conception
+
+Version du 22 décembre 2026. Plan en cours : [étape 2](step-2.md).
+
+## L’essentiel
+
+Ryujin est un tower defense 3D pour mobile : tu défends ton sanctuaire avec des dragons, seul ou jusqu’à 4 joueurs. C’est une application web gratuite, prévue pour 10 joueurs au maximum.
+
+```mermaid
+flowchart TD
+  choose[Choisir une carte et son équipe] --> win[Gagner le combat]
+  win --> exp["Exp<br>à chaque victoire"] --> level["Monter de niveau<br>équipe de 3 à 9 dragons"] --> stronger[Une équipe plus forte]
+  win --> shards["Éclats draconiques<br>victoires et quêtes"] --> summon["Invoquer et fusionner<br>20 dragons, 5 fusions chacun"] --> stronger
+  win --> soul["Âme scellée<br>12 % des victoires"] --> equip["Ouvrir et équiper<br>15 âmes, 1 par dragon"] --> stronger
+  stronger --> choose
+```
+
+Les points cochés sont validés.
+
+- [x] **Premier dragon du tuto :** il est tiré parmi les 20, avec les mêmes taux que le gacha (1,5 % pour un légendaire).
+- [x] **Taux du gacha :** 50 % commun, 28 % peu commun, 15 % rare, 5,5 % épique, 1,5 % légendaire.
+- [x] **Fusion :** 5 fusions au maximum par dragon. Les doublons en trop se recyclent en éclats draconiques.
+- [x] **Événement sur les âmes :** 20 % de chances au lieu de 12 % sur les niveaux concernés, affiché avant de jouer.
+- [x] **Tours :** 20 dragons au maximum pour toute l’équipe : 9 par joueur à 2, 6 à 3 joueurs, 5 à 4 joueurs.
+- [ ] **Contenu de la V1 :** une carte infinie avec 5 biomes, 20 étages de tour, 20 dragons et 15 âmes.
+
+## Combat
+
+Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a 20 points de vie : à 0, le niveau est perdu.
+
+- **Terrain :** des cases hexagonales. Les dragons se posent à côté du chemin, sauf Ishigaki, qui se pose dessus.
+- **Équipe :** tu la choisis avant le niveau. Chaque dragon ne peut être posé qu’une fois.
+- **Énergie :** une réserve de départ propre à chaque niveau (5 pour le premier), puis uniquement en tuant des ennemis. Elle sert à poser les dragons, puis à déclencher leurs pouvoirs spéciaux.
+- **Pas d’amélioration pendant le niveau :** la puissance se gagne en dehors, par les niveaux, les fusions et les âmes.
+- **Retrait :** retirer un dragon rend la moitié de son coût.
+- **Attaque de base :** tous les dragons attaquent, même ceux de soutien ou de blocage.
+- **Durée :** 3 à 5 minutes par niveau, avec une vitesse ×2 en solo.
+
+| Ennemi | Particularité | Vie | Énergie donnée | Dégâts au sanctuaire |
+| --- | --- | --- | --- | --- |
+| Fantassin | Aucune | ×1 | 1 | 1 |
+| Nuée | Arrive par groupes de 6 | ×0,3 | 1 pour 3 tués | 1 |
+| Coureur | 2 fois plus rapide | ×0,7 | 1 | 1 |
+| Planeur | Vole : ignore le blocage et les ronces | ×0,8 | 2 | 1 |
+| Porte-bouclier | Armure : 50 % de dégâts en moins | ×1,5 | 2 | 2 |
+| Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
+| Colosse | Lent, ne peut pas être repoussé | ×6 | 5 | 5 |
+| Boss | Un pouvoir propre à chaque zone | ×30 | 15 | 10 |
+
+Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
+
+## Les 20 dragons
+
+Chaque dragon a une portée et une capacité uniques. Une fusion consomme un doublon et renforce la capacité, jusqu’à 5 fois ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
+
+| Dragon | Rareté | Portée (cases) | Coût (énergie) | Capacité | Après 5 fusions |
+| --- | --- | --- | --- | --- | --- |
+| Okibi | Commun | 2 | 3 | Cône de feu, brûlure de 3 s | +50 % de dégâts |
+| Ishigaki | Commun | 1 | 2 | Retient 2 ennemis sur le chemin | 4 ennemis |
+| Shizuku | Commun | 3 | 3 | Ralentit la cible de 25 % pendant 2 s | 40 % |
+| Wakaba | Commun | 3 | 3 | Ronces sur le chemin | +50 % de dégâts |
+| Hayate | Commun | 5 | 4 | Repousse d’une case toutes les 5 attaques | 2 cases |
+| Hibana | Commun | 3 | 3 | Éclair qui touche un 2e ennemi | +50 % de dégâts |
+| Tsurara | Peu commun | 3 | 5 | Gèle 1 s, une attaque sur 4 | 1,5 s |
+| Dokunuma | Peu commun | 2 | 5 | Flaque de poison cumulable | +50 % de dégâts |
+| Kurogane | Peu commun | 1 | 5 | Ignore l’armure et étourdit autour de lui | +50 % de dégâts |
+| Tsukikage | Peu commun | 3 | 5 | Dragons à portée 15 % plus rapides | 25 % |
+| Sango | Peu commun | 4 | 6 | Vague en ligne droite | +50 % de dégâts |
+| Kazan | Rare | 2 | 8 | Éruption sous tous les ennemis, toutes les 12 s | +50 % de dégâts |
+| Inazuma | Rare | 5 | 9 | Éclair sur 5 ennemis, −15 % à chaque saut | +50 % de dégâts |
+| Shikkoku | Rare | 3 | 8 | Achève sous 12 % de vie, hors boss | 18 % |
+| Kodama | Rare | 3 | 7 | +1 énergie par ennemi vaincu à portée | +2 énergie |
+| Suigin | Épique | 4 | 12 | Attaque 3 cibles à la fois | +50 % de dégâts |
+| Ryūsei | Épique | 6 | 13 | 5 météores sur le plus gros groupe | +50 % de dégâts |
+| Gaikotsu | Épique | 2 | 12 | Relève un ennemi vaincu pendant 6 s | 10 s |
+| Nichirin | Légendaire | 5 | 18 | Rayon : +10 % de dégâts par seconde sur la même cible | +50 % de dégâts |
+| Kurayami | Légendaire | Toute la carte | 20 | Ramène tous les ennemis de 3 cases toutes les 25 s | 5 cases |
+
+Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent aux reculs de Hayate et de Kurayami.
+
+### Les pouvoirs spéciaux
+
+Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
+
+Brasier, Déluge et Orage sont déjà jouables. Les 17 autres sont des propositions, à régler quand chaque dragon arrivera dans le jeu.
+
+| Dragon | Pouvoir | Coût (énergie) | Effet |
+| --- | --- | --- | --- |
+| Okibi | Brasier | 10 | Embrase tous les ennemis à 3 cases ou moins |
+| Ishigaki | Rempart | 8 | Bloque tout le chemin à 2 cases ou moins pendant 4 s |
+| Shizuku | Déluge | 8 | Ralentit de 80 % les ennemis à 4 cases ou moins pendant 4 s |
+| Wakaba | Jungle | 10 | Couvre 8 cases du chemin de ronces pendant 6 s |
+| Hayate | Cyclone | 10 | Repousse de 3 cases tous les ennemis à portée |
+| Hibana | Orage | 12 | Foudroie les 8 ennemis les plus avancés, partout |
+| Tsurara | Blizzard | 14 | Gèle les ennemis à 4 cases ou moins pendant 3 s |
+| Dokunuma | Peste | 12 | Empoisonne les ennemis à 4 cases ou moins pendant 8 s |
+| Kurogane | Séisme | 12 | Étourdit et blesse à 3 cases ou moins, sans tenir compte de l’armure |
+| Tsukikage | Éclipse | 14 | Tous les dragons attaquent 2 fois plus vite pendant 6 s |
+| Sango | Tsunami | 14 | Une vague remonte tout le chemin |
+| Kazan | Magma | 18 | La lave recouvre le chemin à portée pendant 8 s |
+| Inazuma | Foudre | 18 | 20 éclairs frappent au hasard sur la carte |
+| Shikkoku | Fauche | 18 | Achève tous les ennemis sous 30 % de vie, hors boss |
+| Kodama | Floraison | 12 | Les ennemis vaincus donnent 2 fois plus d’énergie pendant 8 s |
+| Suigin | Fureur | 22 | Les 3 têtes attaquent 3 fois plus vite pendant 6 s |
+| Ryūsei | Comète | 24 | Une comète écrase la zone la plus remplie |
+| Gaikotsu | Légion | 22 | Relève les 10 derniers ennemis vaincus pendant 10 s |
+| Nichirin | Aurore | 30 | Un rayon balaie toute la carte |
+| Kurayami | Néant | 30 | Aspire tous les ennemis vers un même point et les blesse |
+
+## Gacha et éclats draconiques
+
+Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont fixes, sans garantie, et rien ne s’achète avec de l’argent réel.
+
+| Rareté | Chance par invocation | Dragons | Chance par dragon | Doublon en trop recyclé |
+| --- | --- | --- | --- | --- |
+| Commun | 50 % | 6 | 8,33 % | 10 éclats |
+| Peu commun | 28 % | 5 | 5,60 % | 15 éclats |
+| Rare | 15 % | 4 | 3,75 % | 25 éclats |
+| Épique | 5,5 % | 3 | 1,83 % | 50 éclats |
+| Légendaire | 1,5 % | 2 | 0,75 % | 100 éclats |
+
+### Gagner des éclats
+
+| Source | Éclats |
+| --- | --- |
+| Carte gagnée | 12 |
+| Tanière de boss gagnée | 60 |
+| Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
+| Étage de tour, première victoire | 60 |
+
+En jouant 6 cartes par jour, un joueur fait environ 50 invocations le premier mois. Le premier légendaire arrive vers le 29e jour (médiane sur 3 000 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
+
+### Tout est affiché
+
+L’écran d’invocation montre les informations suivantes, sans menu caché :
+
+- le taux de chaque rareté et de chaque dragon ;
+- ton nombre d’invocations et ta répartition réelle par rareté ;
+- l’historique de tes 100 derniers tirages.
+
+Le tirage se fait sur le serveur. Personne ne peut donc le modifier depuis son téléphone.
+
+## Âmes de dragon
+
+Chaque victoire a 12 % de chances de donner une âme de dragon. Ce taux ne change jamais selon ta chance ou tes échecs.
+
+L’âme gagnée est **scellée** : c’est un paquet fermé. Tu appuies dessus pour l’ouvrir, une animation se lance, puis tu découvres sa rareté et son effet. Les taux ci-dessous sont affichés sur l’écran d’ouverture.
+
+| Rareté | Chance à l’ouverture | Niveau normal (12 %) | Niveau événement (20 %) |
+| --- | --- | --- | --- |
+| Commun | 48 % | 1 pour 17 victoires | 1 pour 10 |
+| Peu commun | 27 % | 1 pour 31 victoires | 1 pour 19 |
+| Rare | 15 % | 1 pour 56 victoires | 1 pour 33 |
+| Épique | 7 % | 1 pour 119 victoires | 1 pour 71 |
+| Légendaire | 3 % | 1 pour 278 victoires | 1 pour 167 |
+
+### L’animation d’ouverture
+
+C’est un des moments forts du jeu : elle doit être spectaculaire, et d’autant plus longue que l’âme est rare. Elle dure de 4 secondes pour une âme commune à 9 secondes pour une légendaire.
+
+1. **L’autel :** l’âme scellée flotte dans le noir et bat comme un cœur. Tu gardes le doigt appuyé pour la réveiller.
+2. **La montée :** le sceau se fissure et la lumière monte de couleur en couleur, du gris jusqu’à la rareté obtenue. Tant qu’elle monte, tout reste possible.
+3. **L’éclatement :** le sceau explose et un dragon spectral jaillit, tourne autour de l’écran puis plonge dans la carte.
+4. **La carte :** elle se retourne et montre la rareté, l’effet et les dragons qui peuvent la porter.
+
+Pour une âme légendaire, le ciel se déchire et Ryujin traverse tout l’écran. Un appui passe l’animation, et on peut ouvrir plusieurs âmes d’un coup.
+
+### Les 15 âmes
+
+Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre dragon gratuitement, en dehors des niveaux.
+
+| Âme | Rareté | Effet sur le dragon |
+| --- | --- | --- |
+| Force | Commun | +8 % de dégâts |
+| Vivacité | Commun | Attaque 6 % plus vite |
+| Économie | Commun | Coûte 1 énergie de moins (minimum 1) |
+| Brume | Commun | Ses attaques ralentissent de 8 % |
+| Sagesse | Commun | Gagne 15 % d’exp en plus |
+| Perçante | Peu commun | Ignore 20 % de l’armure |
+| Chasseresse | Peu commun | +20 % de dégâts sur les coureurs et les planeurs |
+| Moisson | Peu commun | 10 % de chances de donner 1 énergie par ennemi vaincu |
+| Braises | Peu commun | Ses attaques brûlent pendant 3 s |
+| Longue-vue | Rare | +1 case de portée |
+| Fureur | Rare | 15 % de chances de doubler les dégâts |
+| Tueuse de géants | Rare | +30 % de dégâts sur les colosses et les boss |
+| Jumelle | Épique | 25 % de chances d’attaquer deux fois |
+| Meute | Épique | +6 % de dégâts par dragon posé à 2 cases ou moins |
+| Ryujin | Légendaire | Sa capacité est 50 % plus puissante |
+
+## Progression et carte
+
+Ton personnage et tes dragons montent jusqu’au niveau 60. En jouant 6 cartes par jour, on atteint ce maximum en 50 jours environ.
+
+- **Taille d’équipe :** 3 dragons au départ, puis 1 de plus aux niveaux 10, 20, 30, 40, 50 et 60. Le maximum est donc de 9.
+- **Exp du personnage :** chaque victoire en donne. Plus la carte est loin du sanctuaire, plus elle en donne.
+- **Exp des dragons :** ceux de l’équipe reçoivent la même quantité que ton personnage. Un dragon ne peut pas dépasser le niveau de ton personnage.
+- **Effet d’un niveau de dragon :** +2 % d’attaque de base. La capacité, elle, se renforce par les fusions.
+
+### La carte
+
+La carte du monde est infinie, avec ton sanctuaire au centre. Elle mélange 5 biomes : la forêt, le marais, le récif, le volcan et le ciel d’orage. Gagner une carte dévoile ses voisines, et la difficulté augmente avec la distance au sanctuaire. Une carte gagnée ne se rejoue pas. Le monde est le même pour tous les joueurs, mais chacun fait sa propre exploration.
+
+### Les événements
+
+Chaque jour à minuit, 2 cartes que tu peux atteindre reçoivent un événement. Le bonus est affiché sur la carte avant de jouer.
+
+| Événement | Effet |
+| --- | --- |
+| Boss errant | Un boss en dernière vague, 60 éclats à la victoire |
+| Pluie d’éclats | Éclats draconiques ×2 |
+| Nuit des âmes | 20 % de chances d’obtenir une âme |
+| Entraînement | Exp ×2 pour le personnage et les dragons |
+
+## Quêtes et tutoriel
+
+Trois familles de quêtes donnent des éclats, de l’exp ou des âmes scellées. Celles qui dépendent de la chance sont dans les succès, pour ne jamais bloquer une journée.
+
+| Famille | Exemples | Récompense |
+| --- | --- | --- |
+| Progression | Gagner une carte de difficulté 5, battre le boss du marais | 50 à 150 éclats |
+| Progression | Atteindre le niveau 10, 20, 30… avec son personnage | 100 éclats et 1 âme scellée |
+| Quotidienne | Gagner 3 niveaux, vaincre 100 ennemis, jouer un événement | 20 éclats chacune, 20 de plus pour les 3 |
+| Succès | Fusionner 5, 10 puis 25 dragons rares | 100, 200 puis 400 éclats |
+| Succès | Fusionner 1, 3 puis 10 dragons épiques | 150, 300 puis 600 éclats |
+| Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 100, 200 puis 400 éclats |
+| Succès | Réussir les étages 5, 10 puis 20 des tours | 100, 200 puis 400 éclats |
+
+### Le tutoriel
+
+Il dure environ 5 minutes et laisse le joueur avec une équipe complète de 3 dragons.
+
+1. Ryujin accueille le joueur, qui choisit son pseudo.
+2. Première invocation offerte, au hasard parmi les 20 dragons.
+3. Niveau guidé : poser le dragon, vaincre une vague, gagner de l’énergie.
+4. Deux autres invocations offertes. Les 3 dragons du tutoriel sont toujours différents.
+5. Composition de l’équipe, puis premier niveau de la forêt.
+6. Présentation des fusions, des âmes et des quêtes, chacune au moment où elle devient utile.
+
+Le niveau guidé donne assez d’énergie pour poser n’importe quel dragon, même Kurayami, qui en coûte 20. Il reste gagnable avec les 20 dragons.
+
+## Tours multijoueur
+
+Une tour compte 20 étages de plus en plus durs, à faire en direct de 2 à 4 joueurs. Tous défendent le même sanctuaire. Les tours se trouvent sur la carte du monde.
+
+- **Rejoindre :** un joueur crée un salon et partage un code de 4 lettres.
+- **Dragons par joueur :** 20 au maximum pour toute l’équipe, soit 9 chacun à 2 joueurs, 6 à 3 joueurs et 5 à 4 joueurs. Chacun reste limité par sa propre taille d’équipe, 9 au niveau 60.
+- **Énergie :** chacun a la sienne. Un ennemi vaincu rapporte à tous les joueurs.
+- **Difficulté :** la vie des ennemis est multipliée par le nombre de joueurs.
+- **Doublons :** deux joueurs peuvent poser le même dragon. Les bonus identiques, comme celui de Tsukikage, ne se cumulent pas.
+- **Récompense :** 60 éclats par étage à la première victoire, puis de l’exp.
+- **Déconnexion :** les dragons du joueur restent en place. Il a 2 minutes pour revenir.
+
+## Technique et hébergement
+
+Le jeu tourne dans le navigateur du téléphone et s’ajoute à l’écran d’accueil. Un petit serveur Cloudflare gratuit garde les sauvegardes, fait les tirages et relie les joueurs.
+
+| Partie | Choix | Pourquoi |
+| --- | --- | --- |
+| Langage | TypeScript partout | Les règles de combat servent au téléphone et au serveur |
+| 3D | Three.js | Les 20 dragons sont déjà modélisés avec |
+| Construction | Vite | Application web installable |
+| Serveur | Cloudflare Workers et Durable Objects | Gratuit, avec temps réel et base de données |
+| Tests | Vitest et Playwright | Règles de jeu, puis parcours complets sur écran mobile |
+
+### Rester à 0 €
+
+L’offre gratuite accorde [100 000 requêtes et 13 000 Go-secondes par jour](https://developers.cloudflare.com/durable-objects/platform/pricing). Une partie à 4 consommerait environ 720 requêtes et 450 Go-secondes par heure, soit près de 29 heures de partie possibles par jour. En cas de dépassement, le service s’arrête jusqu’au lendemain sans facturer.
+
+Pour rester aussi léger, chaque téléphone calcule le combat et le serveur ne transmet que les actions des joueurs. Les calculs du combat doivent donc être identiques sur iPhone et Android : c’est le principal risque technique, testé dès le premier jalon.
+
+### Compte et sauvegarde
+
+Pas d’e-mail ni de mot de passe : chaque joueur entre avec un lien d’invitation, choisit un pseudo et reçoit un code de récupération. Ce code sert à retrouver sa partie sur un autre téléphone.
+
+### Organisation du code
+
+```
+packages/sim      combat, gacha, exp : règles pures, sans affichage
+packages/client   écrans, 3D, sons
+packages/server   sauvegardes, tirages, salons
+packages/content  dragons, âmes, ennemis, niveaux, quêtes
+e2e               parcours complets sur écran mobile
+```
+
+```
+npm run dev      lancer le jeu en local
+npm test         tests des règles
+npm run e2e      parcours complets
+npm run balance  parties simulées pour l'équilibrage
+npm run deploy   mise en ligne
+```
+
+Le code est en anglais et sans commentaires, avec des fonctions courtes et des types explicites :
+
+```
+export function soulDropRate(level: Level): number {
+  return level.event === 'soul-night' ? 0.2 : 0.12;
+}
+```
+
+### Règles de travail
+
+- **Toujours :** lancer les tests avant chaque livraison, faire les tirages sur le serveur, afficher les vrais taux.
+- **Demander avant :** faire un commit ou un push, ajouter une dépendance, changer un taux ou une récompense.
+- **Jamais :** mettre un secret dans le code, dépasser l’offre gratuite, supprimer un test qui échoue.
+
+## Ordre de développement
+
+Le jeu avance en 8 jalons. Chacun donne une version à essayer sur ton téléphone, et le suivant ne commence qu’après ton accord.
+
+| Jalon | Dépend de | Ce que tu peux essayer | Terminé quand |
+| --- | --- | --- | --- |
+| 1. Combat | Rien | Un niveau 3D avec Okibi, Shizuku et Hibana | 1 000 parties simulées donnent le même résultat sur iPhone et Android |
+| 2. Comptes et progression | 1 | Pseudo, sauvegarde, niveaux 1 à 60, carte infinie avec la forêt et son boss | La partie se retrouve sur un autre téléphone avec le code |
+| 3. Gacha et fusion | 2 | Les 20 dragons, invocations et taux affichés | 1 million de tirages tombent à 0,2 point ou moins des taux affichés |
+| 4. Âmes | 3 | Ouverture et équipement des 15 âmes | Même contrôle des taux, chaque effet testé, et tu as validé l’animation d’ouverture |
+| 5. Biomes et événements | 2 | Les 4 autres biomes, leurs boss et les événements | Tous les terrains sont gagnables en simulation à la difficulté prévue |
+| 6. Quêtes et tutoriel | 3, 4, 5 | Le parcours d’un nouveau joueur | Le tutoriel est gagnable avec chacun des 20 dragons |
+| 7. Tours | 1, 2 | 20 étages à plusieurs | 4 téléphones finissent un étage, avec une déconnexion en cours de partie |
+| 8. Mise en ligne | Tous | Le jeu complet, avec tes proches | 10 joueurs jouent une semaine sans dépasser l’offre gratuite |
+
+À chaque jalon, le jeu doit aussi tenir 30 images par seconde sur vos téléphones et se charger en moins de 5 secondes en 4G.

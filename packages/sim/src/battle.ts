@@ -7,13 +7,17 @@ import { hexKey, sameHex, squaredDistance, squaredReach, toPlane } from './hex.t
 import type { Hex, Point } from './hex.ts';
 import { buildableCells } from './levels.ts';
 import type { Level } from './levels.ts';
+import { strengthen } from './progression.ts';
 import { createRandom } from './random.ts';
 
 export const TICKS_PER_SECOND = 20;
 export const CELL_LENGTH = 1000;
+export const MAX_TICKS = TICKS_PER_SECOND * 60 * 15;
 
 const FIRST_ATTACK_DELAY = 10;
 const SPAWN_JITTER = 5;
+
+export type Ranks = Partial<Record<DragonId, number>>;
 
 export type Command = { type: 'place'; dragon: DragonId; hex: Hex } | { type: 'retreat' | 'power'; dragon: DragonId };
 
@@ -57,6 +61,7 @@ interface Spawn {
 
 export interface Battle {
   level: Level;
+  ranks: Ranks;
   tick: number;
   wave: number;
   lives: number;
@@ -92,9 +97,10 @@ function scheduleSpawns(level: Level, seed: number): Spawn[] {
   return spawns.map((spawn, order) => ({ spawn, order })).sort((a, b) => a.spawn.tick - b.spawn.tick || a.order - b.order).map(({ spawn }) => spawn);
 }
 
-export function createBattle(level: Level, seed: number): Battle {
+export function createBattle(level: Level, seed: number, ranks: Ranks = {}): Battle {
   return {
     level,
+    ranks,
     tick: 0,
     wave: 0,
     lives: level.lives,
@@ -162,6 +168,10 @@ export function canUnleash(battle: Battle, dragon: DragonId): PowerCheck {
   return countPowerTargets(battle, dragon) > 0 ? 'ok' : 'empty';
 }
 
+function damageOf(battle: Battle, dragon: DragonId, damage: number): number {
+  return strengthen(damage, battle.ranks[dragon] ?? 1);
+}
+
 function wound(enemy: Enemy, damage: number, burn: Burn | undefined, slow: Slow | undefined): void {
   enemy.health -= damage;
   if (burn && (enemy.burnTicks === 0 || burn.damage >= enemy.burnDamage)) {
@@ -195,7 +205,7 @@ function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void 
   const targets = powerTargets(battle, battle.dragons.find((d) => d.id === dragon)!);
   battle.energy -= cost;
   battle.recharge[dragon] = recharge;
-  for (const { enemy } of targets) wound(enemy, damage, burn, slow);
+  for (const { enemy } of targets) wound(enemy, damageOf(battle, dragon, damage), burn, slow);
   battle.fingerprint = mix(battle.fingerprint, targets.length);
   events.push({ type: 'power', dragon, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
 }
@@ -287,7 +297,7 @@ function attack(battle: Battle, events: BattleEvent[]): void {
     const targets = selectTargets(dragon, toPlane(placed.hex), candidates);
     if (targets.length === 0) continue;
     placed.cooldown = dragon.cooldown;
-    for (const { enemy } of targets) wound(enemy, dragon.damage, dragon.burn, dragon.slow);
+    for (const { enemy } of targets) wound(enemy, damageOf(battle, placed.id, dragon.damage), dragon.burn, dragon.slow);
     events.push({ type: 'attack', dragon: placed.id, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
   }
 }

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { forestEdge, formatFingerprint, parseRecording, replay } from '@ryujin/sim';
 
 const hexAt = (column: number, row: number) => ({ q: column - (row - (row & 1)) / 2, r: row });
 
@@ -34,8 +35,9 @@ const fightWithPowers = (page: Page, seconds: number) =>
     }
   }, seconds * 20);
 
-test('three dragons and their powers win the level', async ({ page }) => {
+test('three dragons and their powers win the level, and the server rules agree', async ({ page }) => {
   await open(page);
+  await page.evaluate(() => window.ryujin!.start(42));
   await dragTo(page, 'hibana', 3, 3);
   await expect(page.locator('[data-dragon=hibana]')).toHaveClass(/is-placed/);
   await expect(page.locator('#energy')).toHaveText('2');
@@ -47,7 +49,10 @@ test('three dragons and their powers win the level', async ({ page }) => {
   await expect(page.locator('[data-dragon=shizuku]')).toHaveClass(/is-placed/);
   await fightWithPowers(page, 400);
   await expect(page.locator('#result-title')).toHaveText('Victoire');
-  await expect(page.locator('#result-code')).toHaveText(/^[0-9A-F]{8}$/);
+  const recording = parseRecording(await page.evaluate(() => JSON.parse(JSON.stringify(window.ryujin!.game.recording)) as unknown));
+  const battle = replay(forestEdge, 42, {}, recording!);
+  expect(battle.status).toBe('won');
+  await expect(page.locator('#result-code')).toHaveText(formatFingerprint(battle.fingerprint));
   await page.getByRole('button', { name: 'Rejouer' }).click();
   await expect(page.locator('#lives')).toHaveText('20');
 });
@@ -81,7 +86,7 @@ test('a tap selects, places, inspects and removes a dragon', async ({ page }) =>
   await page.mouse.click(cell.x, cell.y);
   await expect(page.locator('[data-dragon=okibi]')).toHaveClass(/is-placed/);
   await page.mouse.click(cell.x, cell.y);
-  await expect(page.locator('#details-name')).toHaveText('Okibi');
+  await expect(page.locator('#details-name')).toHaveText('Okibi, niveau 1');
   await page.locator('#retreat').click();
   await expect(page.locator('[data-dragon=okibi]')).not.toHaveClass(/is-placed/);
   await expect(page.locator('#energy')).toHaveText('3');

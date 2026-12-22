@@ -51,15 +51,73 @@
 <main id="home" class="panel">
   <p class="kanji" lang="ja">龍神</p>
   <h1>Ryujin</h1>
-  <p id="lead" class="lead">Les chasseurs approchent. Défends le sanctuaire avec tes dragons.</p>
+  <p id="lead" class="lead for-visitor">Les chasseurs approchent. Défends le sanctuaire avec tes dragons.</p>
+  <p class="notice for-offline">Le serveur ne répond pas. Tu peux jouer, mais sans gagner d’expérience.</p>
+  <section class="profile for-member" aria-label="Ma progression">
+    <div class="profile-line"><strong id="player-name"></strong><span class="shards" aria-label="Éclats draconiques"><i class="shard"></i><b id="player-shards"></b></span></div>
+    <div class="bar"><i id="player-bar"></i></div>
+    <div class="profile-line small"><span id="player-rank"></span><span id="player-experience"></span></div>
+    <ul id="roster"></ul>
+  </section>
+  <button id="open-join" class="button for-guest" type="button">Créer ma partie</button>
+  <button id="open-recover" class="button plain for-guest" type="button">Retrouver ma partie</button>
   <button id="play" class="button" type="button">Jouer</button>
-  <button id="check" class="button plain" type="button">Tester ce téléphone</button>
+  <button id="retry" class="button plain for-offline" type="button">Réessayer</button>
+  <button id="open-account" class="button plain for-member" type="button">Mon compte</button>
+  <button id="check" class="link" type="button">Tester ce téléphone</button>
   <p id="check-report" role="status" hidden></p>
 </main>
+
+<section id="join" class="panel" hidden>
+  <h2>Ta partie</h2>
+  <p id="join-install" class="notice" hidden>Sur iPhone, ajoute d’abord Ryujin à l’écran d’accueil : bouton Partager, puis « Sur l’écran d’accueil ». Ouvre ensuite le jeu depuis son icône et tape ton code d’invitation.</p>
+  <form id="join-form" class="form">
+    <label for="join-name">Pseudo</label>
+    <input id="join-name" name="name" type="text" minlength="2" maxlength="16" required autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next">
+    <label for="join-invite">Code d’invitation</label>
+    <input id="join-invite" name="invite" type="text" maxlength="100" required autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <p id="join-error" class="error" role="alert"></p>
+    <button class="button" type="submit">Créer ma partie</button>
+  </form>
+  <button class="button plain" type="button" data-home>Retour</button>
+</section>
+
+<section id="recover" class="panel" hidden>
+  <h2>Te revoilà</h2>
+  <form id="recover-form" class="form">
+    <label for="recover-code">Code de récupération</label>
+    <input id="recover-code" name="code" type="text" maxlength="40" required placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <p id="recover-error" class="error" role="alert"></p>
+    <button class="button" type="submit">Retrouver ma partie</button>
+  </form>
+  <button class="button plain" type="button" data-home>Retour</button>
+</section>
+
+<section id="code" class="panel" hidden>
+  <h2>Ton code</h2>
+  <p class="lead">Note-le dans un endroit sûr. C’est le seul moyen de retrouver ta partie sur un autre téléphone.</p>
+  <p id="code-value"></p>
+  <button id="copy" class="button plain" type="button">Copier le code</button>
+  <button class="button" type="button" data-home>C’est noté</button>
+</section>
+
+<section id="account" class="panel" hidden>
+  <h2>Compte</h2>
+  <p class="lead">Un nouveau code de récupération remplace l’ancien.</p>
+  <p id="account-error" class="error" role="alert"></p>
+  <button id="renew" class="button plain" type="button">Nouveau code</button>
+  <button id="erase" class="button danger" type="button">Supprimer mon compte</button>
+  <button class="button plain" type="button" data-home>Retour</button>
+</section>
 
 <section id="result" class="panel" hidden>
   <h2 id="result-title"></h2>
   <p id="result-text" class="lead"></p>
+  <div id="gains" role="status" hidden>
+    <div class="gains-line"><span><b id="gains-experience"></b> expérience</span><span><b id="gains-shards"></b> éclats</span></div>
+    <div class="bar"><i id="gains-bar"></i></div>
+    <p id="gains-text"></p>
+  </div>
   <button id="replay" class="button" type="button">Rejouer</button>
   <button id="leave" class="button plain" type="button">Accueil</button>
   <p class="code">Empreinte de la partie : <span id="result-code"></span></p>

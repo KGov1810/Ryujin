@@ -1,0 +1,19 @@
+{
+  "name": "@ryujin/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./protocol": "./src/protocol.ts"
+  },
+  "scripts": {
+    "dev": "wrangler dev",
+    "types": "wrangler types"
+  },
+  "dependencies": {
+    "@ryujin/sim": "0.1.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.2"
+  }
+}

@@ -42,6 +42,7 @@ export class Hud {
   private shownLives = 0;
   private toastTimer = 0;
   private inspected: DragonId | null = null;
+  private ranks: Battle['ranks'] = {};
 
   constructor(actions: HudActions) {
     element('pause').addEventListener('click', () => actions.pause());
@@ -62,6 +63,7 @@ export class Hud {
   }
 
   update(battle: Battle): void {
+    this.ranks = battle.ranks;
     setText(this.lives, String(battle.lives));
     if (battle.lives < this.shownLives) this.pulse(this.lives.parentElement!);
     this.shownLives = battle.lives;
@@ -93,7 +95,7 @@ export class Hud {
     this.details.hidden = !dragon;
     if (!dragon) return;
     const { name, range, power } = dragons[dragon];
-    setText(element('details-name'), name);
+    setText(element('details-name'), `${name}, niveau ${this.ranks[dragon] ?? 1}`);
     setText(element('details-text'), `${abilities[dragon]} Portée : ${range} cases.`);
     setText(element('details-power'), `${power.name} : ${powers[dragon]}`);
     setText(element('unleash'), `${power.name} (${power.cost})`);

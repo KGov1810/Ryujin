@@ -5,4 +5,7 @@ export * from './enemies.ts';
 export * from './fingerprint.ts';
 export * from './hex.ts';
 export * from './levels.ts';
+export * from './progression.ts';
 export * from './reference.ts';
+export * from './replay.ts';
+export * from './rules.ts';

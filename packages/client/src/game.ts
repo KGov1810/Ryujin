@@ -1,5 +1,5 @@
 import { buildableCells, canPlace, canUnleash, createBattle, dragons, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
@@ -24,6 +24,7 @@ export class Game {
   readonly stage: Stage;
   readonly rig: CameraRig;
   battle: Battle;
+  recording: Recording = [];
   speed = 1;
   paused = true;
   private readonly level: Level;
@@ -50,12 +51,13 @@ export class Game {
     this.stage.refreshShadows();
   }
 
-  restart(seed: number): void {
+  restart(seed: number, ranks: Ranks = {}): void {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.commands.length = 0;
     this.pending = 0;
-    this.battle = createBattle(this.level, seed);
+    this.recording = [];
+    this.battle = createBattle(this.level, seed, ranks);
     this.crowd.remember(this.battle);
     this.clearAim();
     this.listener.changed(this.battle);
@@ -163,7 +165,9 @@ export class Game {
 
   private advance(): void {
     this.crowd.remember(this.battle);
-    const events = step(this.battle, this.commands.splice(0));
+    const commands = this.commands.splice(0);
+    for (const command of commands) this.recording.push({ tick: this.battle.tick, command });
+    const events = step(this.battle, commands);
     this.syncDragons();
     for (const event of events) {
       this.play(event);

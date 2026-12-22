@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : un niveau jouable avec Okibi, Shizuku et Hibana. Le plan est dans `tasks/`.
+Étape actuelle : comptes, sauvegarde et progression, sur un premier niveau avec Okibi, Shizuku et Hibana. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 
@@ -13,17 +13,20 @@ npm install
 npm run dev
 ```
 
-Ouvre l'adresse « Network » affichée depuis un téléphone connecté au même Wi-Fi.
+Ouvre l'adresse « Network » affichée depuis un téléphone connecté au même Wi-Fi. Sans serveur, on joue sans compte.
+
+Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.dev.vars` avec une ligne `INVITE_CODE=un-code-de-test`, lance `npm run build`, puis `npm run dev:server` dans un second terminal.
 
 ## Commandes
 
 | Commande | Rôle |
 | --- | --- |
-| `npm test` | Tests des règles du combat |
+| `npm test` | Tests des règles et du serveur |
 | `npm run build` | Vérification des types et construction |
 | `npm run e2e` | Parties complètes dans un navigateur |
 | `npm run balance` | 1 000 parties jouées par des robots |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |
+| `npm run deploy` | Mise en ligne sur Cloudflare, lancée par GitHub |
 
 Ajoute `?debug` à l'adresse du jeu pour afficher les images par seconde.
 
@@ -31,4 +34,17 @@ Ajoute `?debug` à l'adresse du jeu pour afficher les images par seconde.
 
 - `packages/sim` : règles du combat, en nombres entiers pour donner le même résultat sur tous les téléphones
 - `packages/client` : 3D, interface et commandes tactiles
+- `packages/server` : comptes, sauvegardes et vérification des victoires, sur Cloudflare
 - `e2e` : parties complètes, sur les moteurs de Chrome et de Safari
+
+## Mise en ligne
+
+Chaque envoi sur `main` lance les tests, puis met le jeu en ligne sur Cloudflare. Trois secrets sont nécessaires dans les réglages du dépôt GitHub. S'il en manque un, les tests tournent, la mise en ligne est sautée et GitHub affiche un avertissement :
+
+| Secret | Rôle |
+| --- | --- |
+| `CLOUDFLARE_ACCOUNT_ID` | Compte Cloudflare où le jeu est en ligne |
+| `CLOUDFLARE_API_TOKEN` | Clé créée avec le modèle « Edit Cloudflare Workers » |
+| `INVITE_CODE` | Code d'invitation du groupe, 12 caractères au minimum |
+
+Le lien à donner aux joueurs est l'adresse du jeu suivie de `#invitation=` et du code.

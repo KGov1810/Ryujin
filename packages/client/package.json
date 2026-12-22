@@ -13,5 +13,8 @@
     "@fontsource/grenze-gotisch": "^5.3.1",
     "@ryujin/sim": "0.1.0",
     "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@ryujin/server": "0.1.0"
   }
 }

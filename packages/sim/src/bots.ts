@@ -1,5 +1,5 @@
-import { canPlace, canUnleash, countPowerTargets, createBattle, step, TICKS_PER_SECOND } from './battle.ts';
-import type { Battle, Command } from './battle.ts';
+import { canPlace, canUnleash, countPowerTargets, createBattle, MAX_TICKS, step } from './battle.ts';
+import type { Battle, Command, Ranks } from './battle.ts';
 import { dragonIds, dragons } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
@@ -7,13 +7,13 @@ import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex } from './hex.ts';
 import { buildableCells } from './levels.ts';
 import type { Level } from './levels.ts';
+import { MAX_RANK } from './progression.ts';
 import { createRandom } from './random.ts';
 
 export type Plan = { dragon: DragonId; hex: Hex }[];
 
 export type Strategy = (level: Level, seed: number) => Plan;
 
-const MAX_TICKS = TICKS_PER_SECOND * 60 * 15;
 const WORTHWHILE_TARGETS = 5;
 
 export const idle: Strategy = () => [];
@@ -67,8 +67,8 @@ function choosePower(battle: Battle): Command[] {
   return ready ? [{ type: 'power', dragon: ready }] : [];
 }
 
-export function playPlan(level: Level, seed: number, plan: Plan, usePowers: boolean): Battle {
-  const battle = createBattle(level, seed);
+export function playPlan(level: Level, seed: number, plan: Plan, usePowers: boolean, ranks: Ranks = {}): Battle {
+  const battle = createBattle(level, seed, ranks);
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
     const next = waiting[0];
@@ -82,10 +82,14 @@ export function playPlan(level: Level, seed: number, plan: Plan, usePowers: bool
   return battle;
 }
 
+function referenceRanks(seed: number): Ranks {
+  return { okibi: 1 + (seed % MAX_RANK), shizuku: 1 + ((seed * 7) % MAX_RANK), hibana: 1 + ((seed * 13) % MAX_RANK) };
+}
+
 export function combineFingerprints(level: Level, firstSeed: number, count: number, start = EMPTY_FINGERPRINT): number {
   let combined = start;
   for (let seed = firstSeed; seed < firstSeed + count; seed++) {
-    combined = mix(combined, playPlan(level, seed, scattered(level, seed), true).fingerprint);
+    combined = mix(combined, playPlan(level, seed, scattered(level, seed), true, referenceRanks(seed)).fingerprint);
   }
   return combined;
 }

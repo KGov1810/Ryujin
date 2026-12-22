@@ -10,11 +10,13 @@
   ],
   "scripts": {
     "dev": "npm run dev -w packages/client",
+    "dev:server": "npm run dev -w packages/server",
     "build": "npm run typecheck && npm run build -w packages/client",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json && npm run types -w packages/server && tsc --noEmit -p packages/server/tsconfig.json",
     "test": "vitest run",
     "balance": "node scripts/balance.ts",
     "fingerprint": "node scripts/fingerprint.ts",
+    "deploy": "node scripts/deploy.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {
