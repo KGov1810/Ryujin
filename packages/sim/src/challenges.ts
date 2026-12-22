@@ -1,5 +1,5 @@
 import type { Battle } from './battle.ts';
-import { CALLS_FOR_CHALLENGE, DRAGONS_FOR_CHALLENGE, POWERS_FOR_CHALLENGE, TARGETS_FOR_CHALLENGE } from './modifiers.ts';
+import { CALLS_FOR_CHALLENGE, DRAGONS_FOR_CHALLENGE, HOLD_FOR_CHALLENGE, POWERS_FOR_CHALLENGE, TARGETS_FOR_CHALLENGE } from './modifiers.ts';
 import type { ChallengeId } from './modifiers.ts';
 
 export type ChallengeState = 'open' | 'met' | 'failed';
@@ -10,6 +10,7 @@ const checks: Record<ChallengeId, { met(battle: Battle): boolean; failed(battle:
   duo: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.placed.length > DRAGONS_FOR_CHALLENGE },
   grounded: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.glider > 0 },
   toppled: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.colossus > 0 },
+  untangled: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.longestHold > HOLD_FOR_CHALLENGE },
   powerful: { met: ({ stats }) => stats.powers >= POWERS_FOR_CHALLENGE, failed: () => false },
   burst: { met: ({ stats }) => stats.widestPower >= TARGETS_FOR_CHALLENGE, failed: () => false },
   swift: { met: ({ stats }) => stats.calls >= CALLS_FOR_CHALLENGE, failed: () => false },

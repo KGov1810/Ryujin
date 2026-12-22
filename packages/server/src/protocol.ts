@@ -11,6 +11,12 @@ export interface Player extends Progress {
   won: [number, number][];
 }
 
+export interface Friend {
+  name: string;
+  rank: number;
+  hex: Hex | null;
+}
+
 export interface Ticket {
   id: string;
   seed: number;

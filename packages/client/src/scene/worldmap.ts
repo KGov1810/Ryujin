@@ -1,9 +1,10 @@
 import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
 import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
+import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
-import { banner, buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
+import { banner, buildingOf, choose, discard, hunterGate, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
@@ -20,6 +21,8 @@ const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
 const SPACING = 1.732;
+const KNOWN_REACH = 5.2;
+const FLAG = { width: 256, height: 88, pixels: 38 };
 const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
   home: { wild: 0, mist: 0, trees: 0 },
   won: { wild: 0, mist: 0, trees: 3 },
@@ -29,6 +32,7 @@ const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
 };
 const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const badges = new Map<string, THREE.SpriteMaterial>();
+const flags = new Map<string, THREE.SpriteMaterial>();
 
 const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
   horde: (pen) => {
@@ -77,14 +81,66 @@ function disc(pen: CanvasRenderingContext2D, x: number, y: number, radius: numbe
   pen.stroke();
 }
 
-function badgeOf({ difficulty, threat, rule }: Card, effort: Effort): THREE.SpriteMaterial {
-  const key = `${difficulty}:${threat}:${effort}:${rule !== null}`;
+function antlers(pen: CanvasRenderingContext2D): void {
+  pen.lineWidth = 6;
+  pen.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    pen.beginPath();
+    pen.moveTo(side * 4, 8);
+    pen.quadraticCurveTo(side * 20, 4, side * 19, -17);
+    pen.moveTo(side * 14, -1);
+    pen.lineTo(side * 6, -13);
+    pen.stroke();
+  }
+  pen.beginPath();
+  pen.moveTo(-7, 4);
+  pen.lineTo(7, 4);
+  pen.lineTo(0, 20);
+  pen.fill();
+}
+
+function pictureOf(canvas: HTMLCanvasElement, opacity = 1): THREE.SpriteMaterial {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, opacity });
+}
+
+function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
+  const key = `${rank}:${name}`;
+  const known = flags.get(key);
+  if (known) return known;
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas, { width: FLAG.width, height: FLAG.height });
+  const pen = canvas.getContext('2d')!;
+  pen.beginPath();
+  pen.roundRect(4, 4, FLAG.width - 8, 58, 14);
+  pen.moveTo(FLAG.width / 2 - 13, 61);
+  pen.lineTo(FLAG.width / 2, 84);
+  pen.lineTo(FLAG.width / 2 + 13, 61);
+  pen.fillStyle = '#1b6f78';
+  pen.fill();
+  pen.lineWidth = 4;
+  pen.strokeStyle = '#8fe6e0';
+  pen.stroke();
+  pen.fillStyle = '#ffffff';
+  pen.font = '600 34px Grenze, serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(name, FLAG.width / 2, 33, FLAG.width - 34);
+  const material = pictureOf(canvas);
+  material.sizeAttenuation = false;
+  flags.set(key, material);
+  return material;
+}
+
+function badgeOf({ difficulty, threat, rule, den }: Card, effort: Effort, reachable: boolean): THREE.SpriteMaterial {
+  const key = `${difficulty}:${den ? 'den' : threat}:${effort}:${rule !== null}:${reachable}`;
   const known = badges.get(key);
   if (known) return known;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 176;
   const pen = canvas.getContext('2d')!;
-  disc(pen, 80, 80, 60, rule ? '#5a3a86' : '#1e2233', rings[effort], 11);
+  disc(pen, 80, 80, 60, den ? '#8c1f2a' : rule ? '#5a3a86' : '#1e2233', rings[effort], 11);
   pen.fillStyle = '#ffffff';
   pen.font = `600 ${difficulty > 99 ? 52 : 74}px Grenze, serif`;
   pen.textAlign = 'center';
@@ -93,10 +149,8 @@ function badgeOf({ difficulty, threat, rule }: Card, effort: Effort): THREE.Spri
   disc(pen, 136, 134, 33, '#f4f6f8', rings[effort], 7);
   pen.fillStyle = pen.strokeStyle = '#1e2233';
   pen.translate(136, 134);
-  glyphs[threat](pen);
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
+  (den ? antlers : glyphs[threat])(pen);
+  const material = pictureOf(canvas, reachable ? 1 : 0.72);
   badges.set(key, material);
   return material;
 }
@@ -106,6 +160,8 @@ export class WorldMap {
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
   private readonly biome: Biome;
   private readonly tiles = new THREE.Group();
+  private readonly flags = new THREE.Group();
+  private friends: readonly Friend[] = [];
   private readonly cursor = new HexHighlight('#ffd84a', 0.55, 0.96, 0.1);
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly raycaster = new THREE.Raycaster();
@@ -123,7 +179,7 @@ export class WorldMap {
 
   constructor(biome: Biome) {
     this.biome = biome;
-    this.object.add(this.tiles, this.cursor.object);
+    this.object.add(this.tiles, this.cursor.object, this.flags);
     this.object.visible = false;
   }
 
@@ -142,6 +198,28 @@ export class WorldMap {
     this.rank = rank;
     this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
     this.rebuild();
+  }
+
+  welcome(friends: readonly Friend[]): void {
+    this.friends = friends.filter(({ hex }) => hex !== null);
+    this.flags.clear();
+    const crowd = new Map<string, number>();
+    for (const friend of this.friends) {
+      const hex = friend.hex!;
+      const floor = crowd.get(hexKey(hex)) ?? 0;
+      crowd.set(hexKey(hex), floor + 1);
+      const flag = new THREE.Sprite(flagOf(friend));
+      flag.position.copy(hexToWorld(hex, 0.7));
+      flag.center.set(0.5, -0.12 - floor * 0.72);
+      flag.renderOrder = 9;
+      this.flags.add(flag);
+    }
+    this.scaleFlags();
+  }
+
+  private scaleFlags(): void {
+    const height = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * FLAG.pixels) / this.size.height;
+    for (const flag of this.flags.children) flag.scale.set((height * FLAG.width) / FLAG.height, height, 1);
   }
 
   openPlaces(): Hex[] {
@@ -168,12 +246,13 @@ export class WorldMap {
     this.margin = right / width;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
+    this.scaleFlags();
   }
 
   drag(dx: number, dy: number): void {
     const scale = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.distance) / this.size.height;
     const next = this.wanted.clone().add(new THREE.Vector3(-dx * scale, 0, (-dy * scale) / Math.sin(TILT)));
-    if (this.isNearKnown(worldToHex(next.x, next.z))) this.wanted.copy(next);
+    if (this.distanceToKnown(next) <= Math.max(KNOWN_REACH, this.distanceToKnown(this.wanted))) this.wanted.copy(next);
     this.target.copy(this.wanted);
   }
 
@@ -220,13 +299,13 @@ export class WorldMap {
     return isReachable(hex, (cell) => this.won.has(hexKey(cell)));
   }
 
-  private isNearKnown(hex: Hex): boolean {
-    if (hexDistance(hex, SANCTUARY) <= 3) return true;
+  private distanceToKnown(point: THREE.Vector3): number {
+    let nearest = point.distanceTo(hexToWorld(SANCTUARY));
     for (const key of this.won) {
       const [q, r] = key.split(',').map(Number);
-      if (hexDistance(hex, { q: q!, r: r! }) <= 3) return true;
+      nearest = Math.min(nearest, point.distanceTo(hexToWorld({ q: q!, r: r! })));
     }
-    return false;
+    return nearest;
   }
 
   private trails(cells: readonly Hex[]): [number, number][][] {
@@ -298,9 +377,10 @@ export class WorldMap {
     ground.position.set(x + width / 2, 0, z + depth / 2);
     this.tiles.add(ground, ...this.plant(cells, marks));
     for (const { hex, kind } of cells) {
-      if (kind !== 'open' || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
+      if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
       const card = describeCard(hex);
-      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank)));
+      if (kind === 'far' && !card.den) continue;
+      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank), kind === 'open'));
       badge.position.copy(hexToWorld(hex, 0.55));
       badge.scale.setScalar(1.12);
       badge.renderOrder = 8;
@@ -339,6 +419,7 @@ export class WorldMap {
         if (kind === 'won') put((draw < 0.62 ? flowering! : draw < 0.8 ? choose(biome.shrubs(), random()) : choose(biome.rocks(), random())).geometry, spot, 0.45);
         else put((draw < 0.72 ? evergreen! : choose(biome.plants().slice(1), random())).geometry, spot, 0.45);
       }
+      if (kind !== 'won' && describeCard(hex).den) put(buildingOf(hunterGate, biome), { at: at.clone().add(new THREE.Vector3(0, 0, -0.42)), scale: 0.52, turn: 0 }, 0.35);
       if (kind === 'won') put(buildingOf(banner, biome), { at: at.clone().add(new THREE.Vector3(-0.42, 0, -0.3)), scale: 0.8, turn: 0.2 }, 0.3);
     }
     const materials = propMaterials(marks);

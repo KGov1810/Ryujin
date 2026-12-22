@@ -18,7 +18,7 @@ beforeEach(() => {
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, slowTicks: 0, slowPercent: 0, route: kind === 'glider' ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, slowTicks: 0, slowPercent: 0, born: 0, route: kind === 'glider' ? 'air' : 'path' }));
   return battle;
 }
 

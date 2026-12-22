@@ -51,6 +51,10 @@
 ## Livraison 3 : ennemis et boss
 
 - [x] Tâche 9 : porte-boucliers, guérisseurs et colosses
-- [ ] Tâche 10 : tanières de boss
-- [ ] Tâche 11 : voir où en sont les autres joueurs
+- [x] Tâche 10 : tanières de boss
+- [x] Tâche 11 : voir où en sont les autres joueurs
+- [x] Retour sur iPhone : écran rempli depuis l’icône, page d’entrée, écran de chargement au retour dans l’app
+
+**Vérification :** `npm test`, `npm run e2e -- den iphone`
+
 - [ ] Point de contrôle : un boss battu, étape 2 validée

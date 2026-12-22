@@ -9,7 +9,7 @@ import { growthOf } from './progression.ts';
 import { createRandom } from './random.ts';
 import type { Random } from './random.ts';
 import { parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from './terrains.ts';
-import { arrivals, groupsOf, threatensFrom } from './threats.ts';
+import { arrivals, denFinale, groupsOf, threatensFrom } from './threats.ts';
 import type { ThreatId } from './threats.ts';
 
 export interface Card {
@@ -20,6 +20,7 @@ export interface Card {
   threat: ThreatId;
   rule: RuleId | null;
   challenge: ChallengeId;
+  den: boolean;
 }
 
 export type Effort = 'easy' | 'fair' | 'hard' | 'brutal';
@@ -36,6 +37,9 @@ const START_ENERGY = 5;
 const NEIGHBOR_COLORS = 3;
 const FIRST_SPECIAL_CELLS = 2;
 const FIRST_RULES = 3;
+const FIRST_DENS = 6;
+const DEN_BLOCK = { q: 5, r: 4 };
+const DEN_DELAY = 260;
 const MIN_WAVES = 5;
 const MAX_WAVES = 8;
 const relief: Record<RuleId, number> = { fog: 62, march: 88, pack: 98, twin: 97, famine: 100, fury: 97 };
@@ -61,16 +65,25 @@ export function isReachable(hex: Hex, isWon: (hex: Hex) => boolean): boolean {
   return !sameHex(hex, SANCTUARY) && !isWon(hex) && neighbors(hex).some((near) => sameHex(near, SANCTUARY) || isWon(near));
 }
 
+function isDen(hex: Hex, difficulty: number): boolean {
+  if (difficulty < FIRST_DENS) return false;
+  const block = { q: Math.floor(hex.q / DEN_BLOCK.q), r: Math.floor(hex.r / DEN_BLOCK.r) };
+  const random = randomOf(block, 4);
+  const den = { q: block.q * DEN_BLOCK.q + random.below(DEN_BLOCK.q - 1), r: block.r * DEN_BLOCK.r + random.below(DEN_BLOCK.r - 1) };
+  return sameHex(hex, den);
+}
+
 export function describeCard(hex: Hex): Card {
   const random = randomOf(hex, 1);
   const difficulty = hexDistance(hex, SANCTUARY);
   const terrain = terrainOf(hex, random);
   const threat = pick(random, threatensFrom(difficulty));
+  if (isDen(hex, difficulty)) return { hex, difficulty, biome: 'forest', terrain, threat, rule: null, challenge: 'untangled', den: true };
   const rule = difficulty >= FIRST_RULES && random.below(2) === 0 ? pick(random, ruleIds.filter((id) => id !== 'pack' || threat !== 'horde')) : null;
   const challenges: ChallengeId[] = ['untouched', 'steadfast', 'powerful', 'burst', 'duo', 'swift'];
   if (threat === 'raid') challenges.push('grounded', 'grounded');
   if (difficulty >= arrivals.colossus) challenges.push('toppled', 'toppled');
-  return { hex, difficulty, biome: 'forest', terrain, threat, rule, challenge: pick(random, challenges) };
+  return { hex, difficulty, biome: 'forest', terrain, threat, rule, challenge: pick(random, challenges), den: false };
 }
 
 function waveCount(difficulty: number): number {
@@ -98,12 +111,14 @@ export function wavesOf(threat: ThreatId, difficulty: number, strength: number, 
 }
 
 export function levelOf(card: Card): Level {
-  const { hex, difficulty, rule, threat } = card;
+  const { hex, difficulty, rule, threat, den } = card;
   const effects = ruleOf(rule ?? undefined);
   const { toughness, twinToughness } = forest[card.terrain]!;
   const { path, detour, obstacles, highlands, circles } = parsed[card.terrain]!;
   const tough = (rule === 'twin' ? twinToughness : toughness)[threat];
   const strength = Math.trunc((healthOf(difficulty) * tough * effects.health * (rule ? relief[rule] : 100)) / 1_000_000);
+  const waves = wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3));
+  const finale: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * healthOf(difficulty) * toughness.siege) / 10_000), groups: [...denFinale] };
   return {
     id: `forest:${hex.q}:${hex.r}`,
     name: 'La forêt',
@@ -117,6 +132,6 @@ export function levelOf(card: Card): Level {
     obstacles,
     ...(difficulty >= FIRST_SPECIAL_CELLS ? { highlands, circles } : {}),
     ...(rule ? { rule } : {}),
-    waves: wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3)),
+    waves: den ? [...waves.slice(0, -1), finale] : waves,
   };
 }

@@ -47,7 +47,8 @@ describe('world balance', () => {
   };
   const rateAt = (difficulty: number, games: number, ahead = 0): number => {
     const first = 3 * difficulty * (difficulty - 1);
-    return Array.from({ length: games }, (_, i) => play(first + (i % (6 * difficulty)), i + 1, skilled, ahead)).filter(Boolean).length / games;
+    const places = Array.from({ length: 6 * difficulty }, (_, i) => first + i).filter((place) => !describeCard(spiral(place)).den);
+    return Array.from({ length: games }, (_, i) => play(places[i % places.length]!, i + 1, skilled, ahead)).filter(Boolean).length / games;
   };
 
   it.each([

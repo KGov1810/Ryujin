@@ -58,6 +58,8 @@ function reinforce(threat: ThreatId, stage: Stage, difficulty: number, random: R
   return groups;
 }
 
+export const denFinale: readonly WaveGroup[] = [group('huntsman', 1, 1), group('swarm', 30, 26), group('soldier', 6, 110)];
+
 export function threatensFrom(difficulty: number): ThreatId[] {
   return difficulty < FIRST_RAID ? ['horde', 'stampede', 'siege'] : ['horde', 'stampede', 'raid', 'siege'];
 }

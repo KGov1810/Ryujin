@@ -14,8 +14,9 @@
 <link rel="icon" type="image/png" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-180.png">
 </head>
-<body data-screen="home">
+<body class="is-loading" data-screen="home">
 <canvas id="scene" aria-label="Terrain de jeu"></canvas>
+<i id="edge" hidden></i>
 
 <header id="top" hidden>
   <button id="pause" class="chip" type="button" aria-label="Pause"><i></i></button>
@@ -29,11 +30,19 @@
   <li id="goal-challenge"></li>
 </ul>
 
+<section id="boss" aria-label="Le Grand Veneur" hidden>
+  <p><strong>Le Grand Veneur</strong><span id="boss-net"></span></p>
+  <div id="boss-bar"><i></i></div>
+</section>
+
 <header id="map-top" hidden>
   <button id="map-home" class="chip" type="button" aria-label="Accueil"><i class="back"></i></button>
   <div class="chip wide"><span id="map-name"></span></div>
   <div class="chip" aria-label="Éclats draconiques"><i class="shard"></i><span id="map-shards"></span></div>
+  <button id="map-friends" class="chip" type="button" aria-controls="friends" aria-expanded="false" hidden></button>
 </header>
+
+<ul id="friends" hidden></ul>
 
 <section id="sheet" aria-live="polite" hidden>
   <h2 id="sheet-title"></h2>
@@ -148,6 +157,11 @@
 </section>
 
 <output id="meter" hidden></output>
+
+<div id="loading" role="status" aria-label="Chargement">
+  <p class="kanji" lang="ja">龍神</p>
+  <i></i>
+</div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

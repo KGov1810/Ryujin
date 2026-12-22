@@ -1,6 +1,6 @@
 import { RULES } from '@ryujin/sim';
 import type { Hex, Recording } from '@ryujin/sim';
-import type { ErrorCode, FinishRequest, JoinRequest, Outcome, Player, StartRequest, Ticket, Welcome } from '@ryujin/server/protocol';
+import type { ErrorCode, FinishRequest, Friend, JoinRequest, Outcome, Player, StartRequest, Ticket, Welcome } from '@ryujin/server/protocol';
 
 const PENDING_KEY = 'ryujin.pending';
 const MAX_PENDING = 20;
@@ -99,6 +99,14 @@ export class Account {
     this.player = null;
     this.status = 'guest';
     this.changed();
+  }
+
+  async friends(): Promise<Friend[]> {
+    try {
+      return await call<Friend[]>('GET', 'friends');
+    } catch {
+      return [];
+    }
   }
 
   startBattle(hex: Hex): Promise<Ticket> {

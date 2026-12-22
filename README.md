@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : une carte du monde infinie, la même pour tous, avec Okibi, Shizuku et Hibana. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
+Étape actuelle : une carte du monde infinie, la même pour tous, avec Okibi, Shizuku et Hibana, les tanières du Grand Veneur et la position des amis. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 

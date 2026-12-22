@@ -2,7 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { describeCard, dragonIds, gainExperience, hexKey, isReachable, levelOf, parseHex, parseRecording, replay, rewardOf, RULES } from '@ryujin/sim';
 import type { Hex, Ranks, Recording, Reward } from '@ryujin/sim';
 import { addressOf, readBody, readSession, refuse, Refusal, reply, sessionCookie } from './http.ts';
-import type { DragonProgress, Outcome, Player, Ticket, Welcome } from './protocol.ts';
+import type { DragonProgress, Friend, Outcome, Player, Ticket, Welcome } from './protocol.ts';
 import { digest, digestRecoveryCode, randomRecoveryCode, randomSeed, randomToken, sameInvitation } from './secrets.ts';
 
 const MAX_PLAYERS = 10;
@@ -56,6 +56,7 @@ const SCHEMA = `
     won_at INTEGER NOT NULL,
     PRIMARY KEY (player, q, r)
   );
+  CREATE INDEX IF NOT EXISTS victories_by_date ON victories (player, won_at);
   CREATE TABLE IF NOT EXISTS failures (
     address TEXT NOT NULL,
     at INTEGER NOT NULL
@@ -85,6 +86,13 @@ interface BattleRow extends Row {
   seed: number;
   ranks: string;
   outcome: string | null;
+}
+
+interface FriendRow extends Row {
+  name: string;
+  rank: number;
+  q: number | null;
+  r: number | null;
 }
 
 interface Result extends Reward {
@@ -124,6 +132,8 @@ export class Realm extends DurableObject<Env> {
         return this.describe(request);
       case 'DELETE /api/me':
         return this.erase(request);
+      case 'GET /api/friends':
+        return this.listFriends(request);
       case 'POST /api/battles':
         return this.startBattle(request);
       default:
@@ -184,6 +194,17 @@ export class Realm extends DurableObject<Env> {
     const { player } = await this.authenticate(request);
     this.sql.exec('DELETE FROM players WHERE id = ?', player);
     return reply(null, 204, sessionCookie('', 0));
+  }
+
+  private async listFriends(request: Request): Promise<Response> {
+    const { player } = await this.authenticate(request);
+    const rows = this.sql.exec<FriendRow>(
+      `SELECT name, rank, victories.q, victories.r FROM players
+       LEFT JOIN victories ON victories.rowid = (SELECT rowid FROM victories WHERE player = players.id ORDER BY won_at DESC, rowid DESC LIMIT 1)
+       WHERE players.id <> ? ORDER BY rank DESC, name_key`,
+      player,
+    );
+    return reply(rows.toArray().map(({ name, rank, q, r }): Friend => ({ name, rank, hex: q === null || r === null ? null : { q, r } })));
   }
 
   private async startBattle(request: Request): Promise<Response> {

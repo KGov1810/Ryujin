@@ -4,6 +4,7 @@ import type { Hud } from './hud.ts';
 
 const TAP_DISTANCE = 10;
 const FINGER_LIFT = 46;
+const FREE_REACH = 64;
 
 interface Drag {
   dragon: DragonId;
@@ -92,6 +93,7 @@ export class Controls {
   }
 
   private choose(dragon: DragonId): void {
+    if (this.game.freeDragon(dragon)) return;
     if (this.isPlaced(dragon)) {
       this.unleash(dragon);
       return;
@@ -145,6 +147,12 @@ export class Controls {
 
   private lift(event: PointerEvent): void {
     if (!this.fingers.delete(event.pointerId) || this.travelled > TAP_DISTANCE || this.game.battle.status !== 'running') return;
+    const held = this.selected ? null : this.game.heldNear(event.clientX, event.clientY, FREE_REACH);
+    if (held) {
+      this.cancel();
+      this.game.freeDragon(held);
+      return;
+    }
     const hex = this.game.hexAt(event.clientX, event.clientY);
     if (!hex) return;
     if (this.selected) {

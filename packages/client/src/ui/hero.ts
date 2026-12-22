@@ -2,12 +2,12 @@ import * as THREE from 'three';
 import type { Game } from '../game.ts';
 import { DragonView } from '../scene/dragons.ts';
 import { modelOf } from '../scene/models.ts';
-import { element, isShallow } from './dom.ts';
+import { element, isShallow, safeArea } from './dom.ts';
+import { roomAbove } from './room.ts';
 
 const NEARNESS = 0.4;
 const PROFILE = -1.05;
-const FILL = 0.84;
-const SMALLEST = 130;
+const FILL = 0.8;
 
 export class Hero {
   private readonly game: Game;
@@ -52,8 +52,7 @@ export class Hero {
   private settle(object: THREE.Object3D): void {
     const { innerWidth: width, innerHeight: height } = window;
     const text = [...element('home').children].find((child) => child.clientHeight > 0)!;
-    const free = Math.max(text.getBoundingClientRect().top, SMALLEST);
-    const room = isShallow() ? { x: width / 4, y: height / 2, width: width / 2, height } : { x: width / 2, y: free / 2 + 6, width, height: free };
+    const room = isShallow() ? { x: width / 4, y: height / 2, width: width / 2, height } : roomAbove(text.getBoundingClientRect().top, width, safeArea().top);
     const { camera } = this.game.rig;
     const distance = this.game.rig.reach * NEARNESS;
     const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360) * distance) / height;

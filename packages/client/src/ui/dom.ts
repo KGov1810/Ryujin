@@ -6,6 +6,14 @@ export function element<T extends HTMLElement = HTMLElement>(id: string): T {
 
 export const isShallow = (): boolean => window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
 
+export const isInstalled = (): boolean => ('standalone' in navigator && navigator.standalone === true) || window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches;
+
+export function safeArea(): { top: number; bottom: number } {
+  const style = getComputedStyle(document.documentElement);
+  const read = (side: string): number => Number.parseFloat(style.getPropertyValue(`--safe-${side}`)) || 0;
+  return { top: read('top'), bottom: read('bottom') };
+}
+
 export function setText(target: HTMLElement, value: string): void {
   if (target.textContent !== value) target.textContent = value;
 }

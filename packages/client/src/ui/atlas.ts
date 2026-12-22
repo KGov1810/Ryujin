@@ -1,8 +1,8 @@
-import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, SANCTUARY } from '@ryujin/sim';
 import type { Card, Hex } from '@ryujin/sim';
-import type { Player } from '@ryujin/server/protocol';
+import type { Friend, Player } from '@ryujin/server/protocol';
 import type { WorldMap } from '../scene/worldmap.ts';
-import { challengeTexts, effortTexts, ruleTexts, threatTexts } from './cards.ts';
+import { challengeTexts, denText, effortTexts, ruleTexts, threatTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
 const TAP_DISTANCE = 10;
@@ -13,10 +13,12 @@ export class Atlas {
   private card: Card | null = null;
   private rank = 1;
   private travelled = 0;
+  private player: Player | null = null;
 
   constructor(map: WorldMap, canvas: HTMLCanvasElement, explore: (card: Card) => void) {
     this.map = map;
     element('explore').addEventListener('click', () => this.card && explore(this.card));
+    element('map-friends').addEventListener('click', () => this.toggleFriends());
     canvas.addEventListener('pointerdown', (event) => this.touch(event));
     canvas.addEventListener('pointermove', (event) => this.slide(event));
     canvas.addEventListener('pointerup', (event) => this.lift(event));
@@ -25,6 +27,7 @@ export class Atlas {
   }
 
   private update(player: Player): void {
+    this.player = player;
     this.rank = player.rank;
     setText(element('map-name'), `${player.name}, niveau ${player.rank}`);
     setText(element('map-shards'), String(player.shards));
@@ -47,6 +50,49 @@ export class Atlas {
     this.choose(next);
   }
 
+  welcome(friends: readonly Friend[]): void {
+    this.map.welcome(friends);
+    element('map-friends').hidden = friends.length === 0;
+    setText(element('map-friends'), friends.length > 1 ? `${friends.length} amis` : '1 ami');
+    if (friends.length === 0 || !this.player) return this.toggleFriends(false);
+    const { name, rank, won } = this.player;
+    const last = won.at(-1);
+    const self: Friend = { name: `${name} (toi)`, rank, hex: last ? { q: last[0], r: last[1] } : SANCTUARY };
+    element('friends').replaceChildren(...[self, ...friends].map((friend) => this.rowOf(friend)));
+  }
+
+  private rowOf({ name, rank, hex }: Friend): HTMLLIElement {
+    const row = document.createElement('li');
+    const button = document.createElement('button');
+    const [who, where] = [document.createElement('strong'), document.createElement('span')];
+    const difficulty = hex ? hexDistance(hex, SANCTUARY) : 0;
+    button.type = 'button';
+    button.disabled = !hex;
+    setText(who, name);
+    setText(where, `Niveau ${rank}, ${difficulty > 0 ? `difficulté ${difficulty}` : 'au sanctuaire'}`);
+    button.append(who, where);
+    button.addEventListener('click', () => {
+      this.toggleFriends(false);
+      if (hex) this.visit(name, hex);
+    });
+    row.append(button);
+    return row;
+  }
+
+  private visit(name: string, hex: Hex): void {
+    this.map.glideTo(hex);
+    if (this.map.placeAt(hex) !== 'hidden') return this.choose(hex);
+    this.map.select(null);
+    this.card = null;
+    element('sheet').dataset['place'] = 'hidden';
+    this.describe(name, `Terres de difficulté ${hexDistance(hex, SANCTUARY)}, cachées par la brume. Explore jusqu’ici pour les voir.`);
+  }
+
+  toggleFriends(shown = element('friends').hidden): void {
+    element('friends').hidden = !shown;
+    element('map-friends').setAttribute('aria-expanded', String(shown));
+  }
+
   choose(hex: Hex): void {
     const place = this.map.placeAt(hex);
     if (place === 'hidden') return;
@@ -55,7 +101,7 @@ export class Atlas {
     element('sheet').dataset['place'] = place;
     if (place === 'home') this.describe('Ton sanctuaire', 'Gagne les cartes qui l’entourent pour dévoiler le monde.');
     if (place === 'won') this.describe('Carte gagnée', 'Tes dragons gardent cet endroit. Explore plus loin.');
-    if (place === 'far') this.describe('Terre inconnue', 'Gagne une carte voisine pour y accéder.');
+    if (place === 'far') this.describe(describeCard(hex).den ? denText.name : 'Terre inconnue', 'Gagne une carte voisine pour y accéder.');
     if (this.card) this.describeCard(this.card);
   }
 
@@ -66,10 +112,11 @@ export class Atlas {
   }
 
   private describeCard(card: Card): void {
-    const { difficulty, threat, rule, challenge } = card;
+    const { difficulty, threat, rule, challenge, den } = card;
     const effort = effortOf(difficulty, this.rank);
     const reward = rewardFor(card, false);
-    this.describe(`${threatTexts[threat].name} en forêt`, effort === 'brutal' ? `${threatTexts[threat].advice} Gagne d’abord des niveaux sur des cartes plus proches.` : threatTexts[threat].advice);
+    const { name, advice } = den ? denText : { name: `${threatTexts[threat].name} en forêt`, advice: threatTexts[threat].advice };
+    this.describe(name, effort === 'brutal' ? `${advice} Gagne d’abord des niveaux sur des cartes plus proches.` : advice);
     element('sheet-level').dataset['effort'] = effort;
     setText(element('sheet-level'), `Difficulté ${difficulty} : ${effortTexts[effort]}`);
     element('sheet-rule').hidden = rule === null;
@@ -89,6 +136,7 @@ export class Atlas {
 
   private touch(event: PointerEvent): void {
     if (!this.isShown()) return;
+    this.toggleFriends(false);
     this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     this.travelled = this.fingers.size === 1 ? 0 : TAP_DISTANCE + 1;
   }

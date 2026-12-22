@@ -1,9 +1,9 @@
 import { mkdirSync } from 'node:fs';
-import { careful, casual, describeCard, dragonIds, levelOf, recordPlan, replay, rewardOf, RULES } from '@ryujin/sim';
+import { careful, describeCard, dragonIds, hexDistance, levelOf, neighbors, recordPlan, replay, rewardOf, RULES, SANCTUARY, skilled, spiral } from '@ryujin/sim';
 import type { Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
-import type { Outcome, Player, Ticket, Welcome } from '../src/protocol.ts';
+import type { Friend, Outcome, Player, Ticket, Welcome } from '../src/protocol.ts';
 
 const INVITE = 'dragons-du-soir-2026';
 const root = new URL('..', import.meta.url).pathname;
@@ -36,6 +36,7 @@ async function call<T = object>(path: string, { method = 'POST', body, cookie = 
 
 const join = (name: string, invite = INVITE) => call<Welcome>('/api/join', { body: { name, invite } });
 const me = (cookie: string) => call<Player>('/api/me', { method: 'GET', cookie });
+const friends = (cookie: string) => call<Friend[]>('/api/friends', { method: 'GET', cookie });
 const FIRST: Hex = { q: 1, r: 0 };
 const startBattle = (cookie: string, hex: unknown = FIRST, rules: string = RULES) => call<Ticket>('/api/battles', { cookie, body: { rules, hex } });
 const finishBattle = (cookie: string, id: string, recording: unknown, rules: string = RULES) => call<Outcome>(`/api/battles/${id}/finish`, { cookie, body: { rules, recording } });
@@ -43,7 +44,7 @@ const finishBattle = (cookie: string, id: string, recording: unknown, rules: str
 function winningRecording({ seed, ranks, hex }: Ticket): Recording {
   const level = levelOf(describeCard(hex));
   for (let attempt = 0; attempt < 200; attempt++) {
-    const plan = attempt === 0 ? careful(level, seed) : casual(level, attempt);
+    const plan = attempt === 0 ? careful(level, seed) : skilled(level, attempt);
     const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks });
     if (battle.status === 'won') return recording;
   }
@@ -143,6 +144,7 @@ describe('sessions', () => {
   it.each([
     ['GET', '/api/me'],
     ['DELETE', '/api/me'],
+    ['GET', '/api/friends'],
     ['POST', '/api/recovery-code'],
     ['POST', '/api/battles'],
     ['POST', '/api/battles/abc/finish'],
@@ -222,6 +224,29 @@ describe('battles', () => {
     expect((await startBattle(cookie, { q: 0, r: -1 })).body.ranks).toEqual({ okibi: 2, shizuku: 2, hibana: 2 });
   });
 
+  it('pays the den of a boss beaten by freeing the dragons from its nets', async () => {
+    const { cookie } = await join('Hana');
+    const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den)!;
+    const win = async (hex: Hex): Promise<Outcome> => {
+      const { body: ticket } = await startBattle(cookie, hex);
+      return (await finishBattle(cookie, ticket.id, winningRecording(ticket))).body;
+    };
+    const way: Hex[] = [SANCTUARY];
+    while (hexDistance(way.at(-1)!, den.hex) > 1) way.push(neighbors(way.at(-1)!).sort((a, b) => hexDistance(a, den.hex) - hexDistance(b, den.hex))[0]!);
+    const known = new Set(way.map(({ q, r }) => `${q},${r}`));
+    const around = Array.from({ length: 40 }, (_, index) => spiral(index)).filter(({ q, r }) => !known.has(`${q},${r}`));
+    for (const hex of way.slice(1, 3)) await win(hex);
+    for (const hex of around) if ((await win(hex)).player.rank >= 5) break;
+    for (const hex of way.slice(3)) expect((await win(hex)).won).toBe(true);
+    const before = (await me(cookie)).body.shards;
+    const { body: ticket } = await startBattle(cookie, den.hex);
+    const recording = winningRecording(ticket);
+    expect(recording.some(({ command }) => command.type === 'free')).toBe(true);
+    const { body } = await finishBattle(cookie, ticket.id, recording);
+    expect(body).toMatchObject({ won: true, shards: 60 });
+    expect(body.player.shards).toBe(before + 60);
+  }, 120_000);
+
   it('gives nothing for a lost or abandoned battle', async () => {
     const { cookie } = await join('Hana');
     const { body: ticket } = await startBattle(cookie);
@@ -264,6 +289,32 @@ describe('battles', () => {
     expect([status, body.error]).toEqual([409, 'outdated']);
     const { body: ticket } = await startBattle(cookie);
     expect((await finishBattle(cookie, ticket.id, [], 'DEADBEEF')).status).toBe(409);
+  });
+});
+
+describe('friends', () => {
+  it('shows where the others stand, and nothing else about them', async () => {
+    const [hana, sora] = [await join('Hana'), await join('Sora')];
+    expect((await friends(hana.cookie)).body).toEqual([{ name: 'Sora', rank: 1, hex: null }]);
+    const { body: ticket } = await startBattle(sora.cookie);
+    await finishBattle(sora.cookie, ticket.id, winningRecording(ticket));
+    expect((await friends(hana.cookie)).body).toEqual([{ name: 'Sora', rank: 1, hex: FIRST }]);
+    expect((await friends(sora.cookie)).body).toEqual([{ name: 'Hana', rank: 1, hex: null }]);
+  });
+
+  it('follows the last map each of them won', async () => {
+    const [hana, sora] = [await join('Hana'), await join('Sora')];
+    for (const hex of [FIRST, { q: 0, r: 1 }]) {
+      const { body: ticket } = await startBattle(sora.cookie, hex);
+      await finishBattle(sora.cookie, ticket.id, winningRecording(ticket));
+    }
+    expect((await friends(hana.cookie)).body[0]!.hex).toEqual({ q: 0, r: 1 });
+  });
+
+  it('forgets a player who left', async () => {
+    const [hana, sora] = [await join('Hana'), await join('Sora')];
+    await call('/api/me', { method: 'DELETE', cookie: sora.cookie });
+    expect((await friends(hana.cookie)).body).toEqual([]);
   });
 });
 

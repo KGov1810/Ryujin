@@ -5,6 +5,7 @@ import { V, curvedCone, mesh, solid } from '../models/parts.ts';
 import { bake } from './bake.ts';
 import { glider } from './glider.ts';
 import { clock, hunterMaterial } from './hunters.ts';
+import { huntsman } from './huntsman.ts';
 import { modelOf, readyModel } from './models.ts';
 import type { HunterName } from './models.ts';
 import { isCalm } from './motion.ts';
@@ -19,9 +20,9 @@ const SIZE = 1.2;
 const LEAN = 0.45;
 const kinds = Object.keys(enemies) as EnemyKind[];
 const downloaded: HunterName[] = ['soldier', 'runner', 'swarm'];
-const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9 };
-const paces: Record<EnemyKind, number> = { soldier: 130, runner: 190, swarm: 130, glider: 400, bearer: 130, healer: 130, colossus: 210 };
-const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9 };
+const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6 };
+const paces: Record<EnemyKind, number> = { soldier: 130, runner: 190, swarm: 130, glider: 400, bearer: 130, healer: 130, colossus: 210, huntsman: 190 };
+const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3 };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
   const part = mesh(new THREE.BoxGeometry(...size), solid(color));
@@ -137,7 +138,7 @@ function colossus(): THREE.Group {
   return g;
 }
 
-const builders: Record<Exclude<EnemyKind, 'glider'>, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus };
+const builders: Record<Exclude<EnemyKind, 'glider'>, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus, huntsman };
 
 export class EnemyCrowd {
   readonly object = new THREE.Group();
@@ -260,7 +261,7 @@ export class EnemyCrowd {
         const radius = heal.range * CELL_WIDTH * (0.2 + phase * 1.6);
         if (phase < 0.5) this.auras.setMatrixAt(auras++, matrix.compose(V(at.x, AURA_HEIGHT, at.z), new THREE.Quaternion(), V(radius, 1, radius)));
       }
-      if (enemy.health >= enemy.maxHealth) return;
+      if (enemy.health >= enemy.maxHealth || enemies[enemy.kind].net) return;
       const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
       const height = barHeights[enemy.kind];
       const top = V(at.x, at.y + altitude + height * Math.cos(LEAN), at.z - height * Math.sin(LEAN));

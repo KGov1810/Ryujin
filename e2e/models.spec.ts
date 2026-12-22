@@ -1,7 +1,9 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
+import { waitForGame } from './explorer.ts';
 
 async function placeOkibi(page: Page): Promise<void> {
+  await waitForGame(page);
   await page.evaluate(() => {
     window.ryujin!.start(42);
     window.ryujin!.game.place('okibi', { q: 1, r: 3 });

@@ -1,4 +1,11 @@
-export type EnemyKind = 'soldier' | 'swarm' | 'runner' | 'glider' | 'bearer' | 'healer' | 'colossus';
+export type EnemyKind = 'soldier' | 'swarm' | 'runner' | 'glider' | 'bearer' | 'healer' | 'colossus' | 'huntsman';
+
+export interface Net {
+  every: number;
+  hold: number;
+}
+
+export const NET: Net = { every: 240, hold: 100 };
 
 export interface EnemyDefinition {
   kind: EnemyKind;
@@ -10,6 +17,7 @@ export interface EnemyDefinition {
   flies?: boolean;
   armor?: number;
   heal?: { every: number; range: number; percent: number };
+  net?: Net;
 }
 
 export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
@@ -20,4 +28,5 @@ export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
   bearer: { kind: 'bearer', health: 150, speed: 36, damage: 2, energy: 2, killsPerEnergy: 1, armor: 50 },
   healer: { kind: 'healer', health: 120, speed: 40, damage: 1, energy: 3, killsPerEnergy: 1, heal: { every: 40, range: 2, percent: 8 } },
   colossus: { kind: 'colossus', health: 600, speed: 24, damage: 5, energy: 5, killsPerEnergy: 1 },
+  huntsman: { kind: 'huntsman', health: 1400, speed: 17, damage: 20, energy: 15, killsPerEnergy: 1, net: NET },
 };

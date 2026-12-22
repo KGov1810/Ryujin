@@ -17,6 +17,10 @@ export async function createGame(page: Page, name: string): Promise<string> {
   return code;
 }
 
+export async function waitForGame(page: Page): Promise<void> {
+  await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
+}
+
 export async function openMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();

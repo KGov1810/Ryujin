@@ -118,6 +118,7 @@ test('a placed dragon unleashes its power from its card, then recharges', async 
   await card.click();
   await expect(card).not.toHaveClass(/is-ready/);
   await expect(card.locator('.card-timer')).toHaveText(/^\d+$/);
+  await page.evaluate(() => (window.ryujin!.game.paused = true));
   await card.click();
   await expect(page.locator('#toast')).toContainText('se recharge');
 });

@@ -1,4 +1,4 @@
-import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dragons, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dragons, enemies, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
@@ -32,6 +32,7 @@ const refusals: Record<Refusal, string> = {
   absent: 'Pose d’abord ce dragon sur le terrain.',
   recharging: 'Ce pouvoir se recharge.',
   empty: 'Aucun ennemi à portée de ce pouvoir.',
+  held: 'Ce dragon est pris au filet : touche-le pour le libérer.',
 };
 
 export interface HudActions {
@@ -49,6 +50,7 @@ export class Hud {
   private readonly energy = element('energy');
   private readonly toast = element('toast');
   private readonly details = element('details');
+  private readonly boss = element('boss');
   private shownLives = 0;
   private toastTimer = 0;
   private inspected: DragonId | null = null;
@@ -92,21 +94,25 @@ export class Hud {
     this.wave.disabled = !callable;
     setText(this.wave, callable ? `Lancer la vague ${battle.wave + 1}` : battle.wave === 0 ? 'Prépare-toi' : `Vague ${battle.wave} sur ${battle.level.waves.length}`);
     this.introduce(battle);
+    this.showBoss(battle);
     if (this.card) this.showChallenge(battle, this.card.challenge);
     setText(this.energy, String(battle.energy));
     for (const [id, card] of this.cards) {
-      const placed = battle.dragons.some((d) => d.id === id);
+      const dragon = battle.dragons.find((d) => d.id === id);
+      const placed = dragon !== undefined;
+      const held = placed && dragon.held > 0;
       const { name, cost, power } = dragons[id];
       const price = placed ? powerCostOf(battle.level, id) : cost;
       const recharge = placed ? battle.recharge[id] : 0;
       card.classList.toggle('is-placed', placed);
+      card.classList.toggle('is-held', held);
       card.classList.toggle('is-short', battle.energy < price);
       card.classList.toggle('is-ready', canUnleash(battle, id) === 'ok');
       card.style.setProperty('--recharge', String(recharge / power.recharge));
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
-      setText(card.querySelector<HTMLElement>('.card-name')!, placed ? power.name : name);
+      setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : name);
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
-      card.setAttribute('aria-label', placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie` : `${name}, coûte ${price} d’énergie`);
+      card.setAttribute('aria-label', held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie` : `${name}, coûte ${price} d’énergie`);
     }
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }
@@ -165,6 +171,15 @@ export class Hud {
       this.introduced.add(kind);
       this.say(`${text.name} : ${text.trait}`, 4000);
     }
+  }
+
+  private showBoss(battle: Battle): void {
+    const hunter = battle.enemies.find(({ kind }) => enemies[kind].net);
+    this.boss.hidden = !hunter;
+    if (!hunter) return;
+    const { every } = enemies[hunter.kind].net!;
+    setText(element('boss-net'), `Filet dans ${Math.ceil((every - ((battle.tick - hunter.born) % every)) / TICKS_PER_SECOND)} s`);
+    element('boss-bar').style.setProperty('--left', String(Math.max(0, hunter.health / hunter.maxHealth)));
   }
 
   private bonusAt(hex: Hex): string {

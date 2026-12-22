@@ -10,7 +10,7 @@ import { Game } from './game.ts';
 import { Atlas } from './ui/atlas.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
-import { element, isShallow, setText } from './ui/dom.ts';
+import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Hero } from './ui/hero.ts';
 import { Hud } from './ui/hud.ts';
 import { explain } from './ui/messages.ts';
@@ -29,6 +29,12 @@ type Screen = AccountScreen | 'map' | 'play' | 'result';
 const PANELS = ['home', 'join', 'recover', 'code', 'account', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
+const RESTORE_DELAY = 4000;
+
+function describeScreen(): string {
+  const { top, bottom } = safeArea();
+  return `Écran ${window.screen.width}×${window.screen.height}, jeu ${window.innerWidth}×${window.innerHeight}, marges ${top} et ${bottom}${isInstalled() ? ', depuis l’icône' : ''}.`;
+}
 
 async function testPhone(): Promise<void> {
   const button = element<HTMLButtonElement>('check');
@@ -38,7 +44,8 @@ async function testPhone(): Promise<void> {
   report.dataset['state'] = 'running';
   const { compatible, fingerprint } = await checkCompatibility((ratio) => setText(report, `Test en cours : ${Math.round(ratio * 100)} %`));
   report.dataset['state'] = compatible ? 'ok' : 'failed';
-  setText(report, compatible ? `Compatible : 1 000 parties identiques (${fingerprint}).` : `Différence trouvée (${fingerprint}). Transmets ce code au créateur du jeu.`);
+  const verdict = compatible ? `Compatible : 1 000 parties identiques (${fingerprint}).` : `Différence trouvée (${fingerprint}). Transmets ce code au créateur du jeu.`;
+  setText(report, `${verdict} ${describeScreen()}`);
   button.disabled = false;
 }
 
@@ -70,6 +77,7 @@ function boot(): void {
     },
     event: (event) => {
       if (event.type === 'wave') hud.say(`Vague ${event.wave}`, 1400);
+      if (event.type === 'net') hud.say(`${dragons[event.dragon].name} est pris au filet : touche-le !`, 2600);
       if (event.type === 'power') hud.say(`${dragons[event.dragon].power.name} !`, 1100);
       if (event.type === 'end') finish(event.status);
     },
@@ -86,6 +94,7 @@ function boot(): void {
     for (const name of PANELS) element(name).hidden = name !== screen;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
     for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
+    atlas.toggleFriends(false);
     element('goals').hidden = screen !== 'play' || !card;
     game.showMap(screen === 'map');
     if (screen !== 'result') layout();
@@ -100,6 +109,10 @@ function boot(): void {
     game.paused = paused;
     hud.showSpeed(game.speed, paused);
     element('veil').hidden = !paused || document.body.classList.contains('is-waiting');
+  }
+
+  function pauseBattle(): void {
+    if (!game.paused && game.battle.status === 'running') setPaused(true);
   }
 
   function start(chosen: Card | null, seed = (Date.now() % 1_000_000_000) + 1, ranks: Ranks = {}): void {
@@ -123,6 +136,7 @@ function boot(): void {
     show('map');
     atlas.open(account.player, near, arriving);
     layout();
+    void account.friends().then((friends) => atlas.welcome(friends));
   }
 
   function reloadOnce(): boolean {
@@ -130,6 +144,12 @@ function boot(): void {
     sessionStorage.setItem(RELOAD_KEY, '1');
     location.reload();
     return true;
+  }
+
+  function reloadIfLost(): void {
+    if (!game.stage.isLost) return;
+    if (!document.hidden) return location.reload();
+    document.addEventListener('visibilitychange', () => window.setTimeout(reloadIfLost, RESTORE_DELAY), { once: true });
   }
 
   function train(): void {
@@ -203,6 +223,7 @@ function boot(): void {
     const framed = screen === 'play' || screen === 'map';
     const under = element(header!).getBoundingClientRect().bottom + 6;
     if (framed) document.body.style.setProperty('--under-header', `${under}px`);
+    element('edge').hidden = !isInstalled() || isShallow() || safeArea().top > 0 || window.innerHeight >= window.screen.height;
     const top = framed ? under + (screen === 'play' && !isShallow() ? HINT_HEIGHT : 0) : 20;
     const bottom = framed ? spaceUnder(element(footer!)) : 20;
     game.resize(window.innerWidth, window.innerHeight, { top, bottom, right: framed ? spaceBeside(element(footer!)) : 0 });
@@ -226,8 +247,11 @@ function boot(): void {
   new ResizeObserver(() => {
     if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')), spaceBeside(element('sheet')));
   }).observe(element('sheet'));
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden && !game.paused && game.battle.status === 'running') setPaused(true);
+  document.addEventListener('visibilitychange', () => document.hidden && pauseBattle());
+  canvas.addEventListener('webglcontextlost', () => {
+    document.body.classList.add('is-loading');
+    pauseBattle();
+    window.setTimeout(reloadIfLost, RESTORE_DELAY);
   });
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
@@ -253,6 +277,7 @@ function boot(): void {
     game.frame(now);
     hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
     previous = now;
+    if (document.body.classList.contains('is-loading') && !game.stage.isLost) document.body.classList.remove('is-loading');
     if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}, ${game.battle.enemies.length} ennemis`);
     requestAnimationFrame(loop);
   }
@@ -262,10 +287,15 @@ function boot(): void {
 watchButtons(document.body);
 element('check').addEventListener('click', () => void testPhone());
 
-try {
-  boot();
-} catch (error) {
-  console.error(error);
-  element<HTMLButtonElement>('play').disabled = true;
-  setText(element('lead'), 'Ce navigateur ne peut pas afficher la 3D. Mets-le à jour ou essaie un autre téléphone.');
+function launch(): void {
+  try {
+    boot();
+  } catch (error) {
+    console.error(error);
+    document.body.classList.remove('is-loading');
+    element<HTMLButtonElement>('play').disabled = true;
+    setText(element('lead'), 'Ce navigateur ne peut pas afficher la 3D. Mets-le à jour ou essaie un autre téléphone.');
+  }
 }
+
+requestAnimationFrame(() => window.setTimeout(launch));

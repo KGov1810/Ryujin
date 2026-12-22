@@ -45,7 +45,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 | Porte-bouclier | Armure : 50 % de dégâts en moins | ×1,5 | 2 | 2 |
 | Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
 | Colosse | Lent, ne peut pas être repoussé | ×6 | 5 | 5 |
-| Boss | Un pouvoir propre à chaque zone | ×30 | 15 | 10 |
+| Boss | Un pouvoir propre à chaque zone | ×14 | 15 | 20, la partie est perdue |
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
 

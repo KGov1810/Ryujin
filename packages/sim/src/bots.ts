@@ -1,7 +1,7 @@
 import { canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, enemyPosition, HEALTH_UNIT, MAX_TICKS, powerCostOf, powerTargets, rangeOf, routeLength, step } from './battle.ts';
 import type { Battle, Command, Ranks, Route } from './battle.ts';
 import { dragonIds, dragons } from './dragons.ts';
-import { enemies } from './enemies.ts';
+import { enemies, NET } from './enemies.ts';
 import type { DragonId } from './dragons.ts';
 import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex, Point } from './hex.ts';
@@ -19,6 +19,7 @@ const WORTHWHILE_TARGETS = 5;
 const SPARE_ENERGY = 12;
 const GOOD_CELLS = 6;
 const CALM = 2;
+const REACTION = 20;
 
 export const idle: Strategy = () => [];
 
@@ -97,21 +98,27 @@ function choosePower(battle: Battle): Command[] {
   return ready ? [{ type: 'power', dragon: ready }] : [];
 }
 
+function freeHeld(battle: Battle): Command[] {
+  const held = battle.dragons.find((d) => d.held > 0 && NET.hold - d.held >= REACTION);
+  return held ? [{ type: 'free', dragon: held.id }] : [];
+}
+
 export interface Habits {
   powers: boolean;
   calls?: boolean;
+  frees?: boolean;
   ranks?: Ranks;
 }
 
-export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, ranks = {} }: Habits): { battle: Battle; recording: Recording } {
+export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = {} }: Habits): { battle: Battle; recording: Recording } {
   const battle = createBattle(level, seed, ranks);
   const recording: Recording = [];
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
     const next = waiting[0];
-    let commands: Command[] = [];
-    if (next && canPlace(battle, next.dragon, next.hex) === 'ok') commands = [{ type: 'place', ...waiting.shift()! }];
-    else if (powers && !next) commands = choosePower(battle);
+    let commands = frees ? freeHeld(battle) : [];
+    if (commands.length === 0 && next && canPlace(battle, next.dragon, next.hex) === 'ok') commands = [{ type: 'place', ...waiting.shift()! }];
+    else if (commands.length === 0 && powers && !next) commands = choosePower(battle);
     if (calls && commands.length === 0 && battle.enemies.length <= CALM && canCall(battle)) commands = [{ type: 'call' }];
     for (const command of commands) recording.push({ tick: battle.tick, command });
     step(battle, commands);

@@ -39,7 +39,7 @@ function parseCommand(value: unknown): Command | null {
   if (value['type'] === 'call') return { type: 'call' };
   if (!isDragonId(value['dragon'])) return null;
   const { type, dragon } = value;
-  if (type === 'retreat' || type === 'power') return { type, dragon };
+  if (type === 'retreat' || type === 'power' || type === 'free') return { type, dragon };
   const hex = parseHex(value['hex']);
   return type === 'place' && hex ? { type, dragon, hex } : null;
 }

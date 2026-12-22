@@ -59,6 +59,10 @@ export class Stage {
     if (this.quality.update(elapsed)) this.renderer.setPixelRatio(this.quality.ratio);
   }
 
+  get isLost(): boolean {
+    return this.renderer.getContext().isContextLost();
+  }
+
   get framesPerSecond(): number {
     return this.quality.framesPerSecond;
   }

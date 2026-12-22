@@ -18,6 +18,12 @@ export const challengeTexts: Readonly<Record<ChallengeId, string>> = {
   swift: 'lancer 3 vagues en avance',
   grounded: 'ne laisser passer aucun planeur',
   toppled: 'ne laisser passer aucun colosse',
+  untangled: 'libérer chaque dragon en moins de 2 secondes',
+};
+
+export const denText = {
+  name: 'Tanière du Grand Veneur',
+  advice: 'Toutes les 12 secondes, son filet immobilise un dragon : touche vite le dragon pour le libérer. S’il atteint le sanctuaire, tu perds.',
 };
 
 export const highlandText = 'Rocher haut : portée +1.';
@@ -42,4 +48,5 @@ export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trai
   bearer: { name: 'Porte-boucliers', trait: 'moitié moins de dégâts, sauf les brûlures.' },
   healer: { name: 'Guérisseurs', trait: 'ils soignent les ennemis proches.' },
   colossus: { name: 'Colosse', trait: 'très résistant, il prend 5 vies s’il passe.' },
+  huntsman: { name: 'Le Grand Veneur', trait: 'libère tes dragons de ses filets et ne le laisse pas passer !' },
 };

@@ -80,6 +80,11 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 
 **Le boss de la forêt :** toutes les 12 secondes, le Grand Veneur lance un filet qui immobilise un dragon pendant 5 secondes. Un appui sur le dragon le libère tout de suite. Il faut donc rester attentif jusqu’à la fin.
 
+- **Sa cible :** le dragon le plus proche de lui.
+- **S’il atteint le sanctuaire :** la partie est perdue. Il faut le battre.
+- **Sa tanière :** elle n’a jamais de règle spéciale, et se reconnaît à son insigne rouge avec des bois de cerf.
+- **Difficulté :** à niveau égal, un joueur simulé qui libère ses dragons gagne 2 fois sur 3. S’il ne les libère jamais, il gagne moins de 1 fois sur 4.
+
 ## Progression
 
 En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on fait 50 invocations le premier mois (médianes sur 3 000 parties simulées, quêtes quotidiennes comprises).
@@ -95,6 +100,7 @@ En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on f
 - **Créer sa partie :** tu ouvres le lien d’invitation, tu choisis un pseudo et le jeu affiche ton code de récupération. Tu peux en demander un nouveau quand tu veux.
 - **Sur iPhone :** Safari et l’icône de l’écran d’accueil [ne partagent pas la connexion](https://dzone.com/articles/ios-pwa-installation?fromrel=true). Le jeu proposera donc d’ajouter l’icône avant de créer le compte.
 - **Coupure de réseau :** le résultat d’une carte reste sur le téléphone et part au retour du réseau.
+- **Ce que tes amis voient :** ton pseudo, ton niveau et la dernière carte que tu as gagnée.
 - **Données gardées :** ton pseudo et ta progression, rien d’autre. Un bouton efface tout le compte.
 
 ## Choix techniques
@@ -108,7 +114,7 @@ En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on f
 | Code de récupération | Gardé sous forme illisible, 10 essais par quart d’heure | Un code volé ou deviné serait le seul moyen d’entrer dans ta partie |
 | Mises à jour | Le téléphone et le serveur vérifient qu’ils ont la même version | Une ancienne version demande de recharger le jeu au lieu de perdre un résultat |
 
-Le coût reste à 0 €. Une carte jouée utilise 2 requêtes : à 10 joueurs et 50 cartes chacun par jour, cela fait 1 000 requêtes sur les [100 000 gratuites par jour](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+Le coût reste à 0 €. Une carte jouée utilise 3 requêtes, avec la position des amis : à 10 joueurs et 50 cartes chacun par jour, cela fait 1 500 requêtes sur les [100 000 gratuites par jour](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 
 ## Ordre des tâches
 

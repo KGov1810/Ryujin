@@ -13,8 +13,8 @@ export interface Reward {
 export function rewardFor(card: Card, challenge: boolean): Reward {
   const bonus = ruleOf(card.rule ?? undefined);
   return {
-    experience: withBonus(experienceFor(card.difficulty), bonus.experience + (challenge ? CHALLENGE_EXPERIENCE : 0)),
-    shards: withBonus(shardsFor(), bonus.shards),
+    experience: withBonus(experienceFor(card.difficulty, card.den), bonus.experience + (challenge ? CHALLENGE_EXPERIENCE : 0)),
+    shards: withBonus(shardsFor(card.den), bonus.shards),
     challenge,
   };
 }

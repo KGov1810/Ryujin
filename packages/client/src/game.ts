@@ -8,6 +8,7 @@ import { DragonView } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
+import { Nets } from './scene/nets.ts';
 import { Stage } from './scene/stage.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
@@ -19,6 +20,8 @@ const TICK = 1 / TICKS_PER_SECOND;
 const MAX_CATCH_UP = 0.25;
 const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
+const HUNTER_HAND = 1.6;
+const BODY_HEIGHT = 0.8;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export interface GameListener {
@@ -40,6 +43,7 @@ export class Game {
   private terrain: Terrain;
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
+  private readonly nets = new Nets();
   private readonly views = new Map<DragonId, DragonView>();
   private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
   private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
@@ -59,7 +63,7 @@ export class Game {
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
     this.terrain = this.build(level);
-    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
+    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
   }
@@ -84,6 +88,7 @@ export class Game {
   restart(seed: number, ranks: Ranks = {}): void {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
+    this.nets.clear();
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
@@ -174,6 +179,28 @@ export class Game {
     return check;
   }
 
+  isHeld(dragon: DragonId): boolean {
+    return this.battle.dragons.some((d) => d.id === dragon && d.held > 0);
+  }
+
+  heldNear(clientX: number, clientY: number, reach: number): DragonId | null {
+    let best: { dragon: DragonId; away: number } | null = null;
+    for (const { id, hex, held } of this.battle.dragons) {
+      if (held === 0) continue;
+      const { x, y } = this.rig.toScreen(hexToWorld(hex, this.rise(hex) + BODY_HEIGHT));
+      const away = Math.hypot(x - clientX, y - clientY);
+      if (away <= reach && (!best || away < best.away)) best = { dragon: id, away };
+    }
+    return best?.dragon ?? null;
+  }
+
+  freeDragon(dragon: DragonId): boolean {
+    if (!this.isHeld(dragon)) return false;
+    this.commands.push({ type: 'free', dragon });
+    this.advance();
+    return true;
+  }
+
   callWave(): boolean {
     if (!canCall(this.battle)) return false;
     this.commands.push({ type: 'call' });
@@ -210,7 +237,8 @@ export class Game {
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
-    for (const view of this.views.values()) view.update(visible, this.time);
+    for (const [id, view] of this.views) if (!this.nets.has(id)) view.update(visible, this.time);
+    this.nets.update(this.paused ? 0 : visible, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed);
@@ -253,13 +281,16 @@ export class Game {
       this.effects.puff(view.object.position, 0);
       view.dispose();
       this.views.delete(id);
+      this.nets.remove(id);
     }
+    for (const id of this.views.keys()) if (!this.isHeld(id) && this.nets.remove(id)) this.effects.puff(this.views.get(id)!.object.position, 0);
   }
 
   private play(event: BattleEvent): void {
     if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(event.targets[i]!))));
     if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
     if (event.type === 'death') this.effects.puff(toWorld(event.at, this.crowd.heightOf(event.enemy)), event.energy);
+    if (event.type === 'net') this.nets.cast(event.dragon, toWorld(event.from, HUNTER_HAND), this.views.get(event.dragon)!.object.position);
     if (event.type === 'leak') {
       this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
       this.rig.jolt();

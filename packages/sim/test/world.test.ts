@@ -32,7 +32,7 @@ describe('the world', () => {
   it('uses every terrain, every rule and every challenge', () => {
     expect(new Set(world.map((c) => c.terrain)).size).toBe(forest.length);
     expect(new Set(world.flatMap((c) => c.rule ?? [])).size).toBe(ruleIds.length);
-    expect(new Set(world.map((c) => c.challenge)).size).toBe(8);
+    expect(new Set(world.map((c) => c.challenge)).size).toBe(9);
     expect(new Set(world.map((c) => c.threat)).size).toBe(4);
   });
 
