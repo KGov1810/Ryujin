@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { careful, combineFingerprints, forestEdge, idle, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, scattered } from '../src/index.ts';
 import type { Strategy } from '../src/index.ts';
 
-function winRate(strategy: Strategy, games: number): number {
-  const wins = Array.from({ length: games }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1))).filter((b) => b.status === 'won');
+function winRate(strategy: Strategy, games: number, usePowers = true): number {
+  const wins = Array.from({ length: games }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1), usePowers)).filter((b) => b.status === 'won');
   return wins.length / games;
 }
 
@@ -16,10 +16,19 @@ describe('forest edge balance', () => {
     expect(winRate(careful, 50)).toBeGreaterThanOrEqual(0.9);
   });
 
-  it('makes random placement a coin toss', () => {
+  it('makes powers matter', () => {
+    expect(winRate(careful, 50, true) - winRate(careful, 50, false)).toBeGreaterThanOrEqual(0.4);
+  });
+
+  it('spends most of the energy on powers', () => {
+    const left = Array.from({ length: 50 }, (_, i) => playPlan(forestEdge, i + 1, careful(forestEdge, i + 1), true).energy);
+    expect(left.sort((a, b) => a - b)[25]).toBeLessThan(30);
+  });
+
+  it('leaves random placement a fair chance', () => {
     const rate = winRate(scattered, 200);
-    expect(rate).toBeGreaterThanOrEqual(0.3);
-    expect(rate).toBeLessThanOrEqual(0.6);
+    expect(rate).toBeGreaterThanOrEqual(0.4);
+    expect(rate).toBeLessThanOrEqual(0.8);
   });
 });
 

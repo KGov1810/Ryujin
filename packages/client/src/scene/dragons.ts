@@ -8,11 +8,13 @@ import { hexToWorld } from './units.ts';
 const SCALE = 0.8;
 const LANDING = 0.45;
 const STRIKE = 0.32;
+const UNLEASH = 0.75;
 const mouths: Record<DragonId, THREE.Vector3> = {
   okibi: new THREE.Vector3(0, 1.45, 1.25),
   shizuku: new THREE.Vector3(0, 1.35, 1.25),
   hibana: new THREE.Vector3(0, 2.25, 0.45),
 };
+const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);
 const cache = new Map<DragonId, BakedModel>();
 
 function modelOf(id: DragonId): BakedModel {
@@ -27,10 +29,12 @@ export class DragonView {
   readonly id: DragonId;
   readonly object = new THREE.Group();
   private readonly body = new THREE.Group();
+  private readonly shadow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly materials: THREE.Material[] = [];
   private heading = 0;
   private wanted = 0;
   private strike = 0;
+  private fury = 0;
   private landing = LANDING;
   private readonly rhythm = Math.random() * 6;
 
@@ -38,7 +42,6 @@ export class DragonView {
     this.id = id;
     const model = modelOf(id);
     const lit = new THREE.Mesh(model.lit, litMaterial());
-    lit.castShadow = true;
     this.body.add(lit);
     this.materials.push(lit.material);
     if (model.glow) {
@@ -46,7 +49,9 @@ export class DragonView {
       this.body.add(glow);
       this.materials.push(glow.material);
     }
-    this.object.add(this.body);
+    this.shadow = new THREE.Mesh(shadowShape, new THREE.MeshBasicMaterial({ color: '#2f3d22', transparent: true, opacity: 0.32, depthWrite: false }));
+    this.shadow.position.y = 0.04;
+    this.object.add(this.shadow, this.body);
     this.object.scale.setScalar(SCALE);
   }
 
@@ -73,6 +78,10 @@ export class DragonView {
     this.strike = STRIKE;
   }
 
+  unleash(): void {
+    this.fury = UNLEASH;
+  }
+
   mouth(): THREE.Vector3 {
     this.body.rotation.y = this.heading;
     this.object.updateMatrixWorld(true);
@@ -84,16 +93,20 @@ export class DragonView {
     this.heading += turn * Math.min(1, elapsed * 10);
     this.landing = Math.max(0, this.landing - elapsed);
     this.strike = Math.max(0, this.strike - elapsed);
+    this.fury = Math.max(0, this.fury - elapsed);
+    const rage = Math.sin((this.fury / UNLEASH) * Math.PI);
     const fall = this.landing / LANDING;
     const hit = Math.sin((this.strike / STRIKE) * Math.PI);
     const breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
-    this.body.rotation.set(hit * 0.16, this.heading, 0);
-    this.body.position.set(Math.sin(this.heading) * hit * 0.3, fall * fall * 5, Math.cos(this.heading) * hit * 0.3);
-    this.body.scale.set(1 - breath, 1 + breath + hit * 0.05, 1 - breath);
+    this.body.rotation.set(hit * 0.16 - rage * 0.3, this.heading + (this.fury / UNLEASH) * Math.PI * 2, 0);
+    this.body.position.set(Math.sin(this.heading) * hit * 0.3, fall * fall * 5 + rage * 1.1, Math.cos(this.heading) * hit * 0.3);
+    const swell = 1 + rage * 0.35;
+    this.shadow.scale.setScalar(1 - Math.min(0.6, fall * fall * 0.6 + rage * 0.25));
+    this.body.scale.set((1 - breath) * swell, (1 + breath + hit * 0.05) * swell, (1 - breath) * swell);
   }
 
   dispose(): void {
     this.object.removeFromParent();
-    for (const material of this.materials) material.dispose();
+    for (const material of [...this.materials, this.shadow.material]) material.dispose();
   }
 }

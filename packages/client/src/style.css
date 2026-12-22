@@ -227,7 +227,25 @@ button.chip:active { transform: scale(0.93); }
   font-weight: 600;
 }
 
-.card-placed { display: none; }
+.card-timer {
+  position: absolute;
+  top: 26px;
+  color: #ffffff;
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 6px rgb(30 34 51 / 0.9);
+}
+
+.card-recharge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: rgb(30 34 51 / 0.72);
+  transform: scaleY(var(--recharge, 0));
+  transform-origin: top;
+}
 
 .card.is-short { background: #a9b1bd; }
 .card.is-short img { filter: grayscale(0.85) brightness(0.85); }
@@ -238,35 +256,32 @@ button.chip:active { transform: scale(0.93); }
   transform: translateY(-10px);
 }
 
-.card.is-placed { background: rgb(244 246 248 / 0.62); }
-.card.is-placed img { opacity: 0.4; }
-.card.is-placed .card-cost { display: none; }
-.card.is-placed .card-placed {
-  position: absolute;
-  top: 40px;
-  display: block;
-  padding: 1px 12px 3px;
-  border-radius: 9px;
-  background: var(--ink);
-  color: #ffffff;
-  font-size: 18px;
-  font-weight: 600;
+.card.is-placed { background: #3a4160; color: #ffffff; }
+.card.is-placed .card-name { color: #ffffff; }
+.card.is-placed.is-short { background: #2b3048; }
+
+.card.is-ready {
+  background: var(--torii);
+  box-shadow: 0 0 0 3px var(--gold);
+  animation: ready 1.4s ease-in-out infinite;
+}
+
+@keyframes ready {
+  50% { box-shadow: 0 0 0 5px var(--gold), 0 0 22px 4px rgb(255 216 74 / 0.65); }
 }
 
 #details {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
   margin-bottom: 24px;
-  padding: 12px 14px;
+  padding: 12px 14px 16px;
   border-radius: 14px;
   background: var(--paper);
 }
 
 #details h2 { font-size: 26px; line-height: 1; }
 #details p { margin-top: 4px; font-size: 17px; line-height: 1.25; }
-#details .button { width: auto; flex-shrink: 0; min-height: 48px; padding: 0 14px 2px; font-size: 18px; white-space: nowrap; }
+#details-power { font-weight: 600; }
+.actions { display: flex; gap: 10px; margin-top: 12px; }
+.actions .button { flex: 1; width: auto; min-height: 50px; font-size: 20px; }
 
 .panel {
   position: absolute;

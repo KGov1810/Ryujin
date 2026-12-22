@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 
-const PARTICLES = 420;
-const BOLTS = 96;
+const PARTICLES = 900;
+const BOLTS = 160;
+const SKY_HEIGHT = 9;
 
 interface Particle {
   life: number;
@@ -19,6 +20,17 @@ interface Bubble {
   progress: number;
 }
 
+interface Shockwave {
+  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  radius: number;
+  progress: number;
+}
+
+interface Delayed {
+  wait: number;
+  run: () => void;
+}
+
 const spread = (amount: number) => (Math.random() - 0.5) * 2 * amount;
 const pick = <T>(list: readonly T[]): T => list[Math.trunc(Math.random() * list.length)]!;
 
@@ -31,6 +43,9 @@ export class Effects {
   private readonly bubbles: Bubble[] = [];
   private readonly bubbleShape = new THREE.IcosahedronGeometry(0.2, 2);
   private readonly bubbleSkin = new THREE.MeshLambertMaterial({ color: '#bff0ff', emissive: '#4ab8e0', emissiveIntensity: 0.6, transparent: true, opacity: 0.85 });
+  private readonly waves: Shockwave[] = [];
+  private readonly delayed: Delayed[] = [];
+  private readonly waveShape = new THREE.RingGeometry(0.72, 1, 40).rotateX(-Math.PI / 2);
   private nextParticle = 0;
   private nextBolt = 0;
 
@@ -70,15 +85,41 @@ export class Effects {
   strike(points: THREE.Vector3[]): void {
     points.slice(1).forEach((end, i) => {
       const start = points[i]!;
-      const steps = Math.max(4, Math.round(start.distanceTo(end) * 3));
-      let previous = start.clone();
-      for (let s = 1; s <= steps; s++) {
-        const next = start.clone().lerp(end, s / steps);
-        if (s < steps) next.add(new THREE.Vector3(spread(0.2), spread(0.2), spread(0.2)));
-        this.addBolt(previous, next, 0.075 - i * 0.02);
-        previous = next;
-      }
+      this.zigzag(start, end, 0.075 - i * 0.02, 0.2, Math.max(4, Math.round(start.distanceTo(end) * 3)));
       for (let s = 0; s < 7; s++) this.emit(end, new THREE.Vector3(spread(2.4), 1 + Math.random() * 2, spread(2.4)), pick(['#8ff4ff', '#e6fdff']), 0.05, 0.3, 6);
+    });
+  }
+
+  blaze(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
+    this.shock(center, radius, '#ff8a1f');
+    this.later(0.09, () => this.shock(center, radius * 0.8, '#ffd84a'));
+    for (let i = 0; i < 150; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const pace = radius * (0.7 + Math.random() * 1.1);
+      const velocity = new THREE.Vector3(Math.cos(angle) * pace, 0.6 + Math.random() * 2.4, Math.sin(angle) * pace);
+      this.emit(center.clone().setY(0.4), velocity, pick(['#ff4a1a', '#ff7a1f', '#ffae2e', '#fff0a8']), 0.12 + Math.random() * 0.2, 0.5 + Math.random() * 0.35, 1.5);
+    }
+    for (const target of targets) this.column(target, ['#ff6a1a', '#ffc53d'], 9);
+  }
+
+  flood(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
+    for (const [wait, share] of [[0, 1], [0.12, 0.85], [0.24, 0.7]] as const) this.later(wait, () => this.shock(center, radius * share, share === 1 ? '#e6fbff' : '#5cc8ee'));
+    for (let i = 0; i < 130; i++) {
+      const angle = (i / 130) * Math.PI * 2;
+      const pace = radius * (1.15 + Math.random() * 0.45);
+      this.emit(center.clone().setY(0.25), new THREE.Vector3(Math.cos(angle) * pace, 2.4 + Math.random() * 1.8, Math.sin(angle) * pace), pick(['#bff0ff', '#6fd3f2', '#ffffff', '#3fb4e0']), 0.1 + Math.random() * 0.12, 0.7, 7);
+    }
+    for (const target of targets) this.later(0.18, () => this.column(target, ['#bff0ff', '#6fd3f2'], 8));
+  }
+
+  storm(targets: THREE.Vector3[]): void {
+    targets.forEach((target, i) => {
+      this.later(i * 0.055, () => {
+        const sky = target.clone().add(new THREE.Vector3(spread(1.2), SKY_HEIGHT, spread(0.6)));
+        this.zigzag(sky, target, 0.13, 0.55, 12);
+        this.shock(target, 1.1, '#8ff4ff');
+        this.column(target, ['#e6fdff', '#8ff4ff'], 12);
+      });
     });
   }
 
@@ -99,6 +140,8 @@ export class Effects {
   }
 
   update(elapsed: number): void {
+    this.runDelayed(elapsed);
+    this.growWaves(elapsed);
     const matrix = new THREE.Matrix4();
     const still = new THREE.Quaternion();
     this.particles.forEach((p, i) => {
@@ -125,6 +168,55 @@ export class Effects {
       bubble.mesh.removeFromParent();
       this.bubbles.splice(this.bubbles.indexOf(bubble), 1);
       for (let i = 0; i < 14; i++) this.emit(bubble.to, new THREE.Vector3(spread(2.2), 1 + Math.random() * 2, spread(2.2)), pick(['#bff0ff', '#6fd3f2', '#ffffff']), 0.07, 0.4, 7);
+    }
+  }
+
+  private later(wait: number, run: () => void): void {
+    this.delayed.push({ wait, run });
+  }
+
+  private runDelayed(elapsed: number): void {
+    for (const item of [...this.delayed]) {
+      item.wait -= elapsed;
+      if (item.wait > 0) continue;
+      this.delayed.splice(this.delayed.indexOf(item), 1);
+      item.run();
+    }
+  }
+
+  private shock(center: THREE.Vector3, radius: number, color: string): void {
+    const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(this.waveShape, material);
+    mesh.position.copy(center).setY(0.12);
+    mesh.scale.setScalar(0.01);
+    this.object.add(mesh);
+    this.waves.push({ mesh, radius, progress: 0 });
+  }
+
+  private growWaves(elapsed: number): void {
+    for (const wave of [...this.waves]) {
+      wave.progress += elapsed / 0.5;
+      const t = Math.min(1, wave.progress);
+      wave.mesh.scale.setScalar(Math.max(0.01, wave.radius * (1 - (1 - t) ** 3)));
+      wave.mesh.material.opacity = 0.85 * (1 - t);
+      if (t < 1) continue;
+      wave.mesh.removeFromParent();
+      wave.mesh.material.dispose();
+      this.waves.splice(this.waves.indexOf(wave), 1);
+    }
+  }
+
+  private column(at: THREE.Vector3, colors: string[], count: number): void {
+    for (let i = 0; i < count; i++) this.emit(at.clone().setY(0.2), new THREE.Vector3(spread(0.9), 1.5 + Math.random() * 3.2, spread(0.9)), pick(colors), 0.08 + Math.random() * 0.1, 0.5, 5);
+  }
+
+  private zigzag(from: THREE.Vector3, to: THREE.Vector3, width: number, jitter: number, steps: number): void {
+    let previous = from.clone();
+    for (let s = 1; s <= steps; s++) {
+      const next = from.clone().lerp(to, s / steps);
+      if (s < steps) next.add(new THREE.Vector3(spread(jitter), spread(jitter), spread(jitter)));
+      this.addBolt(previous, next, width);
+      previous = next;
     }
   }
 

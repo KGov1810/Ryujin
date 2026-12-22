@@ -1,5 +1,5 @@
-import { buildableCells, canPlace, createBattle, dragons, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck } from '@ryujin/sim';
+import { buildableCells, canPlace, canUnleash, createBattle, dragons, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck } from '@ryujin/sim';
 import * as THREE from 'three';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
@@ -13,6 +13,7 @@ import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
 
 const TICK = 1 / TICKS_PER_SECOND;
 const MAX_CATCH_UP = 0.25;
+const CELL = 1.732;
 
 export interface GameListener {
   changed(battle: Battle): void;
@@ -57,7 +58,6 @@ export class Game {
     this.battle = createBattle(this.level, seed);
     this.crowd.remember(this.battle);
     this.clearAim();
-    this.stage.refreshShadows();
     this.listener.changed(this.battle);
   }
 
@@ -124,6 +124,14 @@ export class Game {
     this.advance();
   }
 
+  unleash(dragon: DragonId): PowerCheck {
+    const check = canUnleash(this.battle, dragon);
+    if (check !== 'ok') return check;
+    this.commands.push({ type: 'power', dragon });
+    this.advance();
+    return check;
+  }
+
   screenOf(hex: Hex): { x: number; y: number } {
     return this.rig.toScreen(hexToWorld(hex));
   }
@@ -183,6 +191,7 @@ export class Game {
 
   private play(event: BattleEvent): void {
     if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point) => toWorld(point, 0.4)));
+    if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point) => toWorld(point)));
     if (event.type === 'death') this.effects.puff(toWorld(event.at), event.energy);
     if (event.type === 'leak') {
       this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
@@ -200,6 +209,19 @@ export class Game {
     if (dragon === 'okibi') this.effects.breathe(mouth, first);
     if (dragon === 'shizuku') this.effects.throwBubble(mouth, first);
     if (dragon === 'hibana') this.effects.strike([mouth, ...points]);
+  }
+
+  private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
+    const view = this.views.get(dragon);
+    if (!view) return;
+    view.unleash();
+    for (const id of targets) this.crowd.hurt(id);
+    const center = view.object.position.clone();
+    const radius = ((dragons[dragon].power.range ?? 0) + 0.5) * CELL;
+    if (dragon === 'okibi') this.effects.blaze(center, radius, points);
+    if (dragon === 'shizuku') this.effects.flood(center, radius, points);
+    if (dragon === 'hibana') this.effects.storm(points);
+    this.rig.jolt();
   }
 
   private openCells(): Hex[] {

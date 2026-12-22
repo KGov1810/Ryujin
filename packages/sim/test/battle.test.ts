@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, createBattle, enemyPosition, step } from '../src/battle.ts';
+import { canPlace, canUnleash, createBattle, enemyPosition, step } from '../src/battle.ts';
 import type { Battle, Command } from '../src/battle.ts';
 import { dragons } from '../src/dragons.ts';
+import type { DragonId } from '../src/dragons.ts';
 import { fromOffset, hexDistance } from '../src/hex.ts';
 import { forestEdge } from '../src/levels.ts';
 import type { Level } from '../src/levels.ts';
@@ -180,6 +181,93 @@ describe('abilities', () => {
     const far = fromOffset(6, 9);
     const events = run(battle, 100, [{ type: 'place', dragon: 'okibi', hex: far }]);
     expect(events.some((e) => e.type === 'attack')).toBe(false);
+  });
+});
+
+describe('special powers', () => {
+  const crowd = levelWith({ startEnergy: 60, waves: [{ delay: 0, groups: [{ enemy: 'soldier', count: 12, every: 6 }] }] });
+
+  function battleWith(dragon: DragonId, ticks: number, level: Level = crowd): Battle {
+    const battle = createBattle(level, 1);
+    run(battle, ticks, [{ type: 'place', dragon, hex: besidePath }]);
+    return battle;
+  }
+
+  it('cost energy once', () => {
+    const battle = battleWith('okibi', 60);
+    const before = battle.energy;
+    const killed = step(battle, [{ type: 'power', dragon: 'okibi' }]).filter((e) => e.type === 'death').length;
+    expect(battle.energy).toBe(before - dragons.okibi.power.cost + killed);
+  });
+
+  it('are refused while the dragon is absent', () => {
+    expect(canUnleash(createBattle(crowd, 1), 'okibi')).toBe('absent');
+  });
+
+  it('are refused without enough energy', () => {
+    const battle = battleWith('okibi', 60, { ...crowd, startEnergy: 3 });
+    expect(canUnleash(battle, 'okibi')).toBe('energy');
+  });
+
+  it('are refused when no enemy is within reach', () => {
+    const battle = createBattle(levelWith({ startEnergy: 60 }), 1);
+    step(battle, [{ type: 'place', dragon: 'okibi', hex: besidePath }]);
+    expect(canUnleash(battle, 'okibi')).toBe('empty');
+  });
+
+  it('need to recharge before the next use', () => {
+    const battle = battleWith('shizuku', 60);
+    step(battle, [{ type: 'power', dragon: 'shizuku' }]);
+    expect(canUnleash(battle, 'shizuku')).toBe('recharging');
+    run(battle, dragons.shizuku.power.recharge);
+    expect(battle.recharge.shizuku).toBe(0);
+  });
+
+  it('keep recharging when the dragon leaves and comes back', () => {
+    const battle = battleWith('shizuku', 60);
+    step(battle, [{ type: 'power', dragon: 'shizuku' }]);
+    step(battle, [{ type: 'retreat', dragon: 'shizuku' }]);
+    step(battle, [{ type: 'place', dragon: 'shizuku', hex: besidePath }]);
+    expect(canUnleash(battle, 'shizuku')).toBe('recharging');
+  });
+
+  it('change nothing when they are refused', () => {
+    const battle = createBattle(crowd, 1);
+    step(battle, [{ type: 'power', dragon: 'okibi' }]);
+    expect(battle.energy).toBe(60);
+    expect(battle.recharge.okibi).toBe(0);
+  });
+
+  it('let Okibi hit every enemy around him, even behind his back', () => {
+    const battle = battleWith('okibi', 100);
+    const near = battle.enemies.length;
+    const blast = step(battle, [{ type: 'power', dragon: 'okibi' }]).find((e) => e.type === 'power');
+    expect(blast?.type === 'power' && blast.targets.length).toBeGreaterThan(near / 2);
+  });
+
+  it('let Shizuku nearly stop the enemies she reaches', () => {
+    const battle = battleWith('shizuku', 100);
+    step(battle, [{ type: 'power', dragon: 'shizuku' }]);
+    expect(battle.enemies.some((e) => e.slowPercent === dragons.shizuku.power.slow!.percent)).toBe(true);
+  });
+
+  it('are not weakened by a regular bubble', () => {
+    const battle = battleWith('shizuku', 100);
+    const wave = step(battle, [{ type: 'power', dragon: 'shizuku' }]).find((e) => e.type === 'power');
+    const hit = wave?.type === 'power' ? wave.targets : [];
+    run(battle, 25);
+    const survivors = battle.enemies.filter((e) => hit.includes(e.id));
+    expect(survivors.length).toBeGreaterThan(0);
+    expect(survivors.every((e) => e.slowPercent === dragons.shizuku.power.slow!.percent)).toBe(true);
+  });
+
+  it('let Hibana strike the most advanced enemies anywhere', () => {
+    const battle = createBattle(crowd, 1);
+    run(battle, 160, [{ type: 'place', dragon: 'hibana', hex: fromOffset(6, 9) }]);
+    const lead = battle.enemies.reduce((a, b) => (b.progress > a.progress ? b : a)).id;
+    const storm = step(battle, [{ type: 'power', dragon: 'hibana' }]).find((e) => e.type === 'power');
+    expect(storm?.type === 'power' && storm.targets[0]).toBe(lead);
+    expect(storm?.type === 'power' && storm.targets.length).toBe(dragons.hibana.power.strikes);
   });
 });
 

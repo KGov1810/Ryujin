@@ -25,7 +25,16 @@ async function dragTo(page: Page, dragon: string, column: number, row: number): 
 
 const skip = (page: Page, seconds: number) => page.evaluate((ticks) => window.ryujin!.game.skip(ticks), seconds * 20);
 
-test('three dragons dragged onto the grass win the level', async ({ page }) => {
+const fightWithPowers = (page: Page, seconds: number) =>
+  page.evaluate((ticks) => {
+    const { game } = window.ryujin!;
+    for (let tick = 0; tick < ticks && game.battle.status === 'running'; tick++) {
+      if (game.battle.enemies.length >= 5) for (const { id } of [...game.battle.dragons]) game.unleash(id);
+      game.skip(1);
+    }
+  }, seconds * 20);
+
+test('three dragons and their powers win the level', async ({ page }) => {
   await open(page);
   await dragTo(page, 'hibana', 3, 3);
   await expect(page.locator('[data-dragon=hibana]')).toHaveClass(/is-placed/);
@@ -36,7 +45,7 @@ test('three dragons dragged onto the grass win the level', async ({ page }) => {
   await skip(page, 20);
   await dragTo(page, 'shizuku', 3, 7);
   await expect(page.locator('[data-dragon=shizuku]')).toHaveClass(/is-placed/);
-  await skip(page, 400);
+  await fightWithPowers(page, 400);
   await expect(page.locator('#result-title')).toHaveText('Victoire');
   await expect(page.locator('#result-code')).toHaveText(/^[0-9A-F]{8}$/);
   await page.getByRole('button', { name: 'Rejouer' }).click();
@@ -60,6 +69,7 @@ test('the path refuses a dragon and says why', async ({ page }) => {
 test('missing energy refuses a dragon and says why', async ({ page }) => {
   await open(page);
   await dragTo(page, 'okibi', 3, 3);
+  await page.evaluate(() => (window.ryujin!.game.paused = true));
   await dragTo(page, 'hibana', 2, 5);
   await expect(page.locator('#toast')).toContainText('Pas assez d’énergie');
 });
@@ -88,4 +98,33 @@ test('pause freezes the battle and speed doubles it', async ({ page }) => {
   expect(await page.evaluate(() => window.ryujin!.game.battle.tick)).toBe(before);
   await page.locator('#resume').click();
   await expect.poll(() => page.evaluate(() => window.ryujin!.game.battle.tick)).toBeGreaterThan(before);
+});
+
+test('a placed dragon unleashes its power from its card, then recharges', async ({ page }) => {
+  await open(page);
+  await dragTo(page, 'okibi', 3, 3);
+  const card = page.locator('[data-dragon=okibi]');
+  await card.click();
+  await expect(page.locator('#toast')).toContainText('Pas assez d’énergie');
+  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
+  await skip(page, 14);
+  await expect(card).toHaveClass(/is-ready/);
+  await expect(card).toContainText('Brasier');
+  await card.click();
+  await expect(card).not.toHaveClass(/is-ready/);
+  await expect(card.locator('.card-timer')).toHaveText(/^\d+$/);
+  await card.click();
+  await expect(page.locator('#toast')).toContainText('se recharge');
+});
+
+test('the dragon sheet explains and fires the power', async ({ page }) => {
+  await open(page);
+  await dragTo(page, 'shizuku', 3, 3);
+  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
+  await skip(page, 14);
+  const cell = await screenOf(page, 3, 3);
+  await page.mouse.click(cell.x, cell.y);
+  await expect(page.locator('#details-power')).toContainText('Déluge');
+  await page.locator('#unleash').click();
+  await expect(page.locator('[data-dragon=shizuku]')).not.toHaveClass(/is-ready/);
 });

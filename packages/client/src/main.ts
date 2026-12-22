@@ -2,7 +2,7 @@ import '@fontsource/grenze-gotisch/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
-import { forestEdge, formatFingerprint } from '@ryujin/sim';
+import { dragons, forestEdge, formatFingerprint } from '@ryujin/sim';
 import type { BattleStatus } from '@ryujin/sim';
 import { Game } from './game.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
@@ -40,6 +40,7 @@ function boot(): void {
       game.speed = game.speed === 1 ? 2 : 1;
       hud.showSpeed(game.speed, game.paused);
     },
+    unleash: (dragon) => controls.unleash(dragon),
     retreat: (dragon) => {
       game.retreat(dragon);
       controls.cancel();
@@ -54,6 +55,7 @@ function boot(): void {
     },
     event: (event) => {
       if (event.type === 'wave') hud.say(`Vague ${event.wave}`, 1400);
+      if (event.type === 'power') hud.say(`${dragons[event.dragon].power.name} !`, 1100);
       if (event.type === 'end') finish(event.status);
     },
   });

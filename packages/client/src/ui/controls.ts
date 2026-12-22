@@ -48,6 +48,12 @@ export class Controls {
     this.game.clearAim();
   }
 
+  unleash(dragon: DragonId): void {
+    this.cancel();
+    const check = this.game.unleash(dragon);
+    if (check !== 'ok') this.hud.refuse(check);
+  }
+
   private isPlaced(dragon: DragonId): boolean {
     return this.game.battle.dragons.some((d) => d.id === dragon);
   }
@@ -85,9 +91,7 @@ export class Controls {
 
   private choose(dragon: DragonId): void {
     if (this.isPlaced(dragon)) {
-      this.cancel();
-      this.hud.inspect(dragon);
-      this.game.inspect(dragon);
+      this.unleash(dragon);
       return;
     }
     if (this.selected === dragon) {

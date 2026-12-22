@@ -1,5 +1,5 @@
-import { dragons } from './dragons.ts';
-import type { DragonDefinition, DragonId } from './dragons.ts';
+import { dragonIds, dragons } from './dragons.ts';
+import type { Burn, DragonDefinition, DragonId, Slow } from './dragons.ts';
 import { enemies } from './enemies.ts';
 import type { EnemyKind } from './enemies.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
@@ -15,9 +15,11 @@ export const CELL_LENGTH = 1000;
 const FIRST_ATTACK_DELAY = 10;
 const SPAWN_JITTER = 5;
 
-export type Command = { type: 'place'; dragon: DragonId; hex: Hex } | { type: 'retreat'; dragon: DragonId };
+export type Command = { type: 'place'; dragon: DragonId; hex: Hex } | { type: 'retreat' | 'power'; dragon: DragonId };
 
 export type PlacementCheck = 'ok' | 'blocked' | 'energy' | 'placed';
+
+export type PowerCheck = 'ok' | 'absent' | 'recharging' | 'energy' | 'empty';
 
 export type BattleStatus = 'running' | 'won' | 'lost';
 
@@ -41,7 +43,7 @@ export interface PlacedDragon {
 
 export type BattleEvent =
   | { type: 'wave'; wave: number }
-  | { type: 'attack'; dragon: DragonId; targets: number[]; at: Point[] }
+  | { type: 'attack' | 'power'; dragon: DragonId; targets: number[]; at: Point[] }
   | { type: 'death'; enemy: number; kind: EnemyKind; at: Point; energy: number }
   | { type: 'leak'; enemy: number }
   | { type: 'end'; status: BattleStatus };
@@ -62,6 +64,7 @@ export interface Battle {
   status: BattleStatus;
   enemies: Enemy[];
   dragons: PlacedDragon[];
+  recharge: Record<DragonId, number>;
   kills: Record<EnemyKind, number>;
   spawns: Spawn[];
   spawned: number;
@@ -99,6 +102,7 @@ export function createBattle(level: Level, seed: number): Battle {
     status: 'running',
     enemies: [],
     dragons: [],
+    recharge: Object.fromEntries(dragonIds.map((id) => [id, 0])) as Record<DragonId, number>,
     kills: { soldier: 0, swarm: 0, runner: 0 },
     spawns: scheduleSpawns(level, seed),
     spawned: 0,
@@ -129,19 +133,81 @@ export function refundOf(dragon: DragonId): number {
   return Math.trunc(dragons[dragon].cost / 2);
 }
 
-function applyCommand(battle: Battle, command: Command): void {
-  if (command.type === 'place') {
-    if (canPlace(battle, command.dragon, command.hex) !== 'ok') return;
-    battle.energy -= dragons[command.dragon].cost;
-    battle.dragons.push({ id: command.dragon, hex: command.hex, cooldown: FIRST_ATTACK_DELAY });
-    battle.fingerprint = mix(mix(battle.fingerprint, command.hex.q), command.hex.r);
-    return;
+interface Candidate {
+  enemy: Enemy;
+  at: Point;
+}
+
+function livingEnemies(battle: Battle): Candidate[] {
+  return battle.enemies.filter((enemy) => enemy.health > 0).map((enemy) => ({ enemy, at: enemyPosition(battle.level, enemy.progress) }));
+}
+
+function powerTargets(battle: Battle, placed: PlacedDragon): Candidate[] {
+  const { range, strikes } = dragons[placed.id].power;
+  const origin = toPlane(placed.hex);
+  const reach = range === undefined ? Infinity : squaredReach(range);
+  const inReach = livingEnemies(battle).filter(({ at }) => squaredDistance(origin, at) <= reach);
+  return inReach.sort((a, b) => b.enemy.progress - a.enemy.progress || a.enemy.id - b.enemy.id).slice(0, strikes);
+}
+
+export function countPowerTargets(battle: Battle, dragon: DragonId): number {
+  const placed = battle.dragons.find((d) => d.id === dragon);
+  return placed ? powerTargets(battle, placed).length : 0;
+}
+
+export function canUnleash(battle: Battle, dragon: DragonId): PowerCheck {
+  if (!battle.dragons.some((d) => d.id === dragon)) return 'absent';
+  if (battle.recharge[dragon] > 0) return 'recharging';
+  if (battle.energy < dragons[dragon].power.cost) return 'energy';
+  return countPowerTargets(battle, dragon) > 0 ? 'ok' : 'empty';
+}
+
+function wound(enemy: Enemy, damage: number, burn: Burn | undefined, slow: Slow | undefined): void {
+  enemy.health -= damage;
+  if (burn && (enemy.burnTicks === 0 || burn.damage >= enemy.burnDamage)) {
+    enemy.burnTicks = burn.ticks;
+    enemy.burnDamage = burn.damage;
   }
-  const index = battle.dragons.findIndex((d) => d.id === command.dragon);
+  if (slow && (enemy.slowTicks === 0 || slow.percent >= enemy.slowPercent)) {
+    enemy.slowTicks = slow.ticks;
+    enemy.slowPercent = slow.percent;
+  }
+}
+
+function place(battle: Battle, dragon: DragonId, hex: Hex): void {
+  if (canPlace(battle, dragon, hex) !== 'ok') return;
+  battle.energy -= dragons[dragon].cost;
+  battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY });
+  battle.fingerprint = mix(mix(battle.fingerprint, hex.q), hex.r);
+}
+
+function retreat(battle: Battle, dragon: DragonId): void {
+  const index = battle.dragons.findIndex((d) => d.id === dragon);
   if (index < 0) return;
   battle.dragons.splice(index, 1);
-  battle.energy += refundOf(command.dragon);
+  battle.energy += refundOf(dragon);
   battle.fingerprint = mix(battle.fingerprint, index);
+}
+
+function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void {
+  if (canUnleash(battle, dragon) !== 'ok') return;
+  const { cost, recharge, damage, burn, slow } = dragons[dragon].power;
+  const targets = powerTargets(battle, battle.dragons.find((d) => d.id === dragon)!);
+  battle.energy -= cost;
+  battle.recharge[dragon] = recharge;
+  for (const { enemy } of targets) wound(enemy, damage, burn, slow);
+  battle.fingerprint = mix(battle.fingerprint, targets.length);
+  events.push({ type: 'power', dragon, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
+}
+
+function applyCommand(battle: Battle, command: Command, events: BattleEvent[]): void {
+  if (command.type === 'place') place(battle, command.dragon, command.hex);
+  if (command.type === 'retreat') retreat(battle, command.dragon);
+  if (command.type === 'power') unleash(battle, command.dragon, events);
+}
+
+function rechargePowers(battle: Battle): void {
+  for (const id of dragonIds) if (battle.recharge[id] > 0) battle.recharge[id] -= 1;
 }
 
 function spawnDue(battle: Battle, events: BattleEvent[]): void {
@@ -194,24 +260,24 @@ function insideCone(origin: Point, aim: Point, point: Point): boolean {
   return dot > 0 && 4 * dot * dot >= 3 * (ax * ax + az * az) * (px * px + pz * pz);
 }
 
-function selectTargets(dragon: DragonDefinition, origin: Point, candidates: { enemy: Enemy; at: Point }[]) {
+function selectTargets(dragon: DragonDefinition, origin: Point, candidates: Candidate[]): Candidate[] {
   const reach = squaredReach(dragon.range);
   const inRange = candidates.filter(({ enemy, at }) => enemy.health > 0 && squaredDistance(origin, at) <= reach);
-  const first = inRange.reduce<(typeof inRange)[number] | undefined>((best, c) => (!best || c.enemy.progress > best.enemy.progress ? c : best), undefined);
+  const first = inRange.reduce<Candidate | undefined>((best, c) => (!best || c.enemy.progress > best.enemy.progress ? c : best), undefined);
   if (!first) return [];
   if (dragon.cone) return [first, ...inRange.filter((c) => c !== first && insideCone(origin, first.at, c.at))];
   if (dragon.bounce) {
     const jump = squaredReach(dragon.bounce);
     const second = candidates
       .filter((c) => c !== first && c.enemy.health > 0 && squaredDistance(first.at, c.at) <= jump)
-      .reduce<(typeof candidates)[number] | undefined>((best, c) => (!best || squaredDistance(first.at, c.at) < squaredDistance(first.at, best.at) ? c : best), undefined);
+      .reduce<Candidate | undefined>((best, c) => (!best || squaredDistance(first.at, c.at) < squaredDistance(first.at, best.at) ? c : best), undefined);
     return second ? [first, second] : [first];
   }
   return [first];
 }
 
 function attack(battle: Battle, events: BattleEvent[]): void {
-  const candidates = battle.enemies.map((enemy) => ({ enemy, at: enemyPosition(battle.level, enemy.progress) }));
+  const candidates = livingEnemies(battle);
   for (const placed of battle.dragons) {
     if (placed.cooldown > 0) {
       placed.cooldown -= 1;
@@ -221,17 +287,7 @@ function attack(battle: Battle, events: BattleEvent[]): void {
     const targets = selectTargets(dragon, toPlane(placed.hex), candidates);
     if (targets.length === 0) continue;
     placed.cooldown = dragon.cooldown;
-    for (const { enemy } of targets) {
-      enemy.health -= dragon.damage;
-      if (dragon.burn) {
-        enemy.burnTicks = dragon.burn.ticks;
-        enemy.burnDamage = dragon.burn.damage;
-      }
-      if (dragon.slow) {
-        enemy.slowTicks = dragon.slow.ticks;
-        enemy.slowPercent = dragon.slow.percent;
-      }
-    }
+    for (const { enemy } of targets) wound(enemy, dragon.damage, dragon.burn, dragon.slow);
     events.push({ type: 'attack', dragon: placed.id, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
   }
 }
@@ -263,8 +319,9 @@ function updateFingerprint(battle: Battle): void {
 export function step(battle: Battle, commands: readonly Command[]): BattleEvent[] {
   const events: BattleEvent[] = [];
   if (battle.status !== 'running') return events;
-  for (const command of commands) applyCommand(battle, command);
+  for (const command of commands) applyCommand(battle, command, events);
   battle.tick += 1;
+  rechargePowers(battle);
   spawnDue(battle, events);
   moveEnemies(battle, events);
   attack(battle, events);

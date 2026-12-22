@@ -47,8 +47,8 @@
 **Description :** des robots jouent le niveau pour régler les dégâts et la vie des ennemis.
 
 - [x] Sans aucun dragon, le niveau est toujours perdu
-- [x] Un robot qui place bien ses dragons gagne au moins 90 % des parties
-- [x] Un robot qui les place au hasard gagne entre 30 et 60 % des parties
+- [x] Un robot qui place bien ses dragons et utilise ses pouvoirs gagne au moins 90 % des parties
+- [x] Un robot qui les place au hasard gagne entre 40 et 80 % des parties
 
 **Vérification :** `npm run balance`
 **Dépend de :** tâche 3
@@ -109,6 +109,19 @@
 **Dépend de :** tâche 7
 **Fichiers :** `packages/client/vite.config.ts`, `packages/client/src/scene/quality.ts`, icônes
 **Taille :** S
+
+## Tâche 9 : Pouvoir spécial
+
+**Description :** un dragon posé peut dépenser de l'énergie pour déclencher une attaque puissante.
+
+- [x] Brasier, Déluge et Orage ont chacun un coût, une recharge et une animation
+- [x] Un appui sur la carte d'un dragon posé déclenche son pouvoir, et un refus est expliqué
+- [x] Bien jouer sans pouvoir gagne environ une partie sur deux, et avec pouvoirs au moins 90 %
+
+**Vérification :** `npm test`, `npm run balance`, `npm run e2e -- play`
+**Dépend de :** tâches 4 et 7
+**Fichiers :** `packages/sim/src/{battle,dragons,bots,levels}.ts`, `packages/client/src/scene/effects.ts`, `packages/client/src/ui/{hud,controls}.ts`
+**Taille :** M
 
 ### Point de contrôle final
 
