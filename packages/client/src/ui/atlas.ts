@@ -1,12 +1,11 @@
-import { CHALLENGE_EXPERIENCE, describeCard, hexDistance, levelOf, rewardFor } from '@ryujin/sim';
-import type { Card, EnemyKind, Hex } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor } from '@ryujin/sim';
+import type { Card, Hex } from '@ryujin/sim';
 import type { Player } from '@ryujin/server/protocol';
 import type { WorldMap } from '../scene/worldmap.ts';
-import { challengeTexts, enemyNames, ruleTexts } from './cards.ts';
+import { challengeTexts, effortTexts, ruleTexts, threatTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
 const TAP_DISTANCE = 10;
-const TOO_HARD = 3;
 
 export class Atlas {
   private readonly map: WorldMap;
@@ -29,7 +28,7 @@ export class Atlas {
     this.rank = player.rank;
     setText(element('map-name'), `${player.name}, niveau ${player.rank}`);
     setText(element('map-shards'), String(player.shards));
-    this.map.explore(player.won);
+    this.map.explore(player.won, player.rank);
   }
 
   refresh(player: Player): void {
@@ -67,11 +66,12 @@ export class Atlas {
   }
 
   private describeCard(card: Card): void {
-    const { difficulty, rule, challenge } = card;
-    const kinds = new Set(levelOf(card).waves.flatMap((wave) => wave.groups.map((group) => group.enemy)));
+    const { difficulty, threat, rule, challenge } = card;
+    const effort = effortOf(difficulty, this.rank);
     const reward = rewardFor(card, false);
-    this.describe('Forêt', `Ennemis : ${[...kinds].map((kind: EnemyKind) => enemyNames[kind]).join(', ')}`);
-    setText(element('sheet-level'), difficulty >= this.rank + TOO_HARD ? `Difficulté ${difficulty}, dur pour toi` : `Difficulté ${difficulty}`);
+    this.describe(`${threatTexts[threat].name} en forêt`, effort === 'brutal' ? `${threatTexts[threat].advice} Gagne d’abord des niveaux sur des cartes plus proches.` : threatTexts[threat].advice);
+    element('sheet-level').dataset['effort'] = effort;
+    setText(element('sheet-level'), `Difficulté ${difficulty} : ${effortTexts[effort]}`);
     element('sheet-rule').hidden = rule === null;
     if (rule) {
       setText(element('sheet-rule-name'), ruleTexts[rule].name);

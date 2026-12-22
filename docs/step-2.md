@@ -32,17 +32,29 @@ Elles s’ajoutent au combat actuel.
 
 ## La carte du monde
 
-La difficulté d’une carte est sa distance au sanctuaire, sans maximum. Une carte de difficulté 10 est réglée pour un personnage de niveau 10. Si une carte te bloque, tu peux la contourner ou explorer ailleurs pour devenir plus fort.
+La difficulté d’une carte est sa distance au sanctuaire, sans maximum. Une carte de difficulté 10 est réglée pour un personnage de niveau 10. En jouant bien, on perd environ une fois sur quatre à son niveau. Les deux premiers anneaux sont plus doux.
+
+La fiche et la couleur de la pastille disent si une carte est facile, à ton niveau, difficile ou très difficile pour toi. Si une carte te bloque, tu peux la contourner ou gagner des niveaux sur des cartes plus proches.
 
 | Une carte combine | À l’étape 2 | Plus tard |
 | --- | --- | --- |
 | Un biome | La forêt | Marais, récif, volcan et ciel d’orage à l’étape 5, dans les zones que personne n’a explorées |
 | Un terrain | 40 terrains de forêt, jamais deux fois le même côte à côte | De nouveaux terrains par biome |
+| Une menace dominante | Horde, cavalcade, raid aérien ou siège, affichée avant le combat | De nouvelles menaces par biome |
 | Des ennemis | 7 types, qui arrivent un par un avec la distance | Les ennemis des autres biomes |
 | Une règle spéciale | Une carte sur deux environ | De nouvelles règles |
 | Un lieu particulier | Une tanière de boss toutes les 20 cartes environ | Événements à l’étape 5, tours à l’étape 7 |
 
 Les terrains sont assemblés automatiquement, puis essayés par des joueurs simulés. Ceux qui sont trop faciles ou impossibles sont écartés avant d’arriver dans le jeu.
+
+### Les menaces
+
+| Menace | Ce qui arrive | Ce qui aide |
+| --- | --- | --- |
+| Horde | Des nuées énormes | Toucher en groupe |
+| Cavalcade | Des coureurs très rapides | Ralentir et couvrir un long bout de chemin |
+| Raid aérien, dès la difficulté 3 | Surtout des planeurs | Se placer sous leur ligne de vol |
+| Siège | Des ennemis très résistants | Concentrer les attaques au même endroit |
 
 ### Les règles spéciales
 
@@ -50,7 +62,7 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 | --- | --- | --- |
 | Brouillard | Tes dragons ont 1 case de portée en moins | +30 % d’expérience |
 | Marche forcée | Les ennemis avancent 20 % plus vite | +30 % d’éclats |
-| Meute | 2 fois plus de nuées | +30 % d’expérience |
+| Meute, jamais sur une horde | 2 fois plus de nuées | +30 % d’expérience |
 | Deux entrées | Les ennemis arrivent de deux côtés | +30 % d’expérience |
 | Disette | 2 énergies de moins au départ | +30 % d’éclats |
 | Fureur | Les pouvoirs coûtent 30 % de moins, les ennemis ont 20 % de vie en plus | Rien, c’est équilibré |
@@ -61,11 +73,10 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 | --- | --- | --- |
 | 1 | Fantassins, nuées et coureurs | Ne perdre aucune vie |
 | 2 | Rochers hauts et cercles de pierres | Ne retirer aucun dragon |
-| 3 | Planeurs et premières règles spéciales | Ne laisser passer aucun planeur |
-| 5 | Porte-boucliers, qui encaissent 2 fois mieux | Toucher 8 ennemis avec un seul pouvoir |
+| 3 | Planeurs, premières règles spéciales et porte-boucliers, qui encaissent 2 fois mieux sauf les brûlures | Ne laisser passer aucun planeur |
+| 5 | Guérisseurs, qui soignent les ennemis à 2 cases | Toucher 8 ennemis avec un seul pouvoir |
 | 6 | Premières tanières de boss | Libérer chaque dragon en moins de 2 secondes |
-| 7 | Guérisseurs, à éliminer en premier | Gagner avec 2 dragons |
-| 9 | Colosses, lents et très résistants | Ne laisser passer aucun colosse |
+| 7 | Colosses, lents et très résistants, qui prennent 5 vies s’ils passent | Ne laisser passer aucun colosse |
 
 **Le boss de la forêt :** toutes les 12 secondes, le Grand Veneur lance un filet qui immobilise un dragon pendant 5 secondes. Un appui sur le dragon le libère tout de suite. Il faut donc rester attentif jusqu’à la fin.
 
@@ -74,8 +85,8 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on fait 50 invocations le premier mois (médianes sur 3 000 parties simulées, quêtes quotidiennes comprises).
 
 - **Expérience :** 33 points pour une carte de difficulté 1, puis 3 de plus par niveau de difficulté. Une tanière de boss en donne le double.
-- **Dragons :** Okibi, Shizuku et Hibana gagnent la même expérience que toi. Chaque niveau leur donne +2 % d’attaque.
-- **Ennemis :** ils ont 1,3 % de vie en plus par niveau de difficulté. À niveau égal, un joueur simulé correct gagne 83 à 91 % des cartes.
+- **Dragons :** Okibi, Shizuku et Hibana gagnent la même expérience que toi. Chaque niveau leur donne +4 % de dégâts.
+- **Ennemis :** ils ont 4 % de vie en plus par niveau de difficulté. À niveau égal, un joueur simulé qui place bien ses dragons gagne 93 % des cartes au premier anneau, puis 60 à 80 % à partir du cinquième.
 - **Quatrième place :** elle s’ouvre au niveau 10, après 34 cartes environ. Elle restera vide jusqu’au gacha de l’étape 3.
 - **Éclats draconiques :** ils sont comptés dès l’étape 2 et gardés pour le gacha de l’étape 3.
 
@@ -111,7 +122,7 @@ Le coût reste à 0 €. Une carte jouée utilise 2 requêtes : à 10 joueurs et
 | 5 | Carte du monde | Gagner une carte dévoile ses voisines, et deux joueurs voient le même monde | 4 |
 | 6 | Terrains automatiques | 40 terrains de forêt, tous gagnables par un joueur simulé | 4 |
 | 7 | Cases spéciales, règles, défis et vague anticipée | Le téléphone et le serveur comptent chaque règle et chaque défi pareil | 5, 6 |
-| 8 | Planeurs et réglage | Un joueur simulé correct gagne 75 à 90 % des cartes, aux difficultés 1 à 10 | 7 |
+| 8 | Planeurs et réglage | Un joueur simulé qui joue bien perd environ une carte sur quatre à son niveau | 7 |
 |  | **Essai de la livraison 2** | Tu as gagné 10 cartes, toutes différentes à jouer | 5 à 8 |
 | 9 | Porte-boucliers, guérisseurs, colosses | Chaque effet est testé et se reconnaît à l’écran | 8 |
 | 10 | Tanières de boss | Le filet se lance, se voit et se retire d’un appui | 9 |

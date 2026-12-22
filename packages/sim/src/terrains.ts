@@ -1,12 +1,13 @@
 import { fromOffset, hexDistance, hexKey, neighbors, sameHex } from './hex.ts';
 import type { Hex } from './hex.ts';
+import type { ThreatId } from './threats.ts';
 
 export const TERRAIN_COLUMNS = 7;
 export const TERRAIN_ROWS = 11;
 
 export interface TerrainDefinition {
-  toughness: number;
-  twinToughness: number;
+  toughness: Readonly<Record<ThreatId, number>>;
+  twinToughness: Readonly<Record<ThreatId, number>>;
   rows: readonly string[];
 }
 

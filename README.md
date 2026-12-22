@@ -26,7 +26,8 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | `npm run e2e` | Parties complètes dans un navigateur |
 | `npm run balance` | 1 000 parties jouées par des robots sur le niveau d'entraînement |
 | `npm run balance:world` | Taux de victoire des cartes, difficulté par difficulté |
-| `npm run terrains` | Nouvelle sélection des 40 terrains de forêt (15 minutes environ) |
+| `npm run calibrate` | Nouveau réglage des 40 terrains pour chaque menace (10 minutes environ) |
+| `npm run terrains` | Nouvelle sélection des 40 terrains, puis réglage |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |
 | `npm run deploy` | Mise en ligne sur Cloudflare, lancée par GitHub |
 

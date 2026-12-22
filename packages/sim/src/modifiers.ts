@@ -1,6 +1,6 @@
 export type RuleId = 'fog' | 'march' | 'pack' | 'twin' | 'famine' | 'fury';
 
-export type ChallengeId = 'untouched' | 'steadfast' | 'powerful' | 'burst' | 'duo' | 'swift' | 'grounded';
+export type ChallengeId = 'untouched' | 'steadfast' | 'powerful' | 'burst' | 'duo' | 'swift' | 'grounded' | 'toppled';
 
 export interface RuleDefinition {
   range: number;

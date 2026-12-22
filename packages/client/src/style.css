@@ -153,10 +153,12 @@ button.chip:active { transform: scale(0.93); }
   background: var(--paper);
 }
 
-.sheet-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 #sheet h2 { font-size: 30px; font-weight: 600; line-height: 1; }
-#sheet-level { font-size: 19px; font-weight: 600; }
-#sheet-note { margin-top: 4px; font-size: 18px; line-height: 1.25; }
+#sheet-level { width: fit-content; margin-top: 6px; padding: 1px 10px 3px; border-radius: 8px; background: #f5dc7a; font-size: 18px; font-weight: 600; }
+#sheet-level[data-effort='easy'] { background: #a9dd9b; }
+#sheet-level[data-effort='hard'] { background: #ffb26b; }
+#sheet-level[data-effort='brutal'] { background: #a3271b; color: #ffffff; }
+#sheet-note { margin-top: 6px; font-size: 18px; line-height: 1.25; }
 #sheet dl { display: grid; gap: 5px; margin: 10px 0 14px; font-size: 18px; line-height: 1.25; }
 #sheet dl > div { display: grid; grid-template-columns: 62px 1fr; gap: 8px; }
 #sheet dt { font-weight: 600; }

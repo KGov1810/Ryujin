@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { careful, casual, combineFingerprints, describeCard, forestEdge, hexDistance, idle, levelOf, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, SANCTUARY, scattered, spiral } from '../src/index.ts';
+import { careful, casual, combineFingerprints, describeCard, forestEdge, hexDistance, idle, levelOf, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, SANCTUARY, scattered, skilled, spiral } from '../src/index.ts';
 import type { Strategy } from '../src/index.ts';
 
 function winRate(strategy: Strategy, games: number, usePowers = true): number {
@@ -39,22 +39,42 @@ describe('forest edge balance', () => {
 });
 
 describe('world balance', () => {
-  const play = (place: number, seed: number): boolean => {
+  const play = (place: number, seed: number, strategy: Strategy, ahead = 0): boolean => {
     const card = describeCard(spiral(place));
     const level = levelOf(card);
-    return playPlan(level, seed, casual(level, seed), true, { okibi: card.difficulty, shizuku: card.difficulty, hibana: card.difficulty }).status === 'won';
+    const rank = card.difficulty + ahead;
+    return playPlan(level, seed, strategy(level, seed), true, { okibi: rank, shizuku: rank, hibana: rank }).status === 'won';
+  };
+  const rateAt = (difficulty: number, games: number, ahead = 0): number => {
+    const first = 3 * difficulty * (difficulty - 1);
+    return Array.from({ length: games }, (_, i) => play(first + (i % (6 * difficulty)), i + 1, skilled, ahead)).filter(Boolean).length / games;
   };
 
-  it.each([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])('lets a casual player of level %i win most maps of the same difficulty', (difficulty) => {
-    const first = 3 * difficulty * (difficulty - 1);
-    const games = Array.from({ length: 120 }, (_, i) => play(first + (i % (6 * difficulty)), i + 1));
-    const rate = games.filter(Boolean).length / games.length;
-    expect(rate).toBeGreaterThanOrEqual(0.75);
-    expect(rate).toBeLessThanOrEqual(0.92);
+  it.each([
+    [1, 0.85, 1],
+    [2, 0.8, 0.98],
+    [3, 0.75, 0.95],
+    [4, 0.7, 0.93],
+    [5, 0.6, 0.85],
+    [6, 0.6, 0.85],
+    [7, 0.6, 0.85],
+    [8, 0.6, 0.85],
+    [9, 0.6, 0.85],
+    [10, 0.6, 0.85],
+  ])('asks a good player of level %i to work for a map of the same difficulty', (difficulty, least, most) => {
+    const rate = rateAt(difficulty, 120);
+    expect(rate).toBeGreaterThanOrEqual(least);
+    expect(rate).toBeLessThanOrEqual(most);
+  }, 30_000);
+
+  it('makes the levels of the dragons decide', () => {
+    expect(rateAt(12, 80, -6)).toBeLessThan(0.4);
+    expect(rateAt(12, 80, 4)).toBeGreaterThan(0.85);
   }, 30_000);
 
   it('has no map that cannot be won', () => {
-    const impossible = Array.from({ length: 330 }, (_, place) => place).filter((place) => ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].some((seed) => play(place, seed)));
+    const tries = Array.from({ length: 12 }, (_, i) => i + 1);
+    const impossible = Array.from({ length: 330 }, (_, place) => place).filter((place) => !tries.some((seed) => play(place, seed, seed % 4 === 0 ? careful : skilled)));
     expect(impossible.map(spiral)).toEqual([]);
   }, 60_000);
 

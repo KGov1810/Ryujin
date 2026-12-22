@@ -55,10 +55,8 @@ describe('ranks', () => {
     expect([1, 9, 10, 29, 59, 60].map(teamSize)).toEqual([3, 3, 4, 5, 8, 9]);
   });
 
-  it('adds two percent of damage per rank, rounded down', () => {
-    expect(strengthen(30, 1)).toBe(30);
-    expect(strengthen(30, 2)).toBe(30);
-    expect(strengthen(30, 11)).toBe(36);
-    expect(strengthen(30, 60)).toBe(65);
+  it('adds four percent of damage per rank, on top of the previous ones', () => {
+    expect([1, 2, 3].map((rank) => strengthen(3000, rank))).toEqual([3000, 3120, 3244]);
+    for (const rank of [10, 30, 60]) expect(strengthen(3000, rank) / (3000 * 1.04 ** (rank - 1))).toBeCloseTo(1, 2);
   });
 });

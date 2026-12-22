@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildableCells, describeCard, forest, hexDistance, isReachable, levelOf, neighbors, rewardFor, ruleIds, SANCTUARY } from '../src/index.ts';
-import type { Card, Hex } from '../src/index.ts';
+import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, rewardFor, ruleIds, SANCTUARY } from '../src/index.ts';
+import type { Card, EnemyKind, Hex, ThreatId } from '../src/index.ts';
 
 const around = (radius: number): Hex[] => {
   const cells: Hex[] = [];
@@ -8,6 +8,12 @@ const around = (radius: number): Hex[] => {
   return cells;
 };
 const world = around(25).map(describeCard);
+
+function sizesOf(card: Card): Partial<Record<EnemyKind, number>> {
+  const sizes: Partial<Record<EnemyKind, number>> = {};
+  for (const { enemy, count } of levelOf(card).waves.flatMap((wave) => wave.groups)) sizes[enemy] = (sizes[enemy] ?? 0) + count;
+  return sizes;
+}
 
 describe('the world', () => {
   it('is the same for everyone and depends only on the place', () => {
@@ -26,22 +32,40 @@ describe('the world', () => {
   it('uses every terrain, every rule and every challenge', () => {
     expect(new Set(world.map((c) => c.terrain)).size).toBe(forest.length);
     expect(new Set(world.flatMap((c) => c.rule ?? [])).size).toBe(ruleIds.length);
-    expect(new Set(world.map((c) => c.challenge)).size).toBe(7);
+    expect(new Set(world.map((c) => c.challenge)).size).toBe(8);
+    expect(new Set(world.map((c) => c.threat)).size).toBe(4);
   });
 
-  it('brings special rules and gliders from the third step only, on about half of the maps', () => {
-    const near = world.filter((c) => c.difficulty < 3);
+  it('brings special rules from the third step only, on about half of the maps', () => {
+    expect(world.some((c) => c.difficulty < 3 && c.rule)).toBe(false);
     const far = world.filter((c) => c.difficulty >= 3);
-    const flies = (card: Card) => levelOf(card).waves.some((w) => w.groups.some((g) => g.enemy === 'glider'));
-    expect(near.some((c) => c.rule || flies(c))).toBe(false);
     const share = far.filter((c) => c.rule).length / far.length;
     expect(share).toBeGreaterThan(0.45);
     expect(share).toBeLessThan(0.55);
-    expect(far.filter(flies).length / far.length).toBeGreaterThan(0.4);
   });
 
-  it('asks to stop gliders only where there are some', () => {
-    for (const card of world.filter((c) => c.challenge === 'grounded')) expect(levelOf(card).waves.some((w) => w.groups.some((g) => g.enemy === 'glider'))).toBe(true);
+  it('brings new enemies one after the other', () => {
+    const first = (enemy: EnemyKind) => Math.min(...world.filter((c) => sizesOf(c)[enemy]).map((c) => c.difficulty));
+    expect(['soldier', 'swarm', 'runner'].map((enemy) => first(enemy as EnemyKind))).toEqual([1, 1, 1]);
+    expect({ glider: first('glider'), bearer: first('bearer'), healer: first('healer'), colossus: first('colossus') }).toEqual({ glider: 3, bearer: 3, healer: 5, colossus: 7 });
+  });
+
+  it('gives every map the enemies of its main threat', () => {
+    const leaders: Record<ThreatId, EnemyKind> = { horde: 'swarm', stampede: 'runner', raid: 'glider', siege: 'soldier' };
+    for (const card of world) {
+      const sizes = sizesOf(card);
+      const leader = sizes[leaders[card.threat]]! / (card.threat === 'horde' ? 3 : 1);
+      for (const enemy of Object.values(leaders)) if (enemy !== leaders[card.threat]) expect(leader).toBeGreaterThan((sizes[enemy] ?? 0) / (enemy === 'swarm' ? 6 : 1));
+    }
+  });
+
+  it('never doubles the swarms of a horde', () => {
+    expect(world.some((c) => c.threat === 'horde' && c.rule === 'pack')).toBe(false);
+  });
+
+  it('asks to stop gliders or colossi only where there are some', () => {
+    for (const card of world.filter((c) => c.challenge === 'grounded')) expect(sizesOf(card).glider).toBeGreaterThan(0);
+    for (const card of world.filter((c) => c.challenge === 'toppled')) expect(sizesOf(card).colossus).toBeGreaterThan(0);
   });
 
   it('builds playable levels', () => {
@@ -54,6 +78,28 @@ describe('the world', () => {
       expect(buildableCells(level).length).toBeGreaterThan(25);
       expect(level.biome).toBe('forest');
     }
+  });
+});
+
+describe('effort', () => {
+  it('starts gently, then follows the level of the player', () => {
+    expect([1, 2, 3].map((difficulty) => effortOf(difficulty, 1))).toEqual(['easy', 'fair', 'fair']);
+    for (const rank of [5, 10, 30, 60]) expect(effortOf(rank, rank)).toBe('fair');
+  });
+
+  it('makes levels count on both sides', () => {
+    for (const rank of [10, 30, 60]) {
+      expect(effortOf(rank - 4, rank)).toBe('easy');
+      expect(effortOf(rank + 4, rank)).toBe('hard');
+      expect(effortOf(rank + 8, rank)).toBe('brutal');
+    }
+  });
+
+  it('never stops growing', () => {
+    const order = ['easy', 'fair', 'hard', 'brutal'];
+    const efforts = Array.from({ length: 80 }, (_, i) => order.indexOf(effortOf(i + 1, 20)));
+    expect(efforts).toEqual([...efforts].sort((a, b) => a - b));
+    for (let difficulty = 6; difficulty <= 80; difficulty++) expect(healthOf(difficulty)).toBeGreaterThan(healthOf(difficulty - 1));
   });
 });
 

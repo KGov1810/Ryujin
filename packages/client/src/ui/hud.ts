@@ -1,6 +1,6 @@
 import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dragons, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
-import type { Battle, Card, ChallengeId, DragonId, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
-import { challengeTexts, circleText, highlandText, ruleTexts } from './cards.ts';
+import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
+import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
 const abilities: Record<DragonId, string> = {
@@ -51,6 +51,7 @@ export class Hud {
   private inspected: DragonId | null = null;
   private battle: Battle | null = null;
   private card: Card | null = null;
+  private readonly introduced = new Set<EnemyKind>();
 
   constructor(actions: HudActions) {
     element('pause').addEventListener('click', () => actions.pause());
@@ -86,6 +87,7 @@ export class Hud {
     const callable = battle.wave > 0 && canCall(battle);
     this.wave.disabled = !callable;
     setText(this.wave, callable ? `Lancer la vague ${battle.wave + 1}` : battle.wave === 0 ? 'Prépare-toi' : `Vague ${battle.wave} sur ${battle.level.waves.length}`);
+    this.introduce(battle);
     if (this.card) this.showChallenge(battle, this.card.challenge);
     setText(this.energy, String(battle.energy));
     for (const [id, card] of this.cards) {
@@ -149,6 +151,15 @@ export class Hud {
   hint(hex: Hex): void {
     const text = this.bonusAt(hex);
     if (text) this.say(text, 1500);
+  }
+
+  private introduce(battle: Battle): void {
+    for (const { kind } of battle.enemies) {
+      const text = enemyTexts[kind];
+      if (!text || this.introduced.has(kind)) continue;
+      this.introduced.add(kind);
+      this.say(`${text.name} : ${text.trait}`, 4000);
+    }
   }
 
   private bonusAt(hex: Hex): string {

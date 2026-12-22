@@ -2,7 +2,9 @@ export const MAX_RANK = 60;
 
 const STARTING_TEAM = 3;
 const RANKS_PER_SLOT = 10;
-const DAMAGE_PER_RANK = 2;
+const STRENGTH_UNIT = 10_000;
+
+export const GROWTH_PER_RANK = 4;
 
 export interface Progress {
   rank: number;
@@ -36,8 +38,17 @@ export function teamSize(rank: number): number {
   return STARTING_TEAM + Math.trunc(rank / RANKS_PER_SLOT);
 }
 
+const LAST_GROWTH = 400;
+const growth = [STRENGTH_UNIT];
+
+export function growthOf(level: number): number {
+  const step = Math.min(level, LAST_GROWTH);
+  while (growth.length < step) growth.push(Math.trunc((growth[growth.length - 1]! * (100 + GROWTH_PER_RANK)) / 100));
+  return growth[step - 1]!;
+}
+
 export function strengthen(damage: number, rank: number): number {
-  return Math.trunc((damage * (100 + DAMAGE_PER_RANK * (rank - 1))) / 100);
+  return Math.trunc((damage * growthOf(rank)) / STRENGTH_UNIT);
 }
 
 export function withBonus(amount: number, percent: number): number {

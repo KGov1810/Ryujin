@@ -9,6 +9,7 @@ const checks: Record<ChallengeId, { met(battle: Battle): boolean; failed(battle:
   steadfast: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.retreats > 0 },
   duo: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.placed.length > DRAGONS_FOR_CHALLENGE },
   grounded: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.glider > 0 },
+  toppled: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.colossus > 0 },
   powerful: { met: ({ stats }) => stats.powers >= POWERS_FOR_CHALLENGE, failed: () => false },
   burst: { met: ({ stats }) => stats.widestPower >= TARGETS_FOR_CHALLENGE, failed: () => false },
   swift: { met: ({ stats }) => stats.calls >= CALLS_FOR_CHALLENGE, failed: () => false },

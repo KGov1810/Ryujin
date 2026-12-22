@@ -5,11 +5,13 @@ import { V, curvedCone, mesh, solid } from '../models/parts.ts';
 import { bake, litMaterial } from './bake.ts';
 import { toWorld } from './units.ts';
 
-const CAPACITY = 90;
+const CAPACITY = 200;
 const GROUND = -0.12;
 const ALTITUDE = 1.15;
+const CELL_WIDTH = 1.732;
+const AURA_HEIGHT = 0.06;
 const kinds = Object.keys(enemies) as EnemyKind[];
-const barHeights: Record<EnemyKind, number> = { soldier: 1.55, runner: 1.55, swarm: 0.9, glider: 1.5 };
+const barHeights: Record<EnemyKind, number> = { soldier: 1.55, runner: 1.55, swarm: 0.9, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9 };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
   const part = mesh(new THREE.BoxGeometry(...size), solid(color));
@@ -85,12 +87,77 @@ function glider(): THREE.Group {
   return g;
 }
 
-const builders: Record<EnemyKind, () => THREE.Group> = { soldier, runner, swarm: hound, glider };
+function bearer(): THREE.Group {
+  const g = new THREE.Group();
+  const tunic = mesh(new THREE.CylinderGeometry(0.19, 0.29, 0.5, 7), solid('#3b4a63'));
+  tunic.position.y = 0.42;
+  const head = mesh(new THREE.IcosahedronGeometry(0.16, 1), solid('#edc09a'));
+  head.position.y = 0.82;
+  const helmet = mesh(new THREE.CylinderGeometry(0.13, 0.21, 0.24, 7), solid('#6d7889'));
+  helmet.position.y = 0.95;
+  const crest = box([0.05, 0.14, 0.3], [0, 1.12, 0], '#c8402f');
+  const shield = mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.9, 9, 1, false, -0.85, 1.7), solid('#8d99ab'));
+  shield.position.set(0, 0.56, 0);
+  const rim = mesh(new THREE.CylinderGeometry(0.44, 0.44, 0.1, 9, 1, false, -0.85, 1.7), solid('#d9a93f'));
+  rim.position.set(0, 0.98, 0);
+  const foot = rim.clone();
+  foot.position.y = 0.16;
+  g.add(tunic, head, helmet, crest, shield, rim, foot, box([0.14, 0.14, 0.05], [0, 0.58, 0.43], '#d9a93f'), box([0.12, 0.2, 0.13], [-0.1, 0.1, 0], '#2a2f3d'), box([0.12, 0.2, 0.13], [0.1, 0.1, 0], '#2a2f3d'));
+  return g;
+}
+
+function healer(): THREE.Group {
+  const g = new THREE.Group();
+  const robe = mesh(new THREE.ConeGeometry(0.31, 0.82, 8), solid('#e9efe4'));
+  robe.position.y = 0.42;
+  const sash = mesh(new THREE.CylinderGeometry(0.175, 0.2, 0.1, 8), solid('#3fae72'));
+  sash.position.y = 0.46;
+  const head = mesh(new THREE.IcosahedronGeometry(0.15, 1), solid('#edc09a'));
+  head.position.y = 0.88;
+  const hood = mesh(new THREE.ConeGeometry(0.22, 0.34, 8), solid('#3fae72'));
+  hood.position.set(0, 1.03, -0.03);
+  const staff = mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.2, 5), solid('#6b4a34'));
+  staff.position.set(0.3, 0.62, 0.1);
+  const orb = mesh(new THREE.IcosahedronGeometry(0.13, 0), solid('#7dffb0'));
+  orb.position.set(0.3, 1.3, 0.1);
+  g.add(robe, sash, head, hood, staff, orb);
+  return g;
+}
+
+function colossus(): THREE.Group {
+  const g = new THREE.Group();
+  const skin = '#8a6f5c';
+  const belly = mesh(new THREE.IcosahedronGeometry(0.52, 1), solid('#6e2f35'));
+  belly.position.y = 0.98;
+  belly.scale.set(1.1, 1.05, 0.9);
+  const chest = mesh(new THREE.CylinderGeometry(0.62, 0.42, 0.44, 8), solid('#55606f'));
+  chest.position.y = 1.4;
+  const head = mesh(new THREE.IcosahedronGeometry(0.26, 1), solid(skin));
+  head.position.set(0, 1.8, 0.1);
+  const helmet = mesh(new THREE.CylinderGeometry(0.16, 0.31, 0.26, 7), solid('#3c4552'));
+  helmet.position.set(0, 1.98, 0.08);
+  g.add(belly, chest, head, helmet);
+  for (const x of [-1, 1]) {
+    const pauldron = mesh(new THREE.IcosahedronGeometry(0.27, 0), solid('#76828f'));
+    pauldron.position.set(x * 0.64, 1.56, 0);
+    const fist = mesh(new THREE.IcosahedronGeometry(0.19, 0), solid(skin));
+    fist.position.set(x * 0.72, 0.82, 0.22);
+    g.add(pauldron, fist, box([0.2, 0.62, 0.2], [x * 0.7, 1.16, 0.08], skin), box([0.27, 0.52, 0.3], [x * 0.25, 0.26, 0], '#3a3238'), curvedCone(V(x * 0.2, 2.02, 0.08), V(x, 0.7, 0), V(0, 0.8, 0), 0.36, 0.085, '#e8dfc8', { rings: 3, segs: 5 }));
+  }
+  const club = mesh(new THREE.CylinderGeometry(0.2, 0.08, 1.2, 7), solid('#5a4030'));
+  club.position.set(0.78, 1.1, 0.5);
+  club.rotation.x = 0.9;
+  g.add(club);
+  return g;
+}
+
+const builders: Record<EnemyKind, () => THREE.Group> = { soldier, runner, swarm: hound, glider, bearer, healer, colossus };
 
 export class EnemyCrowd {
   readonly object = new THREE.Group();
   private readonly bodies: Record<EnemyKind, THREE.InstancedMesh>;
   private readonly shadows: THREE.InstancedMesh;
+  private readonly auras: THREE.InstancedMesh;
   private readonly barBack: THREE.InstancedMesh;
   private readonly barFill: THREE.InstancedMesh;
   private readonly previous = new Map<number, number>();
@@ -98,15 +165,16 @@ export class EnemyCrowd {
 
   constructor() {
     const crowd = (kind: EnemyKind): THREE.InstancedMesh => new THREE.InstancedMesh(bake(builders[kind]()).lit, litMaterial(), CAPACITY);
-    this.bodies = { soldier: crowd('soldier'), swarm: crowd('swarm'), runner: crowd('runner'), glider: crowd('glider') };
+    this.bodies = Object.fromEntries(kinds.map((kind) => [kind, crowd(kind)])) as Record<EnemyKind, THREE.InstancedMesh>;
     const disc = new THREE.CircleGeometry(0.26, 12).rotateX(-Math.PI / 2);
-    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY * 4);
+    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY);
     const bar = new THREE.PlaneGeometry(1, 1);
-    this.barBack = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ color: '#1e2233', depthTest: false, transparent: true }), CAPACITY * 3);
-    this.barFill = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), CAPACITY * 3);
+    this.barBack = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ color: '#1e2233', depthTest: false, transparent: true }), CAPACITY);
+    this.barFill = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), CAPACITY);
+    this.auras = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1fc97a', transparent: true, opacity: 0.75, depthWrite: false }), CAPACITY);
     this.barBack.renderOrder = 5;
     this.barFill.renderOrder = 6;
-    const all = [...Object.values(this.bodies), this.shadows, this.barBack, this.barFill];
+    const all = [...Object.values(this.bodies), this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) instances.frustumCulled = false;
     this.object.add(...all);
   }
@@ -132,7 +200,7 @@ export class EnemyCrowd {
   }
 
   update(battle: Battle, alpha: number, elapsed: number, time: number, camera: THREE.Camera): void {
-    const counts: Record<EnemyKind, number> = { soldier: 0, swarm: 0, runner: 0, glider: 0 };
+    const counts = Object.fromEntries(kinds.map((kind) => [kind, 0])) as Record<EnemyKind, number>;
     const matrix = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
     const size = V(1.2, 1.2, 1.2);
@@ -140,6 +208,7 @@ export class EnemyCrowd {
     const right = V(1, 0, 0).applyQuaternion(camera.quaternion);
     const color = new THREE.Color();
     let bars = 0;
+    let auras = 0;
     battle.enemies.forEach((enemy, index) => {
       const before = this.previous.get(enemy.id) ?? enemy.progress;
       const progress = before + (enemy.progress - before) * alpha;
@@ -163,16 +232,24 @@ export class EnemyCrowd {
       else color.setRGB(1, 1, 1);
       body.setColorAt(slot, color);
       if (flash > 0) this.flashes.set(enemy.id, flash - elapsed);
+      const { heal } = enemies[enemy.kind];
+      if (heal) {
+        const phase = (((battle.tick + enemy.id) % heal.every) + alpha) / heal.every;
+        const radius = heal.range * CELL_WIDTH * (0.2 + phase * 1.6);
+        if (phase < 0.5) this.auras.setMatrixAt(auras++, matrix.compose(V(at.x, AURA_HEIGHT, at.z), new THREE.Quaternion(), V(radius, 1, radius)));
+      }
       if (enemy.health >= enemy.maxHealth) return;
       const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
+      const wide = enemy.kind === 'colossus' ? 1.9 : 1;
       const top = V(at.x, at.y + altitude + barHeights[enemy.kind], at.z);
-      this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6, 0.12, 1)));
-      this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * (1 - ratio)), camera.quaternion, V(0.54 * ratio, 0.07, 1)));
+      this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6 * wide, 0.12, 1)));
+      this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * wide * (1 - ratio)), camera.quaternion, V(0.54 * wide * ratio, 0.07, 1)));
       this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));
       bars += 1;
     });
     for (const kind of kinds) this.commit(this.bodies[kind], counts[kind]);
     this.commit(this.shadows, battle.enemies.length);
+    this.commit(this.auras, auras);
     this.commit(this.barBack, bars);
     this.commit(this.barFill, bars);
   }

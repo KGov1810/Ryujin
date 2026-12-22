@@ -1,4 +1,4 @@
-export type EnemyKind = 'soldier' | 'swarm' | 'runner' | 'glider';
+export type EnemyKind = 'soldier' | 'swarm' | 'runner' | 'glider' | 'bearer' | 'healer' | 'colossus';
 
 export interface EnemyDefinition {
   kind: EnemyKind;
@@ -8,6 +8,8 @@ export interface EnemyDefinition {
   energy: number;
   killsPerEnergy: number;
   flies?: boolean;
+  armor?: number;
+  heal?: { every: number; range: number; percent: number };
 }
 
 export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
@@ -15,4 +17,7 @@ export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
   swarm: { kind: 'swarm', health: 30, speed: 50, damage: 1, energy: 1, killsPerEnergy: 3 },
   runner: { kind: 'runner', health: 70, speed: 80, damage: 1, energy: 1, killsPerEnergy: 1 },
   glider: { kind: 'glider', health: 80, speed: 30, damage: 1, energy: 2, killsPerEnergy: 1, flies: true },
+  bearer: { kind: 'bearer', health: 150, speed: 36, damage: 2, energy: 2, killsPerEnergy: 1, armor: 50 },
+  healer: { kind: 'healer', health: 120, speed: 40, damage: 1, energy: 3, killsPerEnergy: 1, heal: { every: 40, range: 2, percent: 8 } },
+  colossus: { kind: 'colossus', health: 600, speed: 24, damage: 5, energy: 5, killsPerEnergy: 1 },
 };

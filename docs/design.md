@@ -53,6 +53,8 @@ Les dégâts exacts des dragons seront réglés au premier jalon, avec des parti
 
 Chaque dragon a une portée et une capacité uniques. Une fusion consomme un doublon et renforce la capacité, jusqu’à 5 fois ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
 
+**Style :** des dragons lisses, générés avec Meshy, remplacent peu à peu les dragons à facettes des premières planches. Noms, éléments et capacités ne changent pas.
+
 | Dragon | Rareté | Portée (cases) | Coût (énergie) | Capacité | Après 5 fusions |
 | --- | --- | --- | --- | --- | --- |
 | Okibi | Commun | 2 | 3 | Cône de feu, brûlure de 3 s | +50 % de dégâts |
@@ -194,7 +196,8 @@ Ton personnage et tes dragons montent jusqu’au niveau 60. En jouant 6 cartes p
 - **Taille d’équipe :** 3 dragons au départ, puis 1 de plus aux niveaux 10, 20, 30, 40, 50 et 60. Le maximum est donc de 9.
 - **Exp du personnage :** chaque victoire en donne. Plus la carte est loin du sanctuaire, plus elle en donne.
 - **Exp des dragons :** ceux de l’équipe reçoivent la même quantité que ton personnage. Un dragon ne peut pas dépasser le niveau de ton personnage.
-- **Effet d’un niveau de dragon :** +2 % d’attaque de base. La capacité, elle, se renforce par les fusions.
+- **Effet d’un niveau de dragon :** +4 % de dégâts, qui s’ajoutent à ceux des niveaux précédents. Un dragon de niveau 60 frappe 10 fois plus fort qu’au niveau 1. La capacité, elle, se renforce par les fusions.
+- **Les améliorations décident de la distance :** les ennemis gagnent eux aussi 4 % de vie par difficulté. À 3 niveaux près, la même carte passe de facile à difficile. Niveaux, fusions et âmes permettent donc d’aller plus loin du sanctuaire. L’équipe étant de 3 dragons à l’étape 2, ce réglage sera refait à l’étape 3, avec le gacha et les places supplémentaires.
 
 ### La carte
 

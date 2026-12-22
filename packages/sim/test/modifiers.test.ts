@@ -44,8 +44,8 @@ describe('special cells', () => {
       while (battle.enemies.every((e) => e.health === e.maxHealth)) step(battle, []);
       return battle.enemies[0]!.maxHealth - battle.enemies[0]!.health;
     };
-    expect(hurt({})).toBe(30);
-    expect(hurt({ circles: [spot] })).toBe(37);
+    expect(hurt({})).toBe(3000);
+    expect(hurt({ circles: [spot] })).toBe(3750);
   });
 });
 
@@ -133,6 +133,7 @@ describe('calling the next wave', () => {
 });
 
 describe('challenges', () => {
+  const leaked = (kind: EnemyKind) => ({ ...createBattle(forestEdge, 1).stats.leaks, [kind]: 1 });
   const finished = (changes: Partial<Battle['stats']>, lives = 20, status: Battle['status'] = 'won'): Battle => {
     const battle = createBattle(forestEdge, 1);
     return { ...battle, lives, status, stats: { ...battle.stats, ...changes } };
@@ -142,7 +143,8 @@ describe('challenges', () => {
     ['untouched', finished({}), finished({}, 19)],
     ['steadfast', finished({}), finished({ retreats: 1 })],
     ['duo', finished({ placed: ['okibi', 'hibana'] }), finished({ placed: ['okibi', 'hibana', 'shizuku'] })],
-    ['grounded', finished({}), finished({ leaks: { soldier: 0, swarm: 0, runner: 0, glider: 1 } })],
+    ['grounded', finished({}), finished({ leaks: leaked('glider') })],
+    ['toppled', finished({}), finished({ leaks: leaked('colossus') })],
     ['powerful', finished({ powers: 5 }), finished({ powers: 4 })],
     ['burst', finished({ widestPower: 8 }), finished({ widestPower: 7 })],
     ['swift', finished({ calls: 3 }), finished({ calls: 2 })],

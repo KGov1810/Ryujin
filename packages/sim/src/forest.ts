@@ -2,8 +2,8 @@ import type { TerrainDefinition } from './terrains.ts';
 
 export const forest: readonly TerrainDefinition[] = [
   {
-    toughness: 80,
-    twinToughness: 76,
+    toughness: { horde: 91, stampede: 62, raid: 76, siege: 56 },
+    twinToughness: { horde: 96, stampede: 63, raid: 75, siege: 60 },
     rows: [
       '.s...oS',
       '.+o..#.',
@@ -19,8 +19,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 71,
-    twinToughness: 69,
+    toughness: { horde: 75, stampede: 51, raid: 87, siege: 50 },
+    twinToughness: { horde: 75, stampede: 55, raid: 94, siege: 55 },
     rows: [
       '.^Soo.s',
       '.#....+',
@@ -36,8 +36,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 74,
-    twinToughness: 63,
+    toughness: { horde: 67, stampede: 48, raid: 84, siege: 46 },
+    twinToughness: { horde: 70, stampede: 48, raid: 81, siege: 48 },
     rows: [
       '...S^.s',
       '.^#.++o',
@@ -53,8 +53,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 74,
-    twinToughness: 71,
+    toughness: { horde: 78, stampede: 51, raid: 84, siege: 50 },
+    twinToughness: { horde: 78, stampede: 55, raid: 93, siege: 57 },
     rows: [
       's.*S...',
       '++.###.',
@@ -70,8 +70,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 78,
-    twinToughness: 76,
+    toughness: { horde: 84, stampede: 58, raid: 95, siege: 57 },
+    twinToughness: { horde: 77, stampede: 61, raid: 99, siege: 57 },
     rows: [
       'so....S',
       '++++.#.',
@@ -87,8 +87,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 74,
-    twinToughness: 67,
+    toughness: { horde: 86, stampede: 56, raid: 91, siege: 53 },
+    twinToughness: { horde: 87, stampede: 61, raid: 100, siege: 58 },
     rows: [
       'S..s...',
       '#^.+...',
@@ -104,8 +104,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 64,
-    twinToughness: 61,
+    toughness: { horde: 89, stampede: 59, raid: 89, siege: 55 },
+    twinToughness: { horde: 83, stampede: 54, raid: 88, siege: 54 },
     rows: [
       '..*S..s',
       '...#.+.',
@@ -121,8 +121,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 61,
-    twinToughness: 63,
+    toughness: { horde: 79, stampede: 51, raid: 87, siege: 50 },
+    twinToughness: { horde: 78, stampede: 60, raid: 91, siege: 55 },
     rows: [
       '.s...^S',
       'o++++#.',
@@ -138,8 +138,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 64,
-    twinToughness: 73,
+    toughness: { horde: 76, stampede: 47, raid: 81, siege: 50 },
+    twinToughness: { horde: 78, stampede: 54, raid: 88, siege: 54 },
     rows: [
       'S^.s...',
       '#.+..o.',
@@ -155,8 +155,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 76,
-    twinToughness: 60,
+    toughness: { horde: 88, stampede: 57, raid: 83, siege: 55 },
+    twinToughness: { horde: 77, stampede: 49, raid: 62, siege: 51 },
     rows: [
       '.s..oS.',
       '+..^#..',
@@ -172,8 +172,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 78,
-    twinToughness: 76,
+    toughness: { horde: 79, stampede: 51, raid: 84, siege: 51 },
+    twinToughness: { horde: 76, stampede: 52, raid: 86, siege: 52 },
     rows: [
       '.s.*.oS',
       '+.####.',
@@ -189,8 +189,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 64,
-    twinToughness: 60,
+    toughness: { horde: 89, stampede: 53, raid: 95, siege: 56 },
+    twinToughness: { horde: 84, stampede: 56, raid: 94, siege: 57 },
     rows: [
       'oS..s..',
       '#^++...',
@@ -206,8 +206,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 80,
-    twinToughness: 66,
+    toughness: { horde: 91, stampede: 61, raid: 82, siege: 55 },
+    twinToughness: { horde: 73, stampede: 53, raid: 81, siege: 50 },
     rows: [
       'S..s...',
       '#.o+...',
@@ -223,8 +223,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 78,
-    twinToughness: 81,
+    toughness: { horde: 91, stampede: 62, raid: 76, siege: 58 },
+    twinToughness: { horde: 91, stampede: 62, raid: 74, siege: 60 },
     rows: [
       'S..so..',
       '#.+..o.',
@@ -240,8 +240,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 76,
-    twinToughness: 64,
+    toughness: { horde: 88, stampede: 59, raid: 85, siege: 54 },
+    twinToughness: { horde: 73, stampede: 53, raid: 81, siege: 50 },
     rows: [
       '.so...S',
       '.+*###^',
@@ -257,8 +257,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 81,
-    twinToughness: 64,
+    toughness: { horde: 88, stampede: 64, raid: 84, siege: 59 },
+    twinToughness: { horde: 78, stampede: 58, raid: 82, siege: 56 },
     rows: [
       'S..s..o',
       '#.+....',
@@ -274,8 +274,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 85,
-    twinToughness: 83,
+    toughness: { horde: 89, stampede: 63, raid: 94, siege: 58 },
+    twinToughness: { horde: 94, stampede: 64, raid: 92, siege: 62 },
     rows: [
       '.S..s..',
       '#.o+...',
@@ -291,8 +291,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 74,
-    twinToughness: 80,
+    toughness: { horde: 90, stampede: 60, raid: 95, siege: 57 },
+    twinToughness: { horde: 85, stampede: 60, raid: 98, siege: 55 },
     rows: [
       's..S.*.',
       '+^#o##o',
@@ -308,8 +308,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 73,
-    twinToughness: 69,
+    toughness: { horde: 85, stampede: 59, raid: 88, siege: 56 },
+    twinToughness: { horde: 75, stampede: 53, raid: 75, siege: 54 },
     rows: [
       '.*S..s.',
       '.#^..+o',
@@ -325,8 +325,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 76,
-    twinToughness: 85,
+    toughness: { horde: 85, stampede: 58, raid: 98, siege: 56 },
+    twinToughness: { horde: 88, stampede: 64, raid: 101, siege: 58 },
     rows: [
       '.s.^S.o',
       '.+.#...',
@@ -342,8 +342,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 85,
-    twinToughness: 64,
+    toughness: { horde: 86, stampede: 61, raid: 97, siege: 57 },
+    twinToughness: { horde: 86, stampede: 58, raid: 80, siege: 56 },
     rows: [
       's..^S..',
       '+..o#..',
@@ -359,8 +359,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 74,
-    twinToughness: 71,
+    toughness: { horde: 89, stampede: 61, raid: 100, siege: 59 },
+    twinToughness: { horde: 82, stampede: 56, raid: 96, siege: 57 },
     rows: [
       'o.S..s.',
       '..#o+..',
@@ -376,8 +376,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 83,
-    twinToughness: 78,
+    toughness: { horde: 90, stampede: 66, raid: 90, siege: 60 },
+    twinToughness: { horde: 74, stampede: 57, raid: 88, siege: 54 },
     rows: [
       '...so*S',
       '...+o.#',
@@ -393,8 +393,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 83,
-    twinToughness: 78,
+    toughness: { horde: 98, stampede: 70, raid: 100, siege: 62 },
+    twinToughness: { horde: 71, stampede: 52, raid: 87, siege: 53 },
     rows: [
       's..o..S',
       '+o...o#',
@@ -410,8 +410,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 76,
-    twinToughness: 88,
+    toughness: { horde: 88, stampede: 65, raid: 94, siege: 57 },
+    twinToughness: { horde: 92, stampede: 65, raid: 94, siege: 58 },
     rows: [
       '.S...s.',
       '#o.++..',
@@ -427,8 +427,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 78,
-    twinToughness: 74,
+    toughness: { horde: 89, stampede: 64, raid: 91, siege: 60 },
+    twinToughness: { horde: 85, stampede: 62, raid: 93, siege: 58 },
     rows: [
       's...^S.',
       '+...o#.',
@@ -444,8 +444,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 80,
-    twinToughness: 63,
+    toughness: { horde: 95, stampede: 65, raid: 102, siege: 59 },
+    twinToughness: { horde: 65, stampede: 49, raid: 92, siege: 46 },
     rows: [
       's..o.S.',
       '+....#.',
@@ -461,8 +461,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 80,
-    twinToughness: 81,
+    toughness: { horde: 93, stampede: 70, raid: 99, siege: 58 },
+    twinToughness: { horde: 92, stampede: 70, raid: 94, siege: 61 },
     rows: [
       '.s..S*.',
       '+..#.o.',
@@ -478,8 +478,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 71,
-    twinToughness: 69,
+    toughness: { horde: 80, stampede: 53, raid: 88, siege: 51 },
+    twinToughness: { horde: 76, stampede: 52, raid: 66, siege: 51 },
     rows: [
       '.os.*S.',
       'o+...#.',
@@ -495,8 +495,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 83,
-    twinToughness: 74,
+    toughness: { horde: 95, stampede: 66, raid: 97, siege: 61 },
+    twinToughness: { horde: 93, stampede: 63, raid: 97, siege: 62 },
     rows: [
       '..s.oS.',
       '..+.#..',
@@ -512,8 +512,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 95,
-    twinToughness: 85,
+    toughness: { horde: 96, stampede: 70, raid: 109, siege: 64 },
+    twinToughness: { horde: 91, stampede: 66, raid: 106, siege: 63 },
     rows: [
       'so....S',
       '+.####.',
@@ -529,8 +529,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 92,
-    twinToughness: 99,
+    toughness: { horde: 99, stampede: 74, raid: 99, siege: 67 },
+    twinToughness: { horde: 92, stampede: 71, raid: 103, siege: 66 },
     rows: [
       's....So',
       '++.o.#.',
@@ -546,8 +546,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 92,
-    twinToughness: 83,
+    toughness: { horde: 88, stampede: 73, raid: 103, siege: 62 },
+    twinToughness: { horde: 80, stampede: 66, raid: 98, siege: 61 },
     rows: [
       'S..os..',
       '#.o+...',
@@ -563,8 +563,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 94,
-    twinToughness: 90,
+    toughness: { horde: 93, stampede: 68, raid: 95, siege: 60 },
+    twinToughness: { horde: 87, stampede: 70, raid: 99, siege: 60 },
     rows: [
       '..s...S',
       '++.###.',
@@ -580,8 +580,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 95,
-    twinToughness: 90,
+    toughness: { horde: 96, stampede: 72, raid: 95, siege: 65 },
+    twinToughness: { horde: 87, stampede: 68, raid: 94, siege: 62 },
     rows: [
       's...S..',
       '+o.*#*.',
@@ -597,8 +597,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 111,
-    twinToughness: 109,
+    toughness: { horde: 95, stampede: 79, raid: 101, siege: 63 },
+    twinToughness: { horde: 96, stampede: 79, raid: 103, siege: 66 },
     rows: [
       's..oo.S',
       '+....#.',
@@ -614,8 +614,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 99,
-    twinToughness: 92,
+    toughness: { horde: 95, stampede: 71, raid: 101, siege: 65 },
+    twinToughness: { horde: 91, stampede: 67, raid: 99, siege: 62 },
     rows: [
       '.^S..s.',
       'o#..+.o',
@@ -631,8 +631,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 95,
-    twinToughness: 92,
+    toughness: { horde: 92, stampede: 72, raid: 101, siege: 65 },
+    twinToughness: { horde: 90, stampede: 69, raid: 106, siege: 64 },
     rows: [
       'os..*S^',
       '.+..#..',
@@ -648,8 +648,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 99,
-    twinToughness: 90,
+    toughness: { horde: 92, stampede: 73, raid: 95, siege: 63 },
+    twinToughness: { horde: 89, stampede: 69, raid: 98, siege: 63 },
     rows: [
       '.S....s',
       '#....+.',
@@ -665,8 +665,8 @@ export const forest: readonly TerrainDefinition[] = [
     ],
   },
   {
-    toughness: 102,
-    twinToughness: 102,
+    toughness: { horde: 94, stampede: 74, raid: 101, siege: 64 },
+    twinToughness: { horde: 89, stampede: 71, raid: 97, siege: 65 },
     rows: [
       'S....s.',
       '####^+.',

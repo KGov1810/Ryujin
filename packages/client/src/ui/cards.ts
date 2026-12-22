@@ -1,4 +1,4 @@
-import type { ChallengeId, EnemyKind, RuleId } from '@ryujin/sim';
+import type { ChallengeId, Effort, EnemyKind, RuleId, ThreatId } from '@ryujin/sim';
 
 export const ruleTexts: Readonly<Record<RuleId, { name: string; effect: string }>> = {
   fog: { name: 'Brouillard', effect: 'Tes dragons ont 1 case de portée en moins.' },
@@ -17,14 +17,29 @@ export const challengeTexts: Readonly<Record<ChallengeId, string>> = {
   duo: 'gagner avec 2 dragons',
   swift: 'lancer 3 vagues en avance',
   grounded: 'ne laisser passer aucun planeur',
+  toppled: 'ne laisser passer aucun colosse',
 };
 
 export const highlandText = 'Rocher haut : portée +1.';
 export const circleText = 'Cercle de pierres : dégâts +25 %.';
 
-export const enemyNames: Readonly<Record<EnemyKind, string>> = {
-  soldier: 'fantassins',
-  swarm: 'nuées',
-  runner: 'coureurs',
-  glider: 'planeurs',
+export const threatTexts: Readonly<Record<ThreatId, { name: string; advice: string }>> = {
+  horde: { name: 'Horde', advice: 'Des nuées énormes : touche-les en groupe.' },
+  stampede: { name: 'Cavalcade', advice: 'Des coureurs très rapides : ralentis-les et couvre un long bout de chemin.' },
+  raid: { name: 'Raid aérien', advice: 'Surtout des planeurs : place tes dragons sous leur ligne de vol.' },
+  siege: { name: 'Siège', advice: 'Des ennemis très résistants : concentre tes attaques au même endroit.' },
+};
+
+export const effortTexts: Readonly<Record<Effort, string>> = {
+  easy: 'facile',
+  fair: 'à ton niveau',
+  hard: 'difficile',
+  brutal: 'très difficile',
+};
+
+export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trait: string }>>> = {
+  glider: { name: 'Planeurs', trait: 'ils volent tout droit vers le sanctuaire.' },
+  bearer: { name: 'Porte-boucliers', trait: 'moitié moins de dégâts, sauf les brûlures.' },
+  healer: { name: 'Guérisseurs', trait: 'ils soignent les ennemis proches.' },
+  colossus: { name: 'Colosse', trait: 'très résistant, il prend 5 vies s’il passe.' },
 };

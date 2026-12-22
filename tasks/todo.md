@@ -42,6 +42,7 @@
 - [x] Tâche 6 : 40 terrains de forêt assemblés automatiquement, tous gagnables
 - [x] Tâche 7 : cases spéciales, règles, défis et vague suivante
 - [x] Tâche 8 : planeurs, puis réglage pour 75 à 90 % de victoires aux difficultés 1 à 10
+- [x] Après ton essai : 4 menaces, niveaux des dragons décisifs, une défaite sur quatre en jouant bien
 
 **Vérification :** `npm test`, `npm run balance:world`, `npm run e2e -- map`
 
@@ -49,7 +50,7 @@
 
 ## Livraison 3 : ennemis et boss
 
-- [ ] Tâche 9 : porte-boucliers, guérisseurs et colosses
+- [x] Tâche 9 : porte-boucliers, guérisseurs et colosses
 - [ ] Tâche 10 : tanières de boss
 - [ ] Tâche 11 : voir où en sont les autres joueurs
 - [ ] Point de contrôle : un boss battu, étape 2 validée

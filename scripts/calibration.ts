@@ -1,0 +1,46 @@
+import { writeFileSync } from 'node:fs';
+import { playPlan, skilled } from '../packages/sim/src/bots.ts';
+import { forestEdge } from '../packages/sim/src/levels.ts';
+import type { Level } from '../packages/sim/src/levels.ts';
+import { createRandom } from '../packages/sim/src/random.ts';
+import { parseTerrain } from '../packages/sim/src/terrains.ts';
+import type { TerrainDefinition } from '../packages/sim/src/terrains.ts';
+import type { ThreatId } from '../packages/sim/src/threats.ts';
+import { wavesOf } from '../packages/sim/src/world.ts';
+
+const TARGET = 0.75;
+const DIFFICULTY = 8;
+const GAMES = 240;
+const WARM_UP = 60;
+const FIRST_STEP = 0.16;
+const LAST_STEP = 0.04;
+const threats: ThreatId[] = ['horde', 'stampede', 'raid', 'siege'];
+
+function wins(rows: readonly string[], threat: ThreatId, twin: boolean, toughness: number, seed: number): boolean {
+  const { path, detour, obstacles, highlands, circles } = parseTerrain(rows);
+  const level: Level = { ...forestEdge, path, ...(twin ? { detour } : {}), obstacles, highlands, circles, waves: wavesOf(threat, DIFFICULTY, Math.round(toughness), 1, createRandom(seed)) };
+  return playPlan(level, seed, skilled(level, seed), true).status === 'won';
+}
+
+export function calibrate(rows: readonly string[], threat: ThreatId, twin: boolean): number {
+  let toughness = Math.log(100);
+  let sum = 0;
+  for (let game = 0; game < GAMES; game++) {
+    const step = Math.max(LAST_STEP, FIRST_STEP * (1 - game / WARM_UP));
+    toughness += step * ((wins(rows, threat, twin, Math.exp(toughness), game + 1) ? 1 : 0) - TARGET);
+    if (game >= WARM_UP) sum += toughness;
+  }
+  return Math.round(Math.exp(sum / (GAMES - WARM_UP)));
+}
+
+export function calibrateAll(rows: readonly string[]): TerrainDefinition {
+  const measure = (twin: boolean) => Object.fromEntries(threats.map((threat) => [threat, calibrate(rows, threat, twin)])) as Record<ThreatId, number>;
+  return { toughness: measure(false), twinToughness: measure(true), rows };
+}
+
+const describe = (values: Readonly<Record<ThreatId, number>>): string => `{ ${threats.map((threat) => `${threat}: ${values[threat]}`).join(', ')} }`;
+
+export function saveForest(terrains: readonly TerrainDefinition[]): void {
+  const blocks = terrains.map(({ toughness, twinToughness, rows }) => `  {\n    toughness: ${describe(toughness)},\n    twinToughness: ${describe(twinToughness)},\n    rows: [\n${rows.map((row) => `      '${row}',`).join('\n')}\n    ],\n  },`);
+  writeFileSync(new URL('../packages/sim/src/forest.ts', import.meta.url), `import type { TerrainDefinition } from './terrains.ts';\n\nexport const forest: readonly TerrainDefinition[] = [\n${blocks.join('\n')}\n];\n`);
+}

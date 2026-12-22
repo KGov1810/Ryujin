@@ -5,14 +5,14 @@ import { createGame, openMap, startCard, tapPlace, winCard } from './explorer.ts
 test('a won map opens its neighbors and cannot be played again', async ({ page }, { retry }) => {
   await createGame(page, `Carte ${retry}`);
   await openMap(page);
-  await expect(page.locator('#sheet-level')).toHaveText('Difficulté 1');
+  await expect(page.locator('#sheet-level')).toContainText('Difficulté 1');
   const { hex } = await winCard(page);
   await page.getByRole('button', { name: 'Continuer' }).click();
   await tapPlace(page, hex);
   await expect(page.locator('#sheet-title')).toHaveText('Carte gagnée');
   await expect(page.getByRole('button', { name: 'Combattre' })).toBeHidden();
   await tapPlace(page, { q: hex.q * 2, r: hex.r * 2 });
-  await expect(page.locator('#sheet-level')).toHaveText('Difficulté 2');
+  await expect(page.locator('#sheet-level')).toContainText('Difficulté 2');
   await tapPlace(page, { q: hex.q * 3, r: hex.r * 3 });
   await expect(page.locator('#sheet-title')).toHaveText('Terre inconnue');
   await page.reload();
@@ -67,7 +67,7 @@ test('the sanctuary shows six maps to a new player', async ({ page }, { retry })
   await openMap(page);
   for (const hex of neighbors(SANCTUARY)) {
     await tapPlace(page, hex);
-    await expect(page.locator('#sheet-level')).toHaveText('Difficulté 1');
+    await expect(page.locator('#sheet-level')).toContainText('Difficulté 1');
   }
   await tapPlace(page, SANCTUARY);
   await expect(page.locator('#sheet-title')).toHaveText('Ton sanctuaire');

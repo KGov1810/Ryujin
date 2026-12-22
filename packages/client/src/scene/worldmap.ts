@@ -1,5 +1,5 @@
-import { describeCard, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
-import type { Hex } from '@ryujin/sim';
+import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
+import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
 import { banner, blossom, cairn, darkPine, discard, lightPine, modelOf, place, sanctuary, scatter } from './decor.ts';
@@ -23,27 +23,73 @@ const shades: Record<Exclude<Place, 'hidden'>, string[]> = {
   open: ['#7fae57', '#76a550'],
   far: ['#55745a', '#4e6c54'],
 };
+const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const badges = new Map<string, THREE.SpriteMaterial>();
 
-function badgeOf(difficulty: number, special: boolean): THREE.SpriteMaterial {
-  const key = `${difficulty}:${special}`;
+const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
+  horde: (pen) => {
+    for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
+      pen.beginPath();
+      pen.arc(x, y, 7.5, 0, Math.PI * 2);
+      pen.fill();
+    }
+  },
+  stampede: (pen) => {
+    pen.lineWidth = 7;
+    for (const x of [-11, 5]) {
+      pen.beginPath();
+      pen.moveTo(x, -13);
+      pen.lineTo(x + 10, 0);
+      pen.lineTo(x, 13);
+      pen.stroke();
+    }
+  },
+  raid: (pen) => {
+    pen.beginPath();
+    pen.moveTo(0, -15);
+    pen.lineTo(20, 12);
+    pen.lineTo(0, 4);
+    pen.lineTo(-20, 12);
+    pen.fill();
+  },
+  siege: (pen) => {
+    pen.beginPath();
+    pen.moveTo(-14, -14);
+    pen.lineTo(14, -14);
+    pen.lineTo(14, 3);
+    pen.quadraticCurveTo(12, 14, 0, 19);
+    pen.quadraticCurveTo(-12, 14, -14, 3);
+    pen.fill();
+  },
+};
+
+function disc(pen: CanvasRenderingContext2D, x: number, y: number, radius: number, fill: string, stroke: string, width: number): void {
+  pen.beginPath();
+  pen.arc(x, y, radius, 0, Math.PI * 2);
+  pen.fillStyle = fill;
+  pen.fill();
+  pen.lineWidth = width;
+  pen.strokeStyle = stroke;
+  pen.stroke();
+}
+
+function badgeOf({ difficulty, threat, rule }: Card, effort: Effort): THREE.SpriteMaterial {
+  const key = `${difficulty}:${threat}:${effort}:${rule !== null}`;
   const known = badges.get(key);
   if (known) return known;
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
+  canvas.width = canvas.height = 176;
   const pen = canvas.getContext('2d')!;
-  pen.beginPath();
-  pen.arc(64, 64, 52, 0, Math.PI * 2);
-  pen.fillStyle = special ? '#5a3a86' : '#1e2233';
-  pen.fill();
-  pen.lineWidth = 8;
-  pen.strokeStyle = special ? '#d9b8ff' : '#ffd84a';
-  pen.stroke();
+  disc(pen, 80, 80, 60, rule ? '#5a3a86' : '#1e2233', rings[effort], 11);
   pen.fillStyle = '#ffffff';
-  pen.font = `600 ${difficulty > 99 ? 48 : 66}px Grenze, serif`;
+  pen.font = `600 ${difficulty > 99 ? 52 : 74}px Grenze, serif`;
   pen.textAlign = 'center';
   pen.textBaseline = 'middle';
-  pen.fillText(String(difficulty), 64, 66);
+  pen.fillText(String(difficulty), 80, 82);
+  disc(pen, 136, 134, 33, '#f4f6f8', rings[effort], 7);
+  pen.fillStyle = pen.strokeStyle = '#1e2233';
+  pen.translate(136, 134);
+  glyphs[threat](pen);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   const material = new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true });
@@ -63,6 +109,7 @@ export class WorldMap {
   private readonly size = { width: 1, height: 1 };
   private readonly sea: THREE.Mesh;
   private distance = 19;
+  private rank = 1;
   private lift = 0;
   private wantedLift = 0;
   private won = new Set<string>();
@@ -87,7 +134,8 @@ export class WorldMap {
     return neighbors(hex).some((near) => this.isOpen(near)) ? 'far' : 'hidden';
   }
 
-  explore(won: readonly (readonly [number, number])[]): void {
+  explore(won: readonly (readonly [number, number])[], rank: number): void {
+    this.rank = rank;
     this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
     this.rebuild();
   }
@@ -191,10 +239,10 @@ export class WorldMap {
     this.tiles.add(this.paintTiles(cells), ...this.plant(cells));
     for (const { hex, kind } of cells) {
       if (kind !== 'open' || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
-      const { difficulty, rule } = describeCard(hex);
-      const badge = new THREE.Sprite(badgeOf(difficulty, rule !== null));
+      const card = describeCard(hex);
+      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank)));
       badge.position.copy(hexToWorld(hex, 1));
-      badge.scale.setScalar(0.92);
+      badge.scale.setScalar(1.12);
       badge.renderOrder = 8;
       this.tiles.add(badge);
     }

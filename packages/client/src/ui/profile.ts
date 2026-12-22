@@ -1,4 +1,4 @@
-import { CHALLENGE_EXPERIENCE, dragons, experienceToNext, MAX_RANK } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, dragons, experienceToNext, GROWTH_PER_RANK, MAX_RANK } from '@ryujin/sim';
 import type { Progress } from '@ryujin/sim';
 import type { Outcome, Player } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
@@ -75,7 +75,7 @@ export class Profile {
     setText(element('gains-experience'), `+${experience}`);
     setText(element('gains-shards'), `+${shards}`);
     const promoted = player.rank > before.rank;
-    setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons frappent plus fort.` : describeProgress(player));
+    setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
     const bar = element('gains-bar');
     bar.style.transition = 'none';
     bar.style.setProperty('--share', String(promoted ? 0 : shareOf(before)));

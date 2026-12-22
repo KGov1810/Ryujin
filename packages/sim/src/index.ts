@@ -15,4 +15,5 @@ export * from './replay.ts';
 export * from './rewards.ts';
 export * from './rules.ts';
 export * from './terrains.ts';
+export * from './threats.ts';
 export * from './world.ts';
