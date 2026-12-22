@@ -1,0 +1,172 @@
+export type Element = 'fire' | 'water' | 'lightning';
+
+const LIFE = 480;
+const SPREAD = 200;
+const TILES = 36;
+const REACH = 34;
+const SVG = 'http://www.w3.org/2000/svg';
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+const horns: Record<Element, string> = {
+  fire: 'M0 0C-3 -12 3 -23 17 -29C11 -20 11 -10 15 0Z',
+  water: 'M0 0C-2 -9 0 -15 4 -20L0 -27L8 -22C10 -26 14 -29 19 -30C15 -25 13 -21 13 -17L20 -19L13 -12C12 -8 13 -4 14 0Z',
+  lightning: 'M0 0L-1 -12L5 -20L3 -29L10 -22L18 -31L15 -18L10 -11L14 0Z',
+};
+
+let current: HTMLElement | null = null;
+let source: HTMLButtonElement | null = null;
+let timer = 0;
+
+function draw(parent: SVGElement, className: string, path: string, delay = 0): SVGPathElement {
+  const shape = document.createElementNS(SVG, 'path');
+  shape.setAttribute('class', className);
+  shape.setAttribute('d', path);
+  shape.style.animationDelay = `${Math.round(delay)}ms`;
+  parent.append(shape);
+  return shape;
+}
+
+function drawScales(svg: SVGElement, width: number, height: number, at: { x: number; y: number }): void {
+  const size = Math.max(16, Math.sqrt((width * height) / TILES));
+  const far = Math.hypot(Math.max(at.x, width - at.x), Math.max(at.y, height - at.y));
+  const half = size / 2;
+  for (let row = 0, y = 0; y < height; row++, y += size * 0.8) {
+    for (let x = row % 2 ? 0 : half; x < width + half; x += size) {
+      const path = `M${x - half} ${y}Q${x - half} ${y + size * 0.75} ${x} ${y + size}Q${x + half} ${y + size * 0.75} ${x + half} ${y}Z`;
+      draw(svg, 'rouse-scale', path, (Math.hypot(x - at.x, y + half - at.y) / far) * SPREAD);
+    }
+  }
+}
+
+function around(width: number, height: number, step: number, visit: (x: number, y: number, outX: number, outY: number) => void): void {
+  const across = Math.max(2, Math.round(width / step));
+  const down = Math.max(1, Math.round(height / step));
+  for (let i = 0; i < across; i++) {
+    visit(((i + 0.5) * width) / across, 0, 0, -1);
+    visit(((i + 0.5) * width) / across, height, 0, 1);
+  }
+  for (let i = 0; i < down; i++) {
+    visit(0, ((i + 0.5) * height) / down, -1, 0);
+    visit(width, ((i + 0.5) * height) / down, 1, 0);
+  }
+}
+
+function drawFlames(svg: SVGElement, width: number, height: number): void {
+  around(width, height, 13, (x, y, outX, outY) => {
+    const long = (outY > 0 ? 8 : 13) + Math.random() * 13;
+    const lean = (Math.random() - 0.5) * 12;
+    const tip = [x + outX * long * 0.8 + outY * lean, y + outY * long + (outX ? -long * 0.7 : 0)];
+    const [sideX, sideY] = [outY * 9, outX * 9];
+    const path = (share: number) => `M${x - sideX * share} ${y - sideY * share}Q${x + outX * long * 0.6 * share} ${y + outY * long * 0.6 * share} ${x + (tip[0]! - x) * share} ${y + (tip[1]! - y) * share}Q${x + sideX * share} ${y + sideY * share} ${x + sideX * share} ${y + sideY * share}Z`;
+    const delay = Math.random() * 90;
+    draw(svg, 'rouse-burst', path(1), delay);
+    draw(svg, 'rouse-burst is-core', path(0.55), delay);
+  });
+}
+
+function drawRibbons(svg: SVGElement, width: number, height: number): void {
+  const wave = (from: number, y: number, side: number, swing: number) => {
+    const step = (width + 28) / 4;
+    let path = `M${from} ${y}`;
+    for (let i = 0; i < 4; i++) path += `q${(side * step) / 2} ${i % 2 ? swing : -swing} ${side * step} 0`;
+    return path;
+  };
+  const ribbons = [wave(-14, -3, 1, 20), wave(width + 14, height + 3, -1, 18), wave(-14, height + 5, 1, 12), wave(width + 14, -5, -1, 12)];
+  ribbons.forEach((path, i) => draw(svg, i < 2 ? 'rouse-line' : 'rouse-line is-core', path, i * 25).setAttribute('pathLength', '1'));
+  around(width, height, 40, (x, y, outX, outY) => {
+    const [r, far] = [2 + Math.random() * 3, 9 + Math.random() * 12];
+    draw(svg, 'rouse-burst is-core', `M${x + outX * far - r} ${y + outY * far}a${r} ${r} 0 1 0 ${r * 2} 0a${r} ${r} 0 1 0 ${-r * 2} 0`, Math.random() * 120);
+  });
+}
+
+function drawBolts(svg: SVGElement, width: number, height: number): void {
+  around(width, height, 34, (x, y, outX, outY) => {
+    let path = `M${x} ${y}`;
+    for (let i = 1; i <= 3; i++) {
+      const slip = (i % 2 ? 1 : -1) * (4 + Math.random() * 5);
+      path += `L${x + outX * i * 8 + outY * slip} ${y + outY * i * 8 + outX * slip}`;
+    }
+    const delay = Math.random() * 110;
+    draw(svg, 'rouse-line', path, delay).setAttribute('pathLength', '1');
+    draw(svg, 'rouse-line is-core', path, delay).setAttribute('pathLength', '1');
+  });
+  around(width, height, 70, (x, y, outX, outY) => {
+    const [cx, cy, r] = [x + outX * 15 + outY * 13, y + outY * 15 + outX * 13, 4 + Math.random() * 3];
+    draw(svg, 'rouse-burst is-core', `M${cx} ${cy - r * 1.7}L${cx + r} ${cy}L${cx} ${cy + r * 1.7}L${cx - r} ${cy}Z`, Math.random() * 120);
+  });
+}
+
+const fringes = { fire: drawFlames, water: drawRibbons, lightning: drawBolts };
+
+function drawHorns(svg: SVGElement, element: Element, width: number, height: number): void {
+  const size = Math.min(1, Math.max(0.6, height / 90));
+  for (const side of [1, -1]) {
+    const place = document.createElementNS(SVG, 'g');
+    place.setAttribute('transform', `translate(${width / 2 + side * (width / 2 - 20 * size)} 2) scale(${side * size} ${size})`);
+    svg.append(place);
+    draw(place, 'rouse-horn', horns[element]);
+  }
+}
+
+function hush(): void {
+  window.clearTimeout(timer);
+  current?.remove();
+  current = source = null;
+}
+
+function yieldPlace(): void {
+  if (!current || !source || source.getClientRects().length > 0) return;
+  const { left, top, width, height } = current.getBoundingClientRect();
+  const covered = [...document.querySelectorAll('.button')].some((button) => {
+    const box = button.getBoundingClientRect();
+    return box.width > 0 && box.left < left + width && box.right > left && box.top < top + height && box.bottom > top;
+  });
+  if (covered) hush();
+}
+
+export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }): void {
+  const { left, top, width, height } = button.getBoundingClientRect();
+  if (width === 0) return;
+  hush();
+  const element = (button.closest<HTMLElement>('[data-element]')?.dataset['element'] ?? 'fire') as Element;
+  const overlay = document.createElement('div');
+  overlay.className = 'rouse';
+  overlay.dataset['element'] = element;
+  overlay.setAttribute('aria-hidden', 'true');
+  Object.assign(overlay.style, { left: `${left}px`, top: `${top}px`, width: `${width}px`, height: `${height}px`, borderRadius: getComputedStyle(button).borderRadius });
+  if (!calm.matches) {
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('viewBox', `${-REACH} ${-REACH} ${width + REACH * 2} ${height + REACH * 2}`);
+    fringes[element](svg, width, height);
+    drawHorns(svg, element, width, height);
+    const skin = document.createElement('div');
+    skin.className = 'rouse-skin';
+    const scales = document.createElementNS(SVG, 'svg');
+    scales.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    drawScales(scales, width, height, at ? { x: at.x - left, y: at.y - top } : { x: width / 2, y: height / 2 });
+    skin.append(scales);
+    overlay.append(svg, skin);
+  }
+  document.body.append(overlay);
+  current = overlay;
+  source = button;
+  timer = window.setTimeout(hush, LIFE);
+}
+
+export function watchButtons(root: HTMLElement): void {
+  const buttonOf = ({ target }: Event) => {
+    const button = target instanceof Element ? target.closest('button') : null;
+    return button && !button.disabled ? button : null;
+  };
+  const options = { capture: true, passive: true };
+  root.addEventListener('pointerdown', (event) => {
+    const button = buttonOf(event);
+    if (button) rouse(button, { x: event.clientX, y: event.clientY });
+  }, options);
+  root.addEventListener('pointercancel', hush, options);
+  root.addEventListener('click', (event) => {
+    const button = event.detail === 0 ? buttonOf(event) : null;
+    if (button) rouse(button);
+  }, options);
+  root.addEventListener('click', yieldPlace);
+}

@@ -10,6 +10,7 @@ const state = (process.env['E2E_STATE'] ??= mkdtempSync(join(tmpdir(), 'ryujin-'
 export default defineConfig({
   testDir: 'e2e',
   timeout: 240_000,
+  expect: { timeout: 15_000 },
   retries: process.env['CI'] ? 1 : 0,
   workers: 1,
   use: { baseURL: 'http://localhost:4173', screenshot: 'only-on-failure' },
@@ -23,6 +24,7 @@ export default defineConfig({
       name: 'android',
       use: {
         ...devices['Pixel 7'],
+        deviceScaleFactor: 1,
         launchOptions: {
           args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
           ...(chromiumPath ? { executablePath: chromiumPath } : {}),

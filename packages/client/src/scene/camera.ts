@@ -1,11 +1,13 @@
 import { fromOffset } from '@ryujin/sim';
 import type { Level } from '@ryujin/sim';
 import * as THREE from 'three';
+import { isCalm } from './motion.ts';
 import { hexToWorld } from './units.ts';
 
 export interface Insets {
   top: number;
   bottom: number;
+  right?: number;
 }
 
 const TILT = 1.07;
@@ -72,7 +74,7 @@ export class CameraRig {
   }
 
   jolt(): void {
-    this.shake = 0.3;
+    if (!isCalm()) this.shake = 0.3;
   }
 
   update(elapsed: number): void {

@@ -1,0 +1,78 @@
+import * as THREE from 'three';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+const from = new THREE.Vector3(0, 2, 0);
+const to = new THREE.Vector3(3, 0.4, 2);
+let calm = false;
+
+beforeEach(() => {
+  vi.resetModules();
+  calm = false;
+  vi.stubGlobal('window', { matchMedia: () => ({ get matches() { return calm; } }) });
+});
+
+async function createEffects() {
+  const { Effects } = await import('../src/scene/effects.ts');
+  const effects = new Effects();
+  const drawn = (): number => effects.object.children.filter((child) => child.visible).length;
+  const wait = (seconds: number): void => {
+    for (let t = 0; t < seconds; t += 1 / 30) effects.update(1 / 30);
+  };
+  return { effects, drawn, wait };
+}
+
+it('costs nothing to draw at rest', async () => {
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  expect(drawn()).toBe(0);
+  effects.breathe(from, to);
+  effects.throwBubble(from, to);
+  effects.strike([from, to]);
+  expect(drawn()).toBeGreaterThan(0);
+  wait(2);
+  expect(drawn()).toBe(0);
+});
+
+it('keeps a few draw calls however many attacks overlap', async () => {
+  const { effects, drawn } = await createEffects();
+  for (let i = 0; i < 40; i++) {
+    effects.breathe(from, to);
+    effects.throwBubble(from, to);
+    effects.strike([from, to, from]);
+    effects.blaze(from, 5, [to]);
+    effects.flood(from, 5, [to]);
+    effects.storm([to]);
+    effects.update(1 / 30);
+  }
+  expect(drawn()).toBeLessThanOrEqual(6);
+});
+
+it('ends every power within two seconds', async () => {
+  const { effects, drawn, wait } = await createEffects();
+  const targets = Array.from({ length: 12 }, () => to);
+  effects.blaze(from, 5, targets);
+  effects.flood(from, 5, targets);
+  effects.storm(targets);
+  wait(2);
+  expect(drawn()).toBe(0);
+});
+
+it('reuses the oldest slot when a pool is full', async () => {
+  const { Pool } = await import('../src/scene/pool.ts');
+  const pool = new Pool(new THREE.PlaneGeometry(), 2, { aSize: 1 }, { vertexShader: '', fragmentShader: '' });
+  for (const size of [1, 2, 3]) pool.add(1, { aSize: [size] });
+  expect([...pool.object.geometry.getAttribute('aSize').array]).toEqual([3, 2]);
+});
+
+it('shows fewer sparks with reduced motion', async () => {
+  const { Sparks } = await import('../src/scene/sparks.ts');
+  const add = vi.spyOn(Sparks.prototype, 'add');
+  const { effects } = await createEffects();
+  effects.breathe(from, to);
+  const usual = add.mock.calls.length;
+  add.mockClear();
+  calm = true;
+  effects.breathe(from, to);
+  expect(add.mock.calls.length).toBeGreaterThan(0);
+  expect(add.mock.calls.length).toBeLessThan(usual / 2);
+});

@@ -2,6 +2,7 @@ import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dr
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
+import type { Element } from './rouse.ts';
 
 const abilities: Record<DragonId, string> = {
   okibi: 'Souffle un cône de feu qui touche plusieurs ennemis et les brûle 3 secondes.',
@@ -19,6 +20,8 @@ const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
   powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
   swift: ({ stats }) => ` (${Math.min(stats.calls, CALLS_FOR_CHALLENGE)} sur ${CALLS_FOR_CHALLENGE})`,
 };
+
+const elements: Record<DragonId, Element> = { okibi: 'fire', shizuku: 'water', hibana: 'lightning' };
 
 type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
 
@@ -66,6 +69,7 @@ export class Hud {
       card.type = 'button';
       card.className = 'card';
       card.dataset['dragon'] = id;
+      card.dataset['element'] = elements[id];
       card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span>`;
       this.cards.set(id, card);
       tray.append(card);
@@ -116,6 +120,7 @@ export class Hud {
     this.details.hidden = !dragon;
     const placed = this.battle?.dragons.find((d) => d.id === dragon);
     if (!dragon || !this.battle || !placed) return;
+    this.details.dataset['element'] = elements[dragon];
     const { level, ranks } = this.battle;
     const { name, power } = dragons[dragon];
     const place = this.bonusAt(placed.hex);

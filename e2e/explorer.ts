@@ -55,7 +55,8 @@ export async function winCard(page: Page): Promise<Card> {
 }
 
 export async function tapPlace(page: Page, hex: Hex): Promise<void> {
-  const at = await page.evaluate((cell) => {
+  const at = await page.evaluate(async (cell) => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
     const { map } = window.ryujin!.game;
     map.glideTo(cell, true);
     map.update(0, 0);

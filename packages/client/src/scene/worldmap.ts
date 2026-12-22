@@ -2,9 +2,12 @@ import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SA
 import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
-import { banner, blossom, cairn, darkPine, discard, lightPine, modelOf, place, sanctuary, scatter } from './decor.ts';
+import type { Biome } from './biomes.ts';
+import { banner, buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
+import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
+import { breeze, groundMaterial, halosOf, propMaterials } from './materials.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
 export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
@@ -16,12 +19,13 @@ const EDGE = 48;
 const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
-const HEIGHTS: Record<Place, number> = { home: 0, won: 0, open: 0.06, far: -0.22, hidden: -1 };
-const shades: Record<Exclude<Place, 'hidden'>, string[]> = {
-  home: ['#cfc9bd'],
-  won: ['#97c768', '#8fbf5f'],
-  open: ['#7fae57', '#76a550'],
-  far: ['#55745a', '#4e6c54'],
+const SPACING = 1.732;
+const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
+  home: { wild: 0, mist: 0, trees: 0 },
+  won: { wild: 0, mist: 0, trees: 3 },
+  open: { wild: 1, mist: 0, trees: 6 },
+  far: { wild: 1, mist: 0.62, trees: 5 },
+  hidden: { wild: 1, mist: 1, trees: 0 },
 };
 const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const badges = new Map<string, THREE.SpriteMaterial>();
@@ -100,6 +104,7 @@ function badgeOf({ difficulty, threat, rule }: Card, effort: Effort): THREE.Spri
 export class WorldMap {
   readonly object = new THREE.Group();
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
+  private readonly biome: Biome;
   private readonly tiles = new THREE.Group();
   private readonly cursor = new HexHighlight('#ffd84a', 0.55, 0.96, 0.1);
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
@@ -107,19 +112,18 @@ export class WorldMap {
   private readonly target = new THREE.Vector3();
   private readonly wanted = new THREE.Vector3();
   private readonly size = { width: 1, height: 1 };
-  private readonly sea: THREE.Mesh;
   private distance = 19;
   private rank = 1;
   private lift = 0;
   private wantedLift = 0;
+  private margin = 0;
   private won = new Set<string>();
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
 
-  constructor() {
-    this.sea = new THREE.Mesh(new THREE.PlaneGeometry(160, 160).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#bfe0dc' }));
-    this.sea.position.y = -0.62;
-    this.object.add(this.sea, this.tiles, this.cursor.object);
+  constructor(biome: Biome) {
+    this.biome = biome;
+    this.object.add(this.tiles, this.cursor.object);
     this.object.visible = false;
   }
 
@@ -148,7 +152,7 @@ export class WorldMap {
 
   select(hex: Hex | null): void {
     this.selected = hex;
-    this.cursor.show(hex ? [hex] : [], (cell) => Math.max(HEIGHTS[this.placeAt(cell)], 0));
+    this.cursor.show(hex ? [hex] : []);
   }
 
   glideTo(hex: Hex, instantly = false): void {
@@ -158,9 +162,10 @@ export class WorldMap {
     this.lift = this.wantedLift;
   }
 
-  resize(width: number, height: number, bottom: number): void {
+  resize(width: number, height: number, bottom: number, right = 0): void {
     Object.assign(this.size, { width, height });
     this.wantedLift = bottom / height;
+    this.margin = right / width;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
   }
@@ -190,19 +195,20 @@ export class WorldMap {
 
   isInView(hex: Hex): boolean {
     const { x, y } = this.screenOf(hex);
-    return x > EDGE && x < this.size.width - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
+    return x > EDGE && x < this.size.width * (1 - this.margin) - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
   }
 
-  update(elapsed: number, time: number): void {
+  update(elapsed: number, time: number, still = false): void {
+    if (!still) breeze.value = time;
     this.target.lerp(this.wanted, Math.min(1, elapsed * 7));
     this.lift += (this.wantedLift - this.lift) * Math.min(1, elapsed * 7);
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
     const focus = this.target.z + (this.lift * half) / Math.sin(TILT);
-    this.camera.position.set(this.target.x, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
-    this.camera.lookAt(this.target.x, 0, focus);
+    const middle = this.target.x + this.margin * half * this.camera.aspect;
+    this.camera.position.set(middle, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
+    this.camera.lookAt(middle, 0, focus);
     this.camera.updateMatrixWorld();
-    this.sea.position.set(this.target.x, -0.62, this.target.z);
-    (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.45 + Math.sin(time * 4) * 0.15;
+    (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(time * 4) * 0.2;
     const center = worldToHex(this.target.x, this.target.z);
     if (hexDistance(center, this.center) > 2) {
       this.center = center;
@@ -223,12 +229,62 @@ export class WorldMap {
     return false;
   }
 
+  private trails(cells: readonly Hex[]): [number, number][][] {
+    return cells.flatMap((hex) => {
+      if (this.placeAt(hex) !== 'won') return [];
+      const near = neighbors(hex)
+        .filter((cell) => sameHex(cell, SANCTUARY) || this.won.has(hexKey(cell)))
+        .sort((a, b) => hexDistance(a, SANCTUARY) - hexDistance(b, SANCTUARY))[0];
+      if (!near) return [];
+      const [from, to] = [hexToWorld(hex), hexToWorld(near)];
+      const bend = (noise(hex.q * 3.7, hex.r * 5.3) - 0.5) * 0.5;
+      const middle = from.clone().lerp(to, 0.5).add(new THREE.Vector3((to.z - from.z) * bend, 0, (from.x - to.x) * bend));
+      return [[[from.x, from.z], [middle.x, middle.z], [to.x, to.z]] as [number, number][]];
+    });
+  }
+
+  private markLand(cells: readonly Hex[]): Marks {
+    const middle = hexToWorld(this.center);
+    const reach = (VIEW_RADIUS + 1.5) * SPACING;
+    type Cell = { place: Place; x: number; z: number };
+    const cellsByKey = new Map<string, Cell>();
+    const cellOf = (hex: Hex): Cell => {
+      const key = hexKey(hex);
+      const { x, z } = hexToWorld(hex);
+      const cell = cellsByKey.get(key) ?? { place: hexDistance(hex, this.center) > VIEW_RADIUS ? 'hidden' : this.placeAt(hex), x, z };
+      cellsByKey.set(key, cell);
+      return cell;
+    };
+    const known = new Map<string, Cell[]>();
+    const around = (hex: Hex): Cell[] => {
+      const key = hexKey(hex);
+      const cell = known.get(key) ?? [hex, ...neighbors(hex)].map(cellOf);
+      known.set(key, cell);
+      return cell;
+    };
+    const trails = this.trails(cells);
+    return new Marks({ x: middle.x - reach, z: middle.z - reach, width: reach * 2, depth: reach * 2 }, 3, (x, z) => {
+      if (around(worldToHex(x, z)).every(({ place }) => place === 'hidden')) return { path: FAR, shade: 0, wild: 1, mist: 1 };
+      const [px, pz] = [x + (noise(x * 1.3, z * 1.3) - 0.5) * 0.8, z + (noise(x * 1.3 + 9, z * 1.3) - 0.5) * 0.8];
+      const near = around(worldToHex(px, pz));
+      if (near.every(({ place }) => place === 'hidden')) return { path: FAR, shade: 0, wild: 1, mist: 1 };
+      let [sum, wild, mist, clearing] = [0, 0, 0, 0];
+      for (const { place, x: cx, z: cz } of near) {
+        const away = Math.hypot(px - cx, pz - cz);
+        const weight = Math.max(0, 1.32 - away) ** 2;
+        sum += weight;
+        wild += weight * looks[place].wild;
+        mist += weight * looks[place].mist;
+        if (place === 'open') clearing = Math.max(clearing, smooth(0.95, 0.45, away));
+      }
+      const path = near.some(({ place }) => place === 'won') ? Math.min(FAR, ...trails.map((line) => distanceToLine(x, z, line))) + 0.45 : FAR;
+      return { path, shade: 0, wild: (wild / sum) * (1 - clearing * 0.6), mist: mist / sum };
+    });
+  }
+
   private rebuild(): void {
-    for (const child of [...this.tiles.children]) {
-      if (child instanceof THREE.Sprite) child.removeFromParent();
-      else discard(child);
-    }
-    const cells: { hex: Hex; kind: Exclude<Place, 'hidden'> }[] = [];
+    const old = [...this.tiles.children];
+    const cells: { hex: Hex; kind: Place }[] = [];
     for (let q = -VIEW_RADIUS; q <= VIEW_RADIUS; q++) {
       for (let r = Math.max(-VIEW_RADIUS, -q - VIEW_RADIUS); r <= Math.min(VIEW_RADIUS, -q + VIEW_RADIUS); r++) {
         const hex = { q: this.center.q + q, r: this.center.r + r };
@@ -236,54 +292,58 @@ export class WorldMap {
         if (kind !== 'hidden') cells.push({ hex, kind });
       }
     }
-    this.tiles.add(this.paintTiles(cells), ...this.plant(cells));
+    const marks = this.markLand(cells.map(({ hex }) => hex));
+    const { x, z, width, depth } = marks.area;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), groundMaterial(this.biome, marks, 1.9));
+    ground.position.set(x + width / 2, 0, z + depth / 2);
+    this.tiles.add(ground, ...this.plant(cells, marks));
     for (const { hex, kind } of cells) {
       if (kind !== 'open' || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
       const card = describeCard(hex);
       const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank)));
-      badge.position.copy(hexToWorld(hex, 1));
+      badge.position.copy(hexToWorld(hex, 0.55));
       badge.scale.setScalar(1.12);
       badge.renderOrder = 8;
       this.tiles.add(badge);
     }
+    for (const child of old) {
+      if (child instanceof THREE.Sprite) child.removeFromParent();
+      else discard(child);
+    }
     this.select(this.selected);
   }
 
-  private paintTiles(cells: readonly { hex: Hex; kind: Exclude<Place, 'hidden'> }[]): THREE.InstancedMesh {
-    const shape = new THREE.CylinderGeometry(0.965, 0.9, 0.5, 6).toNonIndexed();
-    const tiles = new THREE.InstancedMesh(shape, new THREE.MeshLambertMaterial({ flatShading: true }), cells.length);
-    const matrix = new THREE.Matrix4();
-    cells.forEach(({ hex, kind }, i) => {
-      tiles.setMatrixAt(i, matrix.makeTranslation(hexToWorld(hex, HEIGHTS[kind] - 0.25)));
-      tiles.setColorAt(i, new THREE.Color(shades[kind][Math.abs(hex.q * 7 + hex.r * 3) % shades[kind].length]));
-    });
-    tiles.frustumCulled = false;
-    return tiles;
-  }
-
-  private plant(cells: readonly { hex: Hex; kind: Exclude<Place, 'hidden'> }[]): THREE.Object3D[] {
-    const groups: Record<'dark' | 'light' | 'pink' | 'stone', Spot[]> = { dark: [], light: [], pink: [], stone: [] };
-    const flags: Spot[] = [];
+  private plant(cells: readonly { hex: Hex; kind: Place }[], marks: Marks): THREE.Object3D[] {
+    const { biome } = this;
+    const [flowering, evergreen] = biome.plants();
+    const groups = new Map<THREE.BufferGeometry, Spot[]>();
+    const put = (geometry: THREE.BufferGeometry, spot: Spot, shade: number): void => {
+      groups.set(geometry, [...(groups.get(geometry) ?? []), spot]);
+      marks.shadow(spot.at.x - 0.06, spot.at.z, spot.scale * 0.95, shade);
+    };
     const objects: THREE.Object3D[] = [];
     for (const { hex, kind } of cells) {
-      const at = hexToWorld(hex, HEIGHTS[kind]);
+      const at = hexToWorld(hex);
       if (kind === 'home') {
-        objects.push(place(modelOf(sanctuary), at));
+        put(buildingOf(sanctuary, biome), { at: at.clone().add(new THREE.Vector3(0, 0.1, -0.15)), scale: 0.58, turn: 0 }, 0.4);
+        objects.push(halosOf([{ at: at.clone().add(new THREE.Vector3(0, 0.1, 0.2)), radius: 1.1, color: biome.crafts.flame }]));
         continue;
       }
       const random = seeded(Math.abs(hex.q * 7919 + hex.r * 104729) + 5);
-      const count = kind === 'won' ? 3 : kind === 'open' ? 4 : 2;
-      for (let i = 0; i < count; i++) {
-        const angle = (i / count) * Math.PI * 2 + random() * 1.2;
-        const radius = 0.5 + random() * 0.16;
-        const spot = { at: at.clone().add(new THREE.Vector3(Math.sin(angle) * radius, 0, Math.cos(angle) * radius)), scale: 0.3 + random() * 0.16, turn: random() * 6.28 };
+      const { trees } = looks[kind];
+      for (let i = 0; i < trees; i++) {
+        const angle = ((i + 0.5) / trees) * Math.PI * 2 + (random() - 0.5) * 0.6;
+        const radius = 0.72 + random() * 0.14;
+        const spot = { at: at.clone().add(new THREE.Vector3(Math.sin(angle) * radius, 0, Math.cos(angle) * radius)), scale: 0.36 + random() * 0.14, turn: random() * 6.28 };
         const draw = random();
-        groups[draw < 0.42 ? 'dark' : draw < 0.76 ? 'light' : draw < 0.9 ? 'pink' : 'stone'].push(spot);
+        if (kind === 'won') put((draw < 0.62 ? flowering! : draw < 0.8 ? choose(biome.shrubs(), random()) : choose(biome.rocks(), random())).geometry, spot, 0.45);
+        else put((draw < 0.72 ? evergreen! : choose(biome.plants().slice(1), random())).geometry, spot, 0.45);
       }
-      if (kind === 'won') flags.push({ at, scale: 0.62, turn: 0.35 });
+      if (kind === 'won') put(buildingOf(banner, biome), { at: at.clone().add(new THREE.Vector3(-0.42, 0, -0.3)), scale: 0.8, turn: 0.2 }, 0.3);
     }
-    objects.push(scatter(modelOf(darkPine), groups.dark), scatter(modelOf(lightPine), groups.light), scatter(modelOf(blossom), groups.pink), scatter(modelOf(cairn), groups.stone), scatter(modelOf(banner), flags));
-    for (const object of objects) object.traverse((node) => (node.frustumCulled = false));
+    const materials = propMaterials(marks);
+    for (const [geometry, spots] of groups) objects.push(scatter(geometry, materials, spots));
+    for (const object of objects) object.traverse((node) => Object.assign(node, { frustumCulled: false, receiveShadow: false }));
     return objects;
   }
 }

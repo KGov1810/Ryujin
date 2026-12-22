@@ -27,6 +27,7 @@ test('three maps won in a row have three different terrains', async ({ page }, {
   const terrains = new Set<number>();
   for (let i = 1; i <= 3; i++) {
     terrains.add((await winCard(page)).terrain);
+    await expect(page.locator('#gains')).toHaveAttribute('data-state', 'ready');
     await expect(page.locator('#gains-shards')).toHaveText('+12');
     await page.getByRole('button', { name: 'Continuer' }).click();
     await expect(page.locator('#map-shards')).toHaveText(String(12 * i));

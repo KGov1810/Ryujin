@@ -1,6 +1,7 @@
-import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, hexKey, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
+import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
 import { DragonView } from './scene/dragons.ts';
@@ -10,6 +11,7 @@ import { HexHighlight } from './scene/highlight.ts';
 import { Stage } from './scene/stage.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
+import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
 import { WorldMap } from './scene/worldmap.ts';
 
@@ -17,6 +19,7 @@ const TICK = 1 / TICKS_PER_SECOND;
 const MAX_CATCH_UP = 0.25;
 const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export interface GameListener {
   changed(battle: Battle): void;
@@ -26,7 +29,7 @@ export interface GameListener {
 export class Game {
   readonly stage: Stage;
   readonly rig: CameraRig;
-  readonly map = new WorldMap();
+  readonly map: WorldMap;
   battle: Battle;
   recording: Recording = [];
   speed = 1;
@@ -34,14 +37,15 @@ export class Game {
   private level: Level;
   private readonly listener: GameListener;
   private readonly arena = new THREE.Group();
-  private terrain: THREE.Group;
+  private terrain: Terrain;
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
   private readonly views = new Map<DragonId, DragonView>();
-  private readonly free = new HexHighlight('#ffffff', 0.34, 0.86, 0.03);
-  private readonly reach = new HexHighlight('#ffd84a', 0.42, 0.92, 0.045);
-  private readonly cursor = new HexHighlight('#ffffff', 0.75, 0.95, 0.06);
+  private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
+  private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
+  private readonly cursor = new HexHighlight('#ffffff', 1, 0.95, 0.06);
   private readonly commands: Command[] = [];
+  private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private pending = 0;
   private time = 0;
@@ -51,10 +55,11 @@ export class Game {
     this.level = level;
     this.listener = listener;
     this.stage = new Stage(canvas);
+    this.map = new WorldMap(biomeOf(level));
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
-    this.terrain = createTerrain(level);
-    this.arena.add(this.terrain, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
+    this.terrain = this.build(level);
+    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
   }
@@ -62,9 +67,9 @@ export class Game {
   open(level: Level): void {
     if (level.id === this.level.id) return;
     this.level = level;
-    discard(this.terrain);
-    this.terrain = createTerrain(level);
-    this.arena.add(this.terrain);
+    const old = this.terrain;
+    this.terrain = this.build(level);
+    discard(old.object);
     this.rig.frame(level);
     this.stage.refreshShadows();
   }
@@ -91,7 +96,7 @@ export class Game {
   resize(width: number, height: number, insets: Insets): void {
     this.stage.resize(width, height);
     this.rig.fit(width, height, insets);
-    this.map.resize(width, height, insets.bottom);
+    this.map.resize(width, height, insets.bottom, insets.right);
     this.setFog();
   }
 
@@ -114,9 +119,8 @@ export class Game {
     }
     const check = canPlace(this.battle, dragon, hex);
     if (this.ghost?.id !== dragon) {
-      this.ghost?.dispose();
-      this.ghost = new DragonView(dragon);
-      this.arena.add(this.ghost.object);
+      if (this.ghost) this.ghost.object.visible = false;
+      this.ghost = this.ghostOf(dragon);
     }
     this.ghost.object.visible = true;
     this.stand(this.ghost, hex);
@@ -127,6 +131,16 @@ export class Game {
     return check;
   }
 
+  private ghostOf(dragon: DragonId): DragonView {
+    const known = this.ghosts.get(dragon);
+    if (known && !known.isOutdated) return known;
+    known?.dispose();
+    const ghost = new DragonView(dragon);
+    this.ghosts.set(dragon, ghost);
+    this.arena.add(ghost.object);
+    return ghost;
+  }
+
   inspect(dragon: DragonId | null): void {
     const placed = this.battle.dragons.find((d) => d.id === dragon);
     this.clearAim();
@@ -134,7 +148,7 @@ export class Game {
   }
 
   clearAim(): void {
-    this.ghost?.dispose();
+    if (this.ghost) this.ghost.object.visible = false;
     this.ghost = null;
     for (const layer of [this.free, this.reach, this.cursor]) layer.show([]);
   }
@@ -181,7 +195,7 @@ export class Game {
     const visible = Math.min(elapsed, 0.05);
     this.time += visible;
     if (this.map.object.visible) {
-      this.map.update(visible, this.time);
+      this.map.update(visible, this.time, calm.matches);
       this.stage.render(this.map.camera, elapsed);
       return;
     }
@@ -194,11 +208,22 @@ export class Game {
     }
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
+    if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const view of this.views.values()) view.update(visible, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed);
+  }
+
+  private build(level: Level): Terrain {
+    const biome = biomeOf(level);
+    const terrain = createTerrain(level, biome);
+    this.stage.applyBiome(biome);
+    this.arena.add(terrain.object);
+    this.crowd.land = terrain.height;
+    this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
+    return terrain;
   }
 
   private advance(): void {
@@ -232,9 +257,9 @@ export class Game {
   }
 
   private play(event: BattleEvent): void {
-    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point) => toWorld(point, 0.4)));
-    if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point) => toWorld(point)));
-    if (event.type === 'death') this.effects.puff(toWorld(event.at), event.energy);
+    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'power') this.playPower(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'death') this.effects.puff(toWorld(event.at, this.crowd.heightOf(event.enemy)), event.energy);
     if (event.type === 'leak') {
       this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
       this.rig.jolt();
@@ -287,6 +312,7 @@ export class Game {
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
     const reach = squaredReach(rangeOf(this.level, dragon, hex));
     const origin = toPlane(hex);
-    return [...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
+    const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
+    return [...cells.values()].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
   }
 }

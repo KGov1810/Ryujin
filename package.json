@@ -18,6 +18,8 @@
     "balance:world": "node scripts/balance-world.ts",
     "terrains": "node scripts/terrains.ts && npm run calibrate",
     "calibrate": "node scripts/calibrate.ts",
+    "models": "node scripts/models.ts",
+    "portraits": "node scripts/portraits.ts",
     "fingerprint": "node scripts/fingerprint.ts",
     "deploy": "node scripts/deploy.ts",
     "e2e": "playwright test"
@@ -26,6 +28,7 @@
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",
+    "meshoptimizer": "~1.1.1",
     "typescript": "^7.1.2",
     "vite": "^8.4.5",
     "vitest": "^5.1.2"
