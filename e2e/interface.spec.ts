@@ -182,3 +182,39 @@ test('pausing closes the dragon sheet and resuming restarts the battle', async (
   await page.locator('#resume').click();
   await expect.poll(() => page.evaluate(() => window.ryujin!.game.battle.tick)).toBeGreaterThan(before);
 });
+
+test('energy and shards have their own icons', async ({ page }) => {
+  const blocked: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('Content Security Policy')) blocked.push(message.text());
+  });
+  await open(page);
+  const pictureOf = (selector: string) => page.locator(selector).first().evaluate((icon) => getComputedStyle(icon).backgroundImage);
+  const [reserve, price, shard] = [await pictureOf('.energy .gem'), await pictureOf('.card-cost .gem'), await pictureOf('#map-top .shard')];
+  for (const picture of [reserve, price, shard]) expect(picture).toMatch(/^url\(/);
+  expect(new Set([reserve, price, shard]).size).toBe(3);
+  await expect(page.locator('.shard')).toHaveCount(4);
+  const loads = await page.evaluate(
+    (pictures) => Promise.all(pictures.map((picture) => {
+      const image = new Image();
+      image.src = picture.slice(5, -2);
+      return image.decode().then(() => true, () => false);
+    })),
+    [reserve, price, shard],
+  );
+  expect(loads).toEqual([true, true, true]);
+  expect(blocked).toEqual([]);
+});
+
+test('prices stay on one line on a small phone', async ({ page }) => {
+  await page.setViewportSize(SMALL);
+  await open(page);
+  for (const dragon of ['okibi', 'shizuku', 'hibana']) {
+    const fits = await page.locator(`[data-dragon=${dragon}]`).evaluate((card) => {
+      const cost = card.querySelector('.card-cost')!;
+      const [outer, line, icon] = [card, cost, cost.querySelector('.gem')!].map((part) => part.getBoundingClientRect());
+      return { oneLine: line!.height < 1.5 * parseFloat(getComputedStyle(cost).lineHeight), inside: icon!.left >= outer!.left && line!.right <= outer!.right && icon!.bottom <= outer!.bottom };
+    });
+    expect({ dragon, ...fits }).toEqual({ dragon, oneLine: true, inside: true });
+  }
+});

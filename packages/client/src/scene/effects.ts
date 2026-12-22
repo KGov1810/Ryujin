@@ -116,7 +116,7 @@ export class Effects {
 
   puff(at: THREE.Vector3, energy: number): void {
     this.several(6, () => this.sparks.emit({ look: 'smoke', at: at.clone().setY(at.y + 0.4), velocity: new THREE.Vector3(spread(1.2), between(0.2, 1.4), spread(1.2)), color: pick(['#efe6d6', '#cfc2b0', '#a99c90']), size: between(0.2, 0.34), span: 0.5 }));
-    for (let i = 0; i < energy * 3; i++) this.sparks.emit({ look: 'shard', at: at.clone().setY(at.y + 0.5), velocity: new THREE.Vector3(spread(0.45), between(2.4, 3.4), spread(0.45)), color: '#ffcf3f', size: 0.1, span: 0.7, gravity: 1 });
+    for (let i = 0; i < energy * 3; i++) this.sparks.emit({ look: 'seal', at: at.clone().setY(at.y + 0.5), velocity: new THREE.Vector3(spread(0.45), between(2.4, 3.4), spread(0.45)), color: '#ffcf3f', size: 0.13, span: 0.7, gravity: 1 });
   }
 
   land(at: THREE.Vector3): void {

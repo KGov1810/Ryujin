@@ -287,13 +287,17 @@ button.chip:active { transform: scale(0.93); }
   0% { background: #ff5a4a; transform: scale(1.14); }
 }
 
-.gem {
+.gem, .shard {
   display: inline-block;
-  width: 0.72em;
-  height: 0.95em;
-  background: linear-gradient(100deg, #fff3b8 0 48%, #f0b41e 48%);
-  clip-path: polygon(50% 0, 100% 36%, 50% 100%, 0 36%);
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  background: url('./icons/energy.svg') center / contain no-repeat;
 }
+
+.shard { background-image: url('./icons/shard.svg'); }
+.card-cost .gem { width: 1.05em; height: 1.05em; background-image: url('./icons/energy-small.svg'); }
+dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 
 #toast {
   position: absolute;
@@ -609,13 +613,6 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .profile-line.small { margin-top: 6px; font-size: 17px; color: #c3c9d6; font-variant-numeric: tabular-nums; }
 .profile-line strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .shards { display: flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
-
-.shard {
-  width: 0.62em;
-  height: 0.86em;
-  background: linear-gradient(112deg, #d9fff6 0 46%, #45c8b4 46%);
-  clip-path: polygon(38% 0, 100% 26%, 74% 100%, 0 70%);
-}
 
 .bar {
   height: 10px;

@@ -146,7 +146,7 @@ Le tirage se fait sur le serveur. Personne ne peut donc le modifier depuis son t
 
 Chaque victoire a 12 % de chances de donner une âme de dragon. Ce taux ne change jamais selon ta chance ou tes échecs.
 
-L’âme gagnée est **scellée** : c’est un paquet fermé. Tu appuies dessus pour l’ouvrir, une animation se lance, puis tu découvres sa rareté et son effet. Les taux ci-dessous sont affichés sur l’écran d’ouverture.
+L’âme gagnée est **scellée** : c’est un œuf endormi, à écailles bleu nuit, fermé par une ceinture dorée et un sceau rouge. Il est le même pour toutes les raretés. Tu appuies dessus pour l’ouvrir, une animation se lance, puis tu découvres sa rareté et son effet. Les taux ci-dessous sont affichés sur l’écran d’ouverture.
 
 | Rareté | Chance à l’ouverture | Niveau normal (12 %) | Niveau événement (20 %) |
 | --- | --- | --- | --- |
@@ -156,13 +156,15 @@ L’âme gagnée est **scellée** : c’est un paquet fermé. Tu appuies dessus 
 | Épique | 7 % | 1 pour 119 victoires | 1 pour 71 |
 | Légendaire | 3 % | 1 pour 278 victoires | 1 pour 167 |
 
+Une âme ouverte est un dragon spectral dans l’hexagone doré du logo. Sa couleur donne la rareté : gris, vert, bleu, violet ou or. Un petit symbole, à dessiner au jalon 4, distinguera les 15 effets. Les dessins validés sont dans [docs/art/souls](art/souls).
+
 ### L’animation d’ouverture
 
 C’est un des moments forts du jeu : elle doit être spectaculaire, et d’autant plus longue que l’âme est rare. Elle dure de 4 secondes pour une âme commune à 9 secondes pour une légendaire.
 
-1. **L’autel :** l’âme scellée flotte dans le noir et bat comme un cœur. Tu gardes le doigt appuyé pour la réveiller.
+1. **L’autel :** l’œuf flotte dans le noir et bat comme un cœur. Tu gardes le doigt appuyé pour la réveiller.
 2. **La montée :** le sceau se fissure et la lumière monte de couleur en couleur, du gris jusqu’à la rareté obtenue. Tant qu’elle monte, tout reste possible.
-3. **L’éclatement :** le sceau explose et un dragon spectral jaillit, tourne autour de l’écran puis plonge dans la carte.
+3. **L’éclatement :** l’œuf éclate et un dragon spectral jaillit. Il reste fantomatique, pour ne pas faire croire à un nouveau dragon. Il tourne autour de l’écran puis plonge dans la carte.
 4. **La carte :** elle se retourne et montre la rareté, l’effet et les dragons qui peuvent la porter.
 
 Pour une âme légendaire, le ciel se déchire et Ryujin traverse tout l’écran. Un appui passe l’animation, et on peut ouvrir plusieurs âmes d’un coup.

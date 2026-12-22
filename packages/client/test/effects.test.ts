@@ -76,3 +76,16 @@ it('shows fewer sparks with reduced motion', async () => {
   expect(add.mock.calls.length).toBeGreaterThan(0);
   expect(add.mock.calls.length).toBeLessThan(usual / 2);
 });
+
+it('drops gold seals for the energy an enemy gives, and none when it gives nothing', async () => {
+  const { Sparks } = await import('../src/scene/sparks.ts');
+  const emit = vi.spyOn(Sparks.prototype, 'emit');
+  const { effects } = await createEffects();
+  const looks = () => emit.mock.calls.map(([spark]) => spark.look);
+  effects.puff(to, 2);
+  expect(looks().filter((look) => look === 'seal')).toHaveLength(6);
+  expect(looks()).not.toContain('shard');
+  emit.mockClear();
+  effects.puff(to, 0);
+  expect(looks()).not.toContain('seal');
+});
