@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { addBends } from './strikes.ts';
+import type { Bends } from './strikes.ts';
 
 export interface BakedModel {
   lit: THREE.BufferGeometry;
@@ -45,6 +47,11 @@ export function bake(root: THREE.Object3D): BakedModel {
   return { lit: mergeGeometries(lit), glow: glow.length > 0 ? mergeGeometries(glow) : null };
 }
 
-export const litMaterial = (): THREE.MeshLambertMaterial => new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide });
+function supple<M extends THREE.Material>(material: M, bends: Bends): M {
+  material.onBeforeCompile = (shader) => addBends(shader, bends);
+  return material;
+}
 
-export const glowMaterial = (): THREE.MeshBasicMaterial => new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+export const litMaterial = (bends: Bends): THREE.MeshLambertMaterial => supple(new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }), bends);
+
+export const glowMaterial = (bends: Bends): THREE.MeshBasicMaterial => supple(new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), bends);

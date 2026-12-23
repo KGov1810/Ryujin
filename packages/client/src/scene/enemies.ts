@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { V, curvedCone, mesh, solid } from '../models/parts.ts';
 import { bake } from './bake.ts';
 import { glider } from './glider.ts';
-import { clock, hunterMaterial } from './hunters.ts';
+import { hunterMaterial, spanOf } from './hunters.ts';
 import { huntsman } from './huntsman.ts';
+import { joint, rigs } from './joints.ts';
 import { modelOf, readyModel } from './models.ts';
 import type { HunterName } from './models.ts';
 import { isCalm } from './motion.ts';
+import type { Reaction } from './reactions.ts';
 import { toWorld } from './units.ts';
 
 const CAPACITY = 200;
@@ -18,10 +20,12 @@ const CELL_WIDTH = 1.732;
 const AURA_HEIGHT = 0.06;
 const SIZE = 1.2;
 const LEAN = 0.45;
+const HOUND_LEAN = 0.18;
+const GLIDE = 2500;
 const kinds = Object.keys(enemies) as EnemyKind[];
 const downloaded: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
 const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6 };
-const paces: Record<EnemyKind, number> = { soldier: 130, runner: 190, swarm: 130, glider: 400, bearer: 130, healer: 130, colossus: 210, huntsman: 190 };
+const cycles = Object.fromEntries(kinds.map((kind) => [kind, kind === 'glider' ? GLIDE : (spanOf(kind) * SIZE * CELL_LENGTH) / CELL_WIDTH])) as Record<EnemyKind, number>;
 const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3 };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
@@ -145,6 +149,43 @@ const JUMP = 400;
 const GHOST = new THREE.Color(0.35, 2.1, 1.25);
 const FROZEN = new THREE.Color(1.1, 1.9, 2.8);
 const STUNNED = new THREE.Color(1.9, 1.7, 0.7);
+const JERK = 0.25;
+const JERK_REST = 0.45;
+const DAZE = 0.25;
+const HALT = 0.2;
+const GUST = 20 * Math.PI;
+const CHARRED = new THREE.Color(0.16, 0.12, 0.1);
+const SICKLY = new THREE.Color(0.8, 1.9, 0.7);
+const ROTTEN = new THREE.Color(1.5, 0.6, 2);
+const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6 };
+const TOSS = 0.5;
+const HOP = 0.35;
+const HOP_HEIGHT = 0.35;
+const RIPPLE = 0.2;
+const DRAG = 0.4;
+const STRETCH = 0.5;
+const SHUDDER = 0.1;
+const SINK = 0.12;
+
+interface Act {
+  reaction: Reaction;
+  age: number;
+  toward: THREE.Vector3;
+  stride?: number;
+}
+
+interface Pose {
+  struck: number;
+  daze: number;
+  halt: number;
+  gust: number;
+}
+
+const approach = (value: number, target: number, step: number): number => (value < target ? Math.min(target, value + step) : Math.max(target, value - step));
+const jerkOf = (struck: number): number => (struck < JERK ? Math.sin(Math.PI * Math.sqrt(struck / JERK)) : 0);
+const envelopeOf = ({ reaction, age }: Act): number => Math.min(1, age / 0.1, (LASTS[reaction] - age) / 0.3);
+const wrap = (value: number, length: number): number => ((value % length) + length) % length;
+const lengthOf = (id: number): number => 0.92 + (((id * 7) % 13) / 12) * 0.16;
 
 export class EnemyCrowd {
   readonly object = new THREE.Group();
@@ -158,13 +199,19 @@ export class EnemyCrowd {
   private readonly flashes = new Map<number, number>();
   private readonly flying = new Set<number>();
   private readonly iced = new Set<number>();
+  private readonly poses = new Map<number, Pose>();
   private readonly slides = new Map<number, { offset: number; left: number }>();
+  private readonly acts = new Map<number, Act>();
+  private readonly hops = new Map<number, number>();
+  private readonly places = new Map<number, THREE.Vector3>();
   land: (x: number, z: number) => number = () => GROUND;
 
   constructor() {
     const crowd = (kind: EnemyKind) => {
       const shape = kind === 'glider' ? glider() : bake(builders[kind]()).lit;
-      shape.setAttribute('stride', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY), 1));
+      if (kind !== 'glider') joint(shape, rigs[kind].built);
+      shape.setAttribute('stride', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 2), 2));
+      shape.setAttribute('jolt', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4));
       return new THREE.InstancedMesh(shape, hunterMaterial(kind, null, kind !== 'glider'), CAPACITY);
     };
     this.bodies = Object.fromEntries(kinds.map((kind) => [kind, crowd(kind)])) as typeof this.bodies;
@@ -178,6 +225,7 @@ export class EnemyCrowd {
     this.barFill.renderOrder = 6;
     const all = [...Object.values(this.bodies), this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) Object.assign(instances, { frustumCulled: false, count: 0 });
+    for (const tinted of [...Object.values(this.bodies), this.barFill]) tinted.setColorAt(0, new THREE.Color());
     this.object.add(...all);
   }
 
@@ -188,6 +236,7 @@ export class EnemyCrowd {
       this.previous.set(enemy.id, enemy.progress);
       if (enemies[enemy.kind].flies) this.flying.add(enemy.id);
     }
+    for (const id of this.poses.keys()) if (!this.previous.has(id)) this.poses.delete(id);
   }
 
   follow(battle: Battle): void {
@@ -213,14 +262,68 @@ export class EnemyCrowd {
 
   hurt(id: number): void {
     this.flashes.set(id, 0.14);
+    const pose = this.poses.get(id);
+    if (pose && pose.struck > JERK_REST) pose.struck = 0;
   }
 
   ice(id: number): void {
     this.iced.add(id);
+    const pose = this.poses.get(id);
+    if (pose) pose.struck = Infinity;
+  }
+
+  react(id: number, reaction: Reaction, toward: THREE.Vector3): void {
+    if (!this.previous.has(id) && !this.poses.has(id)) return;
+    if (this.acts.get(id)?.reaction === reaction) return;
+    this.acts.set(id, { reaction, age: 0, toward: toward.clone() });
+    const pose = this.poses.get(id);
+    if (reaction === 'freeze' && pose && !isCalm()) pose.struck = Infinity;
+  }
+
+  quake(at: THREE.Vector3, reach: number): void {
+    if (isCalm()) return;
+    for (const [id, place] of this.places) {
+      const distance = Math.hypot(place.x - at.x, place.z - at.z);
+      if (distance <= reach && !this.hops.has(id)) this.hops.set(id, -(distance / reach) * RIPPLE - Math.random() * 0.06);
+    }
+  }
+
+  private actOf(id: number, elapsed: number): Act | undefined {
+    const act = this.acts.get(id);
+    if (!act) return undefined;
+    act.age += elapsed;
+    if (act.age < LASTS[act.reaction]) return act;
+    this.acts.delete(id);
+    return undefined;
+  }
+
+  private hopOf(id: number, elapsed: number): number {
+    const before = this.hops.get(id);
+    if (before === undefined) return 0;
+    const age = before + elapsed;
+    if (age >= HOP) this.hops.delete(id);
+    else this.hops.set(id, age);
+    return age > 0 && age < HOP ? Math.sin((Math.PI * age) / HOP) * HOP_HEIGHT : 0;
+  }
+
+  private forget(alive: ReadonlySet<number>): void {
+    for (const map of [this.acts, this.hops, this.places]) for (const id of map.keys()) if (!alive.has(id)) map.delete(id);
   }
 
   heightOf(id: number): number {
     return this.flying.has(id) ? ALTITUDE : 0;
+  }
+
+  private poseOf(enemy: Enemy, halted: boolean, frozen: boolean, elapsed: number, time: number): Pose {
+    const dazed = enemy.stunTicks > 0 ? 1 : 0;
+    let pose = this.poses.get(enemy.id);
+    if (!pose) this.poses.set(enemy.id, (pose = { struck: Infinity, daze: dazed, halt: halted ? 1 : 0, gust: time + enemy.id }));
+    if (frozen || (dazed && this.iced.has(enemy.id))) return pose;
+    pose.struck += elapsed;
+    pose.daze = approach(pose.daze, dazed, elapsed / DAZE);
+    pose.halt = approach(pose.halt, halted ? 1 : 0, elapsed / HALT);
+    pose.gust = wrap(pose.gust + elapsed, GUST);
+    return pose;
   }
 
   private upgrade(): void {
@@ -232,10 +335,12 @@ export class EnemyCrowd {
       const { geometry: before, material } = body;
       body.geometry = new THREE.BufferGeometry().setIndex(model.geometry.getIndex());
       for (const [name, attribute] of Object.entries(model.geometry.attributes)) body.geometry.setAttribute(name, attribute);
-      body.geometry.setAttribute('stride', before.getAttribute('stride'));
+      joint(body.geometry, rigs[kind].sculpted ?? rigs[kind].built);
+      for (const name of ['stride', 'jolt']) body.geometry.setAttribute(name, before.getAttribute(name));
       body.material = hunterMaterial(kind, model);
       before.dispose();
       material.dispose();
+      return;
     }
   }
 
@@ -251,11 +356,11 @@ export class EnemyCrowd {
     const counts = Object.fromEntries(kinds.map((kind) => [kind, 0])) as Record<EnemyKind, number>;
     this.upgrade();
     const calm = isCalm();
-    if (!calm) clock.value = time;
     const matrix = new THREE.Matrix4();
     const turn = new THREE.Quaternion();
     const size = V(SIZE, SIZE, SIZE);
     const lean = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -LEAN);
+    const low = new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -HOUND_LEAN);
     const up = V(0, 1, 0);
     const right = V(1, 0, 0).applyQuaternion(camera.quaternion);
     const color = new THREE.Color();
@@ -271,25 +376,62 @@ export class EnemyCrowd {
       at.x += direction.z * side * 0.55;
       at.z -= direction.x * side * 0.55;
       const altitude = this.altitudeOf(enemy);
+      const act = this.actOf(enemy.id, elapsed);
+      const moving = calm ? undefined : act;
+      const wave = moving ? Math.sin((Math.PI * moving.age) / LASTS[moving.reaction]) : 0;
+      let lift = this.hopOf(enemy.id, elapsed);
+      let stretch = 0;
+      const drag = V(0, 0, 0);
+      if (altitude === 0) this.places.set(enemy.id, at.clone());
+      if (moving?.reaction === 'toss' && altitude === 0) lift = Math.max(lift, wave * TOSS);
+      if (widths[enemy.kind]) lift /= 2;
+      if (moving?.reaction === 'sicken') at.y -= SINK * envelopeOf(moving);
+      if (moving?.reaction === 'shake') {
+        const shudder = Math.sin(moving.age * 55) * SHUDDER * (1 - moving.age / LASTS.shake);
+        at.x += direction.z * shudder;
+        at.z -= direction.x * shudder;
+      }
+      if (moving?.reaction === 'pull') {
+        drag.subVectors(moving.toward, at).setY(0);
+        const distance = drag.length();
+        drag.normalize();
+        stretch = STRETCH * wave;
+        at.addScaledVector(drag, Math.min(distance, DRAG) * wave);
+      }
       const width = widths[enemy.kind] ?? 1;
       matrix.makeScale(width, 1, width).setPosition(at.x, (altitude > 0 ? this.land(at.x, at.z) : GROUND) + 0.02, at.z);
       this.shadows.setMatrixAt(index, matrix);
-      const stride = progress / paces[enemy.kind] + enemy.id;
-      const hop = altitude > 0 ? altitude + (calm ? 0 : Math.sin(time * 2 + enemy.id) * 0.08) : calm ? 0 : Math.abs(Math.sin(stride)) * 0.09;
-      turn.setFromAxisAngle(up, Math.atan2(direction.x, direction.z)).premultiply(lean);
+      const hop = altitude > 0 ? altitude + (calm ? 0 : Math.sin(time * 2 + enemy.id) * 0.08) : 0;
+      turn.setFromAxisAngle(up, Math.atan2(direction.x, direction.z)).premultiply(enemy.kind === 'swarm' ? low : lean);
       const body = this.bodies[enemy.kind];
       const slot = counts[enemy.kind]++;
-      body.setMatrixAt(slot, matrix.compose(V(at.x, at.y + hop, at.z), turn, size));
-      body.geometry.getAttribute('stride').setX(slot, calm ? 0 : stride);
+      matrix.compose(V(0, 0, 0), turn, size);
+      if (stretch > 0) {
+        const { x, z } = drag;
+        matrix.premultiply(new THREE.Matrix4().set(1 + stretch * x * x, 0, stretch * x * z, 0, 0, 1, 0, 0, stretch * x * z, 0, 1 + stretch * z * z, 0, 0, 0, 0, 1));
+      }
+      body.setMatrixAt(slot, matrix.setPosition(at.x, at.y + hop + lift, at.z));
+      const length = lengthOf(enemy.id);
+      const { struck, daze, halt, gust } = this.poseOf(enemy, enemy.progress === before, moving?.reaction === 'freeze', elapsed, time);
+      let step = calm ? 0 : wrap(progress / (cycles[enemy.kind] * length) + enemy.id * 0.381, 1);
+      if (moving?.reaction === 'freeze') step = moving.stride ??= step;
+      body.geometry.getAttribute('stride').setXY(slot, step, length);
+      if (calm) body.geometry.getAttribute('jolt').setXYZW(slot, 0, 0, 1, 0);
+      else body.geometry.getAttribute('jolt').setXYZW(slot, jerkOf(struck), daze, halt, gust);
       const flash = this.flashes.get(enemy.id) ?? 0;
       const pulse = calm ? 0 : Math.sin(time * 14 + enemy.id);
       if (enemy.stunTicks === 0) this.iced.delete(enemy.id);
       if (flash > 0) color.setRGB(2.6, 2.4, 2.2);
       else if (enemy.stunTicks > 0) color.copy(this.iced.has(enemy.id) ? FROZEN : STUNNED);
       else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + pulse * 0.55, 0.45);
-      else if (enemy.poisonTicks > 0) color.setRGB(1.35, 0.6 + pulse * 0.2, 2.2);
+      else if (enemy.poisonTicks > 0) color.setRGB(0.75, 1.7 + pulse * 0.3, 0.45);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
       else color.setRGB(1, 1, 1);
+      if (act && flash <= 0 && enemy.stunTicks === 0) {
+        if (act.reaction === 'freeze') color.copy(FROZEN);
+        if (act.reaction === 'char') color.lerp(CHARRED, envelopeOf(act));
+        if (act.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(act));
+      }
       body.setColorAt(slot, color);
       if (flash > 0) this.flashes.set(enemy.id, flash - elapsed);
       const { heal } = enemies[enemy.kind];
@@ -301,7 +443,7 @@ export class EnemyCrowd {
       if (enemy.health >= enemy.maxHealth || enemies[enemy.kind].net) return;
       const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
       const height = barHeights[enemy.kind];
-      const top = V(at.x, at.y + altitude + height * Math.cos(LEAN), at.z - height * Math.sin(LEAN));
+      const top = V(at.x, at.y + altitude + lift + height * Math.cos(LEAN), at.z - height * Math.sin(LEAN));
       this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6 * width, 0.12, 1)));
       this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * width * (1 - ratio)), camera.quaternion, V(0.54 * width * ratio, 0.07, 1)));
       this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));
@@ -317,14 +459,16 @@ export class EnemyCrowd {
       const body = this.bodies[ghost.kind];
       const slot = counts[ghost.kind]++;
       body.setMatrixAt(slot, matrix.compose(V(at.x, at.y + altitude + hover, at.z), turn, size));
-      body.geometry.getAttribute('stride').setX(slot, 0);
+      body.geometry.getAttribute('stride').setXY(slot, 0, 1);
+      body.geometry.getAttribute('jolt').setXYZW(slot, 0, 0, 1, calm ? 0 : wrap(time + ghost.id, GUST));
       body.setColorAt(slot, GHOST);
     }
+    this.forget(new Set(battle.enemies.map(({ id }) => id)));
     this.settle(elapsed);
     this.request(counts);
     for (const kind of kinds) {
       this.commit(this.bodies[kind], counts[kind]);
-      this.bodies[kind].geometry.getAttribute('stride').needsUpdate = true;
+      for (const name of ['stride', 'jolt']) this.bodies[kind].geometry.getAttribute(name).needsUpdate = true;
     }
     this.commit(this.shadows, battle.enemies.length);
     this.commit(this.auras, auras);

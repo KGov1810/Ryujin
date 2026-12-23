@@ -1,0 +1,508 @@
+import type { EnemyKind } from '@ryujin/sim';
+import * as THREE from 'three';
+
+export type Point = readonly [number, number, number];
+export type Walker = Exclude<EnemyKind, 'glider'>;
+type Side = 'left' | 'right';
+type Part = 'body' | 'head' | 'cloth' | `${'leg' | 'boot' | 'arm' | 'gear'} ${Side}`;
+
+interface Volume {
+  part: Part;
+  away: (at: THREE.Vector3) => number;
+}
+
+export interface Leg {
+  hip: Point;
+  knee: Point;
+  ankle: Point;
+  toe: Point;
+  sole: number;
+}
+
+export interface Arm {
+  shoulder: Point;
+  elbow: Point;
+  hand: Point;
+}
+
+export interface Rig {
+  center: Point;
+  home: number;
+  tread?: number;
+  neck: Point;
+  waist: readonly [number, number];
+  soft: number;
+  legs: readonly Leg[];
+  arms: Record<Side, Arm>;
+  volumes: readonly Volume[];
+  skirt?: readonly [number, number];
+  cloth?: (at: THREE.Vector3) => number;
+  cane?: { side: Side; base: Point };
+}
+
+const { smoothstep, clamp } = THREE.MathUtils;
+const at = (point: Point): THREE.Vector3 => new THREE.Vector3(...point);
+const between = (value: number, from: number, to: number): number => (from < to ? smoothstep(value, from, to) : 1 - smoothstep(value, to, from));
+
+function rod(part: Part, from: Point, to: Point, radius: number, end = radius): Volume {
+  const [start, reach] = [at(from), at(to).sub(at(from))];
+  const away = (spot: THREE.Vector3): number => {
+    const along = clamp(spot.clone().sub(start).dot(reach) / Math.max(reach.lengthSq(), 1e-9), 0, 1);
+    return spot.distanceTo(start.clone().addScaledVector(reach, along)) / (radius + (end - radius) * along);
+  };
+  return { part, away };
+}
+
+function plate(part: Part, center: Point, facing: Point, radius: number, depth: number): Volume {
+  const [middle, normal] = [at(center), at(facing).normalize()];
+  const away = (spot: THREE.Vector3): number => {
+    const offset = spot.clone().sub(middle);
+    const height = offset.dot(normal);
+    return Math.max(Math.abs(height) / depth, offset.addScaledVector(normal, -height).length() / radius);
+  };
+  return { part, away };
+}
+
+const mirror = ([x, y, z]: Point): Point => [-x, y, z];
+const mirrorLeg = ({ hip, knee, ankle, toe, sole }: Leg): Leg => ({ hip: mirror(hip), knee: mirror(knee), ankle: mirror(ankle), toe: mirror(toe), sole });
+const mirrorArm = ({ shoulder, elbow, hand }: Arm): Arm => ({ shoulder: mirror(shoulder), elbow: mirror(elbow), hand: mirror(hand) });
+const limb = (part: Part, points: readonly Point[], radius: number): Volume[] => points.slice(1).map((point, i) => rod(part, points[i]!, point, radius));
+const legOf = (side: Side, { hip, knee, ankle, toe }: Leg, radius: number): Volume[] => limb(`leg ${side}`, [hip, knee, ankle, toe], radius);
+const armOf = (side: Side, { shoulder, elbow, hand }: Arm, radius: number): Volume[] => limb(`arm ${side}`, [shoulder, elbow, hand], radius);
+
+function boot(x: number, height: number, z: number, length: number): Leg {
+  return { hip: [x, height + 0.2, z], knee: [x, height + 0.12, z + 0.4], ankle: [x, height + 0.04, z], toe: [x, 0.02, z + length / 2], sole: height + 0.02 };
+}
+
+function bootOf(side: Side, { ankle: [x, y, z] }: Leg, radius: number): Volume {
+  const middle = (y - 0.04) / 2;
+  return plate(`boot ${side}`, [x, middle, z], [0, 1, 0], radius, middle * 1.2);
+}
+
+const boots = (leg: Leg, radius: number): Volume[] => [bootOf('left', leg, radius), bootOf('right', mirrorLeg(leg), radius)];
+
+const soldierLegs: Leg[] = [
+  { hip: [0.1, 0.46, -0.25], knee: [0.12, 0.26, -0.18], ankle: [0.13, 0.09, -0.22], toe: [0.17, 0.02, -0.1], sole: 0.07 },
+  { hip: [-0.12, 0.46, -0.28], knee: [-0.18, 0.26, -0.38], ankle: [-0.23, 0.12, -0.53], toe: [-0.24, 0.02, -0.45], sole: 0.07 },
+];
+const soldierArms: Record<Side, Arm> = {
+  right: { shoulder: [-0.15, 0.81, -0.26], elbow: [-0.34, 0.77, -0.28], hand: [-0.32, 0.62, -0.2] },
+  left: { shoulder: [0.18, 0.81, -0.3], elbow: [0.27, 0.6, -0.32], hand: [0.25, 0.57, -0.15] },
+};
+const soldier: Rig = {
+  center: [-0.02, 0.46, -0.26],
+  home: 0.07,
+  neck: [0.05, 0.84, -0.22],
+  waist: [0.46, 0.66],
+  soft: 0.04,
+  legs: soldierLegs,
+  arms: soldierArms,
+  skirt: [0.56, 0.38],
+  volumes: [
+    rod('body', [-0.01, 0.52, -0.26], [0.02, 0.74, -0.26], 0.2),
+    rod('head', [0.06, 0.89, -0.2], [0.05, 0.95, -0.21], 0.14),
+    plate('head', [0.05, 1.05, -0.21], [0, 1, 0], 0.28, 0.11),
+    ...legOf('left', soldierLegs[0]!, 0.09),
+    ...legOf('right', soldierLegs[1]!, 0.09),
+    ...armOf('right', soldierArms.right, 0.08),
+    ...armOf('left', soldierArms.left, 0.08),
+    rod('gear right', [-0.54, 0.67, -0.46], [0.4, 0.45, 0.65], 0.055),
+    plate('gear left', [0.355, 0.63, -0.13], [0.7, 0.05, 0.7], 0.27, 0.07),
+  ],
+};
+
+const runnerLegs: Leg[] = [
+  { hip: [0.15, 0.48, -0.02], knee: [0.16, 0.3, -0.27], ankle: [0.16, 0.16, -0.46], toe: [0.16, 0.02, -0.425], sole: 0.06 },
+  { hip: [0.05, 0.5, 0.02], knee: [0.05, 0.43, 0.24], ankle: [0.04, 0.24, 0], toe: [0.04, 0.14, 0.07], sole: 0.06 },
+];
+const runnerArms: Record<Side, Arm> = {
+  right: { shoulder: [-0.04, 0.75, 0], elbow: [-0.17, 0.7, -0.12], hand: [-0.21, 0.61, -0.17] },
+  left: { shoulder: [0.26, 0.74, 0.08], elbow: [0.37, 0.62, 0.12], hand: [0.37, 0.54, 0.24] },
+};
+const runner: Rig = {
+  center: [0.1, 0.49, 0],
+  home: 0.04,
+  neck: [0.09, 0.78, 0.12],
+  waist: [0.42, 0.62],
+  soft: 0.045,
+  legs: runnerLegs,
+  arms: runnerArms,
+  skirt: [0.6, 0.44],
+  cloth: ({ z }) => between(z, -0.06, -0.42),
+  volumes: [
+    rod('body', [0.09, 0.52, -0.02], [0.09, 0.72, 0.06], 0.15),
+    rod('body', [0.02, 0.52, -0.16], [0.16, 0.5, -0.19], 0.08),
+    rod('body', [0.16, 0.5, 0.1], [0.16, 0.44, 0.12], 0.06),
+    rod('head', [0.09, 0.84, 0.18], [0.09, 0.94, 0.18], 0.16),
+    rod('cloth', [0.1, 0.8, -0.1], [0.1, 0.75, -0.4], 0.12, 0.2),
+    ...legOf('left', runnerLegs[0]!, 0.08),
+    ...legOf('right', runnerLegs[1]!, 0.08),
+    ...armOf('right', runnerArms.right, 0.07),
+    ...armOf('left', runnerArms.left, 0.07),
+    rod('gear right', [-0.24, 0.59, -0.18], [-0.42, 0.43, -0.21], 0.05),
+    rod('gear left', [0.36, 0.52, 0.27], [0.27, 0.38, 0.5], 0.05),
+  ],
+};
+
+const paw = (hip: Point, knee: Point, toe: Point): Leg => ({ hip, knee, ankle: toe, toe, sole: 0 });
+const houndLegs: Leg[] = [
+  paw([0.1, 0.34, 0.17], [0.1, 0.13, 0.32], [0.1, 0.02, 0.48]),
+  paw([-0.1, 0.34, 0.15], [-0.11, 0.17, 0.25], [-0.1, 0.09, 0.4]),
+  paw([0.09, 0.4, -0.15], [0.1, 0.26, -0.39], [0.1, 0.1, -0.47]),
+  paw([-0.09, 0.4, -0.15], [-0.1, 0.26, -0.39], [-0.1, 0.1, -0.47]),
+];
+const idle: Arm = { shoulder: [0, 0, 0], elbow: [0, 0, 0], hand: [0, 0, 0] };
+const swarm: Rig = {
+  center: [0, 0.4, 0],
+  home: 0.04,
+  tread: 0.04,
+  neck: [0, 0.44, 0.25],
+  waist: [0, 0],
+  soft: 0.04,
+  legs: houndLegs,
+  arms: { left: idle, right: idle },
+  cloth: ({ z }) => between(z, -0.2, -0.55),
+  volumes: [
+    rod('body', [0, 0.38, 0.2], [0, 0.4, -0.16], 0.15, 0.12),
+    rod('head', [0, 0.45, 0.36], [0, 0.42, 0.6], 0.13, 0.08),
+    rod('cloth', [0, 0.46, -0.28], [0, 0.41, -0.62], 0.065, 0.09),
+    ...houndLegs.flatMap((leg, i) => legOf(i % 2 === 0 ? 'left' : 'right', leg, 0.075)),
+    ...[0.11, -0.11].flatMap((x) => {
+      const part = x > 0 ? 'leg left' : 'leg right';
+      return [rod(part, [x, 0.3, 0.15], [x, 0.16, 0.17], 0.07), rod(part, [x, 0.35, -0.15], [x, 0.24, -0.2], 0.07)];
+    }),
+  ],
+};
+
+const bearerLegs: Leg[] = [
+  { hip: [0.1, 0.46, -0.09], knee: [0.2, 0.25, 0.01], ankle: [0.22, 0.09, -0.04], toe: [0.27, 0.02, 0.05], sole: 0.07 },
+  { hip: [-0.13, 0.46, -0.11], knee: [-0.3, 0.25, -0.09], ankle: [-0.33, 0.09, -0.2], toe: [-0.38, 0.02, -0.11], sole: 0.07 },
+];
+const bearerArms: Record<Side, Arm> = {
+  right: { shoulder: [-0.2, 0.83, -0.11], elbow: [-0.33, 0.66, -0.08], hand: [-0.12, 0.6, 0.1] },
+  left: { shoulder: [0.17, 0.83, -0.13], elbow: [0.27, 0.66, -0.1], hand: [0.16, 0.6, 0.06] },
+};
+const bearer: Rig = {
+  center: [-0.02, 0.46, -0.1],
+  home: 0.075,
+  neck: [-0.02, 0.9, -0.08],
+  waist: [0.48, 0.64],
+  soft: 0.04,
+  legs: bearerLegs,
+  arms: bearerArms,
+  skirt: [0.52, 0.34],
+  cloth: ({ y }) => between(y, 1.08, 1.19),
+  volumes: [
+    rod('body', [-0.02, 0.5, -0.11], [-0.02, 0.78, -0.11], 0.18),
+    rod('head', [-0.02, 0.98, -0.06], [-0.02, 1.02, -0.06], 0.14),
+    rod('head', [-0.02, 0.95, 0.03], [-0.02, 0.98, 0.05], 0.1),
+    rod('cloth', [-0.12, 1.08, -0.15], [0.05, 1.15, 0.04], 0.09),
+    ...legOf('left', bearerLegs[0]!, 0.09),
+    ...legOf('right', bearerLegs[1]!, 0.09),
+    ...armOf('right', bearerArms.right, 0.08),
+    ...armOf('left', bearerArms.left, 0.08),
+    plate('gear left', [0.17, 0.58, 0.17], [0.5, 0.4, 0.77], 0.42, 0.08),
+  ],
+};
+
+const healerLegs: Leg[] = [
+  { hip: [0.14, 0.5, -0.03], knee: [0.15, 0.28, 0.13], ankle: [0.16, 0.07, -0.05], toe: [0.17, 0.02, 0.04], sole: 0.05 },
+  { hip: [-0.02, 0.5, -0.03], knee: [-0.02, 0.28, 0.13], ankle: [-0.03, 0.07, -0.05], toe: [-0.07, 0.02, 0.07], sole: 0.05 },
+];
+const healerArms: Record<Side, Arm> = {
+  right: { shoulder: [-0.07, 0.93, -0.03], elbow: [-0.21, 0.74, -0.05], hand: [-0.24, 0.77, 0.11] },
+  left: { shoulder: [0.2, 0.93, 0], elbow: [0.26, 0.72, 0.01], hand: [0.26, 0.62, 0.02] },
+};
+const healer: Rig = {
+  center: [0.06, 0.5, -0.03],
+  home: 0.03,
+  neck: [0.06, 1, -0.02],
+  waist: [0.5, 0.75],
+  soft: 0.03,
+  legs: healerLegs,
+  arms: healerArms,
+  cane: { side: 'right', base: [-0.21, 0, 0.1] },
+  cloth: ({ y }) => between(y, 0.68, 0.06),
+  volumes: [
+    rod('body', [0.06, 0.3, -0.02], [0.06, 0.9, -0.02], 0.24, 0.13),
+    rod('head', [0.06, 1.1, -0.02], [0.06, 1.25, -0.05], 0.12, 0.08),
+    plate('boot left', [0.17, 0, 0.02], [0, 1, 0], 0.18, 0.045),
+    plate('boot right', [-0.05, 0, 0], [0, 1, 0], 0.18, 0.045),
+    ...armOf('right', healerArms.right, 0.07),
+    ...armOf('left', healerArms.left, 0.07),
+    rod('arm left', [0.26, 0.62, 0.02], [0.27, 0.5, 0.05], 0.085),
+    rod('gear right', [-0.21, 0, 0.1], [-0.24, 0.6, 0.12], 0.038),
+    rod('gear right', [-0.24, 0.6, 0.12], [-0.26, 1.05, 0.13], 0.04),
+    rod('gear right', [-0.25, 0.77, 0.11], [-0.25, 0.77, 0.14], 0.055),
+    rod('gear right', [-0.26, 1.15, 0.13], [-0.26, 1.2, 0.13], 0.09),
+  ],
+};
+
+const colossusLeg: Leg = { hip: [0.4, 0.64, -0.3], knee: [0.43, 0.34, -0.14], ankle: [0.44, 0.13, -0.36], toe: [0.46, 0.04, -0.1], sole: 0.09 };
+const colossusArm: Arm = { shoulder: [0.62, 1.6, -0.3], elbow: [0.95, 1.08, -0.28], hand: [0.88, 0.6, 0.04] };
+const colossus: Rig = {
+  center: [0, 0.64, -0.3],
+  home: 0.17,
+  tread: 0.045,
+  neck: [0, 1.7, 0],
+  waist: [0.6, 1.1],
+  soft: 0.09,
+  legs: [colossusLeg, mirrorLeg(colossusLeg)],
+  arms: { right: mirrorArm(colossusArm), left: colossusArm },
+  volumes: [
+    rod('body', [0, 0.8, -0.24], [0, 1.45, -0.3], 0.5),
+    plate('body', [0, 0.85, -0.25], [0, 1, 0], 0.75, 0.21),
+    rod('head', [0, 1.75, 0.15], [0, 2, 0.1], 0.3),
+    rod('head', [0.3, 1.95, 0.2], [0.48, 2.2, 0.32], 0.12),
+    rod('head', [-0.3, 1.95, 0.2], [-0.48, 2.2, 0.32], 0.12),
+    ...legOf('left', colossusLeg, 0.2),
+    ...legOf('right', mirrorLeg(colossusLeg), 0.2),
+    ...armOf('left', colossusArm, 0.3),
+    ...armOf('right', mirrorArm(colossusArm), 0.3),
+    rod('gear right', [-1.04, 0.4, -0.2], [-0.2, 1.36, 0.68], 0.1, 0.25),
+  ],
+};
+
+const builtSoldierBoot = boot(0.09, 0.2, 0, 0.12);
+const builtSoldier: Rig = {
+  center: [0, 0.4, 0],
+  home: 0.04,
+  neck: [0, 0.66, 0],
+  waist: [0.2, 0.6],
+  soft: 0.02,
+  legs: [builtSoldierBoot, mirrorLeg(builtSoldierBoot)],
+  arms: {
+    left: { shoulder: [0.18, 0.6, 0], elbow: [0.24, 0.5, 0], hand: [0.24, 0.5, 0.08] },
+    right: { shoulder: [-0.16, 0.6, 0], elbow: [-0.18, 0.5, 0.02], hand: [-0.16, 0.46, 0.14] },
+  },
+  volumes: [
+    rod('body', [0, 0.45, 0], [0, 0.55, 0], 0.18, 0.13),
+    plate('body', [0, 0.18, 0], [0, 1, 0], 0.3, 0.01),
+    rod('head', [0, 0.76, 0], [0, 1, 0], 0.15),
+    ...boots(builtSoldierBoot, 0.09),
+    rod('gear left', [0.24, 0.02, 0.08], [0.24, 1.35, 0.08], 0.03),
+    rod('gear left', [0.24, 1.15, 0.08], [0.24, 1.35, 0.08], 0.08),
+    plate('gear right', [-0.16, 0.44, 0.2], [0, 0, 1], 0.18, 0.04),
+  ],
+};
+
+const builtRunnerLegs: Leg[] = [boot(0.09, 0.22, 0.12, 0.11), boot(-0.09, 0.22, -0.08, 0.11)];
+const builtRunner: Rig = {
+  center: [0, 0.42, 0.02],
+  home: 0.04,
+  neck: [0, 0.66, 0.12],
+  waist: [0.15, 0.5],
+  soft: 0.02,
+  legs: builtRunnerLegs,
+  arms: {
+    left: { shoulder: [0.16, 0.62, 0.08], elbow: [0.2, 0.52, 0.06], hand: [0.2, 0.5, 0.12] },
+    right: { shoulder: [-0.16, 0.62, 0.08], elbow: [-0.2, 0.52, 0.06], hand: [-0.2, 0.5, 0.12] },
+  },
+  volumes: [
+    rod('body', [0, 0.45, 0], [0, 0.6, 0.02], 0.2, 0.08),
+    plate('body', [0, 0.178, -0.103], [0, 0.94, 0.343], 0.28, 0.01),
+    rod('head', [0, 0.76, 0.14], [0, 0.95, 0.06], 0.14),
+    bootOf('left', builtRunnerLegs[0]!, 0.085),
+    bootOf('right', builtRunnerLegs[1]!, 0.085),
+    rod('gear left', [0.2, 0.5, 0.1], [0.2, 0.5, 0.42], 0.04),
+    rod('gear right', [-0.2, 0.5, 0.1], [-0.2, 0.5, 0.42], 0.04),
+  ],
+};
+
+const builtPaw = (x: number, z: number): Leg => paw([x, 0.32, z], [x, 0.25, z + (z > 0 ? 0.22 : -0.22)], [x, 0, z]);
+const builtSwarm: Rig = {
+  center: [0, 0.3, 0],
+  home: 0,
+  tread: 0,
+  neck: [0, 0.4, 0.2],
+  waist: [0, 0],
+  soft: 0.01,
+  legs: [builtPaw(0.06, 0.16), builtPaw(-0.06, 0.16), builtPaw(0.06, -0.16), builtPaw(-0.06, -0.16)],
+  arms: { left: idle, right: idle },
+  cloth: ({ z }) => between(z, -0.2, -0.45),
+  volumes: [
+    rod('body', [0, 0.32, 0.2], [0, 0.32, -0.2], 0.1),
+    plate('body', [0, 0.2, 0], [0, 1, 0], 0.3, 0.005),
+    rod('head', [0, 0.44, 0.3], [0, 0.55, 0.26], 0.1),
+    rod('head', [0, 0.41, 0.4], [0, 0.4, 0.48], 0.07),
+    rod('cloth', [0, 0.38, -0.24], [0, 0.56, -0.42], 0.05),
+    ...[0.06, -0.06].flatMap((x) => [0.16, -0.16].map((z) => plate(x > 0 ? 'boot left' : 'boot right', [x, 0.11, z], [0, 1, 0], 0.052, 0.13))),
+  ],
+};
+
+const builtBearerBoot = boot(0.1, 0.2, 0, 0.13);
+const builtBearer: Rig = {
+  center: [0, 0.4, 0],
+  home: 0.04,
+  neck: [0, 0.7, 0],
+  waist: [0.2, 0.6],
+  soft: 0.02,
+  legs: [builtBearerBoot, mirrorLeg(builtBearerBoot)],
+  arms: {
+    left: { shoulder: [0.16, 0.64, 0], elbow: [0.2, 0.52, 0.08], hand: [0.08, 0.56, 0.36] },
+    right: { shoulder: [-0.16, 0.64, 0], elbow: [-0.2, 0.52, 0.08], hand: [-0.08, 0.56, 0.36] },
+  },
+  cloth: ({ y }) => between(y, 1.05, 1.19),
+  volumes: [
+    rod('body', [0, 0.45, 0], [0, 0.62, 0], 0.2, 0.14),
+    plate('body', [0, 0.17, 0], [0, 1, 0], 0.34, 0.01),
+    rod('head', [0, 0.82, 0], [0, 1, 0], 0.14),
+    rod('cloth', [0, 1.12, -0.14], [0, 1.12, 0.14], 0.07),
+    ...boots(builtBearerBoot, 0.1),
+    plate('gear left', [0, 0.56, 0.36], [0, 0, 1], 0.55, 0.12),
+    ...[0.11, 0.21, 0.93, 1.02].map((y) => rod('gear left', [0, y, 0], [0, y, 0], 0.02)),
+  ],
+};
+
+const builtHealer: Rig = {
+  center: [0, 0.45, 0],
+  home: 0,
+  neck: [0, 0.76, 0],
+  waist: [0.2, 0.6],
+  soft: 0.02,
+  legs: [],
+  arms: {
+    left: { shoulder: [0.12, 0.66, 0], elbow: [0.24, 0.6, 0.02], hand: [0.3, 0.66, 0.1] },
+    right: { shoulder: [-0.12, 0.66, 0], elbow: [-0.24, 0.6, 0.02], hand: [-0.3, 0.66, 0.1] },
+  },
+  cane: { side: 'left', base: [0.3, 0.02, 0.1] },
+  cloth: ({ y }) => between(y, 0.6, 0.02),
+  volumes: [
+    rod('body', [0, 0.02, 0], [0, 0.7, 0], 0.27, 0.05),
+    rod('head', [0, 0.88, 0], [0, 1.1, -0.02], 0.15),
+    rod('gear left', [0.3, 0.02, 0.1], [0.3, 1.3, 0.1], 0.03, 0.12),
+  ],
+};
+
+const builtColossusLeg = boot(0.25, 0.52, 0, 0.3);
+const builtColossusArm: Arm = { shoulder: [0.62, 1.56, 0], elbow: [0.7, 1.2, 0.06], hand: [0.72, 0.84, 0.2] };
+const builtColossus: Rig = {
+  center: [0, 0.72, 0],
+  home: 0.08,
+  neck: [0, 1.62, 0.04],
+  waist: [0.5, 1.1],
+  soft: 0.06,
+  legs: [builtColossusLeg, mirrorLeg(builtColossusLeg)],
+  arms: { left: builtColossusArm, right: mirrorArm(builtColossusArm) },
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.45, 0], 0.5),
+    rod('head', [0, 1.8, 0.1], [0, 2.02, 0.08], 0.24),
+    rod('head', [0.2, 2.02, 0.08], [0.5, 2.3, 0.08], 0.1),
+    rod('head', [-0.2, 2.02, 0.08], [-0.5, 2.3, 0.08], 0.1),
+    ...boots(builtColossusLeg, 0.23),
+    ...armOf('left', builtColossusArm, 0.24),
+    ...armOf('right', mirrorArm(builtColossusArm), 0.24),
+    rod('body', [-0.3, 0.52, 0], [0.3, 0.52, 0], 0.07),
+    rod('gear left', [0.78, 0.73, 0.03], [0.78, 1.47, 0.97], 0.09, 0.21),
+  ],
+};
+
+const huntsmanLeg = boot(0.24, 0.5, 0.08, 0.36);
+const huntsmanArm: Arm = { shoulder: [0.62, 1.6, 0.02], elbow: [0.7, 1.32, 0.12], hand: [0.76, 0.97, 0.3] };
+const huntsman: Rig = {
+  center: [0, 0.7, 0.04],
+  home: 0.07,
+  neck: [0, 1.82, 0.04],
+  waist: [0.7, 1.3],
+  soft: 0.07,
+  legs: [huntsmanLeg, mirrorLeg(huntsmanLeg)],
+  arms: { left: huntsmanArm, right: mirrorArm(huntsmanArm) },
+  cane: { side: 'left', base: [0.8, -0.04, 0.21] },
+  cloth: ({ y, z }) => between(y, 1.5, 0.1) * between(z, 0.7, -0.5),
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.6, 0], 0.45),
+    plate('body', [0, 0.53, 0.06], [0, 1, 0], 0.7, 0.02),
+    ...Array.from({ length: 9 }, (_, i) => {
+      const [x, z] = [Math.sin((i * Math.PI * 2) / 9), Math.cos((i * Math.PI * 2) / 9)];
+      return rod('body', [x * 0.6, 0.76, z * 0.6 + 0.06], [x * 0.58, 0.88, z * 0.58 + 0.06], 0.02);
+    }),
+    plate('body', [0, 0.11, -0.12], [0, 1, 0], 0.9, 0.03),
+    rod('head', [0, 1.98, 0.08], [0, 2.2, 0.04], 0.26),
+    ...[1, -1].map((side) => rod('head', [side * 0.2, 2.35, 0.02], [side * 0.62, 3.95, 0], 0.4)),
+    ...[1, -1].map((side) => plate(side > 0 ? 'boot left' : 'boot right', [side * 0.24, 0.25, 0.08], [0, 1, 0], 0.24, 0.3)),
+    ...armOf('left', huntsmanArm, 0.17),
+    ...armOf('right', mirrorArm(huntsmanArm), 0.17),
+    rod('gear left', [0.8, -0.05, 0.21], [0.8, 2.88, 0.55], 0.06),
+    rod('gear left', [0.8, 2.4, 0.5], [0.8, 2.88, 0.55], 0.16),
+    rod('gear right', [-0.8, 0.86, 0.42], [-0.8, 0.87, 0.42], 0.3),
+  ],
+};
+
+export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
+  soldier: { built: builtSoldier, sculpted: soldier },
+  runner: { built: builtRunner, sculpted: runner },
+  swarm: { built: builtSwarm, sculpted: swarm },
+  bearer: { built: builtBearer, sculpted: bearer },
+  healer: { built: builtHealer, sculpted: healer },
+  colossus: { built: builtColossus, sculpted: colossus },
+  huntsman: { built: huntsman },
+};
+
+function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, soft: number): number {
+  const [middle, start, end] = [at(joint), at(before), at(after)];
+  const along = middle.clone().sub(start).normalize().add(end.sub(middle).normalize()).normalize();
+  return smoothstep(spot.clone().sub(middle).dot(along), -soft, soft);
+}
+
+const closest = <T,>(items: readonly T[], away: (item: T) => number): T => items.reduce((best, item) => (away(item) < away(best) ? item : best));
+
+function weigh(spot: THREE.Vector3, rig: Rig): number[] {
+  const { part } = closest(rig.volumes, ({ away }) => away(spot));
+  const [kind, side] = part.split(' ') as [string, Side | undefined];
+  const quadruped = rig.legs.length > 2;
+  const [legs, arms, body] = [[0, 0, 0, 0], [0, 0, 0, 0], [quadruped ? between(spot.z, 0.12, -0.14) : between(spot.y, ...rig.waist), 0, 0, 0]];
+  const { soft } = rig;
+  if (kind === 'leg' || kind === 'boot') {
+    const own = rig.legs.filter((_, i) => (i % 2 === 0) === (side === 'left'));
+    const leg = closest(own, ({ hip, toe }) => rod('body', hip, toe, 1).away(spot));
+    const hind = rig.legs.indexOf(leg) > 1 ? 1 : 0;
+    const whole = kind === 'boot';
+    legs[3] = whole ? 1 : leg.sole > 0 ? past(spot, leg.ankle, leg.knee, leg.toe, soft) : 0;
+    legs[2] = whole ? 1 : Math.max(legs[3], past(spot, leg.knee, leg.hip, leg.ankle, soft));
+    legs[side === 'left' ? 0 : 1] = Math.max(legs[2], past(spot, leg.hip, leg.hip, leg.knee, soft * 2.2));
+    if (quadruped) body[0] = hind;
+    body[3] = hind;
+  }
+  if (kind === 'arm' || kind === 'gear') {
+    const { shoulder, elbow, hand } = rig.arms[side!];
+    const held = kind === 'gear';
+    arms[3] = held ? 1 : past(spot, hand, elbow, hand, soft);
+    arms[2] = Math.max(arms[3], past(spot, elbow, shoulder, hand, soft));
+    arms[side === 'right' ? 0 : 1] = Math.max(arms[2], past(spot, shoulder, shoulder, elbow, soft * 2));
+    body[0] = 1;
+  }
+  if (kind === 'head') {
+    body[1] = quadruped ? between(spot.z, rig.neck[2] - soft, rig.neck[2] + soft * 2) : between(spot.y, rig.neck[1] - soft, rig.neck[1] + soft);
+  }
+  if (kind === 'cloth' && !quadruped && spot.y > rig.neck[1] + soft) body[1] = 1;
+  if (kind === 'cloth' || kind === 'body' || kind === 'head') body[2] = rig.cloth?.(spot) ?? 0;
+  if (kind === 'body' && rig.skirt) {
+    const [pull, across] = [between(spot.y, ...rig.skirt) * 0.65, spot.x - rig.center[0]];
+    legs[0] = pull * smoothstep(across, 0, 0.08);
+    legs[1] = pull * smoothstep(-across, 0, 0.08);
+  }
+  return [...legs, ...arms, ...body];
+}
+
+function unglued(index: THREE.BufferAttribute, legs: Uint8Array, arms: Uint8Array): THREE.BufferAttribute {
+  const kept: number[] = [];
+  for (let i = 0; i < index.count; i += 3) {
+    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
+    const torn = [0, 1].some((side) => corners.some((a) => arms[a * 4 + 3] === 255 && arms[a * 4 + side] === 255) && corners.some((a) => arms[a * 4 + side] === 0));
+    const barefoot = corners.some((a) => legs[a * 4 + 3] === 255) && corners.some((a) => legs[a * 4] === 0 && legs[a * 4 + 1] === 0);
+    if (!torn && !barefoot) kept.push(...corners);
+  }
+  return new THREE.BufferAttribute(new Uint16Array(kept), 1);
+}
+
+export function joint(geometry: THREE.BufferGeometry, rig: Rig): void {
+  const position = geometry.getAttribute('position');
+  const weights = ['legs', 'arms', 'body'].map((name) => ({ name, values: new Uint8Array(position.count * 4) }));
+  for (let i = 0; i < position.count; i++) {
+    const all = weigh(new THREE.Vector3().fromBufferAttribute(position, i), rig);
+    weights.forEach(({ values }, group) => values.set(all.slice(group * 4, group * 4 + 4).map((weight) => Math.round(weight * 255)), i * 4));
+  }
+  for (const { name, values } of weights) geometry.setAttribute(name, new THREE.BufferAttribute(values, 4, true));
+  const index = geometry.getIndex();
+  if (index) geometry.setIndex(unglued(index, weights[0]!.values, weights[1]!.values));
+}

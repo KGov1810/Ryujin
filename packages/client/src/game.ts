@@ -12,6 +12,8 @@ import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
+import { shotsAhead, WINDUP } from './scene/strikes.ts';
+import type { Shot } from './scene/strikes.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
@@ -60,6 +62,7 @@ export class Game {
   private ghost: DragonView | null = null;
   private unprepared: DragonId[] = [];
   private pending = 0;
+  private foreseen = { tick: -1, shots: new Map<DragonId, Shot>() };
   private time = 0;
   private previousFrame = 0;
 
@@ -100,6 +103,7 @@ export class Game {
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
+    this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks);
     this.unprepared = teamOf(ranks);
     for (const id of this.unprepared) modelOf(id);
@@ -249,12 +253,23 @@ export class Game {
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
-    for (const [id, view] of this.views) if (!this.nets.has(id)) view.update(visible, this.time);
+    if (!calm.matches) this.aimDragons();
+    for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed, this.battle.dragons.length >= BUSY_TEAM);
+  }
+
+  private aimDragons(): void {
+    const { tick } = this.battle;
+    if (this.foreseen.tick !== tick) this.foreseen = { tick, shots: shotsAhead(this.battle, Math.ceil((WINDUP * this.speed) / TICK) + 1) };
+    for (const [id, view] of this.views) {
+      const shot = this.foreseen.shots.get(id);
+      const delay = shot ? Math.max(0, (shot.tick - tick) * TICK - this.pending) / this.speed : Infinity;
+      view.aim(shot && delay < WINDUP ? toWorld(shot.at) : null, delay);
+    }
   }
 
   private build(level: Level): Terrain {
@@ -327,6 +342,7 @@ export class Game {
   private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
     const view = this.views.get(dragon);
     if (!view) return;
+    if (points[0]) view.face(points[0]);
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
     if (dragons[dragon].rhythm?.stun) for (const id of targets) this.crowd.ice(id);

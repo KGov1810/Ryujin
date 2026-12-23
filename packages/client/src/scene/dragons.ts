@@ -7,12 +7,15 @@ import { celestial } from './celestial.ts';
 import type { Celestial, Light } from './celestial.ts';
 import { modelOf, sculptedIds } from './models.ts';
 import type { Model } from './models.ts';
+import { bend, bendsOf, poseOf, setBends, Spring, strikeOf, styles } from './strikes.ts';
+import type { Bends, Necks, Pose, Shape, Strikes } from './strikes.ts';
 import { hexToWorld } from './units.ts';
 
 const SCALE = 0.8;
 const LANDING = 0.45;
-const STRIKE = 0.32;
 const UNLEASH = 0.75;
+const IDLE_TURN = 14;
+const QUICK_TURN = 35;
 const mouths: Record<DragonId, THREE.Vector3> = {
   okibi: new THREE.Vector3(0, 1.45, 1.25),
   shizuku: new THREE.Vector3(0, 1.35, 1.25),
@@ -72,6 +75,17 @@ export function prepareDragon(id: DragonId): void {
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+function shapeOf(id: DragonId, mouth: THREE.Vector3, geometries: readonly THREE.BufferGeometry[]): Shape {
+  const box = new THREE.Box3();
+  for (const geometry of geometries) {
+    if (!geometry.boundingBox) geometry.computeBoundingBox();
+    box.union(geometry.boundingBox!);
+  }
+  return { mouth, span: Math.max(box.max.x, -box.min.x), tail: -box.min.z, wings: styles[id].wings ? 1 : 0 };
+}
+
+const angleTo = (wanted: number, now: number): number => Math.atan2(Math.sin(wanted - now), Math.cos(wanted - now));
+
 function sideways(heading: number): number {
   const side = Math.sin(heading) < 0 ? -1 : 1;
   const lean = Math.atan2(Math.cos(heading), Math.abs(Math.sin(heading)));
@@ -81,52 +95,68 @@ function sideways(heading: number): number {
 export class DragonView {
   readonly id: DragonId;
   readonly object = new THREE.Group();
+  private readonly stand = new THREE.Group();
   private readonly body = new THREE.Group();
   private readonly shadow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly materials: THREE.Material[] = [];
   private readonly sculpture: Sculpture | null;
   private readonly sky: Celestial | null = null;
-  private heading = 0;
+  private readonly shape: Shape;
+  private readonly bends: Bends;
+  private readonly strikes: Strikes;
+  private readonly heading = new Spring();
+  private readonly bearing = new Spring();
   private wanted = 0;
-  private strike = 0;
+  private target = 0;
   private fury = 0;
   private landing = LANDING;
+  private breath = 0;
   private readonly rhythm = Math.random() * 6;
 
   constructor(id: DragonId) {
     this.id = id;
     const model = modelOf(id);
     this.sculpture = model && sculptureOf(id);
-    if (model && this.sculpture) this.sky = this.addSculpted(model, this.sculpture);
-    else this.addBaked(id);
-    this.heading = this.wanted = this.limit(0);
+    this.strikes = strikeOf(styles[id]);
+    if (model && this.sculpture) {
+      this.shape = shapeOf(id, this.sculpture.mouth, [model.geometry]);
+      this.bends = bendsOf(this.shape);
+      this.sky = this.addSculpted(model, this.sculpture);
+    } else {
+      const baked = bakedOf(id);
+      this.shape = shapeOf(id, mouths[id], baked.glow ? [baked.lit, baked.glow] : [baked.lit]);
+      this.bends = bendsOf(this.shape);
+      this.addBaked(baked);
+    }
+    this.heading.value = this.wanted = this.limit(0);
+    this.body.rotation.order = 'YXZ';
+    if (this.sculpture?.slender) this.stand.rotation.x = SLENDER_TILT;
+    this.stand.add(this.body);
     this.shadow = new THREE.Mesh(shadowShape, new THREE.MeshBasicMaterial({ color: '#2f3d22', transparent: true, opacity: 0.32, depthWrite: false }));
     this.shadow.position.y = 0.04;
-    this.object.add(this.shadow, this.body);
+    this.object.add(this.shadow, this.stand);
     this.object.scale.setScalar(SCALE);
   }
 
   private addSculpted(model: Model, { light }: Sculpture): Celestial {
-    const sky = celestial(model, light);
+    const sky = celestial(model, light, this.bends);
     this.body.add(new THREE.Mesh(model.geometry, sky.material));
     this.materials.push(sky.material);
     return sky;
   }
 
-  private addBaked(id: DragonId): void {
-    const model = bakedOf(id);
-    const lit = new THREE.Mesh(model.lit, litMaterial());
-    this.body.add(lit);
-    this.materials.push(lit.material);
-    if (model.glow) {
-      const glow = new THREE.Mesh(model.glow, glowMaterial());
-      this.body.add(glow);
-      this.materials.push(glow.material);
-    }
+  private addBaked({ lit, glow }: BakedModel): void {
+    const parts = [new THREE.Mesh(lit, litMaterial(this.bends)), ...(glow ? [new THREE.Mesh(glow, glowMaterial(this.bends))] : [])];
+    this.body.add(...parts);
+    this.materials.push(...parts.map(({ material }) => material));
   }
 
   get isOutdated(): boolean {
     return !this.sky && modelOf(this.id) !== null;
+  }
+
+  get isBusy(): boolean {
+    return this.fury > 0 || this.landing > 0 || this.strikes.some(({ isAtRest }) => !isAtRest);
   }
 
   moveTo(hex: Hex): void {
@@ -144,17 +174,23 @@ export class DragonView {
   }
 
   face(point: THREE.Vector3): void {
-    this.wanted = this.limit(Math.atan2(point.x - this.object.position.x, point.z - this.object.position.z));
+    this.target = Math.atan2(point.x - this.object.position.x, point.z - this.object.position.z);
+    this.wanted = this.limit(this.target);
   }
 
   private limit(heading: number): number {
     return this.sculpture?.slender ? sideways(heading) : heading;
   }
 
+  aim(point: THREE.Vector3 | null, delay = 0): void {
+    if (still.matches) return;
+    if (point) this.face(point);
+    for (const strike of this.strikes) strike.aim(point && delay);
+  }
+
   attack(point: THREE.Vector3): void {
     this.face(point);
-    this.heading = this.wanted;
-    this.strike = STRIKE;
+    if (!still.matches) for (const strike of this.strikes) strike.fire();
   }
 
   unleash(): void {
@@ -162,31 +198,55 @@ export class DragonView {
   }
 
   mouth(): THREE.Vector3 {
-    this.body.rotation.y = this.heading;
+    const { isFiring } = this.strikes[0];
+    const pose = isFiring ? this.take([1, 1, 1], this.wanted, this.target) : this.take(this.stances(), this.heading.value, this.bearing.value);
     this.object.updateMatrixWorld(true);
-    return this.body.localToWorld((this.sculpture?.mouth ?? mouths[this.id]).clone());
+    const mouth = this.body.localToWorld(bend(this.shape.mouth.clone(), this.shape, pose, [pose.neck, pose.neck, pose.neck]));
+    if (isFiring) this.take(this.stances(), this.heading.value, this.bearing.value);
+    return mouth;
   }
 
   update(elapsed: number, time: number): void {
-    const turn = Math.atan2(Math.sin(this.wanted - this.heading), Math.cos(this.wanted - this.heading));
-    this.heading += turn * Math.min(1, elapsed * 10);
+    const rate = this.strikes[0].isAtRest ? IDLE_TURN : QUICK_TURN;
+    this.heading.follow(angleTo(this.wanted, this.heading.value), rate, elapsed);
+    this.bearing.follow(angleTo(this.target, this.bearing.value), rate, elapsed);
     this.landing = Math.max(0, this.landing - elapsed);
-    this.strike = Math.max(0, this.strike - elapsed);
     this.fury = Math.max(0, this.fury - elapsed);
-    const rage = Math.sin((this.fury / UNLEASH) * Math.PI);
+    for (const strike of this.strikes) strike.advance(elapsed);
     if (this.sky) {
-      this.sky.fury.value = rage;
+      this.sky.fury.value = this.rage;
       if (!still.matches) this.sky.time.value = time + this.rhythm;
     }
-    const fall = this.landing / LANDING;
-    const hit = Math.sin((this.strike / STRIKE) * Math.PI);
-    const breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
-    const slender = this.sculpture?.slender === true;
-    this.body.rotation.set((slender ? SLENDER_TILT : 0) + hit * 0.16 - rage * 0.3, this.heading + (this.fury / UNLEASH) * Math.PI * 2, 0);
-    this.body.position.set(Math.sin(this.heading) * hit * 0.3, fall * fall * 5 + rage * 1.1, Math.cos(this.heading) * hit * 0.3 + (slender ? SLENDER_FORWARD : 0));
+    this.breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
+    this.take(this.stances(), this.heading.value, this.bearing.value);
+  }
+
+  private get rage(): number {
+    return Math.sin((this.fury / UNLEASH) * Math.PI);
+  }
+
+  private stances(): Necks {
+    const [middle, left = middle, right = left] = this.strikes;
+    return [middle.value, left.value, right.value];
+  }
+
+  private take(stances: Necks, heading: number, bearing: number): Pose {
+    const { rage } = this;
+    const { gesture } = styles[this.id];
+    const whole = poseOf(gesture, stances[0], rage);
+    const pose = still.matches ? { ...poseOf(gesture, 0), pitch: whole.pitch, lift: whole.lift } : whole;
+    const neckAt = (stance: number): number => (stance === stances[0] || still.matches ? pose.neck : poseOf(gesture, stance, rage).neck);
+    setBends(this.bends, pose, [pose.neck, neckAt(stances[1]), neckAt(stances[2])]);
+    const fall = (this.landing / LANDING) ** 2;
+    const lift = fall * 5 + pose.lift;
+    this.stand.position.set(Math.sin(bearing) * pose.lunge, lift, Math.cos(bearing) * pose.lunge + (this.sculpture?.slender ? SLENDER_FORWARD : 0));
+    this.body.rotation.set(pose.pitch, heading, pose.roll);
     const swell = 1 + rage * 0.35;
-    this.shadow.scale.setScalar(1 - Math.min(0.6, fall * fall * 0.6 + rage * 0.25));
-    this.body.scale.set((1 - breath) * swell, (1 + breath + hit * 0.05) * swell, (1 - breath) * swell);
+    const width = (1 - this.breath + pose.squash * 0.5) * swell;
+    this.body.scale.set(width, (1 + this.breath - pose.squash) * swell, width);
+    this.shadow.position.set(this.stand.position.x, 0.04, Math.cos(bearing) * pose.lunge);
+    this.shadow.scale.setScalar(1 - Math.min(0.6, fall * 0.6 + pose.lift * 0.23));
+    return pose;
   }
 
   dispose(): void {
