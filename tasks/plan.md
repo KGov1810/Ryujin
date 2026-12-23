@@ -73,29 +73,46 @@ Mesures faites après l'essai sur iPhone du 23 décembre, sans carte graphique :
 
 ## Force des 17 dragons
 
-Points de victoire gagnés en remplaçant un dragon de départ, à niveau égal, sur 432 cartes.
+Points de victoire gagnés en remplaçant un dragon de départ dans une équipe de 3, à niveau égal, sur 432 cartes. Mesuré après le rééquilibrage d'Okibi, Shizuku et Hibana.
 
 | Dragon | Rareté | Moyenne | Bon joueur | Joueur ordinaire |
 | --- | --- | --- | --- | --- |
-| Ishigaki | Commun | −2,4 | −9,6 | +4,8 |
-| Wakaba | Commun | +1,7, mais −21,2 en raid aérien | −6,4 | +9,8 |
-| Hayate | Commun | +2,4 | −3,6 | +8,5 |
-| Tsurara | Peu commun | +3,7 | −1,8 | +9,3 |
-| Dokunuma | Peu commun | +6,5 | −0,9 | +14,0 |
-| Kurogane | Peu commun | +5,3 | +4,6 | +6,0 |
-| Tsukikage | Peu commun | +3,0 | −1,2 | +7,2 |
-| Sango | Peu commun | +2,2 | −3,1 | +7,6 |
-| Kazan | Rare | +5,7 | +3,5 | +7,9 |
-| Inazuma | Rare | +6,4 | +1,1 | +11,8 |
-| Shikkoku | Rare | +4,5 | −1,1 | +10,0 |
-| Kodama | Rare | +4,7 | +0,4 | +9,0 |
-| Suigin | Épique | +8,3 | +3,9 | +12,6 |
-| Ryūsei | Épique | +10,7 | +2,7 | +18,7 |
-| Gaikotsu | Épique | +7,4 | +2,3 | +12,5 |
-| Nichirin | Légendaire | +14,5 | +7,7 | +21,2 |
-| Kurayami | Légendaire | +14,6 | +6,8 | +22,5 |
+| Ishigaki | Commun | +3,2 | +0,0 | +6,3 |
+| Wakaba | Commun | +1,7, mais −14,9 en raid aérien | −2,3 | +5,7 |
+| Hayate | Commun | −2,3 | −5,6 | +1,1 |
+| Tsurara | Peu commun | +3,5 | +3,5 | +3,4 |
+| Dokunuma | Peu commun | +7,7 | +5,6 | +9,7 |
+| Kurogane | Peu commun | +7,1 | +12,9 | +1,4 |
+| Tsukikage | Peu commun | +4,0 | +5,1 | +2,9 |
+| Sango | Peu commun | +2,7 | +1,2 | +4,2 |
+| Kazan | Rare | +11,3 | +15,3 | +7,3 |
+| Inazuma | Rare | +6,3 | +4,6 | +7,9 |
+| Shikkoku | Rare | +9,4 | +11,3 | +7,4 |
+| Kodama | Rare | +8,4 | +9,6 | +7,3 |
+| Suigin | Épique | +11,4 | +13,3 | +9,5 |
+| Ryūsei | Épique | +10,0 | +7,9 | +12,2 |
+| Gaikotsu | Épique | +11,8 | +12,0 | +11,5 |
+| Nichirin | Légendaire | +16,9 | +18,3 | +15,5 |
+| Kurayami | Légendaire | +18,2 | +18,3 | +18,2 |
 
-- **Sango** était à +37 points pour un bon joueur. L'ancien joueur simulé attendait de pouvoir la poser en premier, n'y arrivait jamais, et faussait la mesure.
-- **À revoir dans la tâche 14 :** Okibi porte l'équipe de départ, Shizuku n'y apporte presque rien. Pour un joueur ordinaire à son niveau, les 3 dragons gagnent 23 % des cartes, et 20 % sans Shizuku.
 - **Niveaux :** à niveau égal, ces écarts restent les mêmes du niveau 8 au niveau 60, car les dégâts et la vie des ennemis montent au même rythme.
 - **Fusions :** 5 fusions donnent autant de dégâts que 10 niveaux de plus. Un commun fusionné 5 fois vaut alors à peu près un légendaire sans fusion.
+
+## Difficulté avec les équipes
+
+- **Vie des ennemis :** en plus des 4 % par difficulté, un supplément suit la taille de l'équipe (`crowdFactor` dans `packages/sim/src/world.ts`) : 2 % par anneau et 20 % d'un coup aux anneaux 10, 20, 30, 40, 50 et 60.
+- **Équipe habituelle :** `usualCompany` décrit l'équipe d'un joueur moyen à chaque niveau. Les tests et `npm run balance:world` s'en servent.
+
+| Niveau du joueur et de la carte | Vie des ennemis qu'un bon joueur bat une fois sur deux |
+| --- | --- |
+| 6 | 102 % |
+| 10 | 110 % |
+| 15 | 100 % |
+| 19 | 94 % |
+| 25 | 98 % |
+| 30 | 104 % |
+| 40 | 95 % |
+| 60 | 97 % |
+
+- **Cartes gagnables :** sur les 1 260 cartes des 20 premiers anneaux, 1 258 ont été gagnées au même niveau avec l'équipe habituelle. Les 2 autres se gagnent en choisissant une équipe adaptée à la menace.
+- **Boss :** leurs cartes ont 35 % de vie en plus. Un bon joueur en gagne 58 %, et 33 % s'il ne libère pas ses dragons.

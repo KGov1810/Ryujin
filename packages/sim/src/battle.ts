@@ -3,6 +3,8 @@ import type { DragonDefinition, DragonId } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
 import type { EnemyKind } from './enemies.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
+import { definitionOf } from './fusions.ts';
+import type { Fusions } from './gacha.ts';
 import { bury, raiseFallen, tendGhosts } from './ghosts.ts';
 import type { Fallen, Ghost } from './ghosts.ts';
 import { hexKey, sameHex, squaredDistance, squaredReach, toPlane } from './hex.ts';
@@ -12,6 +14,8 @@ import type { Level } from './levels.ts';
 import { ruleOf } from './modifiers.ts';
 import { createRandom } from './random.ts';
 import { powerCostOf, powerRangeOf, rangeOf } from './reach.ts';
+import { landRocks, throwRocks } from './rocks.ts';
+import type { Rock, Volley } from './rocks.ts';
 import { enemyPosition, progressAt, roadCells, routeLengths } from './routes.ts';
 import type { Route } from './routes.ts';
 import { densestGroup, isWalking, livingEnemies, selectTargets } from './targets.ts';
@@ -80,7 +84,8 @@ export interface PlacedDragon {
 
 export type BattleEvent =
   | { type: 'wave'; wave: number }
-  | { type: 'attack' | 'power'; dragon: DragonId; targets: number[]; at: Point[] }
+  | { type: 'attack' | 'impact'; dragon: DragonId; targets: number[]; at: Point[] }
+  | { type: 'power'; dragon: DragonId; targets: number[]; at: Point[]; rocks: Rock[]; strays: number }
   | { type: 'death'; enemy: number; kind: EnemyKind; at: Point; energy: number }
   | { type: 'leak'; enemy: number }
   | { type: 'net'; dragon: DragonId; from: Point }
@@ -109,6 +114,7 @@ export interface BattleStats {
 export interface Battle {
   level: Level;
   ranks: Ranks;
+  fusions: Fusions;
   tick: number;
   wave: number;
   lives: number;
@@ -118,6 +124,7 @@ export interface Battle {
   dragons: PlacedDragon[];
   zones: Zone[];
   ghosts: Ghost[];
+  volleys: Volley[];
   fallen: Fallen[];
   grown: number;
   haste: { percent: number; ticks: number };
@@ -165,11 +172,12 @@ function firstEnergy(level: Level, team: readonly DragonId[]): number {
   return team.length > 0 ? Math.max(level.startEnergy, cheapest) : level.startEnergy;
 }
 
-export function createBattle(level: Level, seed: number, ranks: Ranks = starterRanks): Battle {
+export function createBattle(level: Level, seed: number, ranks: Ranks = starterRanks, fusions: Fusions = {}): Battle {
   const team = teamOf(ranks);
   return {
     level,
     ranks,
+    fusions,
     tick: 0,
     wave: 0,
     lives: level.lives,
@@ -179,6 +187,7 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     dragons: [],
     zones: [],
     ghosts: [],
+    volleys: [],
     fallen: [],
     grown: 0,
     haste: { percent: 0, ticks: 0 },
@@ -293,8 +302,9 @@ function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void 
   if (power.bloom) battle.bloom = power.bloom;
   if (power.raises) raiseFallen(battle, placed, power.raises);
   if (power.gathers) gather(battle, targets);
+  const { rocks, strays } = power.rocks ? throwRocks(battle, placed, targets, power.rocks) : { rocks: [], strays: 0 };
   battle.fingerprint = mix(battle.fingerprint, targets.length);
-  events.push({ type: 'power', dragon, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
+  events.push({ type: 'power', dragon, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at), rocks, strays });
 }
 
 function free(battle: Battle, dragon: DragonId, events: BattleEvent[]): void {
@@ -365,7 +375,10 @@ const weightOf = (enemy: Enemy): number => (enemies[enemy.kind].heavy ? 2 : 1);
 
 function barriersOf(battle: Battle): Barrier[] {
   if (battle.guards.length === 0) return [];
-  const barriers = battle.dragons.flatMap(({ id, hex, held }): Barrier[] => (dragons[id].holds && held === 0 ? [{ dragon: id, hex, room: dragons[id].holds }] : []));
+  const barriers = battle.dragons.flatMap(({ id, hex, held }): Barrier[] => {
+    const { holds } = definitionOf(battle, id);
+    return holds && held === 0 ? [{ dragon: id, hex, room: holds }] : [];
+  });
   for (const enemy of battle.enemies) {
     if (!enemy.heldBy) continue;
     const barrier = barriers.find(({ dragon }) => dragon === enemy.heldBy);
@@ -476,7 +489,7 @@ export function paceOf(battle: Battle, { hex, id, fury }: PlacedDragon): number 
   const at = toPlane(hex);
   if (battle.haste.ticks > 0) bonus = Math.max(bonus, battle.haste.percent);
   for (const other of battle.dragons) {
-    const { aura } = dragons[other.id];
+    const { aura } = definitionOf(battle, other.id);
     if (!aura || other.id === id || other.held > 0 || squaredDistance(toPlane(other.hex), at) > squaredReach(rangeOf(battle.level, other.id, other.hex))) continue;
     bonus = Math.max(bonus, aura);
   }
@@ -511,7 +524,7 @@ function attack(battle: Battle, events: BattleEvent[]): void {
       placed.cooldown = Math.max(0, placed.cooldown - paceOf(battle, placed));
       continue;
     }
-    const dragon = dragons[placed.id];
+    const dragon = definitionOf(battle, placed.id);
     const { rhythm } = dragon;
     const strike = rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
     candidates ??= livingEnemies(battle);
@@ -531,7 +544,7 @@ function energyOf(battle: Battle, { kind }: Enemy, at: Point): number {
   const { energy, killsPerEnergy } = enemies[kind];
   if (battle.kills[kind] % killsPerEnergy !== 0) return 0;
   const harvested = battle.dragons.reduce((sum, { id, hex, held }) => {
-    const { harvest } = dragons[id];
+    const { harvest } = definitionOf(battle, id);
     return harvest && held === 0 && squaredDistance(toPlane(hex), at) <= squaredReach(rangeOf(battle.level, id, hex)) ? sum + harvest : sum;
   }, 0);
   return (energy + harvested) * (battle.bloom > 0 ? 2 : 1);
@@ -574,6 +587,7 @@ export function step(battle: Battle, commands: readonly Command[]): BattleEvent[
   healEnemies(battle);
   tendZones(battle);
   tendGhosts(battle);
+  landRocks(battle, events);
   attack(battle, events);
   throwNets(battle, events);
   collectDefeated(battle, events);

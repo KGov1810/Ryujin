@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : les 20 dragons, à essayer dans l'entraînement avec des équipes de 9. La carte du monde infinie se joue avec Okibi, Shizuku et Hibana en attendant le gacha. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-3.md](docs/step-3.md) et le suivi dans `tasks/`.
+Étape actuelle : le gacha. Les éclats servent à invoquer 20 dragons, les doublons se fusionnent, et la carte du monde infinie se joue avec l'équipe de son choix, de 3 à 9 dragons. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-3.md](docs/step-3.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 

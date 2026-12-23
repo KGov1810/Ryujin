@@ -49,6 +49,14 @@ export interface Rhythm extends Partial<Touch> {
   around?: true;
 }
 
+export interface Rockfall {
+  least: number;
+  most: number;
+  perEnemy: number;
+  damage: number;
+  delay: number;
+}
+
 export interface PowerDefinition extends Touch {
   name: string;
   cost: number;
@@ -65,6 +73,17 @@ export interface PowerDefinition extends Touch {
   crush?: number;
   raises?: number;
   gathers?: true;
+  rocks?: Rockfall;
+}
+
+export interface FullyFused {
+  holds?: number;
+  aura?: number;
+  harvest?: number;
+  executes?: number;
+  slow?: Partial<Slow>;
+  rhythm?: Partial<Pick<Rhythm, 'push' | 'stun'>>;
+  haunting?: Partial<Haunting>;
 }
 
 export interface DragonDefinition extends Touch {
@@ -91,6 +110,7 @@ export interface DragonDefinition extends Touch {
   aura?: number;
   thorns?: Growth;
   rhythm?: Rhythm;
+  fullyFused?: FullyFused;
   power: PowerDefinition;
 }
 
@@ -101,11 +121,11 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'common',
     cost: 3,
     range: 2,
-    damage: 22,
-    cooldown: 24,
+    damage: 20,
+    cooldown: 34,
     cone: true,
-    burn: { damage: 1, ticks: 60 },
-    power: { name: 'Brasier', cost: 10, recharge: 300, damage: 90, range: 3, burn: { damage: 2, ticks: 80 } },
+    burn: { damage: 0.3, ticks: 60 },
+    power: { name: 'Brasier', cost: 10, recharge: 300, damage: 80, range: 3, burn: { damage: 1, ticks: 80 } },
   },
   shizuku: {
     id: 'shizuku',
@@ -113,10 +133,11 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'common',
     cost: 3,
     range: 3,
-    damage: 26,
-    cooldown: 20,
+    damage: 25,
+    cooldown: 8,
     slow: { percent: 25, ticks: 40 },
-    power: { name: 'Déluge', cost: 8, recharge: 300, damage: 40, range: 4, slow: { percent: 80, ticks: 80 } },
+    fullyFused: { slow: { percent: 40 } },
+    power: { name: 'Déluge', cost: 8, recharge: 300, damage: 70, range: 4, slow: { percent: 80, ticks: 80 } },
   },
   hibana: {
     id: 'hibana',
@@ -124,8 +145,8 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'common',
     cost: 3,
     range: 3,
-    damage: 30,
-    cooldown: 22,
+    damage: 32,
+    cooldown: 13,
     bounce: 2,
     power: { name: 'Orage', cost: 12, recharge: 360, damage: 140, strikes: 8 },
   },
@@ -135,10 +156,11 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'common',
     cost: 2,
     range: 1,
-    damage: 24,
+    damage: 30,
     cooldown: 24,
     around: true,
     holds: 2,
+    fullyFused: { holds: 4 },
     power: { name: 'Rempart', cost: 8, recharge: 300, damage: 0, range: 2, grounded: true, wall: 80 },
   },
   wakaba: {
@@ -150,7 +172,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     damage: 0,
     cooldown: 30,
     grounded: true,
-    thorns: { radius: 1000, ticks: 60, every: 10, damage: 10 },
+    thorns: { radius: 1000, ticks: 60, every: 10, damage: 8 },
     power: { name: 'Jungle', cost: 10, recharge: 300, damage: 0, range: 3, grounded: true, thorns: { cells: 8, growth: { radius: 1000, ticks: 120, every: 10, damage: 20 } } },
   },
   hayate: {
@@ -159,9 +181,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'common',
     cost: 4,
     range: 5,
-    damage: 66,
+    damage: 86,
     cooldown: 20,
     rhythm: { every: 5, push: 1000 },
+    fullyFused: { rhythm: { push: 2000 } },
     power: { name: 'Cyclone', cost: 10, recharge: 300, damage: 30, range: 5, push: 3000 },
   },
   tsurara: {
@@ -170,9 +193,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'uncommon',
     cost: 5,
     range: 3,
-    damage: 75,
+    damage: 91,
     cooldown: 16,
     rhythm: { every: 4, stun: 20 },
+    fullyFused: { rhythm: { stun: 30 } },
     power: { name: 'Blizzard', cost: 14, recharge: 360, damage: 60, range: 4, stun: 60 },
   },
   dokunuma: {
@@ -182,9 +206,9 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     cost: 5,
     range: 2,
     damage: 10,
-    cooldown: 75,
+    cooldown: 78,
     splash: 1300,
-    poison: { damage: 1, ticks: 80, stacks: 1 },
+    poison: { damage: 0.7, ticks: 80, stacks: 1 },
     power: { name: 'Peste', cost: 12, recharge: 360, damage: 20, range: 4, poison: { damage: 1, ticks: 160, stacks: 5 } },
   },
   kurogane: {
@@ -193,12 +217,12 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'uncommon',
     cost: 5,
     range: 1,
-    damage: 42,
+    damage: 39,
     cooldown: 34,
     around: true,
     pierces: true,
     stun: 10,
-    power: { name: 'Séisme', cost: 12, recharge: 360, damage: 110, range: 3, stun: 30, pierces: true },
+    power: { name: 'Séisme', cost: 12, recharge: 360, damage: 60, range: 3, stun: 30, pierces: true, rocks: { least: 4, most: 10, perEnemy: 2, damage: 40, delay: 20 } },
   },
   tsukikage: {
     id: 'tsukikage',
@@ -206,9 +230,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'uncommon',
     cost: 5,
     range: 3,
-    damage: 103,
+    damage: 112,
     cooldown: 22,
     aura: 15,
+    fullyFused: { aura: 25 },
     power: { name: 'Éclipse', cost: 14, recharge: 480, damage: 0, haste: { percent: 100, ticks: 120 } },
   },
   sango: {
@@ -217,7 +242,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'uncommon',
     cost: 6,
     range: 4,
-    damage: 46,
+    damage: 44,
     cooldown: 32,
     line: 900,
     power: { name: 'Tsunami', cost: 14, recharge: 420, damage: 110, grounded: true },
@@ -228,11 +253,11 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'rare',
     cost: 8,
     range: 2,
-    damage: 27,
+    damage: 22,
     cooldown: 39,
     splash: 1000,
     burn: { damage: 1, ticks: 60 },
-    rhythm: { every: 6, damage: 80, around: true },
+    rhythm: { every: 6, damage: 66, around: true },
     power: { name: 'Magma', cost: 18, recharge: 480, damage: 0, range: 2, grounded: true, thorns: { cells: 20, inReach: true, growth: { kind: 'lava', radius: 1000, ticks: 160, every: 10, damage: 16 } } },
   },
   inazuma: {
@@ -241,7 +266,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'rare',
     cost: 9,
     range: 5,
-    damage: 36,
+    damage: 40,
     cooldown: 26,
     bounce: 2,
     jumps: 4,
@@ -254,9 +279,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'rare',
     cost: 8,
     range: 3,
-    damage: 90,
+    damage: 104,
     cooldown: 18,
     executes: 12,
+    fullyFused: { executes: 18 },
     power: { name: 'Fauche', cost: 18, recharge: 420, damage: 0, executes: 30 },
   },
   kodama: {
@@ -265,9 +291,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'rare',
     cost: 7,
     range: 3,
-    damage: 92,
+    damage: 108,
     cooldown: 18,
     harvest: 1,
+    fullyFused: { harvest: 2 },
     power: { name: 'Floraison', cost: 12, recharge: 480, damage: 0, bloom: 160 },
   },
   suigin: {
@@ -276,7 +303,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'epic',
     cost: 12,
     range: 4,
-    damage: 34,
+    damage: 37,
     cooldown: 19,
     heads: 3,
     power: { name: 'Fureur', cost: 22, recharge: 480, damage: 0, fury: { percent: 200, ticks: 120 } },
@@ -287,7 +314,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'epic',
     cost: 13,
     range: 6,
-    damage: 53,
+    damage: 50,
     cooldown: 39,
     barrage: { radius: 1500, strikes: 5 },
     power: { name: 'Comète', cost: 24, recharge: 480, damage: 200, crush: 2600 },
@@ -301,6 +328,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     damage: 66,
     cooldown: 18,
     haunting: { ticks: 120, every: 10, radius: 900, damage: 27 },
+    fullyFused: { haunting: { ticks: 200 } },
     power: { name: 'Légion', cost: 22, recharge: 480, damage: 0, raises: 200 },
   },
   nichirin: {
@@ -309,7 +337,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'legendary',
     cost: 18,
     range: 5,
-    damage: 19,
+    damage: 21,
     cooldown: 4,
     beam: { step: 10, limit: 100 },
     power: { name: 'Aurore', cost: 30, recharge: 600, damage: 160 },
@@ -320,9 +348,10 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'legendary',
     cost: 20,
     range: Infinity,
-    damage: 89,
+    damage: 104,
     cooldown: 24,
     rhythm: { every: 20, damage: 18, push: 3000, around: true },
+    fullyFused: { rhythm: { push: 5000 } },
     power: { name: 'Néant', cost: 30, recharge: 600, damage: 140, gathers: true },
   },
 };

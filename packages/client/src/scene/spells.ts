@@ -15,6 +15,8 @@ export interface Cast {
   center: THREE.Vector3;
   radius: number;
   points: THREE.Vector3[];
+  rocks: THREE.Vector3[];
+  strays: number;
   place: THREE.Vector3;
   dragons: THREE.Vector3[];
   road: { at: THREE.Vector3; order: number }[];
@@ -58,7 +60,10 @@ export const powers: Readonly<Record<DragonId, (effects: Effects, cast: Cast) =>
     effects.surge('venom', center, radius, points);
     effects.fumes(center, radius);
   },
-  kurogane: (effects, { center, radius }) => effects.quake('iron', center, radius, 3),
+  kurogane: (effects, { center, radius, rocks, strays }) => {
+    effects.quake('iron', center, radius, 3);
+    effects.hurl(center, radius, rocks, strays);
+  },
   tsukikage: (effects, { center, dragons }) => effects.eclipse(center, dragons),
   sango: (effects, { road }) => effects.tide(road),
   kazan: (effects, { center, radius }) => effects.quake('magma', center, radius, 3),

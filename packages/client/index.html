@@ -53,6 +53,7 @@
     <div><dt>Défi</dt><dd><span id="sheet-challenge"></span> <b id="sheet-bonus"></b></dd></div>
     <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <i class="shard"></i> <b id="sheet-shards"></b> éclats</dd></div>
   </dl>
+  <button id="open-squad" class="for-card" type="button"><b>Équipe</b><span id="squad-places"></span></button>
   <button id="explore" class="button for-card" type="button">Combattre</button>
 </section>
 
@@ -89,12 +90,15 @@
     <div class="profile-line"><strong id="player-name"></strong><span class="shards" aria-label="Éclats draconiques"><i class="shard"></i><b id="player-shards"></b></span></div>
     <div class="bar"><i id="player-bar"></i></div>
     <div class="profile-line small"><span id="player-rank"></span><span id="player-experience"></span></div>
-    <ul id="roster"></ul>
   </section>
   <button id="open-join" class="button for-guest" type="button">Créer ma partie</button>
   <button id="open-recover" class="button plain for-guest" type="button">Retrouver ma partie</button>
   <button id="play" class="button" type="button">Jouer</button>
   <button id="retry" class="button plain for-offline" type="button">Réessayer</button>
+  <div class="actions for-member">
+    <button id="open-summon" class="button plain" type="button">Invoquer</button>
+    <button id="open-collection" class="button plain" type="button">Collection</button>
+  </div>
   <div class="actions for-member">
     <button id="open-training" class="button plain" type="button">Entraînement</button>
     <button id="open-account" class="button plain" type="button">Mon compte</button>
@@ -158,6 +162,137 @@
   </div>
   <button id="drill-start" class="button" type="button">Commencer</button>
   <button class="button plain" type="button" data-home>Retour</button>
+</section>
+
+<section id="summon" class="panel" hidden>
+  <button class="chip" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
+  <h2>Invocation</h2>
+  <section id="altar" aria-label="Invoquer un dragon">
+    <div class="gateway" aria-hidden="true"><i class="halo"></i><i class="gate"></i></div>
+    <p class="purse"><i class="shard"></i><b id="summon-shards"></b><span id="summon-unit"></span></p>
+    <div class="offers">
+      <button id="summon-one" class="button" type="button"></button>
+      <button id="summon-ten" class="button" type="button"></button>
+    </div>
+    <p id="summon-note" role="status"></p>
+    <button id="summon-retry" class="button plain" type="button" hidden>Réessayer</button>
+  </section>
+  <section class="ledger" aria-labelledby="odds-title">
+    <h3 id="odds-title">Tes chances</h3>
+    <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucun dragon n’est garanti.</p>
+    <div id="odds"></div>
+    <p id="odds-note"></p>
+  </section>
+  <section class="ledger" aria-labelledby="tally-title">
+    <h3 id="tally-title">Tes invocations</h3>
+    <p id="tally-note" role="status"></p>
+    <table id="tally" hidden>
+      <thead><tr><th scope="col">Rareté</th><th scope="col">Obtenus</th><th scope="col">Ta part</th><th scope="col">Taux</th></tr></thead>
+      <tbody id="tally-rows"></tbody>
+    </table>
+  </section>
+  <section id="history" class="ledger" aria-labelledby="history-title" hidden>
+    <h3 id="history-title"></h3>
+    <div id="history-days"></div>
+  </section>
+  <button class="button plain" type="button" data-home>Retour</button>
+  <dialog id="ceremony" aria-label="Invocation" aria-describedby="ceremony-words">
+    <div id="stage" aria-hidden="true">
+      <i class="beam"></i>
+      <i class="rays"></i>
+      <i class="rays is-back"></i>
+      <div id="glows"></div>
+      <i class="gate"></i>
+      <i class="orb"></i>
+      <div id="waves"></div>
+      <div id="sparks"></div>
+      <div class="dragon"><img id="ceremony-light" class="is-light" alt="" draggable="false"><img id="ceremony-portrait" alt="" draggable="false"></div>
+    </div>
+    <i class="flash" aria-hidden="true"></i>
+    <header><span id="ceremony-count" class="chip"></span><button id="ceremony-all" class="chip" type="button">Tout passer</button></header>
+    <div id="ceremony-words" role="status" aria-live="assertive" aria-atomic="true">
+      <p id="ceremony-rarity"></p>
+      <p id="ceremony-name"></p>
+      <p id="ceremony-fate"></p>
+    </div>
+    <ol id="ceremony-haul" hidden></ol>
+    <button id="ceremony-next" class="button plain" type="button" autofocus></button>
+  </dialog>
+</section>
+
+<section id="collection" class="panel" hidden>
+  <div id="gallery">
+    <h2>Collection</h2>
+    <div class="gallery-total">
+      <p id="gallery-count"></p>
+      <div class="bar"><i id="gallery-bar"></i></div>
+    </div>
+    <div id="gallery-shelves"></div>
+    <div class="gallery-end"><button class="button plain" type="button" data-home>Retour</button></div>
+  </div>
+  <article id="dossier" role="dialog" aria-labelledby="dossier-name" tabindex="-1" hidden>
+    <div class="dossier-stage">
+      <img id="dossier-portrait" alt="" draggable="false">
+      <img id="dossier-double" alt="" draggable="false">
+      <i class="dossier-flash"></i>
+      <p id="dossier-rarity"></p>
+      <h2 id="dossier-name"></h2>
+    </div>
+    <div id="dossier-text">
+      <dl class="dossier-facts">
+        <div id="dossier-level"><dt>Niveau</dt><dd id="dossier-rank"></dd></div>
+        <div><dt>Coût</dt><dd><span id="dossier-cost"></span> <i class="gem"></i></dd></div>
+        <div><dt>Portée</dt><dd id="dossier-range"></dd></div>
+      </dl>
+      <section id="dossier-fusion" class="dossier-box" role="status">
+        <div class="choice"><h3>Fusions</h3><p id="dossier-fusions"></p></div>
+        <div id="dossier-marks" class="marks"></div>
+        <p id="dossier-spares"></p>
+        <p id="dossier-next"><b>Prochaine fusion&nbsp;: <span id="dossier-next-damage"></span></b></p>
+        <p id="dossier-next-ability"></p>
+      </section>
+      <section id="dossier-missing" class="dossier-box">
+        <h3>Pas encore obtenu</h3>
+        <p id="dossier-odds"></p>
+      </section>
+      <h3>Capacité</h3>
+      <p id="dossier-ability"></p>
+      <h3>Pouvoir&nbsp;: <span id="dossier-power"></span></h3>
+      <p id="dossier-power-text"></p>
+    </div>
+    <footer class="dossier-end">
+      <p id="dossier-error" class="error" role="alert"></p>
+      <div class="actions">
+        <button id="dossier-close" class="button plain" type="button">Fermer</button>
+        <button id="dossier-fuse" class="button" type="button">Fusionner</button>
+        <button id="dossier-summon" class="button" type="button">Invoquer</button>
+        <p id="dossier-done">Fusion réussie</p>
+      </div>
+    </footer>
+  </article>
+</section>
+
+<section id="squad" class="panel" hidden>
+  <div id="squad-page">
+    <header>
+      <h2>Ton équipe</h2>
+      <div class="threat">
+        <div class="choice"><h3 id="squad-threat"></h3><p id="squad-level"></p></div>
+        <p id="squad-advice"></p>
+        <p id="squad-rule"><b id="squad-rule-name"></b> <span id="squad-rule-effect"></span></p>
+      </div>
+    </header>
+    <div id="squad-roster">
+      <div class="choice"><h3>Dragons</h3><output id="squad-count"></output></div>
+      <p id="squad-next"></p>
+      <div id="squad-dragons" role="group" aria-label="Dragons"></div>
+    </div>
+  </div>
+  <footer>
+    <p id="squad-note" role="status"></p>
+    <p id="squad-alert" role="alert"></p>
+    <button id="squad-done" class="button" type="button">C’est bon</button>
+  </footer>
 </section>
 
 <section id="result" class="panel" hidden>

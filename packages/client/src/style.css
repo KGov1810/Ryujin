@@ -37,6 +37,12 @@
 [data-element='sun'] { --glow: #ffcf3a; --core: #fffbe0; --deep: #94540e; --horn: #fff3d0; }
 [data-element='void'] { --glow: #a24bff; --core: #ffd0ff; --deep: #1d1236; --horn: #c9a8ff; }
 
+[data-rarity='common'] { --tone: #c3ccda; --shine: #ffffff; --depth: #353c50; }
+[data-rarity='uncommon'] { --tone: #6fd67c; --shine: #e6ffdf; --depth: #1b4a2e; }
+[data-rarity='rare'] { --tone: #5fb0ff; --shine: #e2f3ff; --depth: #17407c; }
+[data-rarity='epic'] { --tone: #b679ff; --shine: #f6e6ff; --depth: #432280; }
+[data-rarity='legendary'] { --tone: #ffc93a; --shine: #fff8d6; --depth: #87500c; }
+
 * { box-sizing: border-box; }
 
 [hidden] { display: none !important; }
@@ -337,6 +343,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 }
 
 #toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 
 #bottom {
   position: absolute;
@@ -709,11 +716,6 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   transition: transform 900ms 200ms var(--press);
 }
 
-#roster { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0 0; padding: 0; list-style: none; }
-#roster li { display: flex; flex-direction: column; align-items: center; font-size: 16px; line-height: 1.15; color: #c3c9d6; }
-#roster img { width: 72px; height: 72px; object-fit: contain; }
-#roster b { font-size: 19px; font-weight: 600; color: #ffffff; }
-
 .form { display: flex; flex-direction: column; width: min(100%, 320px); text-align: left; }
 .form label { margin-bottom: 4px; font-size: 19px; }
 
@@ -901,8 +903,6 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #home h1 { font-size: 72px; }
   #home .lead { margin-bottom: 4px; font-size: 20px; }
   #home .profile { padding-block: 10px; }
-  #roster { margin-top: 6px; }
-  #roster img { width: 56px; height: 56px; }
 }
 
 @media (max-height: 620px) {

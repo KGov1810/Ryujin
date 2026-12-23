@@ -219,7 +219,7 @@ describe('special powers', () => {
   });
 
   it('need to recharge before the next use', () => {
-    const battle = battleWith('shizuku', 60);
+    const battle = battleWith('shizuku', 60, { ...crowd, lives: 999, waves: crowd.waves.map((wave) => ({ ...wave, health: 9000 })) });
     step(battle, [{ type: 'power', dragon: 'shizuku' }]);
     expect(canUnleash(battle, 'shizuku')).toBe('recharging');
     run(battle, dragons.shizuku.power.recharge);

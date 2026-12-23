@@ -1,6 +1,6 @@
 import { dragonIds, dragons, starterIds } from '@ryujin/sim';
 import type { DragonId, ThreatId } from '@ryujin/sim';
-import { abilities, elements, powerTexts, rarityTexts } from './bestiary.ts';
+import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { threatTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
@@ -94,7 +94,7 @@ export class Training {
       setText(this.note, `${MAX_TEAM} dragons au maximum : retires-en un d’abord.`);
       return;
     }
-    setText(this.note, `${name}, ${rarityTexts[rarity]}, coûte ${cost}. ${abilities[id]} ${power.name}\u00a0: ${powerTexts[id](power.range ?? range)}`);
+    setText(this.note, `${name}, ${rarityTexts[rarity]}, coûte ${cost}. ${abilityOf(id)} ${power.name}\u00a0: ${powerTexts[id](power.range ?? range)}`);
     this.change({ team: dragonIds.filter((other) => other === id || team.includes(other)) });
   }
 

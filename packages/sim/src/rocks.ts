@@ -1,0 +1,48 @@
+import type { Battle, BattleEvent, PlacedDragon } from './battle.ts';
+import type { DragonId, Rockfall } from './dragons.ts';
+import { mix } from './fingerprint.ts';
+import type { Point } from './hex.ts';
+import { createRandom } from './random.ts';
+import { enemyPosition } from './routes.ts';
+import type { Candidate } from './targets.ts';
+import { damageOf } from './wounds.ts';
+
+export interface Rock {
+  enemy: number;
+  at: Point;
+}
+
+export interface Volley {
+  dragon: DragonId;
+  tick: number;
+  damage: number;
+  targets: number[];
+}
+
+export function throwRocks(battle: Battle, placed: PlacedDragon, targets: readonly Candidate[], { least, most, perEnemy, damage, delay }: Rockfall): { rocks: Rock[]; strays: number } {
+  const random = createRandom(battle.fingerprint);
+  const count = least + random.below(most - least + 1);
+  const places = targets.filter(({ enemy }) => enemy.health > 0).map(({ enemy, at }) => ({ enemy: enemy.id, at, room: perEnemy }));
+  const rocks: Rock[] = [];
+  while (rocks.length < count) {
+    const open = places.filter(({ room }) => room > 0);
+    if (open.length === 0) break;
+    const place = open[random.below(open.length)]!;
+    place.room -= 1;
+    rocks.push({ enemy: place.enemy, at: place.at });
+  }
+  battle.fingerprint = mix(battle.fingerprint, count);
+  battle.volleys.push({ dragon: placed.id, tick: battle.tick + delay + 1, damage: damageOf(battle, placed, damage), targets: rocks.map(({ enemy }) => enemy) });
+  return { rocks, strays: count - rocks.length };
+}
+
+export function landRocks(battle: Battle, events: BattleEvent[]): void {
+  const landing = battle.volleys.filter(({ tick }) => tick <= battle.tick);
+  if (landing.length === 0) return;
+  battle.volleys = battle.volleys.filter(({ tick }) => tick > battle.tick);
+  for (const { dragon, damage, targets } of landing) {
+    const hit = targets.flatMap((target) => battle.enemies.filter(({ id, health }) => id === target && health > 0));
+    for (const enemy of hit) enemy.health -= damage;
+    events.push({ type: 'impact', dragon, targets: hit.map(({ id }) => id), at: hit.map(({ progress, route }) => enemyPosition(battle.level, progress, route)) });
+  }
+}

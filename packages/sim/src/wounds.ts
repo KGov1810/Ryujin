@@ -2,6 +2,7 @@ import type { Battle, Enemy, PlacedDragon } from './battle.ts';
 import { POISON_LIMIT } from './dragons.ts';
 import type { Touch } from './dragons.ts';
 import { enemies } from './enemies.ts';
+import { fusedDamage } from './fusions.ts';
 import { strengthen } from './progression.ts';
 import { isCircle } from './reach.ts';
 
@@ -11,7 +12,7 @@ const CIRCLE_DAMAGE = 125;
 const STEADY_SLOW = 50;
 
 export function damageOf(battle: Battle, { id, hex }: PlacedDragon, damage: number): number {
-  const strengthened = strengthen(damage * HEALTH_UNIT, battle.ranks[id] ?? 1);
+  const strengthened = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[id] ?? 1), battle.fusions[id] ?? 0);
   return isCircle(battle.level, hex) ? Math.trunc((strengthened * CIRCLE_DAMAGE) / 100) : strengthened;
 }
 

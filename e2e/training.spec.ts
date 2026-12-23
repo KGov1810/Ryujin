@@ -5,7 +5,7 @@ import { dragonIds, dragons, roadCells, sameRank, trainingLevel } from '@ryujin/
 import type { DragonId, Hex, ThreatId } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
 
-const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], won: [] };
+const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
 const NAME_MARGIN = 2;

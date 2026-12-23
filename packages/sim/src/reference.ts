@@ -1,2 +1,2 @@
 export const REFERENCE_GAMES = 1000;
-export const REFERENCE_FINGERPRINT = 0x183fd887;
+export const REFERENCE_FINGERPRINT = 0x5e98baa0;

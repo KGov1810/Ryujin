@@ -1,8 +1,8 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
-import { dragons } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
 import { enemies } from './enemies.ts';
 import type { EnemyKind } from './enemies.ts';
+import { definitionOf } from './fusions.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
 import { rangeOf } from './reach.ts';
@@ -31,7 +31,7 @@ export interface Ghost extends Fallen {
 
 function raise(battle: Battle, placed: PlacedDragon, fallen: Fallen, ticks: number, single: boolean): void {
   battle.grown += 1;
-  battle.ghosts.push({ ...fallen, id: battle.grown, dragon: placed.id, single, left: ticks, age: 0, damage: damageOf(battle, placed, dragons[placed.id].haunting!.damage) });
+  battle.ghosts.push({ ...fallen, id: battle.grown, dragon: placed.id, single, left: ticks, age: 0, damage: damageOf(battle, placed, definitionOf(battle, placed.id).haunting!.damage) });
 }
 
 export function raiseFallen(battle: Battle, placed: PlacedDragon, ticks: number): void {
@@ -43,10 +43,10 @@ export function bury(battle: Battle, enemy: Enemy, at: Point): void {
   const { heavy, steady } = enemies[enemy.kind];
   if (heavy || steady || !battle.haunted) return;
   const fallen: Fallen = { kind: enemy.kind, route: enemy.route, progress: enemy.progress };
-  const placed = battle.dragons.find(({ id }) => dragons[id].haunting);
+  const placed = battle.dragons.find(({ id }) => definitionOf(battle, id).haunting);
   const isBusy = battle.ghosts.some(({ single }) => single);
   if (placed && !isBusy && placed.held === 0 && squaredDistance(toPlane(placed.hex), at) <= squaredReach(rangeOf(battle.level, placed.id, placed.hex))) {
-    raise(battle, placed, fallen, dragons[placed.id].haunting!.ticks, true);
+    raise(battle, placed, fallen, definitionOf(battle, placed.id).haunting!.ticks, true);
     return;
   }
   battle.fallen = [...battle.fallen, fallen].slice(-MEMORY);
@@ -56,7 +56,7 @@ export function tendGhosts(battle: Battle): void {
   if (battle.ghosts.length === 0) return;
   let candidates: Candidate[] | undefined;
   for (const ghost of battle.ghosts) {
-    const { every, radius } = dragons[ghost.dragon].haunting!;
+    const { every, radius } = definitionOf(battle, ghost.dragon).haunting!;
     ghost.left -= 1;
     ghost.age += 1;
     ghost.progress = Math.max(0, ghost.progress - enemies[ghost.kind].speed);

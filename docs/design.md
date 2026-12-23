@@ -96,7 +96,7 @@ Les pouvoirs des 20 dragons sont jouables à l’entraînement.
 | Hibana | Orage | 12 | Foudroie les 8 ennemis les plus avancés, partout |
 | Tsurara | Blizzard | 14 | Gèle les ennemis à 4 cases ou moins pendant 3 s |
 | Dokunuma | Peste | 12 | Empoisonne les ennemis à 4 cases ou moins pendant 8 s |
-| Kurogane | Séisme | 12 | Étourdit et blesse à 3 cases ou moins, sans tenir compte de l’armure |
+| Kurogane | Séisme | 12 | Étourdit et blesse à 3 cases ou moins, puis 4 à 10 rochers retombent 1 seconde après sur des ennemis au hasard, 2 au plus par ennemi. Sans tenir compte de l’armure |
 | Tsukikage | Éclipse | 14 | Tous les dragons attaquent 2 fois plus vite pendant 6 s |
 | Sango | Tsunami | 14 | Une vague remonte tout le chemin |
 | Kazan | Magma | 18 | La lave recouvre le chemin à portée pendant 8 s |
@@ -199,7 +199,8 @@ Ton personnage et tes dragons montent jusqu’au niveau 60. En jouant 6 cartes p
 - **Exp du personnage :** chaque victoire en donne. Plus la carte est loin du sanctuaire, plus elle en donne.
 - **Exp des dragons :** ceux de l’équipe reçoivent la même quantité que ton personnage. Un dragon ne peut pas dépasser le niveau de ton personnage.
 - **Effet d’un niveau de dragon :** +4 % de dégâts, qui s’ajoutent à ceux des niveaux précédents. Un dragon de niveau 60 frappe 10 fois plus fort qu’au niveau 1. La capacité, elle, se renforce par les fusions.
-- **Les améliorations décident de la distance :** les ennemis gagnent eux aussi 4 % de vie par difficulté. À 3 niveaux près, la même carte passe de facile à difficile. Niveaux, fusions et âmes permettent donc d’aller plus loin du sanctuaire. L’équipe étant de 3 dragons à l’étape 2, ce réglage sera refait à l’étape 3, avec le gacha et les places supplémentaires.
+- **Les améliorations décident de la distance :** les ennemis gagnent 4 % de vie par difficulté, plus un supplément qui suit la taille de l’équipe. À 3 niveaux près, la même carte passe de facile à difficile. Niveaux, fusions et âmes permettent donc d’aller plus loin du sanctuaire.
+- **Dragons laissés de côté :** aucun dragon ne descend à plus de 3 niveaux sous ton personnage.
 
 ### La carte
 

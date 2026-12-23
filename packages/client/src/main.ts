@@ -2,21 +2,28 @@ import '@fontsource/grenze-gotisch/latin-700.css';
 import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
+import './ui/collection.css';
+import './ui/squad.css';
+import './ui/summon.css';
 import type { Ticket } from '@ryujin/server/protocol';
 import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
-import type { BattleStatus, Card, Hex, Level, Ranks } from '@ryujin/sim';
+import type { BattleStatus, Card, Fusions, Hex, Level, Ranks } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
 import { Game } from './game.ts';
 import { Atlas } from './ui/atlas.ts';
+import { groundOf } from './ui/bestiary.ts';
+import { Collection } from './ui/collection.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Hero } from './ui/hero.ts';
 import { Hud } from './ui/hud.ts';
-import { explain } from './ui/messages.ts';
+import { explain, explainOutcome } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
+import { Squad } from './ui/squad.ts';
+import { Summon } from './ui/summon.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 
@@ -26,9 +33,9 @@ declare global {
   }
 }
 
-type Screen = AccountScreen | 'training' | 'map' | 'play' | 'result';
+type Screen = AccountScreen | 'training' | 'summon' | 'collection' | 'squad' | 'map' | 'play' | 'result';
 
-const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'result'] as const;
+const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'collection', 'squad', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
 const RESTORE_DELAY = 4000;
@@ -98,6 +105,7 @@ function boot(): void {
 
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
+    if (screen !== 'summon') element<HTMLDialogElement>('ceremony').close();
     for (const name of PANELS) element(name).hidden = name !== screen;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
     for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
@@ -118,18 +126,19 @@ function boot(): void {
     if (!game.paused && game.battle.status === 'running') setPaused(true);
   }
 
-  function start(level: Level, ranks: Ranks, chosen: Card | null = null, seed = (Date.now() % 1_000_000_000) + 1): void {
+  function start(level: Level, ranks: Ranks, chosen: Card | null = null, seed = (Date.now() % 1_000_000_000) + 1, fusions: Fusions = {}): void {
     card = chosen;
     document.body.classList.add('is-waiting');
     controls.cancel();
     game.paused = true;
     game.open(level);
-    hud.prepare(chosen, teamOf(ranks));
-    game.restart(seed, ranks);
+    const team = teamOf(ranks);
+    hud.prepare(chosen, team);
+    game.restart(seed, ranks, fusions);
     element('veil').hidden = true;
     show('play');
     hud.showSpeed(game.speed, false);
-    hud.say('Glisse un dragon sur une case d’herbe.', 0);
+    hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
   }
 
   function openMap(near: Hex | null = null): void {
@@ -140,6 +149,16 @@ function boot(): void {
     atlas.open(account.player, near, arriving);
     layout();
     void account.friends().then((friends) => atlas.welcome(friends));
+  }
+
+  function openSummon(): void {
+    show('summon');
+    summon.open();
+  }
+
+  function chooseTeam(chosen: Card, refusal = ''): void {
+    show('squad');
+    squad.open(chosen, refusal);
   }
 
   function reloadOnce(): boolean {
@@ -169,18 +188,26 @@ function boot(): void {
   }
 
   async function explore(chosen: Card, button: HTMLButtonElement): Promise<void> {
+    const screen = document.body.dataset['screen'];
+    const isGone = (): boolean => document.body.dataset['screen'] !== screen;
     button.disabled = true;
     try {
-      ticket = await account.startBattle(chosen.hex);
+      const { team } = squad;
+      const granted = await account.startBattle(chosen.hex, team);
       sessionStorage.removeItem(RELOAD_KEY);
+      if (isGone()) return;
+      ticket = granted;
+      squad.engage(team);
       const place = describeCard(ticket.hex);
       drill = null;
-      start(levelOf(place), ticket.ranks, place, ticket.seed);
+      start(levelOf(place), ticket.ranks, place, ticket.seed, ticket.fusions);
     } catch (error) {
+      if (isGone()) return;
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
       openMap(chosen.hex);
       hud.say(explain(error), 5000);
       if (error instanceof ServerError && error.code !== 'offline') void account.load();
+      if (error instanceof ServerError && error.code === 'team') chooseTeam(chosen, explain(error));
     } finally {
       button.disabled = false;
     }
@@ -209,6 +236,7 @@ function boot(): void {
     controls.cancel();
     void claimReward(won);
     window.setTimeout(() => {
+      if (document.body.dataset['screen'] !== 'play') return;
       setText(element('result-title'), won ? 'Victoire' : 'Défaite');
       setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${game.battle.lives} vies sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
@@ -251,6 +279,13 @@ function boot(): void {
     show('training');
     training.open(account.player?.rank ?? 1);
   });
+  element('open-summon').addEventListener('click', openSummon);
+  element('open-collection').addEventListener('click', () => {
+    show('collection');
+    collection.open();
+  });
+  element('open-squad').addEventListener('click', () => atlas.chosen && chooseTeam(atlas.chosen));
+  element('squad-done').addEventListener('click', () => openMap(atlas.chosen?.hex ?? null));
   element('replay').addEventListener('click', () => {
     if (!card) return train();
     if (game.battle.status === 'won') return openMap(card.hex);
@@ -283,19 +318,27 @@ function boot(): void {
   show('home');
   const account = new Account(() => {
     profile.update();
+    if (account.player) squad.update(account.player);
+    summon.update();
+    collection.update();
     if (document.body.dataset['screen'] !== 'map') return;
     if (account.player) atlas.refresh(account.player);
     else show('home');
-  });
+  }, (error) => hud.say(explainOutcome(error), 8000));
   const profile = new Profile(account, show);
+  const summon = new Summon(account);
+  const collection = new Collection(account, openSummon);
+  const squad = new Squad();
   void account.load();
   window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));
   void document.fonts.ready.then(layout);
 
   let previous = 0;
   function loop(now: number): void {
-    game.frame(now);
-    hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
+    if (!summon.hidesTheScene) {
+      game.frame(now);
+      hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
+    }
     previous = now;
     if (document.body.classList.contains('is-loading') && !game.stage.isLost) document.body.classList.remove('is-loading');
     if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}${game.stage.isStill ? ', décor fixe' : ''}, ${game.battle.enemies.length} ennemis`);

@@ -44,8 +44,8 @@ describe('special cells', () => {
       while (battle.enemies.every((e) => e.health === e.maxHealth)) step(battle, []);
       return battle.enemies[0]!.maxHealth - battle.enemies[0]!.health;
     };
-    expect(hurt({})).toBe(3000);
-    expect(hurt({ circles: [spot] })).toBe(3750);
+    expect(hurt({})).toBe(dragons.hibana.damage * 100);
+    expect(hurt({ circles: [spot] })).toBe(dragons.hibana.damage * 125);
   });
 });
 

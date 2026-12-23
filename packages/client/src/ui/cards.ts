@@ -1,4 +1,4 @@
-import type { ChallengeId, Effort, EnemyKind, RuleId, ThreatId } from '@ryujin/sim';
+import type { Card, ChallengeId, Effort, EnemyKind, RuleId, ThreatId } from '@ryujin/sim';
 
 export const ruleTexts: Readonly<Record<RuleId, { name: string; effect: string }>> = {
   fog: { name: 'Brouillard', effect: 'Tes dragons ont 1 case de portée en moins.' },
@@ -35,6 +35,8 @@ export const threatTexts: Readonly<Record<ThreatId, { name: string; advice: stri
   raid: { name: 'Raid aérien', advice: 'Surtout des planeurs\u00a0: place tes dragons sous leur ligne de vol.' },
   siege: { name: 'Siège', advice: 'Des ennemis très résistants\u00a0: concentre tes attaques au même endroit.' },
 };
+
+export const noticeOf = ({ den, threat }: Card): { name: string; advice: string } => (den ? denText : { name: `${threatTexts[threat].name} en forêt`, advice: threatTexts[threat].advice });
 
 export const effortTexts: Readonly<Record<Effort, string>> = {
   easy: 'facile',

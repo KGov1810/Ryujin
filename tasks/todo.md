@@ -20,13 +20,14 @@
 - [x] Tâche 9 : affichage de ces 9 dragons
 - [x] Correction après essai : combats à 9 dragons fluides et nets
 - [x] Correction après le 2e essai : tremblement sans ralentissement, légendaires et Sango moins forts, sorts oubliés quand on quitte un combat
-- [ ] Point de contrôle : les 9 dragons essayés sur téléphone
+- [x] Point de contrôle : les 9 dragons essayés sur téléphone
 
 ## Livraison 3 : le gacha
 
-- [ ] Tâche 10 : tirages et fusions sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
-- [ ] Tâche 11 : écran et animation d'invocation
-- [ ] Tâche 12 : collection et fusions
-- [ ] Tâche 13 : équipe sur la carte du monde
-- [ ] Tâche 14 : réglage de la difficulté avec les équipes et les fusions
+- [x] Tâche 10 : tirages et fusions sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
+- [x] Tâche 11 : écran et animation d'invocation
+- [x] Tâche 12 : collection et fusions
+- [x] Tâche 13 : équipe sur la carte du monde
+- [x] Tâche 14 : réglage de la difficulté avec les équipes et les fusions
+- [x] Séisme de Kurogane : secousse puis 4 à 10 rochers, proposé par l'ami du projet
 - [ ] Point de contrôle : invoqué, fusionné et gagné avec un nouveau dragon

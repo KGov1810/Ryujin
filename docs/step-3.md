@@ -27,7 +27,7 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 Le code a fait apparaître 4 questions que le document ne tranchait pas. Les réponses retenues :
 
 1. **Dragons laissés de côté :** seuls ceux de l’équipe gagnent de l’expérience, donc les autres deviendraient vite inutiles. Aucun dragon ne descendrait à plus de 3 niveaux sous toi. C’est la règle des nouveaux dragons, appliquée à tous.
-2. **Fusions à la main :** un doublon attend dans la collection, et tu appuies pour le fusionner. Après 5 fusions, les doublons suivants deviennent tout de suite des éclats.
+2. **Fusions à la main :** un doublon attend dans la collection, et tu appuies pour le fusionner. Un dragon garde 5 doublons au maximum, fusionnés ou non. Les suivants deviennent tout de suite des éclats.
 3. **Entraînement gardé :** il reste ouvert après l’arrivée du gacha, avec les 20 dragons. Tu peux donc essayer un légendaire avant de l’avoir. Il ne rapporte rien.
 4. **Bouton « Invoquer 10 » :** il coûte 1 000 éclats, sans remise ni avantage. Il fait seulement gagner du temps.
 
@@ -41,6 +41,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 | Wakaba, Kazan | Les ronces et la lave ne touchent pas les planeurs. L’éruption de Kazan touche tous les ennemis à sa portée |
 | Hayate, Kurayami | Un colosse recule 2 fois moins, le boss ne recule pas |
 | Tsurara, Kurogane | Le boss est ralenti au lieu d’être gelé ou étourdi |
+| Kurogane | Les rochers du Séisme visent les ennemis touchés par la secousse et encore debout. Ceux qui sont en trop tombent à côté, sans dégâts |
 | Dokunuma | Le poison se cumule 5 fois au maximum |
 | Tsukikage | Son bonus de vitesse ne se cumule pas avec un autre |
 | Kodama | Son énergie en plus ne vient que des ennemis qui en donnent déjà, sinon une horde en donnerait trop |
@@ -48,7 +49,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 | Nichirin | Le bonus du rayon s’arrête à +100 % et repart de zéro quand la cible change |
 | Toutes les équipes | Un combat commence avec au moins l’énergie du dragon le moins cher de l’équipe, sinon une équipe de légendaires ne pourrait rien poser |
 
-**Force visée :** à niveau égal, remplacer un dragon de départ par un nouveau augmente les chances de gagner. L’écart visé, en moyenne entre un bon joueur et un joueur ordinaire simulés, monte avec la rareté : environ 1 point pour un commun, 4 pour un peu commun, 5 pour un rare, 9 pour un épique et 15 pour un légendaire. Cet écart ne change pas avec le niveau. À l’essai, les légendaires étaient d’abord trop forts, puis Sango valait un légendaire.
+**Force visée :** à niveau égal, remplacer un dragon de départ par un nouveau augmente les chances de gagner. L’écart visé, en moyenne entre un bon joueur et un joueur ordinaire simulés, monte avec la rareté : environ 1 point pour un commun, 5 pour un peu commun, 9 pour un rare, 11 pour un épique et 18 pour un légendaire. Cet écart ne change pas avec le niveau. À l’essai, les légendaires étaient d’abord trop forts, puis Sango valait un légendaire.
 
 ## Entraînement et équipe
 
@@ -57,7 +58,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 - **Taille :** 3 dragons, puis 1 de plus aux niveaux 10, 20, 30, 40, 50 et 60. Si tu as déjà le niveau 10, ta 4e place s’ouvrira à la livraison 3.
 - **Barre de combat :** elle montrera jusqu’à 9 cartes sans gêner le doigt, même sur un petit iPhone.
 - **Quitter une carte :** ce sera possible avant même d’avoir posé un dragon.
-- **Difficulté :** elle sera réglée de nouveau avec les équipes plus grandes et les fusions. L’objectif actuel reste : à son niveau, un joueur simulé correct gagne une fois sur deux.
+- **Difficulté :** elle suit la taille de l’équipe et les fusions. À son niveau, un joueur simulé correct gagne environ une fois sur deux. C’est un peu plus facile quand une place vient de s’ouvrir, un peu plus dur juste avant la suivante. La couleur de chaque carte en tient compte.
 
 ## Invocations et collection
 

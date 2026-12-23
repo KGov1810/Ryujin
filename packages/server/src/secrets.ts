@@ -1,5 +1,9 @@
 const RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const RECOVERY_LENGTH = 16;
+const RANDOM_VALUES = 2 ** 32;
+
+const pool = new Uint32Array(256);
+let unread = 0;
 
 export function randomToken(): string {
   return crypto.getRandomValues(new Uint8Array(32)).toHex();
@@ -7,6 +11,18 @@ export function randomToken(): string {
 
 export function randomSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]! >>> 1;
+}
+
+function randomValue(): number {
+  if (unread === 0) unread = crypto.getRandomValues(pool).length;
+  return pool[--unread]!;
+}
+
+export function randomBelow(bound: number): number {
+  const fair = RANDOM_VALUES - (RANDOM_VALUES % bound);
+  let value = randomValue();
+  while (value >= fair) value = randomValue();
+  return value % bound;
 }
 
 export function randomRecoveryCode(): string {

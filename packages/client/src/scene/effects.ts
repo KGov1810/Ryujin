@@ -28,6 +28,10 @@ const between = (low: number, high: number) => low + Math.random() * (high - low
 const pick = <T>(list: readonly T[]): T => list[Math.trunc(Math.random() * list.length)]!;
 const around = (angle: number, pace: number, rise: number) => new THREE.Vector3(Math.cos(angle) * pace, rise, Math.sin(angle) * pace);
 
+const boulders = ['#b9aea2', '#9c9188', '#c9b79f'] as const;
+const ROCK_SECONDS = 1;
+const ROCK_WEIGHT = 20;
+
 interface Tint {
   ball: string;
   drops: readonly string[];
@@ -161,6 +165,17 @@ export class Effects {
       const velocity = around(share * FULL_TURN * waves, radius * between(0.7, 1.5), between(2, 4.2));
       this.sparks.emit({ look: 'shard', at: center.clone().setY(center.y + 0.2), velocity, color: pick(rubble[kind]), size: between(0.09, 0.17), span: between(0.45, 0.65), gravity: 9 });
     });
+  }
+
+  hurl(center: THREE.Vector3, radius: number, rocks: readonly THREE.Vector3[], strays: number): void {
+    const beside = Array.from({ length: strays }, () => center.clone().add(around(between(0, FULL_TURN), radius * between(0.3, 1), 0)));
+    for (const to of [...rocks, ...beside]) {
+      const from = center.clone().add(around(between(0, FULL_TURN), radius * between(0.1, 0.4), 0.3));
+      const velocity = to.clone().sub(from).divideScalar(ROCK_SECONDS);
+      velocity.y += (ROCK_WEIGHT * ROCK_SECONDS) / 2;
+      this.sparks.emit({ look: 'rock', at: from, velocity, color: pick(boulders), size: between(0.3, 0.42), span: ROCK_SECONDS, gravity: ROCK_WEIGHT });
+      this.later(ROCK_SECONDS, () => this.rings.burst('dust', to, 0.8, 0.4, to.y));
+    }
   }
 
   gust(from: THREE.Vector3, to: THREE.Vector3, strong: boolean): void {
