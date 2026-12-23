@@ -336,6 +336,11 @@ export class Effects {
     this.several(16, () => this.sparks.emit({ look: 'shard', at: at.clone().setY(0.8), velocity: new THREE.Vector3(spread(2.4), between(0.4, 2.8), spread(2.4)), color: pick(['#ff4a3a', '#ff9a7a']), size: 0.12, span: 0.5, gravity: 4 }));
   }
 
+  clear(): void {
+    this.delayed.length = 0;
+    for (const pool of this.pools) pool.clear();
+  }
+
   update(elapsed: number): void {
     for (const pool of this.pools) pool.update(elapsed);
     this.runDelayed(elapsed);

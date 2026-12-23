@@ -89,3 +89,17 @@ it('drops gold seals for the energy an enemy gives, and none when it gives nothi
   effects.puff(to, 0);
   expect(looks()).not.toContain('seal');
 });
+
+it('forgets the spells of a battle that was left', async () => {
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  effects.storm('lightning', Array.from({ length: 12 }, () => to));
+  wait(0.1);
+  expect(drawn()).toBeGreaterThan(0);
+  effects.clear();
+  expect(drawn()).toBe(0);
+  wait(0.5);
+  expect(drawn()).toBe(0);
+  effects.breathe(from, to);
+  expect(drawn()).toBeGreaterThan(0);
+});

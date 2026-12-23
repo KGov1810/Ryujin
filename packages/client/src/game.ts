@@ -59,6 +59,7 @@ export class Game {
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private unprepared: DragonId[] = [];
+  private isBusy = false;
   private pending = 0;
   private time = 0;
   private previousFrame = 0;
@@ -97,11 +98,15 @@ export class Game {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.nets.clear();
+    this.effects.clear();
+    this.crowd.clear();
+    this.rig.settle();
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
     this.battle = createBattle(this.level, seed, ranks);
     this.unprepared = teamOf(ranks);
+    this.isBusy = this.unprepared.length >= BUSY_TEAM;
     for (const id of this.unprepared) modelOf(id);
     this.crowd.remember(this.battle);
     this.clearAim();
@@ -254,7 +259,7 @@ export class Game {
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
-    this.stage.render(this.rig.camera, elapsed, this.battle.dragons.length >= BUSY_TEAM);
+    this.stage.render(this.rig.camera, elapsed, this.isBusy);
   }
 
   private build(level: Level): Terrain {

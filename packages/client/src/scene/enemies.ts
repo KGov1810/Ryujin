@@ -181,6 +181,12 @@ export class EnemyCrowd {
     this.object.add(...all);
   }
 
+  clear(): void {
+    this.flashes.clear();
+    this.iced.clear();
+    this.slides.clear();
+  }
+
   remember(battle: Battle): void {
     this.previous.clear();
     this.flying.clear();

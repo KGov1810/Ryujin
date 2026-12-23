@@ -13,6 +13,7 @@ export interface Insets {
 
 const TILT = 1.07;
 const MIN_ZOOM = 0.45;
+const TREMOR = 26;
 
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
@@ -41,14 +42,14 @@ export class CameraRig {
   fit(width: number, height: number, insets: Insets): void {
     this.size = { width, height };
     this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+    this.camera.clearViewOffset();
     this.bounds.getCenter(this.home);
     this.distance = 20;
     const zoom = this.zoom;
     this.zoom = 1;
     const wanted = { top: 1 - (2 * insets.top) / height, bottom: -1 + (2 * insets.bottom) / height };
     for (let i = 0; i < 12; i++) {
-      this.apply(new THREE.Vector3());
+      this.apply();
       const seen = this.project();
       const scale = Math.max((seen.max.x - seen.min.x) / 1.98, (seen.max.y - seen.min.y) / (wanted.top - wanted.bottom));
       const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
@@ -79,10 +80,24 @@ export class CameraRig {
     if (!isCalm()) this.shake = 0.3;
   }
 
+  settle(): void {
+    this.shake = 0;
+  }
+
   update(elapsed: number): void {
     this.shake = Math.max(0, this.shake - elapsed);
-    const force = this.shake * 0.5;
-    this.apply(new THREE.Vector3(Math.sin(this.shake * 90) * force, 0, Math.cos(this.shake * 70) * force));
+    this.apply();
+    this.tremble();
+  }
+
+  private tremble(): void {
+    if (this.shake === 0) {
+      if (this.camera.view?.enabled) this.camera.clearViewOffset();
+      return;
+    }
+    const { width, height } = this.size;
+    const force = this.shake * TREMOR;
+    this.camera.setViewOffset(width, height, Math.round(Math.sin(this.shake * 90) * force), Math.round(Math.cos(this.shake * 70) * force), width, height);
   }
 
   groundPoint(clientX: number, clientY: number): THREE.Vector3 | null {
@@ -102,8 +117,8 @@ export class CameraRig {
     this.pan.z = THREE.MathUtils.clamp(this.pan.z, -room, room);
   }
 
-  private apply(offset: THREE.Vector3): void {
-    const target = this.home.clone().add(this.pan).add(offset);
+  private apply(): void {
+    const target = this.home.clone().add(this.pan);
     this.camera.position.set(target.x, Math.sin(TILT) * this.reach, target.z + Math.cos(TILT) * this.reach);
     this.camera.lookAt(target.x, 0, target.z);
     this.camera.updateMatrixWorld();

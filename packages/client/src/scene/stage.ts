@@ -59,7 +59,7 @@ export class Stage {
     this.fog.far = distance * 1.9;
   }
 
-  render(camera: THREE.Camera, elapsed: number, isBusy = false): void {
+  render(camera: THREE.PerspectiveCamera, elapsed: number, isBusy = false): void {
     if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
     if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera);
