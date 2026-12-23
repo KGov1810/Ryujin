@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Backdrop, SCENERY } from './backdrop.ts';
 import type { Biome } from './biomes.ts';
+import { Dimmer } from './dimmer.ts';
 import { Quality } from './quality.ts';
 
 export class Stage {
@@ -11,6 +12,7 @@ export class Stage {
   private readonly shade = new THREE.HemisphereLight();
   private readonly sun = new THREE.DirectionalLight();
   private readonly backdrop = new Backdrop();
+  private readonly dimmer = new Dimmer([this.shade, this.sun]);
   isStill = false;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
 
@@ -43,6 +45,11 @@ export class Stage {
     this.shade.color.set(shade.sky);
     this.shade.groundColor.set(shade.ground);
     this.shade.intensity = shade.intensity;
+    this.dimmer.keep();
+  }
+
+  dim(level: number, seconds: number): void {
+    this.dimmer.dim(level, seconds);
   }
 
   refreshShadows(): void {
@@ -61,8 +68,9 @@ export class Stage {
 
   render(camera: THREE.Camera, elapsed: number, isBusy = false): void {
     if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
+    this.dimmer.update(elapsed);
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
-    if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera);
+    if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera, this.dimmer.light);
     else this.renderer.render(this.scene, camera);
   }
 

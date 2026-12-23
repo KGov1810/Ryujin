@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import type { Model } from './models.ts';
+import { addBends } from './strikes.ts';
+import type { Bends } from './strikes.ts';
 
 export interface Light {
   stars: THREE.ColorRepresentation;
@@ -54,7 +56,7 @@ const starField = `
   }
 `;
 
-export function celestial({ map, mask }: Model, light: Light): Celestial {
+export function celestial({ map, mask }: Model, light: Light, bends: Bends): Celestial {
   const time = { value: 0 };
   const fury = { value: 0 };
   const material = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
@@ -63,6 +65,7 @@ export function celestial({ map, mask }: Model, light: Light): Celestial {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uTime;\nuniform float uFury;\nvarying vec3 vPlace;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>\n${sway}`);
+    addBends(shader, bends);
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', `#include <common>\n${starField}`)
       .replace('#include <opaque_fragment>', starlight);

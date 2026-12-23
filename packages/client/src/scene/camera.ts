@@ -75,8 +75,8 @@ export class CameraRig {
     this.clamp();
   }
 
-  jolt(): void {
-    if (!isCalm()) this.shake = 0.3;
+  jolt(seconds = 0.3): void {
+    if (!isCalm()) this.shake = Math.max(this.shake, seconds);
   }
 
   update(elapsed: number): void {

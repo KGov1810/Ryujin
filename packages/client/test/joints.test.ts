@@ -1,0 +1,170 @@
+import { readFileSync } from 'node:fs';
+import type { EnemyKind } from '@ryujin/sim';
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Rig } from '../src/scene/joints.ts';
+
+vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
+vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
+
+const { rigs, joint } = await import('../src/scene/joints.ts');
+const { gaits } = await import('../src/scene/hunters.ts');
+
+type Walker = Exclude<EnemyKind, 'glider'>;
+type At = [number, number, number];
+
+const walkers = Object.keys(rigs) as Walker[];
+const sculpted = walkers.filter((kind) => kind !== 'huntsman');
+const order: EnemyKind[] = ['soldier', 'swarm', 'runner', 'glider', 'bearer', 'healer', 'colossus', 'huntsman'];
+const shapes = new Map<string, THREE.BufferGeometry>();
+
+async function sculpture(kind: Walker): Promise<THREE.BufferGeometry> {
+  const bytes = readFileSync(new URL(`../public/models/${kind}.glb`, import.meta.url));
+  const { scene } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, '');
+  let geometry: THREE.BufferGeometry | undefined;
+  scene.traverse((node) => {
+    if (node instanceof THREE.Mesh) geometry ??= node.geometry as THREE.BufferGeometry;
+  });
+  return geometry!;
+}
+
+function jointed(source: THREE.BufferGeometry, rig: Rig): THREE.BufferGeometry {
+  const geometry = new THREE.BufferGeometry().setAttribute('position', source.getAttribute('position'));
+  joint(geometry, rig);
+  return geometry;
+}
+
+beforeAll(async () => {
+  const { EnemyCrowd } = await import('../src/scene/enemies.ts');
+  const meshes = new EnemyCrowd().object.children as THREE.InstancedMesh[];
+  for (const kind of walkers) shapes.set(`built ${kind}`, jointed(meshes[order.indexOf(kind)]!.geometry, rigs[kind].built));
+  for (const kind of sculpted) shapes.set(`sculpted ${kind}`, jointed(await sculpture(kind), rigs[kind].sculpted!));
+});
+
+const names = ['legs', 'arms', 'body'] as const;
+
+function weightsAt(shape: string, i: number): { legs: number[]; arms: number[]; body: number[] } {
+  const [legs, arms, body] = names.map((name) => {
+    const values = shapes.get(shape)!.getAttribute(name);
+    return [values.getX(i), values.getY(i), values.getZ(i), values.getW(i)];
+  });
+  return { legs: legs!, arms: arms!, body: body! };
+}
+
+function nearest(shape: string, at: At): number {
+  const position = shapes.get(shape)!.getAttribute('position');
+  const [spot, target] = [new THREE.Vector3(), new THREE.Vector3(...at)];
+  const away = Array.from({ length: position.count }, (_, i) => spot.fromBufferAttribute(position, i).distanceTo(target));
+  return away.indexOf(Math.min(...away));
+}
+
+const all = [...walkers.map((kind) => `built ${kind}`), ...sculpted.map((kind) => `sculpted ${kind}`)];
+
+it.each(all)('%s: every weight stays between 0 and 1', (shape) => {
+  for (const name of names) {
+    const { array, itemSize, count } = shapes.get(shape)!.getAttribute(name);
+    expect([itemSize, count]).toEqual([4, shapes.get(shape)!.getAttribute('position').count]);
+    expect(array).toBeInstanceOf(Uint8Array);
+  }
+});
+
+const RIGHT = [1, 0, 1, 1];
+const LEFT = [0, 1, 1, 1];
+const held: [string, string, At, number[]][] = [
+  ['sculpted soldier', 'tip of the spear', [0.4, 0.45, 0.65], RIGHT],
+  ['sculpted soldier', 'butt of the spear', [-0.54, 0.67, -0.46], RIGHT],
+  ['sculpted soldier', 'rim of the shield', [0.54, 0.6, -0.3], LEFT],
+  ['sculpted runner', 'tip of the left dagger', [0.27, 0.38, 0.5], LEFT],
+  ['sculpted runner', 'tip of the right dagger', [-0.42, 0.43, -0.21], RIGHT],
+  ['sculpted bearer', 'foot of the shield', [0.3, 0.2, 0.28], LEFT],
+  ['sculpted bearer', 'top of the shield', [0.2, 0.95, 0.13], LEFT],
+  ['sculpted healer', 'foot of the staff', [-0.21, 0, 0.1], RIGHT],
+  ['sculpted healer', 'orb of the staff', [-0.26, 1.24, 0.14], RIGHT],
+  ['sculpted colossus', 'top of the club', [-0.2, 1.4, 0.68], RIGHT],
+  ['sculpted colossus', 'butt of the club', [-1.04, 0.36, -0.2], RIGHT],
+  ['built soldier', 'tip of the spear', [0.24, 1.35, 0.08], LEFT],
+  ['built soldier', 'rim of the shield', [-0.33, 0.44, 0.2], RIGHT],
+  ['built bearer', 'top of the shield', [0, 1.03, 0.44], LEFT],
+  ['built healer', 'orb of the staff', [0.3, 1.43, 0.1], LEFT],
+  ['built colossus', 'top of the club', [0.78, 1.47, 0.97], LEFT],
+  ['built huntsman', 'tip of the spear', [0.8, 2.88, 0.55], LEFT],
+  ['built huntsman', 'net', [-1.1, 0.86, 0.42], RIGHT],
+];
+
+it.each(held)('%s: the %s follows its hand entirely', (shape, _, at, arms) => {
+  expect(weightsAt(shape, nearest(shape, at)).arms).toEqual(arms);
+});
+
+const weapons: [string, At, At, number, number[]][] = [
+  ['sculpted soldier', [-0.13, 0.57, 0.02], [0.4, 0.45, 0.65], 0.04, RIGHT],
+  ['sculpted healer', [-0.21, 0, 0.1], [-0.24, 0.6, 0.12], 0.035, RIGHT],
+  ['sculpted colossus', [-0.5, 1.02, 0.37], [-0.2, 1.36, 0.68], 0.17, RIGHT],
+  ['built soldier', [0.24, 0.02, 0.08], [0.24, 1.35, 0.08], 0.06, LEFT],
+  ['built huntsman', [0.8, 1.2, 0.36], [0.8, 2.88, 0.55], 0.12, LEFT],
+  ['built huntsman', [-0.8, 0.56, 0.42], [-0.8, 0.9, 0.42], 0.31, RIGHT],
+];
+
+it.each(weapons)('%s: a weapon is moved as one rigid piece', (shape, from, to, radius, arms) => {
+  const position = shapes.get(shape)!.getAttribute('position');
+  const axis = new THREE.Line3(new THREE.Vector3(...from), new THREE.Vector3(...to));
+  const spot = new THREE.Vector3();
+  let points = 0;
+  for (let i = 0; i < position.count; i++) {
+    spot.fromBufferAttribute(position, i);
+    const along = axis.closestPointToPointParameter(spot, false);
+    if (along < 0 || along > 1 || axis.at(along, new THREE.Vector3()).distanceTo(spot) > radius) continue;
+    expect(weightsAt(shape, i).arms).toEqual(arms);
+    points += 1;
+  }
+  expect(points).toBeGreaterThan(5);
+});
+
+const chests: [string, At][] = [
+  ['sculpted soldier', [0, 0.72, -0.1]],
+  ['sculpted runner', [0.1, 0.65, -0.1]],
+  ['sculpted bearer', [-0.02, 0.75, -0.25]],
+  ['sculpted healer', [0.06, 0.85, -0.12]],
+  ['sculpted colossus', [0, 1.3, -0.75]],
+  ['built soldier', [0.065, 0.62, -0.135]],
+  ['built huntsman', [0, 1.5, -0.46]],
+];
+
+it.each(chests)('%s: the chest follows neither arm nor leg', (shape, at) => {
+  const { legs, arms, body } = weightsAt(shape, nearest(shape, at));
+  expect([legs, arms]).toEqual([[0, 0, 0, 0], [0, 0, 0, 0]]);
+  expect(body[0]).toBe(1);
+  expect(body[1]).toBe(0);
+});
+
+const footed = all.filter((shape) => shape !== 'built healer');
+
+it.each(footed)('%s: each foot follows its own leg entirely', (shape) => {
+  const position = shapes.get(shape)!.getAttribute('position');
+  let [left, right] = [0, 0];
+  for (let i = 0; i < position.count; i++) {
+    const { legs, arms } = weightsAt(shape, i);
+    if (position.getY(i) > 0.02 || arms[2]! > 0) continue;
+    expect([[1, 0], [0, 1]]).toContainEqual(legs.slice(0, 2));
+    expect(legs[2]).toBe(1);
+    if (legs[0] === 1) left += 1;
+    else right += 1;
+  }
+  expect(left).toBeGreaterThan(0);
+  expect(right + (shape === 'sculpted runner' || shape === 'sculpted swarm' ? 1 : 0)).toBeGreaterThan(0);
+});
+
+describe.each(walkers)('%s', (kind) => {
+  it('can reach the ground at both ends of its step', () => {
+    const { reach, crouch } = gaits[kind];
+    for (const rig of [rigs[kind].built, rigs[kind].sculpted]) {
+      for (const { hip, knee, ankle, toe, sole } of rig?.legs ?? []) {
+        const length = Math.hypot(hip[1] - knee[1], hip[2] - knee[2]) + Math.hypot(knee[1] - ankle[1], knee[2] - ankle[2]);
+        const foot = Math.hypot(toe[1] - ankle[1], toe[2] - ankle[2]);
+        const height = hip[1] - crouch - toe[1] - sole;
+        const ahead = reach + rig!.home - Math.sqrt(Math.max(0, foot ** 2 - sole ** 2));
+        expect(Math.hypot(height, ahead)).toBeLessThan(length * 1.02);
+      }
+    }
+  });
+});

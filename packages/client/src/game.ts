@@ -10,9 +10,13 @@ import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
 import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
+import { reactions } from './scene/reactions.ts';
+import type { Reaction } from './scene/reactions.ts';
 import type { Road } from './scene/casts/spell.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
+import { shotsAhead, WINDUP } from './scene/strikes.ts';
+import type { Shot } from './scene/strikes.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
@@ -61,6 +65,7 @@ export class Game {
   private ghost: DragonView | null = null;
   private unprepared: DragonId[] = [];
   private pending = 0;
+  private foreseen = { tick: -1, shots: new Map<DragonId, Shot>() };
   private time = 0;
   private previousFrame = 0;
 
@@ -73,6 +78,11 @@ export class Game {
     this.battle = createBattle(level, 1);
     this.effects.onPieces = (geometries) => this.zones.fill(geometries);
     this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
+    this.effects.onQuake = (at, reach, seconds) => {
+      this.rig.jolt(seconds);
+      this.crowd.quake(at, reach);
+    };
+    this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
     void this.effects.load();
     this.terrain = this.build(level);
     this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.zones.object);
@@ -105,6 +115,7 @@ export class Game {
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
+    this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks);
     this.unprepared = teamOf(ranks);
     for (const id of this.unprepared) modelOf(id);
@@ -254,16 +265,24 @@ export class Game {
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
-    for (const [id, view] of this.views) {
-      const current = view.renewed();
-      this.views.set(id, current);
-      if (!this.nets.has(id)) current.update(visible, this.time);
-    }
+    for (const [id, view] of this.views) this.views.set(id, view.renewed());
+    if (!calm.matches) this.aimDragons();
+    for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed, this.battle.dragons.length >= BUSY_TEAM);
+  }
+
+  private aimDragons(): void {
+    const { tick } = this.battle;
+    if (this.foreseen.tick !== tick) this.foreseen = { tick, shots: shotsAhead(this.battle, Math.ceil((WINDUP * this.speed) / TICK) + 1) };
+    for (const [id, view] of this.views) {
+      const shot = this.foreseen.shots.get(id);
+      const delay = shot ? Math.max(0, (shot.tick - tick) * TICK - this.pending) / this.speed : Infinity;
+      view.aim(shot && delay < WINDUP ? toWorld(shot.at) : null, delay);
+    }
   }
 
   private build(level: Level): Terrain {
@@ -330,15 +349,18 @@ export class Game {
     const { rhythm, beam } = dragons[dragon];
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
+    this.react(targets, reactions[dragon]?.attack, view.object.position);
     attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
   }
 
   private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
     const view = this.views.get(dragon);
     if (!view) return;
+    if (points[0]) view.face(points[0]);
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
     if (dragons[dragon].rhythm?.stun) for (const id of targets) this.crowd.ice(id);
+    this.react(targets, reactions[dragon]?.power, this.meetingOf(targets) ?? view.object.position);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
     const range = dragons[dragon].power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
     powers[dragon](this.effects, {
@@ -350,6 +372,10 @@ export class Game {
       road: this.road(),
     });
     this.rig.jolt();
+  }
+
+  private react(targets: readonly number[], reaction: Reaction | undefined, toward: THREE.Vector3): void {
+    if (reaction) for (const id of targets) this.crowd.react(id, reaction, toward);
   }
 
   private meetingOf(targets: readonly number[]): THREE.Vector3 | null {
