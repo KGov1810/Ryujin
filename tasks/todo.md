@@ -19,6 +19,7 @@
 - [x] Tâche 8 : Nichirin et Kurayami, force visée atteinte pour les 9
 - [x] Tâche 9 : affichage de ces 9 dragons
 - [x] Correction après essai : combats à 9 dragons fluides et nets
+- [x] Correction après le 2e essai : tremblement sans ralentissement, légendaires et Sango moins forts, sorts oubliés quand on quitte un combat
 - [ ] Point de contrôle : les 9 dragons essayés sur téléphone
 
 ## Livraison 3 : le gacha

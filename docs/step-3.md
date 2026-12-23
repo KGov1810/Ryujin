@@ -48,7 +48,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 | Nichirin | Le bonus du rayon s’arrête à +100 % et repart de zéro quand la cible change |
 | Toutes les équipes | Un combat commence avec au moins l’énergie du dragon le moins cher de l’équipe, sinon une équipe de légendaires ne pourrait rien poser |
 
-**Force visée :** à niveau égal, remplacer un dragon de départ par un nouveau change les chances de gagner d’un joueur simulé. L’écart visé est de 0 à 5 points pour un commun ou un peu commun, 6 pour un rare, 9 pour un épique et 12 pour un légendaire. Les premiers réglages visaient 10, 15 et 20 points : les légendaires étaient beaucoup trop forts à l’essai.
+**Force visée :** à niveau égal, remplacer un dragon de départ par un nouveau augmente les chances de gagner. L’écart visé, en moyenne entre un bon joueur et un joueur ordinaire simulés, est d’environ 10 points pour un commun, un peu commun ou un rare, 12 pour un épique et 14 pour un légendaire. Les réglages précédents étaient plus élevés : à l’essai, les légendaires étaient trop forts.
 
 ## Entraînement et équipe
 
