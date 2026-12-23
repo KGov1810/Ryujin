@@ -249,7 +249,11 @@ export class Game {
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
-    for (const [id, view] of this.views) if (!this.nets.has(id)) view.update(visible, this.time);
+    for (const [id, view] of this.views) {
+      const current = view.renewed();
+      this.views.set(id, current);
+      if (!this.nets.has(id)) current.update(visible, this.time);
+    }
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);

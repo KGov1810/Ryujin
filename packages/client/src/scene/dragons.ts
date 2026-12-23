@@ -5,7 +5,7 @@ import { bake, glowMaterial, litMaterial } from './bake.ts';
 import type { BakedModel } from './bake.ts';
 import { celestial } from './celestial.ts';
 import type { Celestial, Light } from './celestial.ts';
-import { modelOf, sculptedIds } from './models.ts';
+import { modelOf, readyModel, sculptedIds } from './models.ts';
 import type { Model } from './models.ts';
 import { hexToWorld } from './units.ts';
 
@@ -46,6 +46,23 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   okibi: { mouth: new THREE.Vector3(-0.1, 1.95, 1), light: { stars: '#ffeec9', edge: '#ffc48a' } },
   shizuku: { mouth: new THREE.Vector3(0, 1.92, 1.08), light: { stars: '#dff6ff', edge: '#8fd8ff' }, slender: true },
   hibana: { mouth: new THREE.Vector3(0.2, 1.9, 1.3), light: { stars: '#cfe9ff', edge: '#5fd0ff' } },
+  ishigaki: { mouth: new THREE.Vector3(0, 1.2, 1.65), light: { stars: '#ffe6b0', edge: '#c9b98a' } },
+  wakaba: { mouth: new THREE.Vector3(0.15, 1.6, 0.68), light: { stars: '#f4ffc9', edge: '#c8f08a' } },
+  hayate: { mouth: new THREE.Vector3(0, 1.88, 1.49), light: { stars: '#ffffff', edge: '#bfe2ff' } },
+  tsurara: { mouth: new THREE.Vector3(0.03, 1.88, 0.82), light: { stars: '#ffffff', edge: '#bdeaff' } },
+  dokunuma: { mouth: new THREE.Vector3(0, 1.29, 1.48), light: { stars: '#eac2ff', edge: '#b06cff' } },
+  kurogane: { mouth: new THREE.Vector3(0, 1.78, 1.38), light: { stars: '#ffd9a8', edge: '#c98a55' } },
+  tsukikage: { mouth: new THREE.Vector3(0.02, 2.03, 0.6), light: { stars: '#fff6d8', edge: '#dccbff' } },
+  sango: { mouth: new THREE.Vector3(-0.36, 1.78, 0.77), light: { stars: '#d8fff8', edge: '#ffb8a0' } },
+  kazan: { mouth: new THREE.Vector3(0.03, 1.65, 1.34), light: { stars: '#ffd9a0', edge: '#ff7a33' } },
+  inazuma: { mouth: new THREE.Vector3(0.29, 1.95, 0.81), light: { stars: '#fff3b8', edge: '#8fdcff' } },
+  shikkoku: { mouth: new THREE.Vector3(0.28, 1.25, 1.28), light: { stars: '#e0c4ff', edge: '#8a4dff' } },
+  kodama: { mouth: new THREE.Vector3(0.2, 1.75, 1.15), light: { stars: '#fff0a8', edge: '#b9e27a' } },
+  suigin: { mouth: new THREE.Vector3(-0.13, 1.87, 0.98), light: { stars: '#dffaff', edge: '#c4e6ff' } },
+  ryusei: { mouth: new THREE.Vector3(-0.32, 1.75, 1.11), light: { stars: '#ffe9b8', edge: '#ffc890' } },
+  gaikotsu: { mouth: new THREE.Vector3(-0.02, 2.2, 0.36), light: { stars: '#c8ffe6', edge: '#6fe8b4' } },
+  nichirin: { mouth: new THREE.Vector3(0.12, 2.02, 0.8), light: { stars: '#fff3c4', edge: '#ffd27a' } },
+  kurayami: { mouth: new THREE.Vector3(0, 2, 0.61), light: { stars: '#f0d8ff', edge: '#a050ff' } },
 };
 
 const SIDE_LEAN = 0.3;
@@ -67,7 +84,7 @@ function sculptureOf(id: DragonId): Sculpture | null {
 }
 
 export function prepareDragon(id: DragonId): void {
-  if (!sculptureOf(id)) bakedOf(id);
+  if (!readyModel(id)) bakedOf(id);
 }
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -127,6 +144,21 @@ export class DragonView {
 
   get isOutdated(): boolean {
     return !this.sky && modelOf(this.id) !== null;
+  }
+
+  renewed(): DragonView {
+    if (this.sky || !readyModel(this.id)) return this;
+    const next = new DragonView(this.id);
+    next.object.position.copy(this.object.position);
+    next.wanted = next.limit(this.wanted);
+    next.heading = next.limit(this.heading);
+    next.strike = this.strike;
+    next.fury = this.fury;
+    next.landing = this.landing;
+    this.object.parent?.add(next.object);
+    this.dispose();
+    next.update(0, 0);
+    return next;
   }
 
   moveTo(hex: Hex): void {

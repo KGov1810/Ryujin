@@ -15,7 +15,12 @@ export interface Model extends HunterModel {
   mask: THREE.Texture;
 }
 
-export const sculptedIds = ['okibi', 'shizuku', 'hibana'] as const satisfies readonly DragonId[];
+export const sculptedIds = [
+  'okibi', 'shizuku', 'hibana',
+  'ishigaki', 'wakaba', 'hayate', 'tsurara', 'dokunuma', 'kurogane', 'tsukikage', 'sango',
+  'kazan', 'inazuma', 'shikkoku', 'kodama', 'suigin', 'ryusei', 'gaikotsu',
+  'nichirin', 'kurayami',
+] as const satisfies readonly DragonId[];
 
 const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
 const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
