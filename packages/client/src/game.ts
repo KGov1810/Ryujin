@@ -10,6 +10,7 @@ import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
 import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
+import type { Road } from './scene/casts/spell.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
 import { discard } from './scene/decor.ts';
@@ -70,10 +71,14 @@ export class Game {
     this.map = new WorldMap(biomeOf(level));
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
+    this.effects.onPieces = (geometries) => this.zones.fill(geometries);
+    this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
+    void this.effects.load();
     this.terrain = this.build(level);
     this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
+    this.stage.renderer.compile(this.stage.scene, this.rig.camera);
   }
 
   open(level: Level): void {
@@ -262,7 +267,7 @@ export class Game {
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
-    this.crowd.land = this.zones.land = terrain.height;
+    this.crowd.land = this.zones.land = this.effects.streams.land = terrain.height;
     this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
   }
@@ -321,7 +326,7 @@ export class Game {
     const { rhythm, beam } = dragons[dragon];
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
-    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0 });
+    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
   }
 
   private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
@@ -338,7 +343,7 @@ export class Game {
       points,
       place: this.meetingOf(targets) ?? view.object.position.clone(),
       dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
-      road: roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) })),
+      road: this.road(),
     });
     this.rig.jolt();
   }
@@ -348,6 +353,10 @@ export class Game {
     if (met.length === 0) return null;
     const places = met.map(({ id, progress, route }) => toWorld(enemyPosition(this.level, progress, route), this.crowd.heightOf(id)));
     return places.reduce((sum, place) => sum.add(place), new THREE.Vector3()).divideScalar(places.length);
+  }
+
+  private road(): Road {
+    return roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) }));
   }
 
   private cellsToSanctuary(hex: Hex): number {

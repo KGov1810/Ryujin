@@ -11,7 +11,7 @@ export interface Insets {
   right?: number;
 }
 
-const TILT = 1.07;
+export const TILT = 1.07;
 const MIN_ZOOM = 0.45;
 
 export class CameraRig {

@@ -1,0 +1,28 @@
+import type * as THREE from 'three';
+import type { Effects } from '../effects.ts';
+
+export type Road = { at: THREE.Vector3; order: number }[];
+
+export interface Shot {
+  from: THREE.Vector3;
+  center: THREE.Vector3;
+  radius: number;
+  points: readonly [THREE.Vector3, ...THREE.Vector3[]];
+  special: boolean;
+  heat: number;
+  road: Road;
+}
+
+export interface Cast {
+  center: THREE.Vector3;
+  radius: number;
+  points: THREE.Vector3[];
+  place: THREE.Vector3;
+  dragons: THREE.Vector3[];
+  road: Road;
+}
+
+export interface Spell {
+  attack(effects: Effects, shot: Shot): void;
+  power(effects: Effects, cast: Cast): void;
+}

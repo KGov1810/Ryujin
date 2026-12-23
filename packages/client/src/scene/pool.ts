@@ -6,6 +6,15 @@ interface Look {
   blended?: boolean;
 }
 
+const GRAIN = 128;
+
+const grain = (() => {
+  const values = Uint8Array.from({ length: GRAIN * GRAIN }, (_, i) => { const mixed = Math.imul(i + 1, 0x9e3779b1); return Math.imul(mixed ^ (mixed >>> 15), 0x85ebca6b) >>> 24; });
+  const texture = new THREE.DataTexture(values, GRAIN, GRAIN, THREE.RedFormat);
+  Object.assign(texture, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, needsUpdate: true });
+  return texture;
+})();
+
 const lifetime = `
   attribute vec2 aLife;
   uniform float uTime;
@@ -28,7 +37,7 @@ export class Pool {
     for (const [name, size] of Object.entries({ ...fields, aLife: 2 })) geometry.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(capacity * size), size).setUsage(THREE.DynamicDrawUsage));
     geometry.instanceCount = 0;
     const material = new THREE.ShaderMaterial({
-      uniforms: { uTime: this.time },
+      uniforms: { uTime: this.time, uNoise: { value: grain } },
       vertexShader: lifetime + vertexShader,
       fragmentShader,
       side: THREE.DoubleSide,
@@ -77,10 +86,9 @@ export const noise = `
     q += dot(q, q.yzx + 33.33);
     return fract((q.x + q.y) * q.z);
   }
+  uniform sampler2D uNoise;
   float noise(vec2 p) {
-    vec2 cell = floor(p);
     vec2 f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(scatter(cell), scatter(cell + vec2(1.0, 0.0)), f.x), mix(scatter(cell + vec2(0.0, 1.0)), scatter(cell + 1.0), f.x), f.y);
+    return textureLod(uNoise, (floor(p) + f * f * (3.0 - 2.0 * f) + 0.5) / ${GRAIN}.0, 0.0).r;
   }
 `;

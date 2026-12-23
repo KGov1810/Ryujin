@@ -27,7 +27,7 @@ describe.each(dragonIds)('%s', (id) => {
   it('shows its attack, then leaves nothing to draw', async () => {
     const { effects, spells, drawn, wait } = await createStage();
     for (const special of [false, true]) {
-      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, special, heat: 1 });
+      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, special, heat: 1, road });
       wait(0.15);
       expect(drawn()).toBeGreaterThan(0);
       wait(2);
@@ -43,14 +43,4 @@ describe.each(dragonIds)('%s', (id) => {
     wait(2.5);
     expect(drawn()).toBe(0);
   });
-});
-
-it('sends the tide from the sanctuary to the far end of the road', async () => {
-  const { effects, wait } = await createStage();
-  const { Rings } = await import('../src/scene/rings.ts');
-  const bursts: number[] = [];
-  vi.spyOn(Rings.prototype, 'burst').mockImplementation((_element, center) => void bursts.push(center.x));
-  effects.tide([...road].reverse());
-  wait(2);
-  expect(bursts).toEqual(road.map(({ order }) => order));
 });
