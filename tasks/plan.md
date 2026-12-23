@@ -77,23 +77,25 @@ Points de victoire gagnés en remplaçant un dragon de départ, à niveau égal,
 
 | Dragon | Rareté | Moyenne | Bon joueur | Joueur ordinaire |
 | --- | --- | --- | --- | --- |
-| Ishigaki | Commun | +7,2 | +0,4 | +14,0 |
-| Wakaba | Commun | +9,6, mais −17,6 en raid aérien | +0,6 | +18,6 |
-| Hayate | Commun | +12,1 | +5,2 | +19,0 |
-| Tsurara | Peu commun | +11,9 | +5,4 | +18,4 |
-| Dokunuma | Peu commun | +12,3 | +4,5 | +20,2 |
-| Kurogane | Peu commun | +6,1 | +6,1 | +6,1 |
-| Tsukikage | Peu commun | +9,8 | +4,3 | +15,4 |
-| Sango | Peu commun | +10,2 | +3,8 | +16,6 |
-| Kazan | Rare | +9,3 | +7,2 | +11,3 |
-| Inazuma | Rare | +9,9 | +4,2 | +15,7 |
-| Shikkoku | Rare | +10,6 | +5,3 | +15,9 |
-| Kodama | Rare | +10,9 | +4,9 | +16,9 |
-| Suigin | Épique | +12,8 | +7,4 | +18,1 |
-| Ryūsei | Épique | +12,2 | +4,2 | +20,1 |
-| Gaikotsu | Épique | +12,0 | +6,5 | +17,4 |
+| Ishigaki | Commun | −2,4 | −9,6 | +4,8 |
+| Wakaba | Commun | +1,7, mais −21,2 en raid aérien | −6,4 | +9,8 |
+| Hayate | Commun | +2,4 | −3,6 | +8,5 |
+| Tsurara | Peu commun | +3,7 | −1,8 | +9,3 |
+| Dokunuma | Peu commun | +6,5 | −0,9 | +14,0 |
+| Kurogane | Peu commun | +5,3 | +4,6 | +6,0 |
+| Tsukikage | Peu commun | +3,0 | −1,2 | +7,2 |
+| Sango | Peu commun | +2,2 | −3,1 | +7,6 |
+| Kazan | Rare | +5,7 | +3,5 | +7,9 |
+| Inazuma | Rare | +6,4 | +1,1 | +11,8 |
+| Shikkoku | Rare | +4,5 | −1,1 | +10,0 |
+| Kodama | Rare | +4,7 | +0,4 | +9,0 |
+| Suigin | Épique | +8,3 | +3,9 | +12,6 |
+| Ryūsei | Épique | +10,7 | +2,7 | +18,7 |
+| Gaikotsu | Épique | +7,4 | +2,3 | +12,5 |
 | Nichirin | Légendaire | +14,5 | +7,7 | +21,2 |
 | Kurayami | Légendaire | +14,6 | +6,8 | +22,5 |
 
 - **Sango** était à +37 points pour un bon joueur. L'ancien joueur simulé attendait de pouvoir la poser en premier, n'y arrivait jamais, et faussait la mesure.
 - **À revoir dans la tâche 14 :** Okibi porte l'équipe de départ, Shizuku n'y apporte presque rien. Pour un joueur ordinaire à son niveau, les 3 dragons gagnent 23 % des cartes, et 20 % sans Shizuku.
+- **Niveaux :** à niveau égal, ces écarts restent les mêmes du niveau 8 au niveau 60, car les dégâts et la vie des ennemis montent au même rythme.
+- **Fusions :** 5 fusions donnent autant de dégâts que 10 niveaux de plus. Un commun fusionné 5 fois vaut alors à peu près un légendaire sans fusion.
