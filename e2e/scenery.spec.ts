@@ -25,6 +25,7 @@ const compare = (page: Page, isShaken = false) => page.evaluate((shaken) => {
   if (shaken) rig.jolt();
   rig.update(0.02);
   const alive = draw(false);
+  stage.refreshShadows();
   const still = draw(true);
   rig.update(1);
   return { moved: differing(rest.pixels, alive.pixels), changed: differing(alive.pixels, still.pixels), saved: alive.calls - still.calls };
@@ -54,9 +55,10 @@ test('the scenery stands still with four dragons, without changing the picture',
 
   await page.evaluate(async () => {
     const { renderer } = window.ryujin!.game.stage;
-    const restored = new Promise((resolve) => renderer.domElement.addEventListener('webglcontextrestored', resolve, { once: true }));
+    const once = (type: string) => new Promise((resolve) => renderer.domElement.addEventListener(type, () => window.setTimeout(resolve), { once: true }));
+    const [lost, restored] = [once('webglcontextlost'), once('webglcontextrestored')];
     renderer.forceContextLoss();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+    await lost;
     renderer.forceContextRestore();
     await restored;
   });
