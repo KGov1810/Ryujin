@@ -3,6 +3,12 @@ import { chromium } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { MeshoptSimplifier } from 'meshoptimizer';
 import * as THREE from 'three';
+import { bakeColors, soften, unwrapCharts } from './atlas.ts';
+import type { Mesh } from './charts.ts';
+import { markPixels } from './marks.ts';
+import type { Marks } from './marks.ts';
+import { mend } from './mend.ts';
+import type { Mend } from './mend.ts';
 
 const BYTE = 5120;
 const FLOAT = 5126;
@@ -14,24 +20,40 @@ const GUTTER = 2;
 const BLEED = 24;
 const GRID = 200;
 const SOURCE_SIZE = 2048;
+const SHARP_SIZE = 4096;
+const DRAFT = 600_000;
+const CREASE = 0.4;
+const PUFF = 0.006;
+const BUDGET = 705_000;
+const HEAD = { triangles: 1.7, paint: 1.4 };
 
 interface Detail {
   triangles: number;
   color: number;
   quality: number;
-  repaint: boolean;
+  paint: 'copy' | 'patches' | 'charts';
 }
 
-const dragon: Detail = { triangles: 12_000, color: 1024, quality: 0.76, repaint: false };
-const hunter: Detail = { triangles: 1500, color: 384, quality: 0.72, repaint: true };
+const dragon: Detail = { triangles: 12_000, color: 1024, quality: 0.76, paint: 'copy' };
+const statue: Detail = { triangles: 15_000, color: 1024, quality: 0.8, paint: 'charts' };
+const hunter: Detail = { triangles: 1500, color: 384, quality: 0.72, paint: 'patches' };
 const hound: Detail = { ...hunter, triangles: 600 };
 const giant: Detail = { ...hunter, triangles: 3000, color: 512 };
+
+interface Ball {
+  at: [number, number, number];
+  radius: number;
+}
 
 interface Shape {
   height: number;
   turn: number;
   depth: number;
   base?: number;
+  head?: Ball;
+  tone?: [number, number, number];
+  mends?: Mend[];
+  marks?: Marks;
   detail: Detail;
 }
 
@@ -39,6 +61,23 @@ const shapes: Record<string, Shape> = {
   okibi: { height: 2.7, turn: 0, depth: 1, detail: dragon },
   shizuku: { height: 2.6, turn: Math.PI / 2, depth: 1.8, detail: dragon },
   hibana: { height: 2.8, turn: 0, depth: 1, detail: dragon },
+  ishigaki: { height: 1.9, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.4, 1.35], radius: 0.45 }, tone: [1.2, 1.2, 1.25], marks: { stars: [], glow: [{ hue: [25, 45], saturation: [0.6, 0.8], value: [0.8, 0.95], strength: 1 }] } },
+  wakaba: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0.1, 1.8, 0.4], radius: 0.45 }, marks: { stars: [], glow: [] } },
+  hayate: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0, 2, 1.16], radius: 0.4 }, tone: [0.84, 0.87, 0.92], marks: { stars: [{ hue: [200, 225], saturation: [0.3, 0.5], strength: 0.5 }], glow: [] } },
+  tsurara: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0.02, 2.1, 0.6], radius: 0.4 }, marks: { stars: [{ hue: [190, 215], saturation: [0.35, 0.55], strength: 0.5 }], glow: [{ hue: [185, 210], value: [0.9, 1], strength: 0.25 }] } },
+  dokunuma: { height: 2, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.48, 1.14], radius: 0.43 }, marks: { stars: [], glow: [{ hue: [265, 300], saturation: [0.5, 0.7], value: [0.5, 0.8], strength: 1 }, { hue: [20, 50], saturation: [0.8, 0.95], value: [0.8, 0.95], strength: 1 }] } },
+  kurogane: { height: 2.4, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.95, 1.05], radius: 0.45 }, tone: [1.25, 1.25, 1.25], marks: { stars: [], glow: [{ hue: [10, 30], saturation: [0.8, 0.95], value: [0.85, 1], strength: 0.8 }] } },
+  tsukikage: { height: 2.7, turn: 0.4, depth: 1, detail: statue, head: { at: [-0.11, 2.2, 0.41], radius: 0.4 }, tone: [0.84, 0.83, 0.9], marks: { stars: [{ hue: [245, 275], saturation: [0.2, 0.4], strength: 0.8 }], glow: [{ hue: [40, 60], saturation: [0.12, 0.3], value: [0.85, 0.95], strength: 0.4 }] } },
+  sango: { height: 2.7, turn: 0.35, depth: 1, detail: statue, head: { at: [-0.25, 2.1, 0.41], radius: 0.5 }, mends: [{ near: [0.17, 1.5, -0.86], move: [0, 0, 0.12] }], marks: { stars: [{ hue: [175, 200], saturation: [0.5, 0.75], strength: 0.8 }], glow: [{ hue: [35, 50], saturation: [0.7, 0.85], value: [0.75, 0.9], strength: 0.6 }] } },
+  kazan: { height: 2.2, turn: 0, depth: 1, detail: statue, head: { at: [0.03, 1.82, 1.05], radius: 0.43 }, tone: [1.15, 1.1, 1.1], mends: [{ near: [0.42, 1.81, 1.1], move: [-0.1, -0.03, -0.07] }], marks: { stars: [], glow: [{ hue: [5, 55], saturation: [0.7, 0.9], value: [0.6, 0.9], strength: 1 }] } },
+  inazuma: { height: 2.8, turn: 0.25, depth: 1, detail: statue, head: { at: [0.11, 2.15, 0.5], radius: 0.45 }, marks: { stars: [{ hue: [195, 225], saturation: [0.6, 0.85], strength: 0.8 }], glow: [{ hue: [185, 205], saturation: [0.3, 0.5], value: [0.85, 1], strength: 0.3 }] } },
+  shikkoku: { height: 2.5, turn: 0, depth: 1, detail: statue, head: { at: [0.2, 1.5, 1.1], radius: 0.4 }, tone: [1.3, 1.3, 1.3], marks: { stars: [], glow: [{ hue: [260, 300], saturation: [0.5, 0.7], value: [0.45, 0.75], strength: 0.9 }, { hue: [340, 370], saturation: [0.6, 0.8], value: [0.4, 0.7], strength: 1 }] } },
+  suigin: { height: 2.5, turn: 0.3, depth: 1, detail: statue, head: { at: [-0.24, 2.1, 0.54], radius: 1.1 }, tone: [0.82, 0.87, 0.95], marks: { stars: [], glow: [{ hue: [150, 200], saturation: [0.35, 0.6], value: [0.3, 0.6], strength: 1 }] } },
+  ryusei: { height: 2.65, turn: 0.4, depth: 1, detail: statue, head: { at: [-0.27, 1.94, 0.84], radius: 0.38 }, marks: { stars: [{ hue: [215, 260], saturation: [0.4, 0.6], strength: 0.9 }], glow: [{ hue: [35, 55], saturation: [0.35, 0.55], value: [0.8, 0.95], strength: 0.4 }] } },
+  gaikotsu: { height: 2.7, turn: -0.3, depth: 1, detail: statue, head: { at: [-0.18, 2.35, 0.2], radius: 0.4 }, marks: { stars: [], glow: [{ hue: [140, 175], saturation: [0.5, 0.75], value: [0.4, 0.65], strength: 1 }] } },
+  nichirin: { height: 2.9, turn: 0, depth: 1, detail: statue, head: { at: [0.05, 2.2, 0.45], radius: 0.4 }, marks: { stars: [], glow: [{ hue: [32, 52], saturation: [0.4, 0.65], value: [0.85, 1], strength: 0.45 }] } },
+  kurayami: { height: 2.8, turn: -0.3, depth: 1, detail: statue, head: { at: [-0.1, 2.15, 0.42], radius: 0.4 }, tone: [1.15, 1.15, 1.15], marks: { stars: [{ hue: [240, 310], saturation: [0.5, 0.8], value: [0.12, 0.35], strength: 1 }], glow: [{ hue: [260, 310], saturation: [0.4, 0.6], value: [0.6, 0.9], strength: 0.8 }] } },
+  kodama: { height: 2.9, turn: 0, depth: 1, detail: { ...dragon, triangles: 15_000, quality: 0.86 }, marks: { stars: [{ hue: [75, 100], saturation: [0.65, 0.8], value: [0.55, 0.75], strength: 0.35 }], glow: [{ hue: [28, 48], saturation: [0.75, 0.9], value: [0.8, 0.95], strength: 0.6 }] } },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
   swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },
@@ -110,11 +149,11 @@ function removeBase(geometry: THREE.BufferGeometry, share: number): void {
   geometry.setIndex(new THREE.BufferAttribute(kept, 1));
 }
 
-async function reduce(full: THREE.BufferGeometry, { triangles, repaint }: Detail): Promise<THREE.BufferGeometry> {
+async function reduce(full: THREE.BufferGeometry, { triangles, paint }: Detail): Promise<THREE.BufferGeometry> {
   await MeshoptSimplifier.ready;
   const position = full.getAttribute('position').array as Float32Array;
   const uv = full.getAttribute('uv').array as Float32Array;
-  const [index] = MeshoptSimplifier.simplifyWithAttributes(full.getIndex()!.array as Uint32Array, position, 3, uv, 2, repaint ? [0, 0] : [1, 1], null, triangles * 3, 1, ['Permissive', 'Prune']);
+  const [index] = MeshoptSimplifier.simplifyWithAttributes(full.getIndex()!.array as Uint32Array, position, 3, uv, 2, paint === 'patches' ? [0, 0] : [1, 1], null, Math.min(full.getIndex()!.count, triangles * 3), 1, ['Permissive', 'Prune']);
   const [remap, count] = MeshoptSimplifier.compactMesh(index);
   const small = { position: new Float32Array(count * 3), uv: new Float32Array(count * 2) };
   remap.forEach((to, from) => {
@@ -126,6 +165,42 @@ async function reduce(full: THREE.BufferGeometry, { triangles, repaint }: Detail
     .setAttribute('position', new THREE.BufferAttribute(small.position, 3))
     .setAttribute('uv', new THREE.BufferAttribute(small.uv, 2))
     .setIndex(new THREE.BufferAttribute(index, 1));
+}
+
+const swell = ({ at, radius }: Ball, x: number, y: number, z: number, strength: number): number => {
+  const away = Math.hypot(x - at[0], y - at[1], z - at[2]);
+  return away < radius ? strength : 1 + ((strength - 1) * radius) / away;
+};
+
+async function carve(full: THREE.BufferGeometry, { detail, head }: Shape): Promise<Mesh> {
+  await MeshoptSimplifier.ready;
+  const bare = full.getAttribute('position').array as Float32Array;
+  const twins = MeshoptSimplifier.generatePositionRemap(bare, 3);
+  const welded = (full.getIndex()!.array as Uint32Array).map((vertex) => twins[vertex]!);
+  const position = plump(bare, welded);
+  const warped = position.slice();
+  if (head) for (let i = 0; i < warped.length; i += 3) {
+    const by = swell(head, warped[i]!, warped[i + 1]!, warped[i + 2]!, HEAD.triangles);
+    for (let axis = 0; axis < 3; axis++) warped[i + axis] = head.at[axis]! + (warped[i + axis]! - head.at[axis]!) * by;
+  }
+  const [draft] = MeshoptSimplifier.simplify(welded, warped, 3, Math.min(welded.length, DRAFT * 3), 1);
+  const normals = facingOf(warped, draft);
+  const [index] = MeshoptSimplifier.simplifyWithAttributes(draft, warped, 3, normals, 3, [CREASE, CREASE, CREASE], null, Math.min(draft.length, detail.triangles * 3), 1, ['Prune']);
+  const [remap, count] = MeshoptSimplifier.compactMesh(index);
+  const small = new Float32Array(count * 3);
+  remap.forEach((to, from) => to !== 0xffffffff && small.set(position.subarray(from * 3, from * 3 + 3), to * 3));
+  return { position: small, index };
+}
+
+function plump(position: Float32Array, index: Uint32Array): Float32Array {
+  const facing = facingOf(position, index);
+  return position.map((v, i) => v + facing[i]! * PUFF);
+}
+
+function facingOf(position: Float32Array, index: Uint32Array): Float32Array {
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(position, 3)).setIndex(new THREE.BufferAttribute(index, 1));
+  geometry.computeVertexNormals();
+  return geometry.getAttribute('normal').array as Float32Array;
 }
 
 const cornersOf = (geometry: THREE.BufferGeometry, triangle: number): THREE.Vector3[] =>
@@ -278,13 +353,12 @@ function repaint(small: THREE.BufferGeometry, full: THREE.BufferGeometry, pictur
   return pixels;
 }
 
-function pose(geometry: THREE.BufferGeometry, { height, turn, depth }: Shape): void {
+function place(geometry: THREE.BufferGeometry, { height, turn, depth }: Shape): void {
   geometry.scale(1, 1, depth).rotateY(turn);
   geometry.computeBoundingBox();
   const { min, max } = geometry.boundingBox!;
   const scale = height / (max.y - min.y);
   geometry.translate(-(min.x + max.x) / 2, -min.y, -(min.z + max.z) / 2).scale(scale, scale, scale);
-  smooth(geometry);
 }
 
 function packNormals(normal: THREE.BufferAttribute | THREE.InterleavedBufferAttribute): Int8Array {
@@ -293,7 +367,7 @@ function packNormals(normal: THREE.BufferAttribute | THREE.InterleavedBufferAttr
   return packed;
 }
 
-function writeGlb(geometry: THREE.BufferGeometry, path: string): void {
+function writeGlb(geometry: THREE.BufferGeometry, path: string): number {
   const position = geometry.getAttribute('position');
   const index = geometry.getIndex()!;
   const small = position.count <= 0xffff;
@@ -341,8 +415,10 @@ function writeGlb(geometry: THREE.BufferGeometry, path: string): void {
   const binary = Buffer.alloc(8);
   binary.writeUInt32LE(offset, 0);
   binary.write('BIN\0', 4);
-  writeFileSync(path, Buffer.concat([header, json, binary, ...chunks]));
+  const bytes = Buffer.concat([header, json, binary, ...chunks]);
+  writeFileSync(path, bytes);
   console.log(`${path}: ${index.count / 3} triangles, ${position.count} vertices`);
+  return bytes.length;
 }
 
 async function writeTextures(page: Page, url: string, out: string, name: string, detail: Detail): Promise<void> {
@@ -383,6 +459,14 @@ async function writeTextures(page: Page, url: string, out: string, name: string,
   writeFileSync(`${out}-mask.webp`, Buffer.from(mask!.split(',')[1]!, 'base64'));
 }
 
+const encodeMarks = (page: Page, pixels: Uint8Array, side: number, marks: Marks): Promise<Buffer> =>
+  encode(page, markPixels(pixels, side, MASK_SIZE, marks), MASK_SIZE, { color: MASK_SIZE, quality: 0.6 });
+
+async function encodeWithin(page: Page, pixels: Uint8Array, side: number, detail: Detail, room: number): Promise<Buffer> {
+  const picture = await encode(page, pixels, side, detail);
+  return picture.length <= room ? picture : encodeWithin(page, pixels, side, { ...detail, quality: detail.quality - 0.03 }, room);
+}
+
 async function readPicture(page: Page, url: string, side: number): Promise<Uint8Array> {
   const data = await page.evaluate(async ({ url, side }) => {
     const image = new Image();
@@ -398,7 +482,7 @@ async function readPicture(page: Page, url: string, side: number): Promise<Uint8
   return Buffer.from(data.split(',')[1]!, 'base64');
 }
 
-async function writePicture(page: Page, pixels: Uint8Array, side: number, path: string, { color, quality }: Detail): Promise<void> {
+async function encode(page: Page, pixels: Uint8Array, side: number, { color, quality }: Pick<Detail, 'color' | 'quality'>): Promise<Buffer> {
   const data = await page.evaluate(async ({ pixels, side, color, quality }) => {
     const bytes = Uint8ClampedArray.from(atob(pixels), (c) => c.charCodeAt(0));
     const image = await createImageBitmap(new ImageData(bytes, side, side));
@@ -409,27 +493,54 @@ async function writePicture(page: Page, pixels: Uint8Array, side: number, path: 
     context.drawImage(image, 0, 0, color, color);
     return canvas.toDataURL('image/webp', quality);
   }, { pixels: Buffer.from(pixels).toString('base64'), side, color, quality });
-  writeFileSync(path, Buffer.from(data.split(',')[1]!, 'base64'));
+  return Buffer.from(data.split(',')[1]!, 'base64');
 }
 
-const folder = 'packages/client/public/models';
+async function sculpt(page: Page, full: THREE.BufferGeometry, picture: string, out: string): Promise<void> {
+  const { detail, head, tone = [1, 1, 1], mends = [], marks = { stars: [], glow: [] } } = shape!;
+  const side = detail.color * 2;
+  place(full, shape!);
+  const small = unwrapCharts(await carve(full, shape!), detail.color, (x, y, z) => (head ? swell(head, x, y, z, HEAD.paint) : 1));
+  soften(small);
+  const skin = { position: full.getAttribute('position').array as Float32Array, uv: full.getAttribute('uv').array as Float32Array, index: full.getIndex()!.array as Uint32Array };
+  const pixels = bakeColors(small, skin, { pixels: await readPicture(page, picture, SHARP_SIZE), side: SHARP_SIZE }, side);
+  mend(small, mends);
+  const mask = await encodeMarks(page, pixels, side, marks);
+  const toned = pixels.map((v, i) => (i % 4 < 3 ? Math.min(255, v * tone[i % 4]!) : v));
+  writeFileSync(`${out}-mask.webp`, mask);
+  writeFileSync(`${out}.webp`, await encodeWithin(page, toned, side, detail, BUDGET - mask.length - writeGlb(small, `${out}.glb`)));
+}
+
+async function convert(page: Page, full: THREE.BufferGeometry, picture: string, out: string): Promise<void> {
+  const { detail, marks } = shape!;
+  const side = detail.color * 2;
+  const reduced = await reduce(full, detail);
+  if (detail.paint === 'copy') {
+    await writeTextures(page, picture, out, name!, detail);
+    if (marks) writeFileSync(`${out}-mask.webp`, await encodeMarks(page, await readPicture(page, picture, side), side, marks));
+    settle(reduced, out);
+    return;
+  }
+  const small = unwrap(reduced, detail.color);
+  const pixels = repaint(small, full, await readPicture(page, picture, SOURCE_SIZE), SOURCE_SIZE, side);
+  writeFileSync(`${out}.webp`, await encode(page, pixels, side, detail));
+  settle(small, out);
+}
+
+function settle(geometry: THREE.BufferGeometry, out: string): void {
+  place(geometry, shape!);
+  smooth(geometry);
+  writeGlb(geometry, `${out}.glb`);
+}
+
+const folder = process.env['MODELS_FOLDER'] ?? 'packages/client/public/models';
 mkdirSync(folder, { recursive: true });
 const { geometry, picture } = readSource(source);
-const { detail, base } = shape;
-if (base) removeBase(geometry, base);
-const reduced = await reduce(geometry, detail);
-const small = detail.repaint ? unwrap(reduced, detail.color) : reduced;
+if (shape.base) removeBase(geometry, shape.base);
 const channel = process.env['BROWSER_CHANNEL'];
 const browser = await chromium.launch(channel ? { channel } : {});
 try {
-  const page = await browser.newPage();
-  if (detail.repaint) {
-    const side = detail.color * 2;
-    const pixels = repaint(small, geometry, await readPicture(page, picture, SOURCE_SIZE), SOURCE_SIZE, side);
-    await writePicture(page, pixels, side, `${folder}/${name}.webp`, detail);
-  } else await writeTextures(page, picture, `${folder}/${name}`, name, detail);
+  await (shape.detail.paint === 'charts' ? sculpt : convert)(await browser.newPage(), geometry, picture, `${folder}/${name}`);
 } finally {
   await browser.close();
 }
-pose(small, shape);
-writeGlb(small, `${folder}/${name}.glb`);

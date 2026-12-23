@@ -1,12 +1,29 @@
 # Model sources and licences
 
-All models were generated with Meshy (meshy.ai) on 2026-12-22 and converted with `scripts/models.ts`.
+All models except Kodama were generated with Meshy (meshy.ai) on 2026-12-22 and 2026-12-23, and converted with `scripts/models.ts`.
 
 | Model | Meshy download |
 |---|---|
 | Okibi | `Meshy_AI_Solarflare_Dragon_20261222_texture.glb` |
 | Shizuku | `Meshy_AI_Moonlit_Celestial_Dragon_20261222_texture.glb` |
 | Hibana | `Meshy_AI_Celestial_Prism_Dragon_20261222_texture.glb` |
+| Ishigaki | `Meshy_AI_StoneDragonBeast3D_20261223_image-to-3d-texture.glb` |
+| Wakaba | `Meshy_AI_young_leaf_dragon_3d_20261223_image-to-3d-texture.glb` |
+| Hayate | `Meshy_AI_Volumetric_Wind_Dragon_20261223_image-to-3d-texture.glb` |
+| Tsurara | `Meshy_AI_Ice_Dragon_20261223_image-to-3d-texture.glb` |
+| Dokunuma | `Meshy_AI_swamp_poison_dragon_model_20261223_image-to-3d-texture.glb` |
+| Kurogane | `Meshy_AI_winged_armored_dragon_20261223_image-to-3d-texture.glb` |
+| Tsukikage | `Meshy_AI_Moon_Dragon_20261223_image-to-3d-texture.glb` |
+| Sango | `Meshy_AI_coral_reef_dragon_3d_20261223_image-to-3d-texture.glb` |
+| Kazan | `Meshy_AI_volcano_dragon_model_20261223_image-to-3d-texture.glb` |
+| Inazuma | `Meshy_AI_Fierce_Celestial_Dragon_3D_20261223_image-to-3d-texture.glb` |
+| Shikkoku | `Meshy_AI_shadow_dragon_model_20261223_image-to-3d-texture.glb` |
+| Suigin | `Meshy_AI_Three_Headed_Silver_Hydra_20261223_image-to-3d-texture.glb` |
+| Kodama | none: sculpted by code for this project |
+| Ryūsei | `Meshy_AI_comet_dragon_3d_20261223_image-to-3d-texture.glb` |
+| Gaikotsu | `Meshy_AI_Chunky_Bone_Dragon_20261223_image-to-3d-texture.glb` |
+| Nichirin | `Meshy_AI_Golden_Sun_Dragon_3D_20261223_image-to-3d-texture.glb` |
+| Kurayami | `Meshy_AI_VoidDragon_20261223_image-to-3d-texture.glb` |
 | Soldier (`soldier`) | `Meshy_AI_Red_Armor_Spearman_20261222_image-to-3d-texture.glb` |
 | Runner (`runner`) | `Meshy_AI_Orange_Hood_Rogue_20261222_image-to-3d-texture.glb` |
 | Hound (`swarm`) | `Meshy_AI_Black_Wolf_Warrior_20261222_image-to-3d-texture.glb` |
@@ -14,6 +31,10 @@ All models were generated with Meshy (meshy.ai) on 2026-12-22 and converted with
 | Healer (`healer`) | `Meshy_AI_Green_Robe_Mage_20261222_image-to-3d-texture.glb` |
 | Colossus (`colossus`) | `Meshy_AI_Armored_Ogre_Warrior_20261222_image-to-3d-texture.glb` |
 
+Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
+
 The flying hunter (`glider`) has no download: it is built in `packages/client/src/scene/glider.ts`.
 
-Licence: made on a paid Meshy plan, as stated by the project member who generated them. Meshy's pricing page says paid users own the assets they create. No credit required.
+Licence of Kodama: original work of this project. No credit required.
+
+Licence of the others: made on a paid Meshy plan, as stated by the project member who generated them. Meshy's pricing page says paid users own the assets they create. No credit required.

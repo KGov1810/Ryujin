@@ -57,9 +57,11 @@ it('can be looked at every frame without starting a download', async () => {
   expect(download).not.toHaveBeenCalled();
 });
 
-it('never asks for the model of a dragon that has none yet', async () => {
+it('downloads the other dragons only when they are asked for', async () => {
   const download = serveModel();
   const { modelOf } = await import('../src/scene/models.ts');
+  page.dispatchEvent(new Event('load'));
+  expect(download).not.toHaveBeenCalledWith('./models/ishigaki.glb');
   expect(modelOf('ishigaki')).toBeNull();
-  expect(download).not.toHaveBeenCalled();
+  expect(download).toHaveBeenCalledWith('./models/ishigaki.glb');
 });
