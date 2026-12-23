@@ -62,13 +62,13 @@ describe('the balance of a den', () => {
     return wins / games;
   };
 
-  it('lets a good player of the same level win more often than not', () => {
+  it('asks a good player of the same level to earn his victory', () => {
     const rate = winRate(true);
-    expect(rate).toBeGreaterThan(0.55);
-    expect(rate).toBeLessThan(0.75);
+    expect(rate).toBeGreaterThan(0.4);
+    expect(rate).toBeLessThan(0.65);
   }, 30_000);
 
   it('punishes a player who never frees his dragons', () => {
-    expect(winRate(false)).toBeLessThan(0.4);
+    expect(winRate(false)).toBeLessThan(0.2);
   }, 30_000);
 });

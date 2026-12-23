@@ -29,9 +29,9 @@ export const SANCTUARY: Hex = { q: 0, r: 0 };
 
 const WORLD_SEED = 20261222;
 const LIVES = 20;
-const EARLY_HEALTH = [114, 126, 130, 128];
-const HEALTH = 107;
-const EARLY_EFFORT = [86, 90, 94, 97];
+const EARLY_HEALTH = [122, 141, 145, 142];
+const HEALTH = 113;
+const EARLY_EFFORT = [86, 93, 96, 98];
 const EFFORT = 100;
 const START_ENERGY = 5;
 const NEIGHBOR_COLORS = 3;

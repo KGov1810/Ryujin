@@ -32,7 +32,7 @@ Elles s’ajoutent au combat actuel.
 
 ## La carte du monde
 
-La difficulté d’une carte est sa distance au sanctuaire, sans maximum. Une carte de difficulté 10 est réglée pour un personnage de niveau 10. En jouant bien, on perd environ une fois sur quatre à son niveau. Les deux premiers anneaux sont plus doux.
+La difficulté d’une carte est sa distance au sanctuaire, sans maximum. Une carte de difficulté 10 est réglée pour un personnage de niveau 10. À son niveau, un joueur simulé perd une fois sur deux avec un placement correct, et une fois sur trois avec le meilleur placement. Le premier anneau est plus doux.
 
 La fiche et la couleur de la pastille disent si une carte est facile, à ton niveau, difficile ou très difficile pour toi. Si une carte te bloque, tu peux la contourner ou gagner des niveaux sur des cartes plus proches.
 
@@ -83,7 +83,7 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 - **Sa cible :** le dragon le plus proche de lui.
 - **S’il atteint le sanctuaire :** la partie est perdue. Il faut le battre.
 - **Sa tanière :** elle n’a jamais de règle spéciale, et se reconnaît à son insigne rouge avec des bois de cerf.
-- **Difficulté :** à niveau égal, un joueur simulé qui libère ses dragons gagne 2 fois sur 3. S’il ne les libère jamais, il gagne moins de 1 fois sur 4.
+- **Difficulté :** à niveau égal, un joueur simulé qui libère ses dragons gagne 1 fois sur 2. S’il ne les libère jamais, il gagne environ 1 fois sur 10.
 
 ## Progression
 
@@ -91,7 +91,7 @@ En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on f
 
 - **Expérience :** 33 points pour une carte de difficulté 1, puis 3 de plus par niveau de difficulté. Une tanière de boss en donne le double.
 - **Dragons :** Okibi, Shizuku et Hibana gagnent la même expérience que toi. Chaque niveau leur donne +4 % de dégâts.
-- **Ennemis :** ils ont 4 % de vie en plus par niveau de difficulté. À niveau égal, un joueur simulé qui place bien ses dragons gagne 93 % des cartes au premier anneau, puis 60 à 80 % à partir du cinquième.
+- **Ennemis :** ils ont 4 % de vie en plus par niveau de difficulté. À niveau égal, un joueur simulé qui place bien ses dragons gagne 92 % des cartes au premier anneau, puis 40 à 65 % à partir du cinquième.
 - **Quatrième place :** elle s’ouvre au niveau 10, après 34 cartes environ. Elle restera vide jusqu’au gacha de l’étape 3.
 - **Éclats draconiques :** ils sont comptés dès l’étape 2 et gardés pour le gacha de l’étape 3.
 

@@ -22,6 +22,12 @@ async function openFromIcon(page: Page, { height, top }: Phone): Promise<void> {
 
 const boxOf = async (page: Page, selector: string) => (await page.locator(selector).boundingBox())!;
 
+async function expectMistAtTheTop(page: Page, panel: string): Promise<void> {
+  const [band, shade] = await page.evaluate((selector) => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector(selector)!).backgroundImage], panel);
+  expect(band).toBe('rgb(188, 208, 203)');
+  expect(shade).toMatch(/^linear-gradient\(rgba\(30, 34, 51, 0\) 59px/);
+}
+
 test('the entry page leaves room for the dragon above the title', async ({ page }) => {
   for (const phone of [{ height: 852, top: 59 }, { height: 793, top: 0 }, { height: 734, top: 0 }]) {
     await openFromIcon(page, phone);
@@ -49,7 +55,16 @@ test('the band of the status bar melts into the picture', async ({ page }) => {
   expect(edge.height).toBeGreaterThan(59 + 40);
   await page.locator('#map-home').click();
   await page.getByRole('button', { name: 'Mon compte' }).click();
-  await expect.poll(() => page.evaluate(() => getComputedStyle(document.body).backgroundColor)).not.toBe('rgb(188, 208, 203)');
+  await expect(page.locator('#account')).toBeVisible();
+  await expectMistAtTheTop(page, '#account');
+  await page.evaluate(() => {
+    const { game, start } = window.ryujin!;
+    start(42);
+    game.place('okibi', { q: 2, r: 3 });
+  });
+  await page.locator('#pause').click();
+  await expect(page.locator('#veil')).toBeVisible();
+  await expectMistAtTheTop(page, '#veil');
 });
 
 test('the loading screen shows before the game is downloaded', async ({ page }) => {

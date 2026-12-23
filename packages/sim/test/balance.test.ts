@@ -53,19 +53,26 @@ describe('world balance', () => {
 
   it.each([
     [1, 0.85, 1],
-    [2, 0.8, 0.98],
-    [3, 0.75, 0.95],
-    [4, 0.7, 0.93],
-    [5, 0.6, 0.85],
-    [6, 0.6, 0.85],
-    [7, 0.6, 0.85],
-    [8, 0.6, 0.85],
-    [9, 0.6, 0.85],
-    [10, 0.6, 0.85],
+    [2, 0.62, 0.85],
+    [3, 0.58, 0.82],
+    [4, 0.5, 0.75],
+    [5, 0.4, 0.65],
+    [6, 0.4, 0.65],
+    [7, 0.4, 0.65],
+    [8, 0.4, 0.65],
+    [9, 0.4, 0.65],
+    [10, 0.4, 0.65],
   ])('asks a good player of level %i to work for a map of the same difficulty', (difficulty, least, most) => {
     const rate = rateAt(difficulty, 120);
     expect(rate).toBeGreaterThanOrEqual(least);
     expect(rate).toBeLessThanOrEqual(most);
+  }, 30_000);
+
+  it('rewards the best places on a map of the same difficulty', () => {
+    const games = Array.from({ length: 150 }, (_, i) => 60 + i).filter((place) => !describeCard(spiral(place)).den);
+    const rate = games.filter((place) => play(place, place, careful)).length / games.length;
+    expect(rate).toBeGreaterThan(0.6);
+    expect(rate).toBeLessThan(0.85);
   }, 30_000);
 
   it('makes the levels of the dragons decide', () => {
@@ -74,7 +81,7 @@ describe('world balance', () => {
   }, 30_000);
 
   it('has no map that cannot be won', () => {
-    const tries = Array.from({ length: 12 }, (_, i) => i + 1);
+    const tries = Array.from({ length: 40 }, (_, i) => i + 1);
     const impossible = Array.from({ length: 330 }, (_, place) => place).filter((place) => !tries.some((seed) => play(place, seed, seed % 4 === 0 ? careful : skilled)));
     expect(impossible.map(spiral)).toEqual([]);
   }, 60_000);

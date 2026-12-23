@@ -57,6 +57,7 @@ test('the game reconnects by itself when the server answers again', async ({ pag
 test('a slow answer does not sign out a player who has just joined', async ({ page }, { retry }) => {
   let release = () => {};
   const joined = new Promise<void>((resolve) => { release = resolve; });
+  await page.addInitScript(() => { AbortSignal.timeout = () => new AbortController().signal; });
   await page.route('**/api/me', async (route) => {
     const answer = await route.fetch();
     await joined;

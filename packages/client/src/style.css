@@ -39,10 +39,6 @@ body {
   background: var(--mist);
 }
 
-body:is([data-screen='join'], [data-screen='recover'], [data-screen='code'], [data-screen='account']) { background: color-mix(in srgb, var(--ink) 90%, var(--mist)); }
-body[data-screen='result'] { background: color-mix(in srgb, var(--ink) 30%, var(--mist)); }
-body:has(#veil:not([hidden])) { background: color-mix(in srgb, var(--ink) 72%, var(--mist)); }
-
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html { height: 100vh; height: 100lvh; }
 }
@@ -500,11 +496,14 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 
 .panel > :first-child { margin-top: auto; }
 #home { padding-bottom: calc(var(--safe-bottom) + 20px); }
-#join, #recover, #code, #account { background: rgb(30 34 51 / 0.9); }
+#join, #recover, #code, #account { --shade: rgb(30 34 51 / 0.9); background: var(--shade); }
 
-#veil { justify-content: center; background: rgb(30 34 51 / 0.72); }
+#veil { --shade: rgb(30 34 51 / 0.72); justify-content: center; background: var(--shade); }
 #veil > :first-child { margin-top: 0; }
 #result { background: linear-gradient(rgb(30 34 51 / 0.3), rgb(30 34 51 / 0.85) 50%, rgb(30 34 51 / 0.95)); }
+
+#edge:not([hidden]) ~ :is(#join, #recover, #code, #account, #veil) { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), var(--shade) calc(var(--safe-top) + 130px)); }
+#edge:not([hidden]) ~ #result { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), rgb(30 34 51 / 0.85) 50%, rgb(30 34 51 / 0.95)); }
 
 .panel h1, .panel h2 {
   font-family: 'Grenze Gotisch', 'Grenze', serif;
