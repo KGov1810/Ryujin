@@ -1,32 +1,18 @@
-import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragonIds, dragons, enemies, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enemies, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
+import { abilities, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
-import type { Element } from './rouse.ts';
-
-const abilities: Record<DragonId, string> = {
-  okibi: 'Souffle un cône de feu qui touche plusieurs ennemis et les brûle 3 secondes.',
-  shizuku: 'Ses bulles ralentissent la cible de 25 % pendant 2 secondes.',
-  hibana: 'Son éclair rebondit sur un deuxième ennemi proche.',
-};
-
-const powers: Record<DragonId, (range: number) => string> = {
-  okibi: (range) => `Embrase tous les ennemis à ${range} cases ou moins.`,
-  shizuku: (range) => `Inonde les ennemis à ${range} cases ou moins et les ralentit de 80 % pendant 4 secondes.`,
-  hibana: () => 'Foudroie les 8 ennemis les plus avancés, où qu’ils soient.',
-};
 
 const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
   powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
   swift: ({ stats }) => ` (${Math.min(stats.calls, CALLS_FOR_CHALLENGE)} sur ${CALLS_FOR_CHALLENGE})`,
 };
 
-const elements: Record<DragonId, Element> = { okibi: 'fire', shizuku: 'water', hibana: 'lightning' };
-
 type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
 
-const refusals: Record<Refusal, string> = {
-  blocked: 'Pose le dragon sur une case d’herbe libre.',
+const refusals: Record<Refusal, string | ((dragon: DragonId) => string)> = {
+  blocked: (dragon) => `Pose ${dragons[dragon].name} sur ${groundOf(dragon)} libre.`,
   energy: 'Pas assez d’énergie : bats des ennemis pour en gagner.',
   placed: 'Ce dragon est déjà posé.',
   absent: 'Pose d’abord ce dragon sur le terrain.',
@@ -34,6 +20,8 @@ const refusals: Record<Refusal, string> = {
   empty: 'Aucun ennemi à portée de ce pouvoir.',
   held: 'Ce dragon est pris au filet : touche-le pour le libérer.',
 };
+
+const ONE_ROW = 4;
 
 export interface HudActions {
   pause(): void;
@@ -44,7 +32,8 @@ export interface HudActions {
 }
 
 export class Hud {
-  readonly cards = new Map<DragonId, HTMLButtonElement>();
+  readonly dock = element('dock');
+  private readonly cards = new Map<DragonId, HTMLButtonElement>();
   private readonly lives = element('lives');
   private readonly wave = element<HTMLButtonElement>('wave');
   private readonly energy = element('energy');
@@ -64,22 +53,11 @@ export class Hud {
     this.wave.addEventListener('click', () => actions.callWave());
     element('unleash').addEventListener('click', () => this.inspected && actions.unleash(this.inspected));
     element('retreat').addEventListener('click', () => this.inspected && actions.retreat(this.inspected));
-    const tray = element('tray');
-    for (const id of dragonIds) {
-      const { name, cost } = dragons[id];
-      const card = document.createElement('button');
-      card.type = 'button';
-      card.className = 'card';
-      card.dataset['dragon'] = id;
-      card.dataset['element'] = elements[id];
-      card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span>`;
-      this.cards.set(id, card);
-      tray.append(card);
-    }
   }
 
-  prepare(card: Card | null): void {
+  prepare(card: Card | null, team: readonly DragonId[]): void {
     this.card = card;
+    this.field(team);
     element('goals').hidden = !card;
     element('goal-rule').hidden = !card?.rule;
     if (card?.rule) setText(element('goal-rule'), ruleTexts[card.rule].name);
@@ -132,7 +110,7 @@ export class Hud {
     const place = this.bonusAt(placed.hex);
     setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}`);
     setText(element('details-text'), `${abilities[dragon]} Portée : ${rangeOf(level, dragon, placed.hex)} cases. ${place}`.trim());
-    setText(element('details-power'), `${power.name} : ${powers[dragon](powerRangeOf(level, dragon, placed.hex))}`);
+    setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[dragon](powerRangeOf(level, dragon, placed.hex))}`);
     setText(element('unleash'), `${power.name} (${powerCostOf(level, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
   }
@@ -144,8 +122,9 @@ export class Hud {
     element('pause').setAttribute('aria-label', paused ? 'Reprendre' : 'Pause');
   }
 
-  refuse(check: Refusal): void {
-    this.say(refusals[check]);
+  refuse(check: Refusal, dragon: DragonId): void {
+    const text = refusals[check];
+    this.say(typeof text === 'string' ? text : text(dragon));
   }
 
   say(message: string, duration = 2200): void {
@@ -162,6 +141,28 @@ export class Hud {
   hint(hex: Hex): void {
     const text = this.bonusAt(hex);
     if (text) this.say(text, 1500);
+  }
+
+  private field(team: readonly DragonId[]): void {
+    if (team.length === this.cards.size && team.every((id) => this.cards.has(id))) return;
+    this.cards.clear();
+    for (const id of team) this.cards.set(id, this.createCard(id));
+    element('tray').replaceChildren(...this.cards.values());
+    const cells = team.length + 1;
+    this.dock.classList.toggle('is-tight', team.length > 3);
+    this.dock.classList.toggle('is-double', team.length > ONE_ROW);
+    this.dock.style.setProperty('--columns', String(team.length > ONE_ROW ? Math.ceil(cells / 2) : cells));
+  }
+
+  private createCard(id: DragonId): HTMLButtonElement {
+    const { name, cost } = dragons[id];
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card';
+    card.dataset['dragon'] = id;
+    card.dataset['element'] = elements[id];
+    card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span>`;
+    return card;
   }
 
   private introduce(battle: Battle): void {

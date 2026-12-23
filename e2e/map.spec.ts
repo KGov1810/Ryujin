@@ -44,7 +44,8 @@ test('a lost map can be tried again', async ({ page }, { retry }) => {
   const again = await startCard(page, 'Réessayer');
   expect(again.card).toEqual(card);
   await page.locator('#pause').click();
-  await expect(page.locator('#toast')).toContainText('Pose un premier dragon');
+  await page.getByRole('button', { name: 'Quitter le niveau' }).click();
+  await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();
 });
 
 test('the next wave can be called early', async ({ page }, { retry }) => {

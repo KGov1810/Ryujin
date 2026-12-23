@@ -1,6 +1,6 @@
 # Ryujin : document de conception
 
-Version du 22 décembre 2026. Plan en cours : [étape 2](step-2.md).
+Version du 23 décembre 2026. Plan en cours : [étape 3](step-3.md).
 
 ## L’essentiel
 
@@ -44,7 +44,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 | Planeur | Vole : ignore le blocage et les ronces | ×0,8 | 2 | 1 |
 | Porte-bouclier | Armure : 50 % de dégâts en moins | ×1,5 | 2 | 2 |
 | Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
-| Colosse | Lent, ne peut pas être repoussé | ×6 | 5 | 5 |
+| Colosse | Lent, repoussé 2 fois moins | ×6 | 5 | 5 |
 | Boss | Un pouvoir propre à chaque zone | ×14 | 15 | 20, la partie est perdue |
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
@@ -84,7 +84,7 @@ Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent 
 
 Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
 
-Brasier, Déluge et Orage sont déjà jouables. Les 17 autres sont des propositions, à régler quand chaque dragon arrivera dans le jeu.
+Les pouvoirs des 11 dragons communs et peu communs sont jouables à l’entraînement. Ceux des 9 autres seront réglés quand chaque dragon arrivera dans le jeu.
 
 | Dragon | Pouvoir | Coût (énergie) | Effet |
 | --- | --- | --- | --- |

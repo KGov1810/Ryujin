@@ -68,7 +68,7 @@
       <button id="retreat" class="button plain" type="button"></button>
     </div>
   </section>
-  <div class="dock">
+  <div id="dock">
     <div class="energy" aria-label="Énergie"><i class="gem"></i><span id="energy"></span></div>
     <div id="tray"></div>
   </div>
@@ -95,7 +95,10 @@
   <button id="open-recover" class="button plain for-guest" type="button">Retrouver ma partie</button>
   <button id="play" class="button" type="button">Jouer</button>
   <button id="retry" class="button plain for-offline" type="button">Réessayer</button>
-  <button id="open-account" class="button plain for-member" type="button">Mon compte</button>
+  <div class="actions for-member">
+    <button id="open-training" class="button plain" type="button">Entraînement</button>
+    <button id="open-account" class="button plain" type="button">Mon compte</button>
+  </div>
   <button id="check" class="link" type="button">Tester ce téléphone</button>
   <p id="check-report" role="status" hidden></p>
 </main>
@@ -139,6 +142,21 @@
   <p id="account-error" class="error" role="alert"></p>
   <button id="renew" class="button plain" type="button">Nouveau code</button>
   <button id="erase" class="button danger" type="button">Supprimer mon compte</button>
+  <button class="button plain" type="button" data-home>Retour</button>
+</section>
+
+<section id="training" class="panel" hidden>
+  <h2>Entraînement</h2>
+  <div class="form">
+    <div class="choice"><h3>Menace</h3><p id="drill-advice"></p></div>
+    <div id="drill-threats" role="group" aria-label="Menace"></div>
+    <div class="choice"><h3><label for="drill-difficulty">Difficulté</label></h3><output id="drill-level" for="drill-difficulty"></output></div>
+    <input id="drill-difficulty" type="range" min="1" max="20" step="1">
+    <div class="choice"><h3>Dragons</h3><p id="drill-count"></p></div>
+    <div id="drill-dragons" role="group" aria-label="Dragons"></div>
+    <p id="drill-note" role="status"></p>
+  </div>
+  <button id="drill-start" class="button" type="button">Commencer</button>
   <button class="button plain" type="button" data-home>Retour</button>
 </section>
 

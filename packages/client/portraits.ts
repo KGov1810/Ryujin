@@ -1,7 +1,7 @@
 import type { DragonId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { DragonView } from './src/scene/dragons.ts';
-import { modelOf } from './src/scene/models.ts';
+import { modelOf, sculptedIds } from './src/scene/models.ts';
 
 declare global {
   interface Window {
@@ -14,6 +14,14 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   okibi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.7 },
   shizuku: { look: [-1, 0.1], from: [0, 0.9, 1], aim: [0.4, -0.2, 0], span: 1.6 },
   hibana: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.2, 0], span: 1.75 },
+  ishigaki: { look: [-1, 0.75], from: [0.1, 0.3, 1], aim: [0.45, 0.15, 0], span: 1.9 },
+  wakaba: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.25, 0], span: 1.9 },
+  hayate: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.8 },
+  tsurara: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.5, 0.15, 0], span: 1.9 },
+  dokunuma: { look: [-1, 0.75], from: [0.1, 0.3, 1], aim: [0.4, 0.1, 0], span: 1.7 },
+  kurogane: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.8 },
+  tsukikage: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.2, 0], span: 1.8 },
+  sango: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.35, 0], span: 2.1 },
 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
@@ -21,7 +29,7 @@ const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true,
 
 window.portrait = async (id) => {
   const limit = performance.now() + 20_000;
-  while (!modelOf(id)) {
+  while (!modelOf(id) && sculptedIds.some((sculpted) => sculpted === id)) {
     if (performance.now() > limit) throw new Error(`The model of ${id} did not load`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }

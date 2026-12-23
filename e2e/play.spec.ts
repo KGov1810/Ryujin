@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { forestEdge, formatFingerprint, parseRecording, replay } from '@ryujin/sim';
+import { forestEdge, formatFingerprint, parseRecording, replay, starterRanks } from '@ryujin/sim';
 
 const hexAt = (column: number, row: number) => ({ q: column - (row - (row & 1)) / 2, r: row });
 
@@ -50,7 +50,7 @@ test('three dragons and their powers win the level, and the server rules agree',
   await fightWithPowers(page, 400);
   await expect(page.locator('#result-title')).toHaveText('Victoire');
   const recording = parseRecording(await page.evaluate(() => JSON.parse(JSON.stringify(window.ryujin!.game.recording)) as unknown));
-  const battle = replay(forestEdge, 42, {}, recording!);
+  const battle = replay(forestEdge, 42, starterRanks, recording!);
   expect(battle.status).toBe('won');
   await expect(page.locator('#result-code')).toHaveText(formatFingerprint(battle.fingerprint));
   await page.getByRole('button', { name: 'Rejouer' }).click();

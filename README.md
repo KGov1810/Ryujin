@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : une carte du monde infinie, la même pour tous, avec Okibi, Shizuku et Hibana, les tanières du Grand Veneur et la position des amis. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-2.md](docs/step-2.md) et le suivi dans `tasks/`.
+Étape actuelle : 11 dragons sur 20, à essayer dans l'entraînement avec des équipes de 9. La carte du monde infinie se joue avec Okibi, Shizuku et Hibana en attendant le gacha. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-3.md](docs/step-3.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 
@@ -24,8 +24,9 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | `npm test` | Tests des règles et du serveur |
 | `npm run build` | Vérification des types et construction |
 | `npm run e2e` | Parties complètes dans un navigateur |
-| `npm run balance` | 1 000 parties jouées par des robots sur le niveau d'entraînement |
+| `npm run balance` | 1 000 parties jouées par des robots sur le premier niveau |
 | `npm run balance:world` | Taux de victoire des cartes, difficulté par difficulté |
+| `npm run balance:dragons` | Force de chaque dragon comparée aux dragons de départ, ajoute son nom pour n'en mesurer qu'un |
 | `npm run calibrate` | Nouveau réglage des 40 terrains pour chaque menace (10 minutes environ) |
 | `npm run terrains` | Nouvelle sélection des 40 terrains, puis réglage |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |

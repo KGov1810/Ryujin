@@ -1,5 +1,5 @@
 import { mkdirSync } from 'node:fs';
-import { careful, describeCard, dragonIds, hexDistance, levelOf, neighbors, recordPlan, replay, rewardOf, RULES, SANCTUARY, skilled, spiral } from '@ryujin/sim';
+import { careful, describeCard, hexDistance, levelOf, neighbors, recordPlan, replay, rewardOf, RULES, SANCTUARY, skilled, spiral, starterIds } from '@ryujin/sim';
 import type { Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTestHarness } from 'wrangler';
@@ -64,7 +64,7 @@ describe('joining', () => {
   it('creates a player with three dragons and a protected session', async () => {
     const { status, body, cookie, setCookie } = await join('Kévin');
     expect(status).toBe(201);
-    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: dragonIds.map((id) => ({ id, rank: 1, experience: 0 })), won: [] });
+    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0 })), won: [] });
     expect(body.recovery).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(setCookie).toContain(flag);
     expect(setCookie).toMatch(/^__Host-/);
@@ -179,7 +179,7 @@ describe('battles', () => {
     expect(first.status).toBe(200);
     expect(first.body).toMatchObject({ won: true, ...reward });
     expect(reward.experience).toBeGreaterThanOrEqual(33);
-    expect(first.body.player).toMatchObject({ rank: 1, experience: reward.experience, shards: 12, won: [[1, 0]], dragons: dragonIds.map((id) => ({ id, rank: 1, experience: reward.experience })) });
+    expect(first.body.player).toMatchObject({ rank: 1, experience: reward.experience, shards: 12, won: [[1, 0]], dragons: starterIds.map((id) => ({ id, rank: 1, experience: reward.experience })) });
     const second = await finishBattle(cookie, ticket.id, recording);
     expect(second.body).toEqual(first.body);
     expect((await me(cookie)).body.shards).toBe(12);

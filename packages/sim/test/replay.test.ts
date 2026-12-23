@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, careful, createBattle, forestEdge, MAX_TICKS, parseRecording, playPlan, replay, step } from '../src/index.ts';
+import { canPlace, careful, createBattle, forestEdge, MAX_TICKS, parseRecording, playPlan, replay, starterRanks, step } from '../src/index.ts';
 import type { Command, Ranks, Recording } from '../src/index.ts';
 
 function record(seed: number, ranks: Ranks): { recording: Recording; fingerprint: number; status: string } {
@@ -28,16 +28,16 @@ describe('replay', () => {
 
   it('gives another result when the ranks are not the real ones', () => {
     const { recording, fingerprint } = record(7, { okibi: 60, shizuku: 60, hibana: 60 });
-    expect(replay(forestEdge, 7, {}, recording).fingerprint).not.toBe(fingerprint);
+    expect(replay(forestEdge, 7, starterRanks, recording).fingerprint).not.toBe(fingerprint);
   });
 
   it('loses without any command', () => {
-    expect(replay(forestEdge, 1, {}, []).status).toBe('lost');
+    expect(replay(forestEdge, 1, starterRanks, []).status).toBe('lost');
   });
 
   it('ignores commands the rules refuse', () => {
     const cheat: Recording = [{ tick: 0, command: { type: 'power', dragon: 'hibana' } }, { tick: 0, command: { type: 'place', dragon: 'okibi', hex: { q: 99, r: 99 } } }];
-    expect(replay(forestEdge, 1, {}, cheat).fingerprint).toBe(replay(forestEdge, 1, {}, []).fingerprint);
+    expect(replay(forestEdge, 1, starterRanks, cheat).fingerprint).toBe(replay(forestEdge, 1, starterRanks, []).fingerprint);
   });
 });
 

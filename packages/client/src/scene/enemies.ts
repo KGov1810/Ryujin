@@ -140,6 +140,9 @@ function colossus(): THREE.Group {
 
 const builders: Record<Exclude<EnemyKind, 'glider'>, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus, huntsman };
 
+const FROZEN = new THREE.Color(1.1, 1.9, 2.8);
+const STUNNED = new THREE.Color(1.9, 1.7, 0.7);
+
 export class EnemyCrowd {
   readonly object = new THREE.Group();
   private readonly bodies: Record<EnemyKind, THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>>;
@@ -151,6 +154,7 @@ export class EnemyCrowd {
   private readonly previous = new Map<number, number>();
   private readonly flashes = new Map<number, number>();
   private readonly flying = new Set<number>();
+  private readonly iced = new Set<number>();
   land: (x: number, z: number) => number = () => GROUND;
 
   constructor() {
@@ -184,6 +188,10 @@ export class EnemyCrowd {
 
   hurt(id: number): void {
     this.flashes.set(id, 0.14);
+  }
+
+  ice(id: number): void {
+    this.iced.add(id);
   }
 
   heightOf(id: number): number {
@@ -249,8 +257,12 @@ export class EnemyCrowd {
       body.setMatrixAt(slot, matrix.compose(V(at.x, at.y + hop, at.z), turn, size));
       body.geometry.getAttribute('stride').setX(slot, calm ? 0 : stride);
       const flash = this.flashes.get(enemy.id) ?? 0;
+      const pulse = calm ? 0 : Math.sin(time * 14 + enemy.id);
+      if (enemy.stunTicks === 0) this.iced.delete(enemy.id);
       if (flash > 0) color.setRGB(2.6, 2.4, 2.2);
-      else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + (calm ? 0 : Math.sin(time * 14 + enemy.id) * 0.55), 0.45);
+      else if (enemy.stunTicks > 0) color.copy(this.iced.has(enemy.id) ? FROZEN : STUNNED);
+      else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + pulse * 0.55, 0.45);
+      else if (enemy.poisonTicks > 0) color.setRGB(1.35, 0.6 + pulse * 0.2, 2.2);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
       else color.setRGB(1, 1, 1);
       body.setColorAt(slot, color);

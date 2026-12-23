@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, rewardFor, ruleIds, SANCTUARY } from '../src/index.ts';
+import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, rewardFor, ruleIds, SANCTUARY, trainingLevel } from '../src/index.ts';
 import type { Card, EnemyKind, Hex, ThreatId } from '../src/index.ts';
 
 const around = (radius: number): Hex[] => {
@@ -132,5 +132,24 @@ describe('rewards', () => {
     expect(rewardFor(card({ difficulty: 10, rule: 'famine' }), false)).toMatchObject({ experience: 60, shards: 16 });
     expect(rewardFor(card({ difficulty: 10 }), true)).toMatchObject({ experience: 75, shards: 12, challenge: true });
     expect(rewardFor(card({ difficulty: 10, rule: 'fog' }), true).experience).toBe(93);
+  });
+});
+
+describe('training', () => {
+  it('gives the same battle for the same choices, on every terrain', () => {
+    expect(trainingLevel('raid', 12, 7)).toEqual(trainingLevel('raid', 12, 7));
+    const paths = Array.from({ length: forest.length }, (_, place) => JSON.stringify(trainingLevel('horde', 3, place).path));
+    expect(new Set(paths).size).toBe(forest.length);
+  });
+
+  it('offers every threat at every difficulty, without a special rule', () => {
+    for (const threat of ['horde', 'stampede', 'raid', 'siege'] as const) {
+      for (let difficulty = 1; difficulty <= 20; difficulty++) {
+        const { id, rule, waves } = trainingLevel(threat, difficulty, 3);
+        expect(id).toBe(`training:${threat}:${difficulty}:3`);
+        expect(rule).toBeUndefined();
+        expect(waves.every(({ groups }) => groups.length > 0)).toBe(true);
+      }
+    }
   });
 });

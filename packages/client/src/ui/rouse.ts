@@ -1,4 +1,4 @@
-export type Element = 'fire' | 'water' | 'lightning';
+export type Element = 'fire' | 'water' | 'lightning' | 'stone' | 'leaf' | 'wind' | 'ice' | 'venom' | 'iron' | 'moon' | 'coral';
 
 const LIFE = 480;
 const SPREAD = 200;
@@ -7,11 +7,9 @@ const REACH = 34;
 const SVG = 'http://www.w3.org/2000/svg';
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const horns: Record<Element, string> = {
-  fire: 'M0 0C-3 -12 3 -23 17 -29C11 -20 11 -10 15 0Z',
-  water: 'M0 0C-2 -9 0 -15 4 -20L0 -27L8 -22C10 -26 14 -29 19 -30C15 -25 13 -21 13 -17L20 -19L13 -12C12 -8 13 -4 14 0Z',
-  lightning: 'M0 0L-1 -12L5 -20L3 -29L10 -22L18 -31L15 -18L10 -11L14 0Z',
-};
+const curved = 'M0 0C-3 -12 3 -23 17 -29C11 -20 11 -10 15 0Z';
+const branched = 'M0 0C-2 -9 0 -15 4 -20L0 -27L8 -22C10 -26 14 -29 19 -30C15 -25 13 -21 13 -17L20 -19L13 -12C12 -8 13 -4 14 0Z';
+const jagged = 'M0 0L-1 -12L5 -20L3 -29L10 -22L18 -31L15 -18L10 -11L14 0Z';
 
 let current: HTMLElement | null = null;
 let source: HTMLButtonElement | null = null;
@@ -96,7 +94,32 @@ function drawBolts(svg: SVGElement, width: number, height: number): void {
   });
 }
 
-const fringes = { fire: drawFlames, water: drawRibbons, lightning: drawBolts };
+function drawShards(svg: SVGElement, width: number, height: number): void {
+  around(width, height, 15, (x, y, outX, outY) => {
+    const [long, half, slip] = [9 + Math.random() * 14, 3 + Math.random() * 4, (Math.random() - 0.5) * 9];
+    const tip = [x + outX * long + outY * slip, y + outY * long + outX * slip];
+    draw(svg, Math.random() < 0.35 ? 'rouse-burst is-core' : 'rouse-burst', `M${x - outY * half} ${y - outX * half}L${tip[0]} ${tip[1]}L${x + outY * half} ${y + outX * half}Z`, Math.random() * 100);
+  });
+}
+
+interface Awakening {
+  fringe: (svg: SVGElement, width: number, height: number) => void;
+  horn: string;
+}
+
+const awakenings: Record<Element, Awakening> = {
+  fire: { fringe: drawFlames, horn: curved },
+  water: { fringe: drawRibbons, horn: branched },
+  lightning: { fringe: drawBolts, horn: jagged },
+  stone: { fringe: drawShards, horn: curved },
+  leaf: { fringe: drawFlames, horn: branched },
+  wind: { fringe: drawRibbons, horn: curved },
+  ice: { fringe: drawShards, horn: jagged },
+  venom: { fringe: drawRibbons, horn: curved },
+  iron: { fringe: drawShards, horn: curved },
+  moon: { fringe: drawRibbons, horn: curved },
+  coral: { fringe: drawRibbons, horn: branched },
+};
 
 function drawHorns(svg: SVGElement, element: Element, width: number, height: number): void {
   const size = Math.min(1, Math.max(0.6, height / 90));
@@ -104,7 +127,7 @@ function drawHorns(svg: SVGElement, element: Element, width: number, height: num
     const place = document.createElementNS(SVG, 'g');
     place.setAttribute('transform', `translate(${width / 2 + side * (width / 2 - 20 * size)} 2) scale(${side * size} ${size})`);
     svg.append(place);
-    draw(place, 'rouse-horn', horns[element]);
+    draw(place, 'rouse-horn', awakenings[element].horn);
   }
 }
 
@@ -137,7 +160,7 @@ export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }):
   if (!calm.matches) {
     const svg = document.createElementNS(SVG, 'svg');
     svg.setAttribute('viewBox', `${-REACH} ${-REACH} ${width + REACH * 2} ${height + REACH * 2}`);
-    fringes[element](svg, width, height);
+    awakenings[element].fringe(svg, width, height);
     drawHorns(svg, element, width, height);
     const skin = document.createElement('div');
     skin.className = 'rouse-skin';

@@ -1,20 +1,23 @@
-import { buildableCells, canCall, canPlace, canUnleash, createBattle, dragons, hexKey, powerRangeOf, rangeOf, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
-import { DragonView } from './scene/dragons.ts';
+import { DragonView, prepareDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
+import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
+import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
 import { WorldMap } from './scene/worldmap.ts';
+import { Zones } from './scene/zones.ts';
 
 const TICK = 1 / TICKS_PER_SECOND;
 const MAX_CATCH_UP = 0.25;
@@ -22,6 +25,7 @@ const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
 const HUNTER_HAND = 1.6;
 const BODY_HEIGHT = 0.8;
+const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export interface GameListener {
@@ -44,6 +48,7 @@ export class Game {
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
   private readonly nets = new Nets();
+  private readonly zones = new Zones();
   private readonly views = new Map<DragonId, DragonView>();
   private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
   private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
@@ -51,6 +56,7 @@ export class Game {
   private readonly commands: Command[] = [];
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
+  private unprepared: DragonId[] = [];
   private pending = 0;
   private time = 0;
   private previousFrame = 0;
@@ -63,7 +69,7 @@ export class Game {
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
     this.terrain = this.build(level);
-    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object);
+    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
   }
@@ -85,7 +91,7 @@ export class Game {
     this.setFog();
   }
 
-  restart(seed: number, ranks: Ranks = {}): void {
+  restart(seed: number, ranks: Ranks): void {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.nets.clear();
@@ -93,6 +99,8 @@ export class Game {
     this.pending = 0;
     this.recording = [];
     this.battle = createBattle(this.level, seed, ranks);
+    this.unprepared = teamOf(ranks);
+    for (const id of this.unprepared) modelOf(id);
     this.crowd.remember(this.battle);
     this.clearAim();
     this.listener.changed(this.battle);
@@ -115,7 +123,7 @@ export class Game {
   }
 
   aim(dragon: DragonId, hex: Hex | null): PlacementCheck {
-    this.free.show(this.openCells(), this.rise);
+    this.free.show(this.openCells(dragon), this.rise);
     if (!hex) {
       this.reach.show([]);
       this.cursor.show([]);
@@ -233,12 +241,15 @@ export class Game {
         this.advance();
       }
     }
+    const next = this.unprepared.pop();
+    if (next) prepareDragon(next);
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const [id, view] of this.views) if (!this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
+    this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
     this.stage.render(this.rig.camera, elapsed);
@@ -249,7 +260,7 @@ export class Game {
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
-    this.crowd.land = terrain.height;
+    this.crowd.land = this.zones.land = terrain.height;
     this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
   }
@@ -303,10 +314,11 @@ export class Game {
     if (!view || !first) return;
     view.attack(first);
     for (const id of targets) this.crowd.hurt(id);
-    const mouth = view.mouth();
-    if (dragon === 'okibi') this.effects.breathe(mouth, first);
-    if (dragon === 'shizuku') this.effects.throwBubble(mouth, first);
-    if (dragon === 'hibana') this.effects.strike([mouth, ...points]);
+    const placed = this.battle.dragons.find((d) => d.id === dragon)!;
+    const { rhythm } = dragons[dragon];
+    const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
+    if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
+    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special });
   }
 
   private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
@@ -314,14 +326,22 @@ export class Game {
     if (!view) return;
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
-    const center = view.object.position.clone();
-    const placed = this.battle.dragons.find((d) => d.id === dragon);
-    const range = placed && dragons[dragon].power.range !== undefined ? powerRangeOf(this.level, dragon, placed.hex) : 0;
-    const radius = (range + 0.5) * CELL;
-    if (dragon === 'okibi') this.effects.blaze(center, radius, points);
-    if (dragon === 'shizuku') this.effects.flood(center, radius, points);
-    if (dragon === 'hibana') this.effects.storm(points);
+    if (dragons[dragon].rhythm?.stun) for (const id of targets) this.crowd.ice(id);
+    const placed = this.battle.dragons.find((d) => d.id === dragon)!;
+    const range = dragons[dragon].power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
+    powers[dragon](this.effects, {
+      center: view.object.position.clone(),
+      radius: radiusOf(range),
+      points,
+      dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
+      road: roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) })),
+    });
     this.rig.jolt();
+  }
+
+  private cellsToSanctuary(hex: Hex): number {
+    const route = progressAt(this.level, 'path', hex) === null ? 'detour' : 'path';
+    return (routeLength(this.level, route) - progressAt(this.level, route, hex)!) / CELL_LENGTH;
   }
 
   private readonly rise = (hex: Hex): number => heightAt(this.level, hex);
@@ -336,8 +356,8 @@ export class Game {
     else this.stage.setFog(this.rig.reach * (this.level.rule === 'fog' ? FOG_DISTANCE : 1));
   }
 
-  private openCells(): Hex[] {
-    return buildableCells(this.level).filter((hex) => !this.dragonAt(hex));
+  private openCells(dragon: DragonId): Hex[] {
+    return (dragons[dragon].holds ? roadCells(this.level) : buildableCells(this.level)).filter((hex) => !this.dragonAt(hex));
   }
 
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {

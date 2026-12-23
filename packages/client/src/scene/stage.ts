@@ -55,8 +55,8 @@ export class Stage {
   }
 
   render(camera: THREE.Camera, elapsed: number): void {
-    this.renderer.render(this.scene, camera);
     if (this.quality.update(elapsed)) this.renderer.setPixelRatio(this.quality.ratio);
+    this.renderer.render(this.scene, camera);
   }
 
   get isLost(): boolean {

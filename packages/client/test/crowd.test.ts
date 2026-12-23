@@ -18,7 +18,7 @@ beforeEach(() => {
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, slowTicks: 0, slowPercent: 0, born: 0, route: kind === 'glider' ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, stunTicks: 0, heldBy: null, born: 0, route: kind === 'glider' ? 'air' : 'path' }));
   return battle;
 }
 
@@ -64,6 +64,27 @@ it('draws a health bar only for wounded hunters', async () => {
   battle.enemies[0]!.health = 100;
   show(battle);
   expect(meshes.at(-1)!.count).toBe(1);
+});
+
+it('tells frozen, stunned and poisoned hunters apart', async () => {
+  const { show, meshes, crowd } = await createCrowd();
+  const battle = battleWith('soldier', 'soldier', 'soldier', 'soldier');
+  const [frozen, stunned, poisoned] = battle.enemies;
+  crowd.ice(frozen!.id);
+  frozen!.stunTicks = stunned!.stunTicks = poisoned!.poisonTicks = 20;
+  show(battle);
+  const body = meshes.find((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count === 4)!;
+  const colorOf = (slot: number): string => {
+    const color = new THREE.Color();
+    body.getColorAt(slot, color);
+    return color.toArray().join();
+  };
+  expect(new Set([0, 1, 2, 3].map(colorOf)).size).toBe(4);
+  frozen!.stunTicks = 0;
+  show(battle);
+  frozen!.stunTicks = 20;
+  show(battle);
+  expect(colorOf(0)).toBe(colorOf(1));
 });
 
 const heavy: EnemyKind[] = ['bearer', 'healer', 'colossus'];

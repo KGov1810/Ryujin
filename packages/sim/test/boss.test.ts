@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, challengeState, createBattle, enemies, forestEdge, fromOffset, HOLD_FOR_CHALLENGE, NET, parseRecording, recordPlan, replay, skilled, step } from '../src/index.ts';
+import { canUnleash, challengeState, createBattle, enemies, forestEdge, fromOffset, HOLD_FOR_CHALLENGE, NET, parseRecording, recordPlan, replay, skilled, starterRanks, step } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Hex, Level } from '../src/index.ts';
 
 const lair: Level = { ...forestEdge, startEnergy: 99, waves: [{ delay: 1, health: 100_000, groups: [{ enemy: 'huntsman', count: 1, every: 1 }] }] };
@@ -111,7 +111,7 @@ describe('recordings of a hunt', () => {
     const { battle, recording } = recordPlan(lair, 5, skilled(lair, 5), { powers: true });
     expect(recording.some(({ command }) => command.type === 'free')).toBe(true);
     const received = parseRecording(JSON.parse(JSON.stringify(recording)))!;
-    expect(replay(lair, 5, {}, received).fingerprint).toBe(battle.fingerprint);
+    expect(replay(lair, 5, starterRanks, received).fingerprint).toBe(battle.fingerprint);
   });
 
   it('are refused when they free something that is not a dragon', () => {

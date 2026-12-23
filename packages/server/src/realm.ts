@@ -1,5 +1,5 @@
 import { DurableObject } from 'cloudflare:workers';
-import { describeCard, dragonIds, gainExperience, hexKey, isReachable, levelOf, parseHex, parseRecording, replay, rewardOf, RULES } from '@ryujin/sim';
+import { describeCard, gainExperience, hexKey, isReachable, levelOf, parseHex, parseRecording, replay, rewardOf, RULES, starterIds } from '@ryujin/sim';
 import type { Hex, Ranks, Recording, Reward } from '@ryujin/sim';
 import { addressOf, readBody, readSession, refuse, Refusal, reply, sessionCookie } from './http.ts';
 import type { DragonProgress, Friend, Outcome, Player, Ticket, Welcome } from './protocol.ts';
@@ -158,7 +158,7 @@ export class Realm extends DurableObject<Env> {
       if (this.count('SELECT count(*) AS total FROM players') >= MAX_PLAYERS) throw new Refusal(409, 'full');
       if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ?', nameKey) > 0) throw new Refusal(409, 'taken');
       this.sql.exec('INSERT INTO players (id, name, name_key, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)', id, cleanName, nameKey, recoveryHash, Date.now());
-      for (const dragon of dragonIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
+      for (const dragon of starterIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
       session.save(id);
     });
     return reply({ player: this.playerOf(id), recovery } satisfies Welcome, 201, session.cookie);

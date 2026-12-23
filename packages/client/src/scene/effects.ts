@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import { Crystals } from './crystals.ts';
+import type { CrystalElement } from './crystals.ts';
 import { isCalm } from './motion.ts';
 import { Ribbons } from './ribbons.ts';
+import type { RibbonElement } from './ribbons.ts';
 import { Rings } from './rings.ts';
+import type { RingElement } from './rings.ts';
 import { Sparks } from './sparks.ts';
 
 const SKY_HEIGHT = 9;
-const BUBBLE_FLIGHT = 0.24;
-const BUBBLE_ARC = 0.5;
+const LOB_FLIGHT = 0.24;
+const LOB_ARC = 0.5;
+const WAVE_STEP = 0.045;
+const FROST = 1.2;
 const CALM_SHARE = 0.3;
 const FULL_TURN = Math.PI * 2;
 
@@ -20,7 +25,28 @@ const spread = (amount: number) => (Math.random() - 0.5) * 2 * amount;
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const pick = <T>(list: readonly T[]): T => list[Math.trunc(Math.random() * list.length)]!;
 const around = (angle: number, pace: number, rise: number) => new THREE.Vector3(Math.cos(angle) * pace, rise, Math.sin(angle) * pace);
-const water = ['#bff0ff', '#6fd3f2', '#e8fbff', '#3fa9e0'];
+
+interface Tint {
+  ball: string;
+  drops: readonly string[];
+  burst: number;
+}
+
+const tints = {
+  water: { ball: '#58bdea', drops: ['#bff0ff', '#6fd3f2', '#e8fbff', '#3fa9e0'], burst: 0.95 },
+  leaf: { ball: '#8fd43f', drops: ['#dcff9a', '#8fd43f', '#4f9c2a', '#f2ffd0'], burst: 1 },
+  venom: { ball: '#a844c8', drops: ['#e9a6ff', '#b04fd0', '#6d2a92', '#c9f04a'], burst: 1.3 },
+  wind: { ball: '#dff0fb', drops: ['#ffffff', '#dff0fb', '#a9cfe8', '#f4fbff'], burst: 1 },
+  coral: { ball: '#ff7a5c', drops: ['#ffe3c2', '#ff8d6b', '#ffffff', '#f2604c'], burst: 1 },
+} as const satisfies Partial<Record<RibbonElement & RingElement, Tint>>;
+
+const rubble = {
+  stone: ['#8d8479', '#b8a58c', '#6f6a68', '#7f9a55'],
+  iron: ['#ffb066', '#ff7a2a', '#d7dee8', '#ffe0a8'],
+} as const satisfies Partial<Record<RingElement, readonly string[]>>;
+
+export type Liquid = keyof typeof tints;
+export type Rubble = keyof typeof rubble;
 
 export class Effects {
   readonly object = new THREE.Group();
@@ -54,17 +80,18 @@ export class Effects {
     });
   }
 
-  throwBubble(from: THREE.Vector3, to: THREE.Vector3): void {
+  lob(liquid: Liquid, from: THREE.Vector3, to: THREE.Vector3): void {
+    const { ball, drops, burst } = tints[liquid];
     const end = to.clone();
-    const gravity = (8 * BUBBLE_ARC) / BUBBLE_FLIGHT ** 2;
-    const velocity = end.clone().sub(from).divideScalar(BUBBLE_FLIGHT);
-    velocity.y += (gravity * BUBBLE_FLIGHT) / 2;
-    this.sparks.emit({ look: 'bubble', at: from, velocity, color: '#58bdea', size: 0.3, span: BUBBLE_FLIGHT, gravity });
-    for (const turn of [0, Math.PI]) this.ribbons.trail('water', from, end, 0.1, turn, BUBBLE_FLIGHT * 1.5);
-    this.later(BUBBLE_FLIGHT, () => {
-      this.rings.burst('water', end, 0.95, 0.45, Math.max(0, end.y - 0.45));
-      for (let i = 0; i < 3; i++) this.ribbons.orbit('water', end, { radius: 0.7, height: 0.55, spin: 2.4 }, 0.08, (i / 3) * FULL_TURN, 1.7, 0.42);
-      this.several(9, () => this.sparks.emit({ look: 'drop', at: end, velocity: around(between(0, FULL_TURN), between(0.6, 2), between(1.2, 3)), color: pick(water), size: between(0.06, 0.11), span: 0.42, gravity: 8 }));
+    const gravity = (8 * LOB_ARC) / LOB_FLIGHT ** 2;
+    const velocity = end.clone().sub(from).divideScalar(LOB_FLIGHT);
+    velocity.y += (gravity * LOB_FLIGHT) / 2;
+    this.sparks.emit({ look: 'bubble', at: from, velocity, color: ball, size: 0.3, span: LOB_FLIGHT, gravity });
+    for (const turn of [0, Math.PI]) this.ribbons.trail(liquid, from, end, 0.1, turn, LOB_FLIGHT * 1.5);
+    this.later(LOB_FLIGHT, () => {
+      this.rings.burst(liquid, end, burst, 0.45, Math.max(0, end.y - 0.45));
+      for (let i = 0; i < 3; i++) this.ribbons.orbit(liquid, end, { radius: 0.7, height: 0.55, spin: 2.4 }, 0.08, (i / 3) * FULL_TURN, 1.7, 0.42);
+      this.several(9, () => this.sparks.emit({ look: 'drop', at: end, velocity: around(between(0, FULL_TURN), between(0.6, 2), between(1.2, 3)), color: pick(drops), size: between(0.06, 0.11), span: 0.42, gravity: 8 }));
     });
   }
 
@@ -88,14 +115,109 @@ export class Effects {
     for (const target of targets) this.pillar(target);
   }
 
-  flood(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
-    for (const [wait, share] of [[0, 1], [0.16, 0.8], [0.32, 0.6]] as const) this.later(wait, () => this.rings.burst('water', center, radius * share, 0.75, center.y));
-    if (!isCalm()) for (let i = 0; i < 9; i++) this.ribbons.orbit('water', center, { radius: radius * between(0.5, 0.95), height: between(0.5, 1.2), spin: 2.2 }, between(0.14, 0.24), (i / 9) * FULL_TURN, between(1, 1.6), between(0.7, 0.95));
+  surge(liquid: Liquid, center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
+    for (const [wait, share] of [[0, 1], [0.16, 0.8], [0.32, 0.6]] as const) this.later(wait, () => this.rings.burst(liquid, center, radius * share, 0.75, center.y));
+    if (!isCalm()) for (let i = 0; i < 9; i++) this.ribbons.orbit(liquid, center, { radius: radius * between(0.5, 0.95), height: between(0.5, 1.2), spin: 2.2 }, between(0.14, 0.24), (i / 9) * FULL_TURN, between(1, 1.6), between(0.7, 0.95));
     this.several(60, (share) => {
       const velocity = around(share * FULL_TURN, radius * between(1.1, 1.6), between(2.2, 4));
-      this.sparks.emit({ look: 'drop', at: center.clone().setY(0.25), velocity, color: pick(water), size: between(0.08, 0.16), span: 0.7, gravity: 8 });
+      this.sparks.emit({ look: 'drop', at: center.clone().setY(0.25), velocity, color: pick(tints[liquid].drops), size: between(0.08, 0.16), span: 0.7, gravity: 8 });
     });
-    for (const target of targets) this.later(0.18, () => this.fountain(target));
+    for (const target of targets) this.later(0.18, () => this.fountain(liquid, target));
+  }
+
+  fumes(center: THREE.Vector3, radius: number): void {
+    this.several(46, () => {
+      const at = center.clone().add(around(between(0, FULL_TURN), radius * Math.sqrt(Math.random()), between(0.1, 0.5)));
+      this.sparks.emit({ look: 'smoke', at, velocity: new THREE.Vector3(spread(0.4), between(0.2, 0.9), spread(0.4)), color: pick(['#a844c8', '#6d2a92', '#7f9c2a']), size: between(0.35, 0.7), span: between(0.8, 1.5) });
+    });
+    this.several(14, () => {
+      const at = center.clone().add(around(between(0, FULL_TURN), radius * Math.sqrt(Math.random()), 0.2));
+      this.sparks.emit({ look: 'bubble', at, velocity: new THREE.Vector3(0, between(0.8, 1.6), 0), color: '#b04fd0', size: between(0.1, 0.2), span: between(0.5, 1) });
+    });
+  }
+
+  quake(kind: Rubble, center: THREE.Vector3, radius: number, waves = 1): void {
+    this.rings.burst('dust', center, radius, 0.5, center.y);
+    for (let i = 0; i < waves; i++) this.later(i * 0.16, () => this.rings.burst(kind, center, radius * (1 - i * 0.18), 0.55, center.y));
+    this.several(14 * waves, (share) => {
+      const velocity = around(share * FULL_TURN * waves, radius * between(0.7, 1.5), between(2, 4.2));
+      this.sparks.emit({ look: 'shard', at: center.clone().setY(center.y + 0.2), velocity, color: pick(rubble[kind]), size: between(0.09, 0.17), span: between(0.45, 0.65), gravity: 9 });
+    });
+  }
+
+  gust(from: THREE.Vector3, to: THREE.Vector3, strong: boolean): void {
+    for (const turn of strong ? [0, 2, 4] : [0]) this.ribbons.trail('wind', from, to, strong ? 0.22 : 0.15, turn, 0.3);
+    this.ribbons.beam('wind', from.clone().lerp(to, 0.35), to, strong ? 0.4 : 0.22, 0.2);
+    this.several(4, () => this.sparks.emit({ look: 'shard', at: to, velocity: new THREE.Vector3(spread(1.8), between(0.4, 1.8), spread(1.8)), color: pick(tints.wind.drops), size: 0.07, span: 0.35, gravity: 2 }));
+    if (!strong) return;
+    this.later(0.12, () => {
+      this.rings.burst('wind', to, 1.4, 0.5, Math.max(0, to.y - 0.45));
+      for (let i = 0; i < 4; i++) this.ribbons.orbit('wind', to, { radius: 0.9, height: 1, spin: 5 }, 0.12, (i / 4) * FULL_TURN, 2, 0.55);
+    });
+  }
+
+  spear(from: THREE.Vector3, to: THREE.Vector3): void {
+    this.crystals.link('ice', from.clone().lerp(to, 0.45), to, 0.12, 0.24);
+    this.ribbons.beam('ice', from, to, 0.24, 0.22);
+    this.several(6, () => this.sparks.emit({ look: 'shard', at: to, velocity: new THREE.Vector3(spread(2.2), between(0.8, 2.6), spread(2.2)), color: pick(['#ffffff', '#d6f2ff', '#9cc4ff']), size: 0.08, span: 0.4, gravity: 6 }));
+  }
+
+  freeze(at: THREE.Vector3): void {
+    const foot = at.clone().setY(Math.max(0, at.y - 0.4));
+    this.rings.burst('ice', foot, 1.05, 0.6, foot.y);
+    this.cluster('ice', foot, 7, FROST);
+  }
+
+  blizzard(center: THREE.Vector3, radius: number, targets: THREE.Vector3[]): void {
+    for (const wait of [0, 0.2]) this.later(wait, () => this.rings.burst('ice', center, radius, 0.9, center.y));
+    if (!isCalm()) for (let i = 0; i < 8; i++) this.ribbons.orbit('ice', center, { radius: radius * between(0.4, 0.95), height: between(0.8, 2), spin: 3 }, between(0.1, 0.18), (i / 8) * FULL_TURN, between(1, 1.8), between(0.9, 1.3));
+    this.several(90, () => {
+      const angle = between(0, FULL_TURN);
+      const at = center.clone().add(around(angle, radius * Math.sqrt(Math.random()), between(1.5, 3.4)));
+      this.sparks.emit({ look: 'smoke', at, velocity: around(angle + Math.PI / 2, between(1.4, 2.8), between(-2.6, -1.4)), color: pick(['#ffffff', '#d6ecff']), size: between(0.18, 0.36), span: between(0.7, 1.3) });
+    });
+    for (const target of targets) this.later(between(0.05, 0.25), () => this.cluster('ice', target, 6, FROST));
+  }
+
+  moonbeam(from: THREE.Vector3, to: THREE.Vector3): void {
+    this.ribbons.beam('moon', from, to, 0.5, 0.3);
+    this.ribbons.beam('moon', from, to, 0.18, 0.36);
+    this.sparks.emit({ look: 'sun', at: to, color: '#8f80ff', size: 0.6, span: 0.35 });
+    this.several(6, () => this.sparks.emit({ look: 'shard', at: to, velocity: new THREE.Vector3(spread(1.6), between(0.8, 2.4), spread(1.6)), color: pick(['#fff1c2', '#c9b8ff', '#8f80ff']), size: 0.08, span: 0.45, gravity: 2 }));
+  }
+
+  eclipse(center: THREE.Vector3, places: THREE.Vector3[]): void {
+    for (const [wait, radius] of [[0, 3], [0.14, 6], [0.28, 9]] as const) this.later(wait, () => this.rings.burst('moon', center, radius, 0.9, center.y));
+    this.sparks.emit({ look: 'sun', at: center.clone().setY(2.4), color: '#7a68ff', size: 2.6, span: 0.9 });
+    for (const place of places) {
+      this.later(0.2, () => {
+        if (!isCalm()) for (let i = 0; i < 3; i++) this.ribbons.orbit('moon', place, { radius: 1.1, height: 1.6, spin: 4 }, 0.12, (i / 3) * FULL_TURN, 2.2, 0.9);
+        this.several(8, () => this.sparks.emit({ look: 'shard', at: place.clone().add(around(between(0, FULL_TURN), 0.8, 0.2)), velocity: new THREE.Vector3(0, between(1.4, 2.8), 0), color: pick(['#fff1c2', '#c9b8ff']), size: 0.1, span: between(0.6, 1) }));
+      });
+    }
+  }
+
+  jet(from: THREE.Vector3, to: THREE.Vector3, reach: number, hits: THREE.Vector3[]): void {
+    const aim = to.clone().setY(from.y).sub(from).normalize();
+    const end = from.clone().addScaledVector(aim, reach).setY(to.y);
+    this.ribbons.beam('coral', from, end, 0.55, 0.34);
+    for (const turn of [0, Math.PI]) this.ribbons.trail('coral', from, end, 0.24, turn, 0.42);
+    this.several(18, (share) => {
+      const at = from.clone().lerp(end, share);
+      this.sparks.emit({ look: 'drop', at, velocity: new THREE.Vector3(spread(1.2), between(1, 2.6), spread(1.2)), color: pick(tints.coral.drops), size: between(0.07, 0.13), span: 0.45, gravity: 7 });
+    });
+    for (const hit of hits.slice(0, 6)) this.later(0.1, () => this.fountain('coral', hit));
+  }
+
+  tide(road: { at: THREE.Vector3; order: number }[]): void {
+    for (const { at: place, order } of road) {
+      this.later(order * WAVE_STEP, () => {
+        this.rings.burst('coral', place, 1.5, 0.7, place.y);
+        if (!isCalm()) for (const turn of [0, Math.PI]) this.ribbons.orbit('coral', place, { radius: 1.05, height: 1.9, spin: 3 }, 0.26, turn + order, 2.2, 0.75);
+        this.several(5, () => this.sparks.emit({ look: 'smoke', at: place.clone().add(new THREE.Vector3(spread(0.7), 0.4, spread(0.7))), velocity: new THREE.Vector3(spread(0.6), between(0.8, 1.8), spread(0.6)), color: pick(['#ffffff', '#ffe3c2']), size: between(0.3, 0.55), span: 0.6 }));
+        this.several(9, () => this.sparks.emit({ look: 'drop', at: place.clone().add(new THREE.Vector3(spread(0.8), 0.2, spread(0.8))), velocity: new THREE.Vector3(spread(1.2), between(2.6, 5), spread(1.2)), color: pick(tints.coral.drops), size: between(0.13, 0.24), span: 0.65, gravity: 9 }));
+      });
+    }
   }
 
   storm(targets: THREE.Vector3[]): void {
@@ -104,11 +226,7 @@ export class Effects {
         const sky = target.clone().add(new THREE.Vector3(spread(1.2), SKY_HEIGHT, spread(0.6)));
         this.lightning(sky, target, 0.13, 0.5, 8, 0.32);
         this.rings.burst('lightning', target, 1.15, 0.5, target.y);
-        for (let c = 0; c < 5; c++) {
-          const angle = ((c + Math.random() * 0.6) / 5) * FULL_TURN;
-          const foot = target.clone().add(around(angle, 0.3, 0));
-          this.crystals.sprout(foot, foot.clone().add(around(angle, between(0.2, 0.4), between(0.4, 0.8))), between(0.07, 0.11), between(0.5, 0.65));
-        }
+        this.cluster('lightning', target, 5, between(0.5, 0.65));
         this.shatter(target, 5, 0.09);
       });
     });
@@ -155,9 +273,17 @@ export class Effects {
     this.several(6, () => this.sparks.emit({ look: 'flame', at: at.clone().setY(at.y + 0.15), velocity: new THREE.Vector3(spread(0.6), between(1, 2.6), spread(0.6)), size: between(0.15, 0.26), span: between(0.4, 0.65), gravity: 0.5 }));
   }
 
-  private fountain(at: THREE.Vector3): void {
-    this.ribbons.orbit('water', at, { radius: 0.6, height: 0.9, spin: 5 }, 0.09, Math.random() * FULL_TURN, 2.6, 0.5);
-    this.several(4, () => this.sparks.emit({ look: 'drop', at: at.clone().setY(at.y + 0.2), velocity: new THREE.Vector3(spread(0.9), between(1.8, 3.8), spread(0.9)), color: pick(water), size: between(0.07, 0.12), span: 0.5, gravity: 7 }));
+  private cluster(element: CrystalElement, at: THREE.Vector3, count: number, span: number): void {
+    for (let i = 0; i < count; i++) {
+      const angle = ((i + Math.random() * 0.6) / count) * FULL_TURN;
+      const foot = at.clone().add(around(angle, 0.3, 0));
+      this.crystals.sprout(element, foot, foot.clone().add(around(angle, between(0.2, 0.4), between(0.4, 0.8))), between(0.07, 0.11), span);
+    }
+  }
+
+  private fountain(liquid: Liquid, at: THREE.Vector3): void {
+    this.ribbons.orbit(liquid, at, { radius: 0.6, height: 0.9, spin: 5 }, 0.09, Math.random() * FULL_TURN, 2.6, 0.5);
+    this.several(4, () => this.sparks.emit({ look: 'drop', at: at.clone().setY(at.y + 0.2), velocity: new THREE.Vector3(spread(0.9), between(1.8, 3.8), spread(0.9)), color: pick(tints[liquid].drops), size: between(0.07, 0.12), span: 0.5, gravity: 7 }));
   }
 
   private shatter(at: THREE.Vector3, count: number, size: number): void {
@@ -170,7 +296,7 @@ export class Effects {
       const next = from.clone().lerp(to, s / steps);
       if (s < steps) next.add(new THREE.Vector3(spread(jitter), spread(jitter), spread(jitter)));
       const overlap = next.clone().sub(previous).multiplyScalar(0.12);
-      this.crystals.link(previous.clone().sub(overlap), next.clone().add(overlap), width, span);
+      this.crystals.link('lightning', previous.clone().sub(overlap), next.clone().add(overlap), width, span);
       this.ribbons.beam('lightning', previous, next, width * 4, span);
       previous = next;
     }

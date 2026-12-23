@@ -1,60 +1,30 @@
-# Étape 2 : ta partie et la carte du monde
+# Étape 3 : les 20 dragons et le gacha
 
-## Livraison 1 : compte et progression
+## Livraison 1 : 8 dragons à essayer
 
-### Tâche 1 : serveur et mise en ligne
+- [x] Tâche 1 : moteur prêt pour 20 dragons et une équipe, combats actuels inchangés
+- [x] Tâche 2 : Ishigaki, Wakaba et Hayate, un test par capacité et par pouvoir
+- [x] Tâche 3 : Tsurara, Dokunuma, Kurogane, Tsukikage et Sango, force visée atteinte
+- [x] Tâche 4 : affichage de ces 8 dragons
+- [x] Tâche 5 : entraînement, barre de 9 cartes et sortie avant le premier dragon
 
-- [x] Le serveur rejoue une partie sur le moteur Cloudflare local
-- [x] Le jeu s'ouvre à la nouvelle adresse, et l'ancienne y renvoie
-- [x] Une victoire est comptée par le serveur en ligne
+**Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e -- training`
 
-**Vérification :** `npm test`, CI verte, partie jouée sur téléphone
+- [ ] Point de contrôle : les 8 dragons essayés sur téléphone, chaque capacité reconnue, 30 images par seconde avec 9 dragons
 
-### Tâche 2 : compte
+## Livraison 2 : 9 dragons rares
 
-- [x] Un 11e compte est refusé, un mauvais code aussi
-- [x] Dix essais ratés bloquent l'adresse 15 minutes
-- [x] Supprimer son compte efface toutes ses données
+- [ ] Tâche 6 : Kazan, Inazuma, Shikkoku et Kodama
+- [ ] Tâche 7 : Suigin, Ryūsei et Gaikotsu
+- [ ] Tâche 8 : Nichirin et Kurayami, force visée atteinte pour les 9
+- [ ] Tâche 9 : affichage de ces 9 dragons
+- [ ] Point de contrôle : les 9 dragons essayés sur téléphone
 
-**Vérification :** `npm test`, `npm run e2e -- account`
+## Livraison 3 : le gacha
 
-### Tâche 3 : résultats vérifiés
-
-- [x] Une fausse victoire est refusée, une vraie n'est payée qu'une fois
-- [x] Une coupure de réseau ne perd rien
-
-**Vérification :** `npm test`, `npm run e2e -- account`
-
-### Tâche 4 : expérience et niveaux
-
-- [x] Gains validés : 33 points d'expérience et 12 éclats au premier niveau de difficulté
-- [x] +2 % de dégâts par niveau, avec le même combat sur les moteurs de Chrome et de Safari
-
-**Vérification :** `npm test`, `npm run e2e -- determinism`
-
-### Point de contrôle
-
-- [x] Une partie commencée sur un téléphone se retrouve sur un autre avec le code
-
-## Livraison 2 : la carte du monde
-
-- [x] Tâche 5 : carte infinie, la même pour tous, qui se dévoile carte après carte
-- [x] Tâche 6 : 40 terrains de forêt assemblés automatiquement, tous gagnables
-- [x] Tâche 7 : cases spéciales, règles, défis et vague suivante
-- [x] Tâche 8 : planeurs, puis réglage pour 75 à 90 % de victoires aux difficultés 1 à 10
-- [x] Après ton essai : 4 menaces, niveaux des dragons décisifs, une défaite sur quatre en jouant bien
-
-**Vérification :** `npm test`, `npm run balance:world`, `npm run e2e -- map`
-
-- [ ] Point de contrôle : 10 cartes gagnées, toutes différentes à jouer
-
-## Livraison 3 : ennemis et boss
-
-- [x] Tâche 9 : porte-boucliers, guérisseurs et colosses
-- [x] Tâche 10 : tanières de boss
-- [x] Tâche 11 : voir où en sont les autres joueurs
-- [x] Retour sur iPhone : écran rempli depuis l’icône, page d’entrée, écran de chargement au retour dans l’app
-
-**Vérification :** `npm test`, `npm run e2e -- den iphone`
-
-- [ ] Point de contrôle : un boss battu, étape 2 validée
+- [ ] Tâche 10 : tirages et fusions sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
+- [ ] Tâche 11 : écran et animation d'invocation
+- [ ] Tâche 12 : collection et fusions
+- [ ] Tâche 13 : équipe sur la carte du monde
+- [ ] Tâche 14 : réglage de la difficulté avec les équipes et les fusions
+- [ ] Point de contrôle : invoqué, fusionné et gagné avec un nouveau dragon

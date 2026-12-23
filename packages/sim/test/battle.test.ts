@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, canUnleash, createBattle, enemyPosition, step } from '../src/battle.ts';
+import { canPlace, canUnleash, createBattle, step } from '../src/battle.ts';
 import type { Battle, Command } from '../src/battle.ts';
 import { dragons } from '../src/dragons.ts';
 import type { DragonId } from '../src/dragons.ts';
 import { fromOffset, hexDistance } from '../src/hex.ts';
 import { forestEdge } from '../src/levels.ts';
 import type { Level } from '../src/levels.ts';
+import { enemyPosition } from '../src/routes.ts';
 
 const besidePath = fromOffset(3, 1);
 

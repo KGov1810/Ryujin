@@ -135,3 +135,8 @@ export function levelOf(card: Card): Level {
     waves: den ? [...waves.slice(0, -1), finale] : waves,
   };
 }
+
+export function trainingLevel(threat: ThreatId, difficulty: number, place: number): Level {
+  const card: Card = { hex: { q: place, r: 0 }, difficulty, biome: 'forest', terrain: place % forest.length, threat, rule: null, challenge: 'untouched', den: false };
+  return { ...levelOf(card), id: `training:${threat}:${difficulty}:${place}` };
+}

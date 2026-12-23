@@ -18,6 +18,8 @@ export interface EnemyDefinition {
   armor?: number;
   heal?: { every: number; range: number; percent: number };
   net?: Net;
+  heavy?: true;
+  steady?: true;
 }
 
 export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
@@ -27,6 +29,6 @@ export const enemies: Readonly<Record<EnemyKind, EnemyDefinition>> = {
   glider: { kind: 'glider', health: 80, speed: 30, damage: 1, energy: 2, killsPerEnergy: 1, flies: true },
   bearer: { kind: 'bearer', health: 150, speed: 36, damage: 2, energy: 2, killsPerEnergy: 1, armor: 50 },
   healer: { kind: 'healer', health: 120, speed: 40, damage: 1, energy: 3, killsPerEnergy: 1, heal: { every: 40, range: 2, percent: 8 } },
-  colossus: { kind: 'colossus', health: 600, speed: 24, damage: 5, energy: 5, killsPerEnergy: 1 },
-  huntsman: { kind: 'huntsman', health: 1400, speed: 17, damage: 20, energy: 15, killsPerEnergy: 1, net: NET },
+  colossus: { kind: 'colossus', health: 600, speed: 24, damage: 5, energy: 5, killsPerEnergy: 1, heavy: true },
+  huntsman: { kind: 'huntsman', health: 1400, speed: 17, damage: 20, energy: 15, killsPerEnergy: 1, net: NET, steady: true },
 };

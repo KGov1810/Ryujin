@@ -1,3 +1,4 @@
+import { starterIds } from '@ryujin/sim';
 import type { DragonId, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -14,9 +15,12 @@ export interface Model extends HunterModel {
   mask: THREE.Texture;
 }
 
-const dragonNames: DragonId[] = ['okibi', 'shizuku', 'hibana'];
+export const sculptedIds = ['okibi', 'shizuku', 'hibana'] as const satisfies readonly DragonId[];
+
 const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
-const modelNames: ModelName[] = [...dragonNames, ...hunterNames];
+const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
+const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames]);
+const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
 const ready = new Map<ModelName, HunterModel & Partial<Model>>();
 const loading = new Set<ModelName>();
@@ -30,8 +34,7 @@ async function picture(url: string): Promise<THREE.Texture> {
 
 async function load(name: ModelName): Promise<void> {
   const url = `./models/${name}`;
-  const masked = dragonNames.some((dragon) => dragon === name);
-  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb`), picture(`${url}.webp`), masked ? picture(`${url}-mask.webp`) : undefined]);
+  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb`), picture(`${url}.webp`), sculpted.has(name) ? picture(`${url}-mask.webp`) : undefined]);
   map.colorSpace = THREE.SRGBColorSpace;
   let geometry: THREE.BufferGeometry | undefined;
   gltf.scene.traverse((node) => {
@@ -42,7 +45,7 @@ async function load(name: ModelName): Promise<void> {
 }
 
 function download(name: ModelName): void {
-  if (loading.has(name)) return;
+  if (loading.has(name) || !drawable.has(name)) return;
   loading.add(name);
   load(name)
     .catch((error: unknown) => console.warn(`Model ${name} is unavailable, using the built-in shape`, error))
@@ -60,5 +63,5 @@ export function readyModel(name: ModelName): HunterModel | null {
   return ready.get(name) ?? null;
 }
 
-if (document.readyState === 'complete') modelNames.forEach(download);
-else window.addEventListener('load', () => modelNames.forEach(download), { once: true });
+if (document.readyState === 'complete') firstNames.forEach(download);
+else window.addEventListener('load', () => firstNames.forEach(download), { once: true });

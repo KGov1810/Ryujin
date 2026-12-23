@@ -4,13 +4,19 @@ import { Pool, noise, tone } from './pool.ts';
 const CAPACITY = 220;
 const STEPS = 20;
 const paths = { trail: 0, orbit: 1, beam: 2 };
-const palettes: Record<'water' | 'fire' | 'lightning', [string, string]> = {
+const palettes = {
   water: ['#1f7fc4', '#a9ecff'],
   fire: ['#d42a10', '#ffc23a'],
   lightning: ['#3f7dff', '#a8f4ff'],
-};
+  leaf: ['#3f8a24', '#d2f58a'],
+  wind: ['#8fbbd8', '#ffffff'],
+  ice: ['#6f9cf0', '#f2fbff'],
+  venom: ['#6d2a92', '#e9a6ff'],
+  moon: ['#5140d0', '#fff1c2'],
+  coral: ['#e04a3a', '#ffd0a8'],
+} as const satisfies Record<string, readonly [string, string]>;
 
-type Element = keyof typeof palettes;
+export type RibbonElement = keyof typeof palettes;
 
 const vertexShader = `
   attribute vec3 aFrom;
@@ -95,19 +101,19 @@ export class Ribbons extends Pool {
     this.object.renderOrder = 3;
   }
 
-  trail(element: Element, from: THREE.Vector3, to: THREE.Vector3, width: number, turn: number, span: number): void {
+  trail(element: RibbonElement, from: THREE.Vector3, to: THREE.Vector3, width: number, turn: number, span: number): void {
     this.lay(element, 'trail', from, to.toArray(), [width, turn, 0], span);
   }
 
-  orbit(element: Element, center: THREE.Vector3, { radius, height, spin }: { radius: number; height: number; spin: number }, width: number, turn: number, arc: number, span: number): void {
+  orbit(element: RibbonElement, center: THREE.Vector3, { radius, height, spin }: { radius: number; height: number; spin: number }, width: number, turn: number, arc: number, span: number): void {
     this.lay(element, 'orbit', center, [radius, height, spin], [width, turn, arc], span);
   }
 
-  beam(element: Element, from: THREE.Vector3, to: THREE.Vector3, width: number, span: number): void {
+  beam(element: RibbonElement, from: THREE.Vector3, to: THREE.Vector3, width: number, span: number): void {
     this.lay(element, 'beam', from, to.toArray(), [width, 0, 0], span);
   }
 
-  private lay(element: Element, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {
+  private lay(element: RibbonElement, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {
     const [deep, bright] = palettes[element];
     this.add(span, { aFrom: from.toArray(), aTo: to, aDeep: tone(deep), aBright: tone(bright), aShape: [paths[path], ...shape] });
   }

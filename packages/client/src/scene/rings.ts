@@ -1,20 +1,49 @@
 import * as THREE from 'three';
-import { Pool, noise } from './pool.ts';
+import { Pool, noise, tone } from './pool.ts';
 import { isCalm } from './motion.ts';
 
-const CAPACITY = 48;
+const CAPACITY = 64;
 const HEIGHT = 0.14;
 const WIDE = 1.6;
-const elements = { fire: 0, water: 1, lightning: 2, dust: 3 };
+const looks = { flames: 0, ripples: 1, cracks: 2, cloud: 3 };
+
+interface RingStyle {
+  look: keyof typeof looks;
+  deep: string;
+  bright: string;
+}
+
+const styles = {
+  fire: { look: 'flames', deep: '#d9240a', bright: '#ff8c14' },
+  water: { look: 'ripples', deep: '#45b8fa', bright: '#c7f5ff' },
+  lightning: { look: 'cracks', deep: '#4d9eff', bright: '#ebffff' },
+  dust: { look: 'cloud', deep: '#ebdec7', bright: '#ebdec7' },
+  stone: { look: 'cracks', deep: '#5e4630', bright: '#d9b98a' },
+  leaf: { look: 'ripples', deep: '#4f9c2a', bright: '#dcff9a' },
+  wind: { look: 'ripples', deep: '#a9cfe8', bright: '#ffffff' },
+  ice: { look: 'cracks', deep: '#4f86f0', bright: '#cfe6ff' },
+  venom: { look: 'ripples', deep: '#8a35b0', bright: '#f0b8ff' },
+  iron: { look: 'cracks', deep: '#7a2408', bright: '#ff9436' },
+  moon: { look: 'ripples', deep: '#5a48d8', bright: '#fff1c2' },
+  coral: { look: 'ripples', deep: '#f2604c', bright: '#ffe3c2' },
+} as const satisfies Record<string, RingStyle>;
+
+export type RingElement = keyof typeof styles;
 
 const vertexShader = `
   attribute vec3 aAt;
+  attribute vec3 aDeep;
+  attribute vec3 aBright;
   attribute vec4 aShape;
   varying vec2 vSpot;
+  varying vec3 vDeep;
+  varying vec3 vBright;
   varying vec4 vState;
   void main() {
     float t = age();
     vSpot = position.xz * 2.0;
+    vDeep = aDeep;
+    vBright = aBright;
     vState = vec4(t, aShape.yzw);
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     if (isOver()) return;
@@ -24,6 +53,8 @@ const vertexShader = `
 
 const fragmentShader = `
   varying vec2 vSpot;
+  varying vec3 vDeep;
+  varying vec3 vBright;
   varying vec4 vState;
   ${noise}
   void main() {
@@ -43,7 +74,7 @@ const fragmentShader = `
       float tongue = noise(lick + t * 3.0) * 0.65 + noise(lick * 2.3 - t * 6.0) * 0.35;
       float heat = 1.0 - behind / (0.03 + tongue * tongue * 0.75);
       heat *= smoothstep(-0.03, 0.01, behind);
-      color = mix(vec3(0.85, 0.14, 0.04), vec3(1.0, 0.55, 0.08), smoothstep(0.1, 0.5, heat));
+      color = mix(vDeep, vBright, smoothstep(0.1, 0.5, heat));
       color = mix(color, vec3(1.0, 0.95, 0.7), smoothstep(0.65, 1.0, heat));
       alpha = smoothstep(0.0, 0.18, heat) * fade * 0.92;
       cover = 0.9;
@@ -53,7 +84,7 @@ const fragmentShader = `
       float crest = smoothstep(0.035, 0.0, abs(behind - 0.02));
       float ripple = pow(0.5 + 0.5 * sin(behind * 52.0), 4.0) * smoothstep(0.42, 0.05, behind);
       float inside = smoothstep(-0.01, 0.02, behind) * smoothstep(0.45, 0.0, behind);
-      color = mix(vec3(0.27, 0.72, 0.98), vec3(0.78, 0.96, 1.0), ripple);
+      color = mix(vDeep, vBright, ripple);
       color = mix(color, vec3(1.0), crest);
       alpha = max(crest, inside * (0.5 + ripple * 0.4)) * fade * 0.9;
     } else if (vState.y < 2.5) {
@@ -62,11 +93,11 @@ const fragmentShader = `
       float branch = abs(mod(turned, sector) - sector * 0.5) * far;
       float crack = smoothstep(0.045, 0.01, branch + (noise(vSpot * 9.0 + vState.z * 9.0) - 0.5) * 0.12) * step(far, front);
       float edge = smoothstep(0.05, 0.0, abs(behind));
-      color = mix(vec3(0.3, 0.62, 1.0), vec3(0.92, 1.0, 1.0), max(crack, edge));
+      color = mix(vDeep, vBright, max(crack, edge));
       alpha = max(crack * (1.0 - far * 0.6), edge * 0.8) * fade;
       cover = 0.6;
     } else {
-      color = vec3(0.92, 0.87, 0.78);
+      color = vBright;
       alpha = smoothstep(0.35, 0.0, behind) * smoothstep(-0.04, 0.05, behind) * (0.5 + noise(around * 6.0 + vState.z * 9.0) * 0.5) * fade * 0.7;
     }
     if (alpha < 0.01) discard;
@@ -78,12 +109,13 @@ export class Rings extends Pool {
   relief = 0;
 
   constructor() {
-    super(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).deleteAttribute('normal').deleteAttribute('uv'), CAPACITY, { aAt: 3, aShape: 4 }, { vertexShader, fragmentShader });
+    super(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).deleteAttribute('normal').deleteAttribute('uv'), CAPACITY, { aAt: 3, aDeep: 3, aBright: 3, aShape: 4 }, { vertexShader, fragmentShader });
     this.object.renderOrder = 1;
   }
 
-  burst(element: keyof typeof elements, center: THREE.Vector3, radius: number, span = 0.55, ground = 0): void {
+  burst(element: RingElement, center: THREE.Vector3, radius: number, span = 0.55, ground = 0): void {
     const level = radius > WIDE ? Math.max(ground, this.relief) : ground;
-    this.add(span, { aAt: [center.x, level + HEIGHT, center.z], aShape: [radius, elements[element], Math.random(), isCalm() ? 1 : 0] });
+    const { look, deep, bright } = styles[element];
+    this.add(span, { aAt: [center.x, level + HEIGHT, center.z], aDeep: tone(deep), aBright: tone(bright), aShape: [radius, looks[look], Math.random(), isCalm() ? 1 : 0] });
   }
 }

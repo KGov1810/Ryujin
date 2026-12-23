@@ -56,3 +56,10 @@ it('can be looked at every frame without starting a download', async () => {
   expect(readyModel('runner')).toBeNull();
   expect(download).not.toHaveBeenCalled();
 });
+
+it('never asks for the model of a dragon that has none yet', async () => {
+  const download = serveModel();
+  const { modelOf } = await import('../src/scene/models.ts');
+  expect(modelOf('ishigaki')).toBeNull();
+  expect(download).not.toHaveBeenCalled();
+});

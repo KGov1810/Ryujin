@@ -3,8 +3,8 @@ import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import type { Ticket } from '@ryujin/server/protocol';
-import { describeCard, dragons, forestEdge, formatFingerprint, levelOf } from '@ryujin/sim';
-import type { BattleStatus, Card, Hex, Ranks } from '@ryujin/sim';
+import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
+import type { BattleStatus, Card, Hex, Level, Ranks } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
 import { Game } from './game.ts';
 import { Atlas } from './ui/atlas.ts';
@@ -17,16 +17,18 @@ import { explain } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
+import { Training } from './ui/training.ts';
+import type { Drill } from './ui/training.ts';
 
 declare global {
   interface Window {
-    ryujin?: { game: Game; atlas: Atlas; start(seed: number): void; preview(hex: Hex): void };
+    ryujin?: { game: Game; atlas: Atlas; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
   }
 }
 
-type Screen = AccountScreen | 'map' | 'play' | 'result';
+type Screen = AccountScreen | 'training' | 'map' | 'play' | 'result';
 
-const PANELS = ['home', 'join', 'recover', 'code', 'account', 'result'] as const;
+const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
 const RESTORE_DELAY = 4000;
@@ -54,10 +56,10 @@ function boot(): void {
   const canvas = element<HTMLCanvasElement>('scene');
 
   const hud = new Hud({
-    pause: () => setPaused(!game.paused),
+    pause: () => setPaused(true),
     speed: () => {
       game.speed = game.speed === 1 ? 2 : 1;
-      hud.showSpeed(game.speed, game.paused);
+      hud.showSpeed(game.speed, false);
     },
     callWave: () => {
       if (!game.paused) game.callWave();
@@ -86,8 +88,13 @@ function boot(): void {
   const controls = new Controls(game, hud, canvas);
   const hero = new Hero(game);
   const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
+  const training = new Training((chosen) => {
+    drill = chosen;
+    train();
+  });
   let ticket: Ticket | null = null;
   let card: Card | null = null;
+  let drill: Drill | null = null;
 
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
@@ -101,27 +108,23 @@ function boot(): void {
   }
 
   function setPaused(paused: boolean): void {
-    if (document.body.classList.contains('is-waiting') && !paused) {
-      hud.say('Pose un premier dragon pour commencer.');
-      return;
-    }
     if (paused) controls.cancel();
-    game.paused = paused;
+    game.paused = paused || document.body.classList.contains('is-waiting');
     hud.showSpeed(game.speed, paused);
-    element('veil').hidden = !paused || document.body.classList.contains('is-waiting');
+    element('veil').hidden = !paused;
   }
 
   function pauseBattle(): void {
     if (!game.paused && game.battle.status === 'running') setPaused(true);
   }
 
-  function start(chosen: Card | null, seed = (Date.now() % 1_000_000_000) + 1, ranks: Ranks = {}): void {
+  function start(level: Level, ranks: Ranks, chosen: Card | null = null, seed = (Date.now() % 1_000_000_000) + 1): void {
     card = chosen;
     document.body.classList.add('is-waiting');
     controls.cancel();
     game.paused = true;
-    game.open(chosen ? levelOf(chosen) : forestEdge);
-    hud.prepare(chosen);
+    game.open(level);
+    hud.prepare(chosen, teamOf(ranks));
     game.restart(seed, ranks);
     element('veil').hidden = true;
     show('play');
@@ -154,7 +157,15 @@ function boot(): void {
 
   function train(): void {
     ticket = null;
-    start(null);
+    if (!drill) return start(forestEdge, starterRanks);
+    const { threat, difficulty, place, team } = drill;
+    start(trainingLevel(threat, difficulty, place), sameRank(team, account.player?.rank ?? 1));
+  }
+
+  function leave(): void {
+    hud.hush();
+    if (card) return openMap(card.hex);
+    show(drill ? 'training' : 'home');
   }
 
   async function explore(chosen: Card, button: HTMLButtonElement): Promise<void> {
@@ -162,7 +173,9 @@ function boot(): void {
     try {
       ticket = await account.startBattle(chosen.hex);
       sessionStorage.removeItem(RELOAD_KEY);
-      start(describeCard(ticket.hex), ticket.seed, ticket.ranks);
+      const place = describeCard(ticket.hex);
+      drill = null;
+      start(levelOf(place), ticket.ranks, place, ticket.seed);
     } catch (error) {
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
       openMap(chosen.hex);
@@ -200,7 +213,7 @@ function boot(): void {
       setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${game.battle.lives} vies sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
       setText(element('replay'), !card ? 'Rejouer' : won ? 'Continuer' : 'Réessayer');
-      setText(element('leave'), card ? 'Carte du monde' : 'Accueil');
+      setText(element('leave'), card ? 'Carte du monde' : drill ? 'Entraînement' : 'Accueil');
       element('leave').hidden = card !== null && won;
       element('result').classList.toggle('is-lost', !won);
       show('result');
@@ -229,19 +242,26 @@ function boot(): void {
     game.resize(window.innerWidth, window.innerHeight, { top, bottom, right: framed ? spaceBeside(element(footer!)) : 0 });
   }
 
-  element('play').addEventListener('click', () => (account.status === 'member' ? openMap() : train()));
+  element('play').addEventListener('click', () => {
+    drill = null;
+    if (account.status === 'member') openMap();
+    else train();
+  });
+  element('open-training').addEventListener('click', () => {
+    show('training');
+    training.open(account.player?.rank ?? 1);
+  });
   element('replay').addEventListener('click', () => {
     if (!card) return train();
     if (game.battle.status === 'won') return openMap(card.hex);
     void explore(card, element<HTMLButtonElement>('replay'));
   });
-  element('leave').addEventListener('click', () => (card ? openMap(card.hex) : show('home')));
+  element('leave').addEventListener('click', leave);
   element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
   element('quit').addEventListener('click', () => {
     element('veil').hidden = true;
-    if (card) openMap(card.hex);
-    else show('home');
+    leave();
   });
   window.addEventListener('resize', layout);
   new ResizeObserver(() => {
@@ -256,7 +276,7 @@ function boot(): void {
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
   if (debug) {
-    window.ryujin = { game, atlas, start: (seed) => start(null, seed), preview: (hex) => start(describeCard(hex), 1) };
+    window.ryujin = { game, atlas, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, null, seed), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, describeCard(hex), 1) };
     element('meter').hidden = false;
   }
 

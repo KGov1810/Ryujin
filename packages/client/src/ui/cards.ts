@@ -30,10 +30,10 @@ export const highlandText = 'Rocher haut : portée +1.';
 export const circleText = 'Cercle de pierres : dégâts +25 %.';
 
 export const threatTexts: Readonly<Record<ThreatId, { name: string; advice: string }>> = {
-  horde: { name: 'Horde', advice: 'Des nuées énormes : touche-les en groupe.' },
-  stampede: { name: 'Cavalcade', advice: 'Des coureurs très rapides : ralentis-les et couvre un long bout de chemin.' },
-  raid: { name: 'Raid aérien', advice: 'Surtout des planeurs : place tes dragons sous leur ligne de vol.' },
-  siege: { name: 'Siège', advice: 'Des ennemis très résistants : concentre tes attaques au même endroit.' },
+  horde: { name: 'Horde', advice: 'Des nuées énormes\u00a0: touche-les en groupe.' },
+  stampede: { name: 'Cavalcade', advice: 'Des coureurs très rapides\u00a0: ralentis-les et couvre un long bout de chemin.' },
+  raid: { name: 'Raid aérien', advice: 'Surtout des planeurs\u00a0: place tes dragons sous leur ligne de vol.' },
+  siege: { name: 'Siège', advice: 'Des ennemis très résistants\u00a0: concentre tes attaques au même endroit.' },
 };
 
 export const effortTexts: Readonly<Record<Effort, string>> = {

@@ -5,7 +5,7 @@ import { bake, glowMaterial, litMaterial } from './bake.ts';
 import type { BakedModel } from './bake.ts';
 import { celestial } from './celestial.ts';
 import type { Celestial, Light } from './celestial.ts';
-import { modelOf } from './models.ts';
+import { modelOf, sculptedIds } from './models.ts';
 import type { Model } from './models.ts';
 import { hexToWorld } from './units.ts';
 
@@ -17,18 +17,28 @@ const mouths: Record<DragonId, THREE.Vector3> = {
   okibi: new THREE.Vector3(0, 1.45, 1.25),
   shizuku: new THREE.Vector3(0, 1.35, 1.25),
   hibana: new THREE.Vector3(0, 2.25, 0.45),
+  ishigaki: new THREE.Vector3(0, 0.9, 1.6),
+  wakaba: new THREE.Vector3(0, 1.75, 1.25),
+  hayate: new THREE.Vector3(0, 2.1, 1.2),
+  tsurara: new THREE.Vector3(0, 2.3, 1.95),
+  dokunuma: new THREE.Vector3(0, 1, 1.4),
+  kurogane: new THREE.Vector3(0, 1.2, 1.9),
+  tsukikage: new THREE.Vector3(0, 2.15, 1.1),
+  sango: new THREE.Vector3(0, 2.25, 1.2),
 };
+
 interface Sculpture {
   mouth: THREE.Vector3;
   light: Light;
   slender?: true;
 }
 
-const sculptures: Record<DragonId, Sculpture> = {
+const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   okibi: { mouth: new THREE.Vector3(-0.1, 1.95, 1), light: { stars: '#ffeec9', edge: '#ffc48a' } },
   shizuku: { mouth: new THREE.Vector3(0, 1.92, 1.08), light: { stars: '#dff6ff', edge: '#8fd8ff' }, slender: true },
   hibana: { mouth: new THREE.Vector3(0.2, 1.9, 1.3), light: { stars: '#cfe9ff', edge: '#5fd0ff' } },
 };
+
 const SIDE_LEAN = 0.3;
 const SLENDER_TILT = -0.75;
 const SLENDER_FORWARD = 0.7;
@@ -41,6 +51,14 @@ function bakedOf(id: DragonId): BakedModel {
   const baked = bake(dragonModels[id]());
   cache.set(id, baked);
   return baked;
+}
+
+function sculptureOf(id: DragonId): Sculpture | null {
+  return (sculptures as Partial<Record<DragonId, Sculpture>>)[id] ?? null;
+}
+
+export function prepareDragon(id: DragonId): void {
+  if (!sculptureOf(id)) bakedOf(id);
 }
 
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -57,7 +75,8 @@ export class DragonView {
   private readonly body = new THREE.Group();
   private readonly shadow: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   private readonly materials: THREE.Material[] = [];
-  private readonly sky: Celestial | null;
+  private readonly sculpture: Sculpture | null;
+  private readonly sky: Celestial | null = null;
   private heading = 0;
   private wanted = 0;
   private strike = 0;
@@ -68,7 +87,9 @@ export class DragonView {
   constructor(id: DragonId) {
     this.id = id;
     const model = modelOf(id);
-    this.sky = model ? this.addSculpted(model) : this.addBaked(id);
+    this.sculpture = model && sculptureOf(id);
+    if (model && this.sculpture) this.sky = this.addSculpted(model, this.sculpture);
+    else this.addBaked(id);
     this.heading = this.wanted = this.limit(0);
     this.shadow = new THREE.Mesh(shadowShape, new THREE.MeshBasicMaterial({ color: '#2f3d22', transparent: true, opacity: 0.32, depthWrite: false }));
     this.shadow.position.y = 0.04;
@@ -76,14 +97,14 @@ export class DragonView {
     this.object.scale.setScalar(SCALE);
   }
 
-  private addSculpted(model: Model): Celestial {
-    const sky = celestial(model, sculptures[this.id].light);
+  private addSculpted(model: Model, { light }: Sculpture): Celestial {
+    const sky = celestial(model, light);
     this.body.add(new THREE.Mesh(model.geometry, sky.material));
     this.materials.push(sky.material);
     return sky;
   }
 
-  private addBaked(id: DragonId): null {
+  private addBaked(id: DragonId): void {
     const model = bakedOf(id);
     const lit = new THREE.Mesh(model.lit, litMaterial());
     this.body.add(lit);
@@ -93,7 +114,6 @@ export class DragonView {
       this.body.add(glow);
       this.materials.push(glow.material);
     }
-    return null;
   }
 
   get isOutdated(): boolean {
@@ -119,7 +139,7 @@ export class DragonView {
   }
 
   private limit(heading: number): number {
-    return this.sky && sculptures[this.id].slender ? sideways(heading) : heading;
+    return this.sculpture?.slender ? sideways(heading) : heading;
   }
 
   attack(point: THREE.Vector3): void {
@@ -135,7 +155,7 @@ export class DragonView {
   mouth(): THREE.Vector3 {
     this.body.rotation.y = this.heading;
     this.object.updateMatrixWorld(true);
-    return this.body.localToWorld((this.sky ? sculptures[this.id].mouth : mouths[this.id]).clone());
+    return this.body.localToWorld((this.sculpture?.mouth ?? mouths[this.id]).clone());
   }
 
   update(elapsed: number, time: number): void {
@@ -152,7 +172,7 @@ export class DragonView {
     const fall = this.landing / LANDING;
     const hit = Math.sin((this.strike / STRIKE) * Math.PI);
     const breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
-    const slender = this.sky !== null && sculptures[this.id].slender === true;
+    const slender = this.sculpture?.slender === true;
     this.body.rotation.set((slender ? SLENDER_TILT : 0) + hit * 0.16 - rage * 0.3, this.heading + (this.fury / UNLEASH) * Math.PI * 2, 0);
     this.body.position.set(Math.sin(this.heading) * hit * 0.3, fall * fall * 5 + rage * 1.1, Math.cos(this.heading) * hit * 0.3 + (slender ? SLENDER_FORWARD : 0));
     const swell = 1 + rage * 0.35;

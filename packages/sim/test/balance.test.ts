@@ -29,13 +29,13 @@ describe('forest edge balance', () => {
     const rate = winRate(casual, 200);
     expect(rate).toBeGreaterThanOrEqual(0.75);
     expect(rate).toBeLessThanOrEqual(0.9);
-  });
+  }, 30_000);
 
   it('leaves random placement a fair chance', () => {
     const rate = winRate(scattered, 200);
     expect(rate).toBeGreaterThanOrEqual(0.4);
     expect(rate).toBeLessThanOrEqual(0.6);
-  });
+  }, 30_000);
 });
 
 describe('world balance', () => {

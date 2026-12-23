@@ -1,6 +1,6 @@
-import { canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, enemyPosition, HEALTH_UNIT, MAX_TICKS, powerCostOf, powerTargets, rangeOf, routeLength, step } from './battle.ts';
-import type { Battle, Command, Ranks, Route } from './battle.ts';
-import { dragonIds, dragons } from './dragons.ts';
+import { canCall, canPlace, canUnleash, createBattle, HEALTH_UNIT, MAX_TICKS, powerCostOf, powerTargets, rangeOf, starterRanks, step } from './battle.ts';
+import type { Battle, Command, Ranks } from './battle.ts';
+import { dragonIds, dragons, starterIds } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
 import type { DragonId } from './dragons.ts';
 import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
@@ -10,27 +10,35 @@ import type { Level } from './levels.ts';
 import { strengthen } from './progression.ts';
 import { createRandom } from './random.ts';
 import type { Recording } from './replay.ts';
+import { CELL_LENGTH, enemyPosition, roadCells, routeLength } from './routes.ts';
+import type { Route } from './routes.ts';
 
 export type Plan = { dragon: DragonId; hex: Hex }[];
 
-export type Strategy = (level: Level, seed: number) => Plan;
+export type Strategy = (level: Level, seed: number, team?: readonly DragonId[]) => Plan;
 
 const WORTHWHILE_TARGETS = 5;
+const WORTHWHILE_CROWD = 8;
 const SPARE_ENERGY = 12;
 const GOOD_CELLS = 6;
 const CALM = 2;
 const REACTION = 20;
+const CAREFUL_ORDER: readonly DragonId[] = ['hibana', 'okibi', 'shizuku'];
 
 export const idle: Strategy = () => [];
 
-export const scattered: Strategy = (level, seed) => {
+const groundOf = (level: Level, dragon: DragonId): Hex[] => (dragons[dragon].holds ? roadCells(level) : buildableCells(level));
+
+export const scattered: Strategy = (level, seed, team = starterIds) => {
   const random = createRandom(seed ^ 0x5f3759df);
   const free = buildableCells(level);
-  const order = [...dragonIds];
-  return dragonIds.map(() => ({
-    dragon: order.splice(random.below(order.length), 1)[0]!,
-    hex: free.splice(random.below(free.length), 1)[0]!,
-  }));
+  const road = roadCells(level);
+  const order = [...team];
+  return team.map(() => {
+    const dragon = order.splice(random.below(order.length), 1)[0]!;
+    const cells = dragons[dragon].holds ? road : free;
+    return { dragon, hex: cells.splice(random.below(cells.length), 1)[0]! };
+  });
 };
 
 function routeShares(level: Level): [Route, number][] {
@@ -50,47 +58,51 @@ export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
   return routeShares(level).reduce((sum, [route, share]) => sum + share * milestones(level, route).filter((point) => squaredDistance(origin, point) <= reach).length, 0);
 }
 
-function rankCells(level: Level, dragon: DragonId, taken: ReadonlySet<string>): Hex[] {
-  return buildableCells(level)
+function coverFrom(level: Level, friends: Plan, hex: Hex): number {
+  const at = toPlane(hex);
+  return friends.filter((friend) => squaredDistance(toPlane(friend.hex), at) <= squaredReach(rangeOf(level, friend.dragon, friend.hex))).length;
+}
+
+function rankCells(level: Level, dragon: DragonId, friends: Plan): Hex[] {
+  const taken = new Set(friends.map(({ hex }) => hexKey(hex)));
+  const worth = (hex: Hex): number => (dragons[dragon].holds ? coverFrom(level, friends, hex) : pathCoverage(level, dragon, hex));
+  return groundOf(level, dragon)
     .filter((cell) => !taken.has(hexKey(cell)))
-    .map((hex) => ({ hex, coverage: pathCoverage(level, dragon, hex) }))
+    .map((hex) => ({ hex, coverage: worth(hex) }))
     .sort((a, b) => b.coverage - a.coverage)
     .map(({ hex }) => hex);
 }
 
-function choosePlaces(level: Level, seed: number, isGoodEnough: (cells: number) => number): Plan {
+function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isGoodEnough: (cells: number) => number): Plan {
   const random = createRandom(seed ^ 0x2545f491);
-  const order = [...dragonIds];
-  const taken = new Set<string>();
-  return dragonIds.map(() => {
-    const dragon = order.splice(random.below(order.length), 1)[0]!;
-    const ranked = rankCells(level, dragon, taken);
-    const hex = ranked[random.below(isGoodEnough(ranked.length))]!;
-    taken.add(hexKey(hex));
-    return { dragon, hex };
-  });
+  const plan: Plan = [];
+  const add = (dragon: DragonId): void => {
+    const ranked = rankCells(level, dragon, plan);
+    plan.push({ dragon, hex: ranked[random.below(isGoodEnough(ranked.length))]! });
+  };
+  const order = team.filter((id) => !dragons[id].holds);
+  while (order.length > 0) add(order.splice(random.below(order.length), 1)[0]!);
+  team.filter((id) => dragons[id].holds).forEach(add);
+  return plan;
 }
 
-export const casual: Strategy = (level, seed) => choosePlaces(level, seed, (cells) => Math.ceil(cells / 2));
+export const casual: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, (cells) => Math.ceil(cells / 2));
 
-export const skilled: Strategy = (level, seed) => choosePlaces(level, seed, () => GOOD_CELLS);
+export const skilled: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, () => GOOD_CELLS);
 
-export const careful: Strategy = (level) => {
-  const taken = new Set<string>();
-  const order: DragonId[] = ['hibana', 'okibi', 'shizuku'];
-  return order.map((dragon) => {
-    const hex = rankCells(level, dragon, taken)[0]!;
-    taken.add(hexKey(hex));
-    return { dragon, hex };
-  });
+export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
+  const plan: Plan = [];
+  for (const dragon of [...team].sort((a, b) => Number(Boolean(dragons[a].holds)) - Number(Boolean(dragons[b].holds)))) plan.push({ dragon, hex: rankCells(level, dragon, plan)[0]! });
+  return plan;
 };
 
 function isWorthwhile(battle: Battle, dragon: DragonId): boolean {
   const targets = powerTargets(battle, dragon);
-  const { damage } = dragons[dragon].power;
+  const { damage, haste } = dragons[dragon].power;
+  if (haste) return battle.enemies.length >= WORTHWHILE_CROWD;
   const strength = strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1);
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
-  return targets.length >= WORTHWHILE_TARGETS || dealt * 2 >= strength * WORTHWHILE_TARGETS || (targets.length > 1 && battle.energy >= powerCostOf(battle.level, dragon) + SPARE_ENERGY);
+  return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && battle.energy >= powerCostOf(battle.level, dragon) + SPARE_ENERGY);
 }
 
 function choosePower(battle: Battle): Command[] {
@@ -110,7 +122,7 @@ export interface Habits {
   ranks?: Ranks;
 }
 
-export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = {} }: Habits): { battle: Battle; recording: Recording } {
+export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = starterRanks }: Habits): { battle: Battle; recording: Recording } {
   const battle = createBattle(level, seed, ranks);
   const recording: Recording = [];
   const waiting = [...plan];
@@ -126,6 +138,6 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
   return { battle, recording };
 }
 
-export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = {}): Battle {
+export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = starterRanks): Battle {
   return recordPlan(level, seed, plan, { powers, ranks }).battle;
 }

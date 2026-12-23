@@ -1,5 +1,6 @@
 import type { DragonId, Hex } from '@ryujin/sim';
 import type { Game } from '../game.ts';
+import { groundOf } from './bestiary.ts';
 import type { Hud } from './hud.ts';
 
 const TAP_DISTANCE = 10;
@@ -12,6 +13,11 @@ interface Drag {
   startX: number;
   startY: number;
   moved: boolean;
+}
+
+function cardOf({ target }: Event): { dragon: DragonId; button: HTMLButtonElement } | null {
+  const button = target instanceof Element ? target.closest<HTMLButtonElement>('.card') : null;
+  return button && { dragon: button.dataset['dragon'] as DragonId, button };
 }
 
 export class Controls {
@@ -27,13 +33,15 @@ export class Controls {
     this.game = game;
     this.hud = hud;
     this.canvas = canvas;
-    for (const [dragon, card] of hud.cards) {
-      card.addEventListener('pointerdown', (event) => this.grab(dragon, card, event));
-      card.addEventListener('pointermove', (event) => this.move(event));
-      card.addEventListener('pointerup', (event) => this.release(event));
-      card.addEventListener('pointercancel', () => this.cancel());
-      card.addEventListener('click', (event) => event.detail === 0 && this.choose(dragon));
-    }
+    const tray = hud.dock;
+    tray.addEventListener('pointerdown', (event) => this.grab(event));
+    tray.addEventListener('pointermove', (event) => this.move(event));
+    tray.addEventListener('pointerup', (event) => this.release(event));
+    tray.addEventListener('pointercancel', () => this.cancel());
+    tray.addEventListener('click', (event) => {
+      const card = event.detail === 0 ? cardOf(event) : null;
+      if (card) this.choose(card.dragon);
+    });
     canvas.addEventListener('pointerdown', (event) => this.touch(event));
     canvas.addEventListener('pointermove', (event) => this.slide(event));
     canvas.addEventListener('pointerup', (event) => this.lift(event));
@@ -52,17 +60,18 @@ export class Controls {
   unleash(dragon: DragonId): void {
     this.cancel();
     const check = this.game.unleash(dragon);
-    if (check !== 'ok') this.hud.refuse(check);
+    if (check !== 'ok') this.hud.refuse(check, dragon);
   }
 
   private isPlaced(dragon: DragonId): boolean {
     return this.game.battle.dragons.some((d) => d.id === dragon);
   }
 
-  private grab(dragon: DragonId, card: HTMLButtonElement, event: PointerEvent): void {
-    if (this.game.battle.status !== 'running') return;
-    card.setPointerCapture(event.pointerId);
-    this.drag = { dragon, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
+  private grab(event: PointerEvent): void {
+    const card = cardOf(event);
+    if (!card || this.game.battle.status !== 'running') return;
+    card.button.setPointerCapture(event.pointerId);
+    this.drag = { dragon: card.dragon, pointer: event.pointerId, startX: event.clientX, startY: event.clientY, moved: false };
   }
 
   private move(event: PointerEvent): void {
@@ -106,18 +115,18 @@ export class Controls {
     this.selected = dragon;
     this.hud.select(dragon);
     this.game.aim(dragon, null);
-    this.hud.say('Touche une case d’herbe pour le poser.');
+    this.hud.say(`Touche ${groundOf(dragon)} pour le poser.`);
   }
 
   private settle(dragon: DragonId, hex: Hex): void {
     const check = this.game.place(dragon, hex);
-    if (check !== 'ok') this.hud.refuse(check);
+    if (check !== 'ok') this.hud.refuse(check, dragon);
   }
 
   private target(event: PointerEvent): Hex | null {
     const lift = event.pointerType === 'mouse' ? 0 : FINGER_LIFT;
-    const tray = this.hud.cards.get(this.drag?.dragon ?? 'okibi')!.getBoundingClientRect();
-    if (event.clientY > tray.top) return null;
+    const { top, left } = this.hud.dock.getBoundingClientRect();
+    if (event.clientY > top && event.clientX > left) return null;
     return this.game.hexAt(event.clientX, event.clientY - lift);
   }
 
