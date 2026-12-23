@@ -20,6 +20,9 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Force :** `npm run balance:dragons` remplace tour à tour un dragon de départ sur 432 cartes et donne l'écart de victoires, menace par menace.
 - **Fantômes :** les ennemis relevés par Gaikotsu sont gardés à part (`battle.ghosts`). Ils ne comptent ni dans la vague ni dans les cibles.
 - **Première énergie :** un combat commence avec au moins le prix du dragon le moins cher de l'équipe.
+- **Décor fixe :** dès 4 dragons, `packages/client/src/scene/backdrop.ts` garde une image du sol, des arbres et des bâtiments, avec leur profondeur. Seuls les dragons, les ennemis, les effets, la brume et les lumières sont redessinés. L'image est refaite quand la caméra bouge ou quand le décor change.
+- **Netteté :** si le téléphone peine, le jeu fige d'abord le décor, puis baisse la netteté, jamais sous 1,3. Elle remonte quand le combat se calme.
+- **Barre de combat :** une animation continue ne change que l'opacité ou la position. Animer une ombre oblige Safari à tout redessiner à chaque image.
 - **Référence :** une partie de contrôle sur deux utilise une équipe mélangée de 3 à 9 dragons.
 
 ## Mesures de la livraison 1
@@ -52,12 +55,35 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 
 | Dragon | Rareté | Écart de victoires avec un dragon de départ | Visé |
 | --- | --- | --- | --- |
-| Kazan | Rare | +10,8 points, mais +0,3 en raid aérien | 10 |
-| Inazuma | Rare | +11,7 points | 10 |
-| Shikkoku | Rare | +10,1 points, mais +1,3 contre une horde | 10 |
-| Kodama | Rare | +11,4 points | 10 |
-| Suigin | Épique | +16,0 points | 15 |
-| Ryūsei | Épique | +15,8 points | 15 |
-| Gaikotsu | Épique | +14,5 points | 15 |
-| Nichirin | Légendaire | +22,1 points | 20 |
-| Kurayami | Légendaire | +21,3 points | 20 |
+| Kazan | Rare | +7,2 points, mais −5,1 en raid aérien | 6 |
+| Inazuma | Rare | +5,6 points | 6 |
+| Shikkoku | Rare | +5,3 points, mais −0,3 contre une horde | 6 |
+| Kodama | Rare | +4,9 points, mais −1,8 en raid aérien | 6 |
+| Suigin | Épique | +9,6 points | 9 |
+| Ryūsei | Épique | +9,0 points | 9 |
+| Gaikotsu | Épique | +8,6 points | 9 |
+| Nichirin | Légendaire | +10,6 points | 12 |
+| Kurayami | Légendaire | +11,3 points | 12 |
+
+Part des ennemis présents tués par un seul lancer, avec 3 dragons à niveau égal :
+
+| Pouvoir | Avant l'essai | Après |
+| --- | --- | --- |
+| Aurore (Nichirin) | 76 % | 34 % |
+| Comète (Ryūsei) | 55 % | 40 % |
+| Foudre (Inazuma) | 48 % | 35 % |
+| Néant (Kurayami) | 44 % | 23 % |
+| Brasier (Okibi) et Orage (Hibana), pour comparer | 24 et 29 % | 24 et 29 % |
+
+Avec 9 dragons, toutes les cartes d'entraînement sont gagnées, même 9 niveaux au-dessus et même avec 9 communs. Les cartes sont réglées pour 3 dragons : la tâche 14 les réglera pour les grandes équipes.
+
+## Fluidité avec 9 dragons
+
+Mesures faites après l'essai sur iPhone du 23 décembre, sans carte graphique : seuls les écarts comptent.
+
+| Mesure | Avant | Après |
+| --- | --- | --- |
+| Images par seconde dans WebKit avec 8 pouvoirs prêts, sans la 3D | 10 | 55 à 60 |
+| Travail de la barre de combat avec 8 pouvoirs prêts, pendant 3 s | 820 ms | 47 ms |
+| Dessin d'une image avec 9 dragons | 694 ms | 193 ms |
+| Dessins par image avec 9 dragons | 87 | 44 |
