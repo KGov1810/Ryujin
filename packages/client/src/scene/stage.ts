@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Backdrop, SCENERY } from './backdrop.ts';
 import type { Biome } from './biomes.ts';
 import { Quality } from './quality.ts';
 
@@ -9,6 +10,8 @@ export class Stage {
   private readonly sky = new THREE.Color();
   private readonly shade = new THREE.HemisphereLight();
   private readonly sun = new THREE.DirectionalLight();
+  private readonly backdrop = new Backdrop();
+  isStill = false;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
 
   constructor(canvas: HTMLCanvasElement) {
@@ -28,7 +31,8 @@ export class Stage {
     sun.shadow.bias = -0.0008;
     sun.shadow.normalBias = 0.04;
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 });
-    this.scene.add(this.shade, sun, sun.target);
+    for (const light of [this.shade, sun]) light.layers.enable(SCENERY);
+    this.scene.add(this.shade, sun, sun.target, this.backdrop.object);
   }
 
   applyBiome({ sky, mist, sun, shade }: Biome): void {
@@ -42,6 +46,7 @@ export class Stage {
   }
 
   refreshShadows(): void {
+    this.backdrop.expire();
     this.renderer.shadowMap.needsUpdate = true;
   }
 
@@ -54,9 +59,11 @@ export class Stage {
     this.fog.far = distance * 1.9;
   }
 
-  render(camera: THREE.Camera, elapsed: number): void {
-    if (this.quality.update(elapsed)) this.renderer.setPixelRatio(this.quality.ratio);
-    this.renderer.render(this.scene, camera);
+  render(camera: THREE.Camera, elapsed: number, isBusy = false): void {
+    if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
+    this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
+    if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera);
+    else this.renderer.render(this.scene, camera);
   }
 
   get isLost(): boolean {

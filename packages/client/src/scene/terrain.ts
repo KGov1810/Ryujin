@@ -2,6 +2,7 @@ import { enemies, fromOffset } from '@ryujin/sim';
 import type { Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { V, seeded } from '../models/parts.ts';
+import { SCENERY } from './backdrop.ts';
 import type { Biome, Prop } from './biomes.ts';
 import { buildingOf, choose, EGG, hunterGate, lantern, LANTERN_LIGHT, sanctuary, scatter, stoneCircle, TORCHES } from './decor.ts';
 import type { Spot } from './decor.ts';
@@ -166,6 +167,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
     for (const group of groups.values()) object.add(scatter(geometry, props, group));
   }
   for (const tuft of biome.tufts()) object.traverse((node) => node instanceof THREE.Mesh && node.geometry === tuft.geometry && (node.castShadow = false));
+  object.traverse((node) => node.layers.set(SCENERY));
 
   const glow = halosOf(halos);
   const wisps = wispsOf(wispSpots(level, biome, land, random), level.rule === 'fog' ? 0.62 : 0.5);

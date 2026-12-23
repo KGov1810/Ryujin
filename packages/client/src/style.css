@@ -385,12 +385,13 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
   height: 128px;
   padding: 0;
   border: 2px solid var(--glow);
-  border-radius: 14px;
+  border-radius: calc(var(--round) + 2px);
   background: var(--ink);
   color: #ffffff;
-  overflow: hidden;
+  isolation: isolate;
   touch-action: none;
   transition: transform 160ms var(--press), box-shadow 160ms;
+  --round: 12px;
 }
 
 .card:active { transform: scale(0.97); }
@@ -400,6 +401,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
   width: 100%;
   min-height: 0;
   border-bottom: 2px solid var(--glow);
+  border-radius: var(--round) var(--round) 0 0;
   background: radial-gradient(circle at 60% 40%, var(--deep), #12131f 95%);
   object-fit: cover;
   object-position: 50% 35%;
@@ -437,6 +439,14 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 .card-recharge {
   position: absolute;
   inset: 0;
+  border-radius: var(--round);
+  overflow: hidden;
+}
+
+.card-recharge::before {
+  content: '';
+  position: absolute;
+  inset: 0;
   background: rgb(30 34 51 / 0.72);
   transform: scaleY(var(--recharge, 0));
   transform-origin: top;
@@ -462,6 +472,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: var(--round);
   background: repeating-linear-gradient(45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px), repeating-linear-gradient(-45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px);
   -webkit-mask-image: linear-gradient(#000 64%, transparent 66%);
   mask-image: linear-gradient(#000 64%, transparent 66%);
@@ -473,6 +484,17 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 .card.is-ready {
   background: var(--torii);
   box-shadow: 0 0 0 3px var(--gold);
+}
+
+.card.is-ready::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: 0 0 0 5px var(--gold), 0 0 22px 4px rgb(255 216 74 / 0.65);
+  opacity: 0;
+  pointer-events: none;
   animation: ready 1.4s ease-in-out infinite;
 }
 
@@ -491,7 +513,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
   font-size: 30px;
 }
 
-.is-tight .card { height: 100px; border-radius: 12px; }
+.is-tight .card { height: 100px; --round: 10px; }
 .is-tight .card-name { margin: 0 0 4px; font-size: clamp(12px, 3.5vw, 15px); line-height: 1.15; }
 .is-tight .card-timer { top: 22px; font-size: 32px; }
 .is-tight .card.is-selected { transform: translateY(-6px); }
@@ -503,7 +525,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
   gap: 2px;
   margin: 0;
   padding: 1px 6px 2px 3px;
-  border-radius: 0 0 9px;
+  border-radius: var(--round) 0 9px;
   background: var(--ink);
   font-size: 16px;
 }
@@ -513,7 +535,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 .is-tight.is-double .card-timer { top: 13px; font-size: 28px; }
 
 @keyframes ready {
-  50% { box-shadow: 0 0 0 5px var(--gold), 0 0 22px 4px rgb(255 216 74 / 0.65); }
+  50% { opacity: 1; }
 }
 
 #details {

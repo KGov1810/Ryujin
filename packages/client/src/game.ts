@@ -26,6 +26,7 @@ const FOG_DISTANCE = 0.74;
 const HUNTER_HAND = 1.6;
 const BODY_HEIGHT = 0.8;
 const FULL_HEAT = 200;
+const BUSY_TEAM = 4;
 const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -253,7 +254,7 @@ export class Game {
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
     this.effects.update(visible * (this.paused ? 0.5 : 1));
-    this.stage.render(this.rig.camera, elapsed);
+    this.stage.render(this.rig.camera, elapsed, this.battle.dragons.length >= BUSY_TEAM);
   }
 
   private build(level: Level): Terrain {

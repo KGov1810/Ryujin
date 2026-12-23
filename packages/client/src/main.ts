@@ -298,7 +298,7 @@ function boot(): void {
     hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
     previous = now;
     if (document.body.classList.contains('is-loading') && !game.stage.isLost) document.body.classList.remove('is-loading');
-    if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}, ${game.battle.enemies.length} ennemis`);
+    if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}${game.stage.isStill ? ', décor fixe' : ''}, ${game.battle.enemies.length} ennemis`);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

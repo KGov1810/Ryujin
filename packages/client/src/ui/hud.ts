@@ -2,7 +2,7 @@ import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enem
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
 import { abilities, cellsText, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
-import { element, setText } from './dom.ts';
+import { element, setLabel, setText, setVariable } from './dom.ts';
 
 const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
   powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
@@ -22,6 +22,7 @@ const refusals: Record<Refusal, string | ((dragon: DragonId) => string)> = {
 };
 
 const ONE_ROW = 4;
+const RECHARGE_STEPS = 50;
 
 export interface HudActions {
   pause(): void;
@@ -86,11 +87,11 @@ export class Hud {
       card.classList.toggle('is-held', held);
       card.classList.toggle('is-short', battle.energy < price);
       card.classList.toggle('is-ready', canUnleash(battle, id) === 'ok');
-      card.style.setProperty('--recharge', String(recharge / power.recharge));
+      setVariable(card, '--recharge', String(Math.ceil((recharge / power.recharge) * RECHARGE_STEPS) / RECHARGE_STEPS));
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
       setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : name);
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
-      card.setAttribute('aria-label', held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie` : `${name}, coûte ${price} d’énergie`);
+      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie` : `${name}, coûte ${price} d’énergie`);
     }
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }

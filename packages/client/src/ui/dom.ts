@@ -17,3 +17,11 @@ export function safeArea(): { top: number; bottom: number } {
 export function setText(target: HTMLElement, value: string): void {
   if (target.textContent !== value) target.textContent = value;
 }
+
+export function setLabel(target: HTMLElement, value: string): void {
+  if (target.getAttribute('aria-label') !== value) target.setAttribute('aria-label', value);
+}
+
+export function setVariable(target: HTMLElement, name: string, value: string): void {
+  if (target.style.getPropertyValue(name) !== value) target.style.setProperty(name, value);
+}

@@ -31,6 +31,6 @@ export default defineConfig({
         },
       },
     },
-    { name: 'iphone', use: { ...devices['iPhone 14'] }, testMatch: 'determinism.spec.ts' },
+    { name: 'iphone', use: { ...devices['iPhone 14'] }, testMatch: ['determinism.spec.ts', 'scenery.spec.ts'] },
   ],
 });

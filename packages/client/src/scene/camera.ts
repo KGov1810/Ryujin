@@ -1,6 +1,7 @@
 import { fromOffset } from '@ryujin/sim';
 import type { Level } from '@ryujin/sim';
 import * as THREE from 'three';
+import { SCENERY } from './backdrop.ts';
 import { isCalm } from './motion.ts';
 import { hexToWorld } from './units.ts';
 
@@ -26,6 +27,7 @@ export class CameraRig {
   private size = { width: 1, height: 1 };
 
   constructor(level: Level) {
+    this.camera.layers.enable(SCENERY);
     this.frame(level);
   }
 

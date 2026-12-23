@@ -115,6 +115,9 @@ test('a placed dragon unleashes its power from its card, then recharges', async 
   await skip(page, 14);
   await expect(card).toHaveClass(/is-ready/);
   await expect(card).toContainText('Brasier');
+  const animated = await card.evaluate((button) => button.getAnimations({ subtree: true }).flatMap(({ effect }) => (effect as KeyframeEffect).getKeyframes().flatMap(Object.keys)));
+  expect(animated).toContain('opacity');
+  expect(animated).not.toContain('boxShadow');
   await card.click();
   await expect(card).not.toHaveClass(/is-ready/);
   await expect(card.locator('.card-timer')).toHaveText(/^\d+$/);
