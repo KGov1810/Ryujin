@@ -118,7 +118,9 @@ describe('placement', () => {
   });
 
   it('is refused without enough energy', () => {
-    expect(canPlace(createBattle(levelWith({ startEnergy: 1 }), 1), 'okibi', besidePath)).toBe('energy');
+    const battle = createBattle(levelWith({ startEnergy: 5 }), 1);
+    step(battle, [{ type: 'place', dragon: 'okibi', hex: besidePath }]);
+    expect(canPlace(battle, 'shizuku', fromOffset(2, 1))).toBe('energy');
   });
 
   it('is refused twice for the same dragon', () => {

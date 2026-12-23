@@ -12,10 +12,18 @@ function paint(count: number, color: THREE.Color): THREE.BufferAttribute {
   return new THREE.BufferAttribute(values, 3);
 }
 
-function flatten(source: THREE.Mesh, material: THREE.MeshStandardMaterial, glowing: boolean): THREE.BufferGeometry {
+type Source = THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
+
+function lightOf(material: Source): THREE.Color | null {
+  if (material.vertexColors) return null;
+  if (material instanceof THREE.MeshBasicMaterial) return material.color;
+  return material.emissive.getHex() === 0 ? null : material.emissive;
+}
+
+function flatten(source: THREE.Mesh, material: Source, light: THREE.Color | null): THREE.BufferGeometry {
   const plain = source.geometry.index ? source.geometry.toNonIndexed() : source.geometry.clone();
   const position = plain.getAttribute('position');
-  const color = material.vertexColors ? plain.getAttribute('color') : paint(position.count, glowing ? material.emissive : material.color);
+  const color = material.vertexColors ? plain.getAttribute('color') : paint(position.count, light ?? material.color);
   const result = new THREE.BufferGeometry();
   result.setAttribute('position', position);
   result.setAttribute('color', color);
@@ -28,9 +36,9 @@ export function bake(root: THREE.Object3D): BakedModel {
   const glow: THREE.BufferGeometry[] = [];
   root.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
-    const material = node.material as THREE.MeshStandardMaterial;
-    const glowing = !material.vertexColors && material.emissive.getHex() !== 0;
-    (glowing ? glow : lit).push(flatten(node, material, glowing));
+    const material = node.material as Source;
+    const light = lightOf(material);
+    (light ? glow : lit).push(flatten(node, material, light));
     node.geometry.dispose();
     material.dispose();
   });

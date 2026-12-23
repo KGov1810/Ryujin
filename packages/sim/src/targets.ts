@@ -1,13 +1,24 @@
-import type { Enemy } from './battle.ts';
+import type { Battle, Enemy } from './battle.ts';
 import type { DragonDefinition } from './dragons.ts';
 import { enemies } from './enemies.ts';
 import { squaredDistance, squaredReach } from './hex.ts';
 import type { Point } from './hex.ts';
+import { enemyPosition, routeLengths } from './routes.ts';
 
 export interface Candidate {
   enemy: Enemy;
   at: Point;
   remaining: number;
+}
+
+export function livingEnemies(battle: Battle): Candidate[] {
+  const routes = routeLengths(battle.level);
+  const candidates: Candidate[] = [];
+  for (const enemy of battle.enemies) {
+    if (enemy.health <= 0) continue;
+    candidates.push({ enemy, at: enemyPosition(battle.level, enemy.progress, enemy.route), remaining: routes[enemy.route].length - enemy.progress });
+  }
+  return candidates;
 }
 
 export function isWalking({ enemy }: Candidate): boolean {
@@ -32,11 +43,34 @@ function insideLine(origin: Point, aim: Point, point: Point, width: number): boo
   return ax * px + az * pz >= 0 && cross * cross <= Math.trunc((ax * ax + az * az) / 1000) * Math.trunc((width * width) / 1000);
 }
 
-function nearest(point: Point, candidates: Candidate[]): Candidate | undefined {
+function nearest(point: Point, candidates: readonly Candidate[]): Candidate | undefined {
   return candidates.reduce<Candidate | undefined>((best, c) => (!best || squaredDistance(point, c.at) < squaredDistance(point, best.at) ? c : best), undefined);
 }
 
-export function selectTargets(dragon: DragonDefinition, range: number, origin: Point, candidates: Candidate[]): Candidate[] {
+const byAdvance = (a: Candidate, b: Candidate): number => a.remaining - b.remaining || a.enemy.id - b.enemy.id;
+
+export function densestGroup(centers: readonly Candidate[], candidates: readonly Candidate[], radius: number): Candidate[] {
+  let best: Candidate[] = [];
+  for (const center of [...centers].sort(byAdvance)) {
+    const group = candidates.filter(({ at }) => squaredDistance(center.at, at) <= radius * radius);
+    if (group.length > best.length) best = group;
+  }
+  return best.sort(byAdvance);
+}
+
+function chain(first: Candidate, candidates: readonly Candidate[], bounce: number, jumps: number): Candidate[] {
+  const hit = [first];
+  const jump = squaredReach(bounce);
+  while (hit.length <= jumps) {
+    const from = hit[hit.length - 1]!;
+    const next = nearest(from.at, candidates.filter((c) => !hit.includes(c) && c.enemy.health > 0 && squaredDistance(from.at, c.at) <= jump));
+    if (!next) break;
+    hit.push(next);
+  }
+  return hit;
+}
+
+export function selectTargets(dragon: Pick<DragonDefinition, 'grounded' | 'around' | 'cone' | 'line' | 'splash' | 'bounce' | 'jumps' | 'heads' | 'barrage'>, range: number, origin: Point, candidates: Candidate[]): Candidate[] {
   const reach = squaredReach(range);
   const inRange = candidates.filter((c) => c.enemy.health > 0 && squaredDistance(origin, c.at) <= reach && (!dragon.grounded || isWalking(c)));
   const first = inRange.reduce<Candidate | undefined>((best, c) => (!best || c.remaining < best.remaining ? c : best), undefined);
@@ -46,10 +80,11 @@ export function selectTargets(dragon: DragonDefinition, range: number, origin: P
   if (dragon.cone) return others(inRange, ({ at }) => insideCone(origin, first.at, at));
   if (dragon.line !== undefined) return others(inRange, ({ at }) => insideLine(origin, first.at, at, dragon.line!));
   if (dragon.splash !== undefined) return others(candidates, ({ at }) => squaredDistance(first.at, at) <= dragon.splash! * dragon.splash!);
-  if (dragon.bounce) {
-    const jump = squaredReach(dragon.bounce);
-    const second = nearest(first.at, candidates.filter((c) => c !== first && c.enemy.health > 0 && squaredDistance(first.at, c.at) <= jump));
-    return second ? [first, second] : [first];
+  if (dragon.bounce) return chain(first, candidates, dragon.bounce, dragon.jumps ?? 1);
+  if (dragon.heads) return inRange.sort(byAdvance).slice(0, dragon.heads);
+  if (dragon.barrage) {
+    const group = densestGroup(inRange, candidates.filter(({ enemy }) => enemy.health > 0), dragon.barrage.radius);
+    return Array.from({ length: dragon.barrage.strikes }, (_, i) => group[i % group.length]!);
   }
   return [first];
 }

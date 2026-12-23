@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { roadCells, trainingLevel } from '@ryujin/sim';
+import { dragonIds, dragons, roadCells, sameRank, trainingLevel } from '@ryujin/sim';
 import type { DragonId, Hex, ThreatId } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
 
@@ -62,12 +62,26 @@ test('nine dragons fit a small phone and fight at the player level', async ({ pa
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(320);
     expect(y + height).toBeLessThanOrEqual(568);
-    const spare = await card.evaluate((button) => {
-      const text = document.createRange();
-      text.selectNodeContents(button.querySelector('.card-name')!);
-      return button.clientWidth - text.getBoundingClientRect().width;
-    });
-    expect(spare).toBeGreaterThanOrEqual(NAME_MARGIN);
+  }
+});
+
+test('the name and the power of the twenty dragons fit their card', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await openTraining(page);
+  for (let first = 0; first < dragonIds.length; first += 9) {
+    const team = dragonIds.slice(Math.min(first, dragonIds.length - 9)).slice(0, 9);
+    await page.evaluate((ranks) => window.ryujin!.start(1, ranks), sameRank(team, 1));
+    await expect(page.locator('#tray .card')).toHaveCount(9);
+    const spares = await page.locator('#tray .card').evaluateAll((cards, texts) => cards.flatMap((card) => {
+      const label = card.querySelector('.card-name')!;
+      return texts[(card as HTMLElement).dataset['dragon']!]!.map((words) => {
+        label.textContent = words;
+        const range = document.createRange();
+        range.selectNodeContents(label);
+        return { words, spare: card.clientWidth - range.getBoundingClientRect().width };
+      });
+    }), Object.fromEntries(team.map((id) => [id, [dragons[id].name, dragons[id].power.name]])));
+    expect(spares.filter(({ spare }) => spare < NAME_MARGIN)).toEqual([]);
   }
 });
 

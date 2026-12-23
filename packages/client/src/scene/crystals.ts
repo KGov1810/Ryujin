@@ -7,6 +7,7 @@ const VIOLET = { share: 0.35, above: 0.8, tones: tone('#bd99ff') };
 const palettes = {
   lightning: ['#3d6bff', '#6be6ff'],
   ice: ['#6fa6ec', '#d6f2ff'],
+  storm: ['#ffb81e', '#fff3b0'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type CrystalElement = keyof typeof palettes;

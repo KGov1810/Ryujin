@@ -1,4 +1,4 @@
-import { canCall, canPlace, canUnleash, createBattle, HEALTH_UNIT, MAX_TICKS, powerCostOf, powerTargets, rangeOf, starterRanks, step } from './battle.ts';
+import { canCall, canPlace, canUnleash, createBattle, MAX_TICKS, powerTargets, starterRanks, step } from './battle.ts';
 import type { Battle, Command, Ranks } from './battle.ts';
 import { dragonIds, dragons, starterIds } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
@@ -9,9 +9,11 @@ import { buildableCells } from './levels.ts';
 import type { Level } from './levels.ts';
 import { strengthen } from './progression.ts';
 import { createRandom } from './random.ts';
+import { powerCostOf, rangeOf } from './reach.ts';
 import type { Recording } from './replay.ts';
 import { CELL_LENGTH, enemyPosition, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
+import { HEALTH_UNIT } from './wounds.ts';
 
 export type Plan = { dragon: DragonId; hex: Hex }[];
 
@@ -98,8 +100,9 @@ export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
 
 function isWorthwhile(battle: Battle, dragon: DragonId): boolean {
   const targets = powerTargets(battle, dragon);
-  const { damage, haste } = dragons[dragon].power;
-  if (haste) return battle.enemies.length >= WORTHWHILE_CROWD;
+  const { damage, haste, fury, bloom, raises } = dragons[dragon].power;
+  if (raises) return battle.fallen.length >= WORTHWHILE_CROWD && battle.enemies.length >= WORTHWHILE_TARGETS;
+  if (haste || fury || bloom) return battle.enemies.length >= WORTHWHILE_CROWD;
   const strength = strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1);
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
   return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && battle.energy >= powerCostOf(battle.level, dragon) + SPARE_ENERGY);
@@ -127,10 +130,10 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
   const recording: Recording = [];
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
-    const next = waiting[0];
+    const next = waiting.findIndex(({ dragon, hex }) => canPlace(battle, dragon, hex) === 'ok');
     let commands = frees ? freeHeld(battle) : [];
-    if (commands.length === 0 && next && canPlace(battle, next.dragon, next.hex) === 'ok') commands = [{ type: 'place', ...waiting.shift()! }];
-    else if (commands.length === 0 && powers && !next) commands = choosePower(battle);
+    if (commands.length === 0 && next >= 0) commands = [{ type: 'place', ...waiting.splice(next, 1)[0]! }];
+    else if (commands.length === 0 && powers && waiting.length === 0) commands = choosePower(battle);
     if (calls && commands.length === 0 && battle.enemies.length <= CALM && canCall(battle)) commands = [{ type: 'call' }];
     for (const command of commands) recording.push({ tick: battle.tick, command });
     step(battle, commands);

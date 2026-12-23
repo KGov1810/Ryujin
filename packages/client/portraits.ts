@@ -22,6 +22,15 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   kurogane: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.8 },
   tsukikage: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.2, 0], span: 1.8 },
   sango: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.35, 0], span: 2.1 },
+  kazan: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.55, 0.15, 0], span: 2.1 },
+  inazuma: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.2, 0], span: 2 },
+  shikkoku: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.55, 0.2, 0], span: 1.8 },
+  kodama: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.5, 0.45, 0], span: 2.3 },
+  suigin: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, -0.1, 0], span: 2.3 },
+  ryusei: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 2.1 },
+  gaikotsu: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.5, 0.2, 0], span: 2 },
+  nichirin: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.55, 0.25, 0], span: 2.3 },
+  kurayami: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.55, 0.25, 0], span: 2.3 },
 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;

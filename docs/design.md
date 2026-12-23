@@ -30,7 +30,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 
 - **Terrain :** des cases hexagonales. Les dragons se posent à côté du chemin, sauf Ishigaki, qui se pose dessus.
 - **Équipe :** tu la choisis avant le niveau. Chaque dragon ne peut être posé qu’une fois.
-- **Énergie :** une réserve de départ propre à chaque niveau (5 pour le premier), puis uniquement en tuant des ennemis. Elle sert à poser les dragons, puis à déclencher leurs pouvoirs spéciaux.
+- **Énergie :** une réserve de départ propre à chaque niveau (5 pour le premier), puis uniquement en tuant des ennemis. Si le dragon le moins cher de l’équipe coûte plus que cette réserve, le combat commence avec son prix, pour toujours pouvoir poser un premier dragon. Elle sert à poser les dragons, puis à déclencher leurs pouvoirs spéciaux.
 - **Pas d’amélioration pendant le niveau :** la puissance se gagne en dehors, par les niveaux, les fusions et les âmes.
 - **Retrait :** retirer un dragon rend la moitié de son coût.
 - **Attaque de base :** tous les dragons attaquent, même ceux de soutien ou de blocage.
@@ -84,7 +84,7 @@ Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent 
 
 Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
 
-Les pouvoirs des 11 dragons communs et peu communs sont jouables à l’entraînement. Ceux des 9 autres seront réglés quand chaque dragon arrivera dans le jeu.
+Les pouvoirs des 20 dragons sont jouables à l’entraînement.
 
 | Dragon | Pouvoir | Coût (énergie) | Effet |
 | --- | --- | --- | --- |

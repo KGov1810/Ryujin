@@ -25,6 +25,15 @@ const mouths: Record<DragonId, THREE.Vector3> = {
   kurogane: new THREE.Vector3(0, 1.2, 1.9),
   tsukikage: new THREE.Vector3(0, 2.15, 1.1),
   sango: new THREE.Vector3(0, 2.25, 1.2),
+  kazan: new THREE.Vector3(0, 2.25, 2),
+  inazuma: new THREE.Vector3(0, 2.4, 1.55),
+  shikkoku: new THREE.Vector3(0, 1.35, 2.15),
+  kodama: new THREE.Vector3(0, 2.4, 1.95),
+  suigin: new THREE.Vector3(0, 2.9, 1.55),
+  ryusei: new THREE.Vector3(-0.1, 3.05, 1.75),
+  gaikotsu: new THREE.Vector3(0, 2.5, 2.1),
+  nichirin: new THREE.Vector3(0, 2.4, 2.05),
+  kurayami: new THREE.Vector3(0, 2.4, 2),
 };
 
 interface Sculpture {

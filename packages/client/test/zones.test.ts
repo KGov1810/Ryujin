@@ -12,8 +12,8 @@ async function createZones() {
   const { Zones } = await import('../src/scene/zones.ts');
   const zones = new Zones();
   zones.update(battleOf('okibi'), 0, 1);
-  const [patches, spikes, stones, songs] = zones.object.children as [THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh];
-  return { show: (battle: Battle) => zones.update(battle, 0, 1), patches, spikes, stones, songs };
+  const [patches, crusts, lavas, spikes, stones, songs] = zones.object.children as [THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh, THREE.InstancedMesh];
+  return { show: (battle: Battle) => zones.update(battle, 0, 1), patches, crusts, lavas, spikes, stones, songs };
 }
 
 function battleOf(...team: DragonId[]): Battle {
@@ -45,6 +45,30 @@ it('grows thorns as long as the engine keeps them', async () => {
   battle.zones = [];
   show(battle);
   expect(spikes.visible).toBe(false);
+});
+
+it('pours lava instead of thorns when the engine says so', async () => {
+  const { show, crusts, lavas, patches, spikes } = await createZones();
+  const battle = battleOf('kazan');
+  battle.zones = [{ ...zone, kind: 'lava' }, { ...zone, id: 2, kind: 'lava' }];
+  show(battle);
+  expect([crusts.count, lavas.count, patches.count, spikes.count]).toEqual([2, 2, 0, 0]);
+});
+
+it('rings Suigin during his fury and Kodama during her bloom, each in one colour', async () => {
+  const { show, songs } = await createZones();
+  const battle = battleOf('suigin', 'kodama');
+  step(battle, [{ type: 'place', dragon: 'suigin', hex: firstPlace(battle, 'suigin') }]);
+  step(battle, [{ type: 'place', dragon: 'kodama', hex: firstPlace(battle, 'kodama') }]);
+  show(battle);
+  expect(songs.count).toBe(0);
+  battle.dragons[0]!.fury = 20;
+  battle.bloom = 20;
+  show(battle);
+  expect(songs.count).toBe(3);
+  const colors = Array.from(songs.instanceColor!.array.slice(0, 9)).map((value) => value.toFixed(3));
+  expect(colors.slice(0, 3)).toEqual(colors.slice(3, 6));
+  expect(colors.slice(0, 3)).not.toEqual(colors.slice(6, 9));
 });
 
 it('raises a ring of stones for a wall', async () => {

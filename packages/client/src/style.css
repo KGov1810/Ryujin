@@ -27,6 +27,15 @@
 [data-element='iron'] { --glow: #e08a42; --core: #ffe2b8; --deep: #3f4654; --horn: #d9a35a; }
 [data-element='moon'] { --glow: #8f80ff; --core: #fff1c2; --deep: #2b2466; --horn: #fff1c2; }
 [data-element='coral'] { --glow: #ff7f6b; --core: #ffe3c2; --deep: #0d5a60; --horn: #ff7a5c; }
+[data-element='magma'] { --glow: #ff5a24; --core: #ffd08a; --deep: #45160f; --horn: #2b1c1a; }
+[data-element='storm'] { --glow: #ffd93a; --core: #fffbdc; --deep: #1c3a86; --horn: #ffe066; }
+[data-element='shadow'] { --glow: #ff4a78; --core: #ffd6e0; --deep: #2c2238; --horn: #c9c2d6; }
+[data-element='spirit'] { --glow: #d8d04a; --core: #fff8c4; --deep: #2f4a22; --horn: #8a5a30; }
+[data-element='mercury'] { --glow: #7fe8d4; --core: #ffffff; --deep: #46505c; --horn: #d5dbe2; }
+[data-element='comet'] { --glow: #ffb884; --core: #fff0dc; --deep: #232a7a; --horn: #fff0c8; }
+[data-element='soul'] { --glow: #3ff0a0; --core: #dcffe9; --deep: #26483c; --horn: #8a7a5c; }
+[data-element='sun'] { --glow: #ffcf3a; --core: #fffbe0; --deep: #94540e; --horn: #fff3d0; }
+[data-element='void'] { --glow: #a24bff; --core: #ffd0ff; --deep: #1d1236; --horn: #c9a8ff; }
 
 * { box-sizing: border-box; }
 

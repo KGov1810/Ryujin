@@ -27,7 +27,7 @@ it('costs nothing to draw at rest', async () => {
   expect(drawn()).toBe(0);
   effects.breathe(from, to);
   effects.lob('water', from, to);
-  effects.strike([from, to]);
+  effects.strike('lightning', [from, to]);
   expect(drawn()).toBeGreaterThan(0);
   wait(2);
   expect(drawn()).toBe(0);
@@ -38,10 +38,10 @@ it('keeps a few draw calls however many attacks overlap', async () => {
   for (let i = 0; i < 40; i++) {
     effects.breathe(from, to);
     effects.lob('water', from, to);
-    effects.strike([from, to, from]);
+    effects.strike('lightning', [from, to, from]);
     effects.blaze(from, 5, [to]);
     effects.surge('water', from, 5, [to]);
-    effects.storm([to]);
+    effects.storm('lightning', [to]);
     effects.update(1 / 30);
   }
   expect(drawn()).toBeLessThanOrEqual(6);
@@ -52,7 +52,7 @@ it('ends every power within two seconds', async () => {
   const targets = Array.from({ length: 12 }, () => to);
   effects.blaze(from, 5, targets);
   effects.surge('water', from, 5, targets);
-  effects.storm(targets);
+  effects.storm('lightning', targets);
   wait(2);
   expect(drawn()).toBe(0);
 });

@@ -14,6 +14,15 @@ const palettes = {
   venom: ['#6d2a92', '#e9a6ff'],
   moon: ['#5140d0', '#fff1c2'],
   coral: ['#e04a3a', '#ffd0a8'],
+  magma: ['#a01e08', '#ff9a3a'],
+  storm: ['#e0a010', '#fff6c0'],
+  shadow: ['#5a1040', '#ff6a90'],
+  spirit: ['#8a9a1f', '#fff0a0'],
+  mercury: ['#4fb8ac', '#f0fffb'],
+  comet: ['#4a50e0', '#ffd0a8'],
+  soul: ['#12a070', '#d0ffe6'],
+  sun: ['#ff9a10', '#fffbe0'],
+  void: ['#4a1590', '#f0c4ff'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;

@@ -1,4 +1,4 @@
-import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
@@ -25,6 +25,7 @@ const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
 const HUNTER_HAND = 1.6;
 const BODY_HEIGHT = 0.8;
+const FULL_HEAT = 200;
 const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
@@ -270,6 +271,7 @@ export class Game {
     const commands = this.commands.splice(0);
     for (const command of commands) this.recording.push({ tick: this.battle.tick, command });
     const events = step(this.battle, commands);
+    this.crowd.follow(this.battle);
     this.syncDragons();
     for (const event of events) {
       this.play(event);
@@ -315,10 +317,10 @@ export class Game {
     view.attack(first);
     for (const id of targets) this.crowd.hurt(id);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
-    const { rhythm } = dragons[dragon];
+    const { rhythm, beam } = dragons[dragon];
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
-    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special });
+    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0 });
   }
 
   private playPower(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
@@ -333,10 +335,18 @@ export class Game {
       center: view.object.position.clone(),
       radius: radiusOf(range),
       points,
+      place: this.meetingOf(targets) ?? view.object.position.clone(),
       dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
       road: roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) })),
     });
     this.rig.jolt();
+  }
+
+  private meetingOf(targets: readonly number[]): THREE.Vector3 | null {
+    const met = this.battle.enemies.filter(({ id }) => targets.includes(id));
+    if (met.length === 0) return null;
+    const places = met.map(({ id, progress, route }) => toWorld(enemyPosition(this.level, progress, route), this.crowd.heightOf(id)));
+    return places.reduce((sum, place) => sum.add(place), new THREE.Vector3()).divideScalar(places.length);
   }
 
   private cellsToSanctuary(hex: Hex): number {
@@ -361,7 +371,9 @@ export class Game {
   }
 
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
-    const reach = squaredReach(rangeOf(this.level, dragon, hex));
+    const range = rangeOf(this.level, dragon, hex);
+    if (range === Infinity) return [];
+    const reach = squaredReach(range);
     const origin = toPlane(hex);
     const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
     return [...cells.values()].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);

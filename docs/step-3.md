@@ -38,14 +38,15 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 | Dragon | Règle précisée |
 | --- | --- |
 | Ishigaki | Il se pose sur le chemin. Un colosse prend 2 places. Le boss et les planeurs passent |
-| Wakaba, Kazan | Les ronces et la lave ne touchent pas les planeurs |
+| Wakaba, Kazan | Les ronces et la lave ne touchent pas les planeurs. L’éruption de Kazan touche tous les ennemis à sa portée |
 | Hayate, Kurayami | Un colosse recule 2 fois moins, le boss ne recule pas |
 | Tsurara, Kurogane | Le boss est ralenti au lieu d’être gelé ou étourdi |
 | Dokunuma | Le poison se cumule 5 fois au maximum |
 | Tsukikage | Son bonus de vitesse ne se cumule pas avec un autre |
 | Kodama | Son énergie en plus ne vient que des ennemis qui en donnent déjà, sinon une horde en donnerait trop |
-| Gaikotsu | L’ennemi relevé remonte le chemin et blesse ceux qu’il croise. Il ne relève ni colosse ni boss |
+| Gaikotsu | L’ennemi relevé remonte le chemin et blesse ceux qu’il croise. Il n’en relève qu’un à la fois, et ni colosse ni boss |
 | Nichirin | Le bonus du rayon s’arrête à +100 % et repart de zéro quand la cible change |
+| Toutes les équipes | Un combat commence avec au moins l’énergie du dragon le moins cher de l’équipe, sinon une équipe de légendaires ne pourrait rien poser |
 
 **Force visée :** à niveau égal, remplacer un dragon de départ par un nouveau change les chances de gagner d’un joueur simulé. L’écart visé est de 0 à 5 points pour un commun ou un peu commun, 10 pour un rare, 15 pour un épique et 20 pour un légendaire.
 

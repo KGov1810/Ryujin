@@ -1,4 +1,4 @@
-export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango';
+export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango' | 'kazan' | 'inazuma' | 'shikkoku' | 'kodama' | 'suigin' | 'ryusei' | 'gaikotsu' | 'nichirin' | 'kurayami';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
@@ -26,13 +26,27 @@ export interface Touch {
   stun?: number;
   push?: number;
   pierces?: true;
+  executes?: number;
 }
 
 export interface Growth {
+  kind?: 'thorns' | 'lava';
   radius: number;
   ticks: number;
   every: number;
   damage: number;
+}
+
+export interface Haunting {
+  ticks: number;
+  every: number;
+  radius: number;
+  damage: number;
+}
+
+export interface Rhythm extends Partial<Touch> {
+  every: number;
+  around?: true;
 }
 
 export interface PowerDefinition extends Touch {
@@ -43,8 +57,14 @@ export interface PowerDefinition extends Touch {
   strikes?: number;
   grounded?: true;
   wall?: number;
-  thorns?: { cells: number; growth: Growth };
+  thorns?: { cells: number; inReach?: true; growth: Growth };
   haste?: { percent: number; ticks: number };
+  fury?: { percent: number; ticks: number };
+  bloom?: number;
+  bolts?: number;
+  crush?: number;
+  raises?: number;
+  gathers?: true;
 }
 
 export interface DragonDefinition extends Touch {
@@ -56,6 +76,13 @@ export interface DragonDefinition extends Touch {
   cooldown: number;
   cone?: true;
   bounce?: number;
+  jumps?: number;
+  fade?: number;
+  heads?: number;
+  barrage?: { radius: number; strikes: number };
+  beam?: { step: number; limit: number };
+  harvest?: number;
+  haunting?: Haunting;
   around?: true;
   splash?: number;
   line?: number;
@@ -63,7 +90,7 @@ export interface DragonDefinition extends Touch {
   holds?: number;
   aura?: number;
   thorns?: Growth;
-  rhythm?: { every: number; stun?: number; push?: number };
+  rhythm?: Rhythm;
   power: PowerDefinition;
 }
 
@@ -194,6 +221,109 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     cooldown: 32,
     line: 900,
     power: { name: 'Tsunami', cost: 14, recharge: 420, damage: 110, grounded: true },
+  },
+  kazan: {
+    id: 'kazan',
+    name: 'Kazan',
+    rarity: 'rare',
+    cost: 8,
+    range: 2,
+    damage: 36,
+    cooldown: 39,
+    splash: 1000,
+    burn: { damage: 1, ticks: 60 },
+    rhythm: { every: 6, damage: 100, around: true },
+    power: { name: 'Magma', cost: 18, recharge: 480, damage: 0, range: 2, grounded: true, thorns: { cells: 20, inReach: true, growth: { kind: 'lava', radius: 1000, ticks: 160, every: 10, damage: 16 } } },
+  },
+  inazuma: {
+    id: 'inazuma',
+    name: 'Inazuma',
+    rarity: 'rare',
+    cost: 9,
+    range: 5,
+    damage: 47,
+    cooldown: 26,
+    bounce: 2,
+    jumps: 4,
+    fade: 15,
+    power: { name: 'Foudre', cost: 18, recharge: 420, damage: 120, bolts: 20 },
+  },
+  shikkoku: {
+    id: 'shikkoku',
+    name: 'Shikkoku',
+    rarity: 'rare',
+    cost: 8,
+    range: 3,
+    damage: 144,
+    cooldown: 18,
+    executes: 12,
+    power: { name: 'Fauche', cost: 18, recharge: 420, damage: 0, executes: 30 },
+  },
+  kodama: {
+    id: 'kodama',
+    name: 'Kodama',
+    rarity: 'rare',
+    cost: 7,
+    range: 3,
+    damage: 160,
+    cooldown: 18,
+    harvest: 1,
+    power: { name: 'Floraison', cost: 12, recharge: 480, damage: 0, bloom: 160 },
+  },
+  suigin: {
+    id: 'suigin',
+    name: 'Suigin',
+    rarity: 'epic',
+    cost: 12,
+    range: 4,
+    damage: 47,
+    cooldown: 19,
+    heads: 3,
+    power: { name: 'Fureur', cost: 22, recharge: 480, damage: 0, fury: { percent: 200, ticks: 120 } },
+  },
+  ryusei: {
+    id: 'ryusei',
+    name: 'Ryūsei',
+    rarity: 'epic',
+    cost: 13,
+    range: 6,
+    damage: 68,
+    cooldown: 39,
+    barrage: { radius: 1500, strikes: 5 },
+    power: { name: 'Comète', cost: 24, recharge: 480, damage: 400, crush: 2600 },
+  },
+  gaikotsu: {
+    id: 'gaikotsu',
+    name: 'Gaikotsu',
+    rarity: 'epic',
+    cost: 12,
+    range: 2,
+    damage: 90,
+    cooldown: 18,
+    haunting: { ticks: 120, every: 10, radius: 900, damage: 36 },
+    power: { name: 'Légion', cost: 22, recharge: 480, damage: 0, raises: 200 },
+  },
+  nichirin: {
+    id: 'nichirin',
+    name: 'Nichirin',
+    rarity: 'legendary',
+    cost: 18,
+    range: 5,
+    damage: 30,
+    cooldown: 4,
+    beam: { step: 10, limit: 100 },
+    power: { name: 'Aurore', cost: 30, recharge: 600, damage: 300 },
+  },
+  kurayami: {
+    id: 'kurayami',
+    name: 'Kurayami',
+    rarity: 'legendary',
+    cost: 20,
+    range: Infinity,
+    damage: 194,
+    cooldown: 24,
+    rhythm: { every: 20, damage: 40, push: 3000, around: true },
+    power: { name: 'Néant', cost: 30, recharge: 600, damage: 200, gathers: true },
   },
 };
 

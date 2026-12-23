@@ -26,6 +26,15 @@ const styles = {
   iron: { look: 'cracks', deep: '#7a2408', bright: '#ff9436' },
   moon: { look: 'ripples', deep: '#5a48d8', bright: '#fff1c2' },
   coral: { look: 'ripples', deep: '#f2604c', bright: '#ffe3c2' },
+  magma: { look: 'flames', deep: '#7a1206', bright: '#ff6a1e' },
+  storm: { look: 'cracks', deep: '#c88a10', bright: '#fff3b0' },
+  shadow: { look: 'ripples', deep: '#4a1238', bright: '#ff4a78' },
+  spirit: { look: 'ripples', deep: '#8a9a1f', bright: '#fff0a0' },
+  mercury: { look: 'ripples', deep: '#3f9f95', bright: '#dcfff8' },
+  comet: { look: 'flames', deep: '#3a3fd0', bright: '#ffb07a' },
+  soul: { look: 'ripples', deep: '#0f8f60', bright: '#c4ffe0' },
+  sun: { look: 'ripples', deep: '#f0a010', bright: '#fff6c0' },
+  void: { look: 'ripples', deep: '#4a1590', bright: '#e6b4ff' },
 } as const satisfies Record<string, RingStyle>;
 
 export type RingElement = keyof typeof styles;

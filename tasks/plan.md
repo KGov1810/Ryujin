@@ -14,10 +14,12 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 
 - **Équipe = niveaux :** le ticket d'un combat garde le niveau de chaque dragon de l'équipe (`Ranks`). Un dragon absent de cette liste ne peut pas être posé.
 - **Capacités en données :** chaque dragon décrit ses effets dans `packages/sim/src/dragons.ts`. Le moteur n'a aucun cas particulier par dragon.
-- **Zones :** les ronces et le rempart sont des zones du moteur (`battle.zones`), dessinées par `packages/client/src/scene/zones.ts`.
+- **Zones :** les ronces, la lave et le rempart sont des zones du moteur (`battle.zones`), dessinées par `packages/client/src/scene/zones.ts`.
 - **Effets visuels :** `packages/client/src/scene/spells.ts` associe chaque dragon à son attaque et à son pouvoir. Les textes sont dans `packages/client/src/ui/bestiary.ts`.
 - **Modèles 3D :** un dragon sans modèle utilise sa version à facettes. Pour ajouter un modèle, déposer ses 3 fichiers dans `public/models`, puis ajouter son nom à `sculptedIds` et sa ligne dans `sculptures`.
 - **Force :** `npm run balance:dragons` remplace tour à tour un dragon de départ sur 432 cartes et donne l'écart de victoires, menace par menace.
+- **Fantômes :** les ennemis relevés par Gaikotsu sont gardés à part (`battle.ghosts`). Ils ne comptent ni dans la vague ni dans les cibles.
+- **Première énergie :** un combat commence avec au moins le prix du dragon le moins cher de l'équipe.
 - **Référence :** une partie de contrôle sur deux utilise une équipe mélangée de 3 à 9 dragons.
 
 ## Mesures de la livraison 1
@@ -38,3 +40,24 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 | Kurogane | +4,1 points |
 | Tsukikage | +2,3 points |
 | Sango | +4,9 points |
+
+## Mesures de la livraison 2
+
+| Mesure | Résultat | Limite |
+| --- | --- | --- |
+| Vérification d'une partie à 9 dragons mélangés | 25 ms au maximum, 14 ms en général | 50 ms |
+| Vérification d'une partie avec les 9 nouveaux | 12 ms au maximum, 6 ms en général | 50 ms |
+| Dessins par image avec les 9 nouveaux | 81, contre 62 avec 3 dragons | Fluidité à confirmer sur téléphone |
+| Triangles par image avec les 9 nouveaux | 165 000, contre 143 000 avec 3 dragons | Fluidité à confirmer sur téléphone |
+
+| Dragon | Rareté | Écart de victoires avec un dragon de départ | Visé |
+| --- | --- | --- | --- |
+| Kazan | Rare | +10,8 points, mais +0,3 en raid aérien | 10 |
+| Inazuma | Rare | +11,7 points | 10 |
+| Shikkoku | Rare | +10,1 points, mais +1,3 contre une horde | 10 |
+| Kodama | Rare | +11,4 points | 10 |
+| Suigin | Épique | +16,0 points | 15 |
+| Ryūsei | Épique | +15,8 points | 15 |
+| Gaikotsu | Épique | +14,5 points | 15 |
+| Nichirin | Légendaire | +22,1 points | 20 |
+| Kurayami | Légendaire | +21,3 points | 20 |

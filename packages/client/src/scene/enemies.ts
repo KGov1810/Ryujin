@@ -140,6 +140,9 @@ function colossus(): THREE.Group {
 
 const builders: Record<Exclude<EnemyKind, 'glider'>, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus, huntsman };
 
+const SLIDE = 0.3;
+const JUMP = 400;
+const GHOST = new THREE.Color(0.35, 2.1, 1.25);
 const FROZEN = new THREE.Color(1.1, 1.9, 2.8);
 const STUNNED = new THREE.Color(1.9, 1.7, 0.7);
 
@@ -155,6 +158,7 @@ export class EnemyCrowd {
   private readonly flashes = new Map<number, number>();
   private readonly flying = new Set<number>();
   private readonly iced = new Set<number>();
+  private readonly slides = new Map<number, { offset: number; left: number }>();
   land: (x: number, z: number) => number = () => GROUND;
 
   constructor() {
@@ -183,6 +187,27 @@ export class EnemyCrowd {
     for (const enemy of battle.enemies) {
       this.previous.set(enemy.id, enemy.progress);
       if (enemies[enemy.kind].flies) this.flying.add(enemy.id);
+    }
+  }
+
+  follow(battle: Battle): void {
+    for (const { id, progress } of battle.enemies) {
+      const before = this.previous.get(id);
+      if (before === undefined || Math.abs(before - progress) < JUMP) continue;
+      this.slides.set(id, { offset: before - progress + this.slideOf(id), left: SLIDE });
+      this.previous.set(id, progress);
+    }
+  }
+
+  private slideOf(id: number): number {
+    const slide = this.slides.get(id);
+    return slide ? slide.offset * (slide.left / SLIDE) ** 2 : 0;
+  }
+
+  private settle(elapsed: number): void {
+    for (const [id, slide] of this.slides) {
+      slide.left -= elapsed;
+      if (slide.left <= 0) this.slides.delete(id);
     }
   }
 
@@ -238,7 +263,7 @@ export class EnemyCrowd {
     let auras = 0;
     battle.enemies.forEach((enemy, index) => {
       const before = this.previous.get(enemy.id) ?? enemy.progress;
-      const progress = before + (enemy.progress - before) * alpha;
+      const progress = Math.max(0, before + (enemy.progress - before) * alpha + this.slideOf(enemy.id));
       const at = toWorld(enemyPosition(battle.level, progress, enemy.route), GROUND);
       const ahead = toWorld(enemyPosition(battle.level, progress + CELL_LENGTH * 0.35, enemy.route), GROUND);
       const side = ((enemy.id * 37) % 11) / 11 - 0.5;
@@ -282,6 +307,20 @@ export class EnemyCrowd {
       this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));
       bars += 1;
     });
+    for (const ghost of battle.ghosts) {
+      const progress = ghost.progress + enemies[ghost.kind].speed * (1 - alpha);
+      const at = toWorld(enemyPosition(battle.level, progress, ghost.route), GROUND);
+      const back = toWorld(enemyPosition(battle.level, Math.max(0, progress - CELL_LENGTH * 0.35), ghost.route), GROUND).sub(at);
+      const altitude = enemies[ghost.kind].flies ? ALTITUDE : 0;
+      const hover = 0.12 + (calm ? 0 : Math.sin(time * 5 + ghost.id) * 0.06);
+      turn.setFromAxisAngle(up, Math.atan2(back.x, back.z)).premultiply(lean);
+      const body = this.bodies[ghost.kind];
+      const slot = counts[ghost.kind]++;
+      body.setMatrixAt(slot, matrix.compose(V(at.x, at.y + altitude + hover, at.z), turn, size));
+      body.geometry.getAttribute('stride').setX(slot, 0);
+      body.setColorAt(slot, GHOST);
+    }
+    this.settle(elapsed);
     this.request(counts);
     for (const kind of kinds) {
       this.commit(this.bodies[kind], counts[kind]);

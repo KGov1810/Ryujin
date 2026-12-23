@@ -1,34 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, canUnleash, createBattle, dragonIds, dragons, enemies, enemyPosition, forestEdge, fromOffset, HEALTH_UNIT, POISON_LIMIT, sameRank, step, TICKS_PER_SECOND } from '../src/index.ts';
-import type { Battle, BattleEvent, Command, DragonId, Enemy, EnemyKind, Hex, Level } from '../src/index.ts';
-
-const COLUMNS = 14;
-const row = Array.from({ length: COLUMNS }, (_, column) => fromOffset(column, 2));
-const beside = (column: number): Hex => fromOffset(column, 1);
-const HARDY = 4000;
-
-function road(groups: [EnemyKind, number, number?][], health = HARDY): Level {
-  return { ...forestEdge, columns: COLUMNS, rows: 5, path: row, obstacles: [], startEnergy: 400, waves: [{ delay: 1, health, groups: groups.map(([enemy, count, every = 6]) => ({ enemy, count, every })) }] };
-}
-
-function field(...groups: [EnemyKind, number, number?][]): Battle {
-  return createBattle(road(groups), 3, sameRank(dragonIds, 1));
-}
-
-function wait(battle: Battle, ticks: number, ...commands: Command[]): BattleEvent[] {
-  const events = [...step(battle, commands)];
-  for (let i = 1; i < ticks; i++) events.push(...step(battle, []));
-  return events;
-}
-
-function advanceTo(battle: Battle, progress: number): Enemy {
-  while (!battle.enemies.some((enemy) => enemy.progress >= progress)) step(battle, []);
-  return battle.enemies[0]!;
-}
-
-const put = (dragon: DragonId, hex: Hex): Command => ({ type: 'place', dragon, hex });
-const unleash = (dragon: DragonId): Command => ({ type: 'power', dragon });
-const lostBy = (enemy: Enemy): number => enemy.maxHealth - enemy.health;
+import { canPlace, canUnleash, createBattle, dragonIds, dragons, enemies, enemyPosition, fromOffset, HEALTH_UNIT, POISON_LIMIT, sameRank, step, TICKS_PER_SECOND } from '../src/index.ts';
+import type { DragonId, EnemyKind } from '../src/index.ts';
+import { advanceTo, beside, COLUMNS, field, lostBy, put, road, row, unleash, wait } from './field.ts';
 
 describe('a team', () => {
   it('is the only one allowed on the field', () => {
@@ -41,6 +14,12 @@ describe('a team', () => {
     const battle = createBattle(road([['soldier', 1]]), 1);
     expect(dragonIds.filter((id) => canPlace(battle, id, beside(3)) === 'ok')).toEqual(['okibi', 'shizuku', 'hibana']);
   });
+});
+
+it('always gives enough energy to place the cheapest dragon of the team', () => {
+  const level = { ...road([['soldier', 1]]), startEnergy: 5 };
+  expect(createBattle(level, 1, sameRank(['nichirin', 'kurayami'], 1)).energy).toBe(18);
+  expect(createBattle(level, 1, sameRank(['nichirin', 'okibi'], 1)).energy).toBe(5);
 });
 
 describe('ishigaki', () => {
@@ -262,6 +241,10 @@ describe('every dragon', () => {
     const battle = field(['soldier', 12, 10]);
     wait(battle, 1, put(id, dragons[id].holds ? row[4]! : beside(4)));
     advanceTo(battle, 4200);
+    const [weak, dead] = battle.enemies.slice(-2);
+    weak!.health = Math.trunc(weak!.maxHealth / 5);
+    dead!.health = 0;
+    wait(battle, 1);
     expect(canUnleash(battle, id)).toBe('ok');
     const events = wait(battle, 60, unleash(id));
     expect(events.some((event) => event.type === 'power' && event.dragon === id)).toBe(true);

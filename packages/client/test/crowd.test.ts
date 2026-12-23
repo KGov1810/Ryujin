@@ -87,6 +87,39 @@ it('tells frozen, stunned and poisoned hunters apart', async () => {
   expect(colorOf(0)).toBe(colorOf(1));
 });
 
+it('draws the raised hunters with the others, without a shadow nor a health bar', async () => {
+  const { show, meshes } = await createCrowd();
+  const battle = battleWith('soldier');
+  battle.ghosts = [{ id: 1, dragon: 'gaikotsu', kind: 'soldier', route: 'path', progress: 1500, single: true, left: 60, age: 3, damage: 1 }];
+  show(battle);
+  const body = meshes.find((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count > 0)!;
+  const shadows = meshes[meshes.length - 4]!;
+  expect([body.count, shadows.count]).toEqual([2, 1]);
+  battle.ghosts = [];
+  show(battle);
+  expect(body.count).toBe(1);
+});
+
+it('slides an enemy that is dragged back instead of moving it at once', async () => {
+  const { show, meshes, crowd } = await createCrowd();
+  const battle = battleWith('soldier');
+  const placeOf = (): THREE.Vector3 => {
+    const matrix = new THREE.Matrix4();
+    meshes.find((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count === 1)!.getMatrixAt(0, matrix);
+    return new THREE.Vector3().setFromMatrixPosition(matrix).setY(0);
+  };
+  battle.enemies[0]!.progress = 6000;
+  crowd.remember(battle);
+  show(battle);
+  const before = placeOf();
+  battle.enemies[0]!.progress = 3000;
+  crowd.follow(battle);
+  show(battle);
+  expect(placeOf().distanceTo(before)).toBeLessThan(0.7);
+  for (let i = 0; i < 30; i++) show(battle);
+  expect(placeOf().distanceTo(before)).toBeGreaterThan(2);
+});
+
 const heavy: EnemyKind[] = ['bearer', 'healer', 'colossus'];
 
 it('asks for the models of the bearer, healer and colossus, and draws the built-in ones meanwhile', async () => {

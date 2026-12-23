@@ -1,4 +1,4 @@
-import { PACE, paceOf } from '@ryujin/sim';
+import { dragons, PACE, paceOf } from '@ryujin/sim';
 import type { Battle, Zone } from '@ryujin/sim';
 import * as THREE from 'three';
 import { rock } from '../models/parts.ts';
@@ -15,6 +15,9 @@ const GOLDEN_ANGLE = 2.4;
 const FULL_TURN = Math.PI * 2;
 const SONG_RADIUS = 1.05;
 const HASTE = 1.5;
+const SONG = new THREE.Color('#a99bff');
+const FURY = new THREE.Color('#5fe8d4');
+const BLOOM = new THREE.Color('#ffe04a');
 const up = new THREE.Vector3(0, 1, 0);
 
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
@@ -32,10 +35,12 @@ const flatMaterial = (color: string, opacity: number): THREE.Material => new THR
 export class Zones {
   readonly object = new THREE.Group();
   private readonly patches = batch(new THREE.CircleGeometry(1, 22).rotateX(-Math.PI / 2), flatMaterial('#25491a', 0.6), PATCHES);
+  private readonly crusts = batch(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), flatMaterial('#4a160a', 0.85), PATCHES);
+  private readonly lavas = batch(new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2), flatMaterial('#ff7a1e', 0.95), PATCHES);
   private readonly spikes = batch(new THREE.ConeGeometry(0.12, 0.95, 5).translate(0, 0.47, 0), solidMaterial('#8ccf3f'), PATCHES * SPIKES);
   private readonly stones = batch(rock(new THREE.Vector3(), 0.6, solidMaterial('#8d8479'), 5).geometry, solidMaterial('#9a8f82'), STONES);
-  private readonly songs = batch(new THREE.RingGeometry(0.84, 1, 36).rotateX(-Math.PI / 2), flatMaterial('#a99bff', 0.85), PATCHES);
-  private readonly batches = [this.patches, this.spikes, this.stones, this.songs];
+  private readonly songs = batch(new THREE.RingGeometry(0.84, 1, 36).rotateX(-Math.PI / 2), flatMaterial('#ffffff', 0.85), PATCHES);
+  private readonly batches = [this.patches, this.crusts, this.lavas, this.spikes, this.stones, this.songs];
   private warmingUp = true;
   land: (x: number, z: number) => number = () => GROUND;
 
@@ -48,19 +53,31 @@ export class Zones {
     for (const zone of battle.zones) {
       const share = Math.min(1, (zone.age + alpha) / RISE, Math.max(0, zone.left - alpha) / RISE);
       if (zone.kind === 'thorns') this.addThorns(zone, share);
+      else if (zone.kind === 'lava') this.addLava(zone, share, time);
       else this.addWall(zone, share);
     }
     this.addSongs(battle, time);
     for (const instances of this.batches) {
       instances.visible = instances.count > 0 || this.warmingUp;
       instances.instanceMatrix.needsUpdate = true;
+      if (instances.instanceColor) instances.instanceColor.needsUpdate = true;
     }
     this.warmingUp = false;
   }
 
-  private put(instances: Batch, at: THREE.Vector3, turn: THREE.Quaternion, size: THREE.Vector3): void {
+  private put(instances: Batch, at: THREE.Vector3, turn: THREE.Quaternion, size: THREE.Vector3, color?: THREE.Color): void {
     if (instances.count >= instances.instanceMatrix.count) return;
+    if (color) instances.setColorAt(instances.count, color);
     instances.setMatrixAt(instances.count++, new THREE.Matrix4().compose(at, turn, size));
+  }
+
+  private addLava(zone: Zone, share: number, time: number): void {
+    const center = toWorld(zone.at, GROUND);
+    const radius = (zone.radius / UNIT) * share;
+    const glow = radius * (0.74 + (isCalm() ? 0 : Math.sin(time * 5 + zone.id * GOLDEN_ANGLE) * 0.08));
+    const turn = new THREE.Quaternion().setFromAxisAngle(up, zone.id);
+    this.put(this.crusts, center.clone().setY(GROUND + 0.03), turn, new THREE.Vector3(radius, 1, radius));
+    this.put(this.lavas, center.clone().setY(GROUND + 0.045), turn, new THREE.Vector3(glow, 1, glow));
   }
 
   private addThorns(zone: Zone, share: number): void {
@@ -91,15 +108,18 @@ export class Zones {
 
   private addSongs(battle: Battle, time: number): void {
     for (const placed of battle.dragons) {
-      const bonus = paceOf(battle, placed) - PACE;
-      if (bonus === 0) continue;
+      const isFurious = placed.fury > 0;
+      const isHasty = isFurious || battle.haste.ticks > 0;
+      const isBlooming = battle.bloom > 0 && dragons[placed.id].power.bloom !== undefined;
+      if (!isBlooming && paceOf(battle, placed) === PACE) continue;
+      const color = isBlooming ? BLOOM : isFurious ? FURY : SONG;
       const center = hexToWorld(placed.hex);
-      const beat = isCalm() ? 0 : Math.sin(time * (battle.haste.ticks > 0 ? 9 : 3) + center.x) * 0.08;
+      const beat = isCalm() ? 0 : Math.sin(time * (isHasty ? 9 : 3) + center.x) * 0.08;
       const radius = SONG_RADIUS + beat;
       const size = new THREE.Vector3(radius, 1, radius);
       const height = this.land(center.x, center.z) + 0.07;
-      this.put(this.songs, center.clone().setY(height), new THREE.Quaternion(), size);
-      if (battle.haste.ticks > 0) this.put(this.songs, center.clone().setY(height + 0.02), new THREE.Quaternion(), size.clone().multiplyScalar(HASTE).setY(1));
+      this.put(this.songs, center.clone().setY(height), new THREE.Quaternion(), size, color);
+      if (isHasty) this.put(this.songs, center.clone().setY(height + 0.02), new THREE.Quaternion(), size.clone().multiplyScalar(HASTE).setY(1), color);
     }
   }
 }

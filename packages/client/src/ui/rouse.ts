@@ -1,4 +1,4 @@
-export type Element = 'fire' | 'water' | 'lightning' | 'stone' | 'leaf' | 'wind' | 'ice' | 'venom' | 'iron' | 'moon' | 'coral';
+export type Element = 'fire' | 'water' | 'lightning' | 'stone' | 'leaf' | 'wind' | 'ice' | 'venom' | 'iron' | 'moon' | 'coral' | 'magma' | 'storm' | 'shadow' | 'spirit' | 'mercury' | 'comet' | 'soul' | 'sun' | 'void';
 
 const LIFE = 480;
 const SPREAD = 200;
@@ -119,6 +119,15 @@ const awakenings: Record<Element, Awakening> = {
   iron: { fringe: drawShards, horn: curved },
   moon: { fringe: drawRibbons, horn: curved },
   coral: { fringe: drawRibbons, horn: branched },
+  magma: { fringe: drawFlames, horn: curved },
+  storm: { fringe: drawBolts, horn: jagged },
+  shadow: { fringe: drawShards, horn: curved },
+  spirit: { fringe: drawFlames, horn: branched },
+  mercury: { fringe: drawRibbons, horn: curved },
+  comet: { fringe: drawFlames, horn: branched },
+  soul: { fringe: drawFlames, horn: curved },
+  sun: { fringe: drawShards, horn: curved },
+  void: { fringe: drawRibbons, horn: curved },
 };
 
 function drawHorns(svg: SVGElement, element: Element, width: number, height: number): void {

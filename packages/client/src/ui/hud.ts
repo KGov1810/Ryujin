@@ -1,6 +1,6 @@
 import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enemies, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
-import { abilities, elements, groundOf, powerTexts } from './bestiary.ts';
+import { abilities, cellsText, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 
@@ -109,7 +109,7 @@ export class Hud {
     const { name, power } = dragons[dragon];
     const place = this.bonusAt(placed.hex);
     setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}`);
-    setText(element('details-text'), `${abilities[dragon]} Portée : ${rangeOf(level, dragon, placed.hex)} cases. ${place}`.trim());
+    setText(element('details-text'), `${abilities[dragon]} Portée : ${cellsText(rangeOf(level, dragon, placed.hex))}. ${place}`.trim());
     setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[dragon](powerRangeOf(level, dragon, placed.hex))}`);
     setText(element('unleash'), `${power.name} (${powerCostOf(level, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);

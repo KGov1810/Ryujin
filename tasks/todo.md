@@ -10,14 +10,14 @@
 
 **Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e -- training`
 
-- [ ] Point de contrôle : les 8 dragons essayés sur téléphone, chaque capacité reconnue, 30 images par seconde avec 9 dragons
+- [x] Point de contrôle : les 8 dragons essayés sur téléphone, chaque capacité reconnue, 30 images par seconde avec 9 dragons
 
 ## Livraison 2 : 9 dragons rares
 
-- [ ] Tâche 6 : Kazan, Inazuma, Shikkoku et Kodama
-- [ ] Tâche 7 : Suigin, Ryūsei et Gaikotsu
-- [ ] Tâche 8 : Nichirin et Kurayami, force visée atteinte pour les 9
-- [ ] Tâche 9 : affichage de ces 9 dragons
+- [x] Tâche 6 : Kazan, Inazuma, Shikkoku et Kodama
+- [x] Tâche 7 : Suigin, Ryūsei et Gaikotsu
+- [x] Tâche 8 : Nichirin et Kurayami, force visée atteinte pour les 9
+- [x] Tâche 9 : affichage de ces 9 dragons
 - [ ] Point de contrôle : les 9 dragons essayés sur téléphone
 
 ## Livraison 3 : le gacha

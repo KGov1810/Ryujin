@@ -27,7 +27,8 @@ describe.each(dragonIds)('%s', (id) => {
   it('shows its attack, then leaves nothing to draw', async () => {
     const { effects, spells, drawn, wait } = await createStage();
     for (const special of [false, true]) {
-      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, special });
+      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, special, heat: 1 });
+      wait(0.15);
       expect(drawn()).toBeGreaterThan(0);
       wait(2);
       expect(drawn()).toBe(0);
@@ -36,7 +37,7 @@ describe.each(dragonIds)('%s', (id) => {
 
   it('shows its power for 2.5 seconds at most', async () => {
     const { effects, spells, drawn, wait } = await createStage();
-    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, dragons: points, road });
+    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, place: points[0], dragons: points, road });
     wait(0.1);
     expect(drawn()).toBeGreaterThan(0);
     wait(2.5);
