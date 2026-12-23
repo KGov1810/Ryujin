@@ -8,6 +8,7 @@ import { waitForGame } from './explorer.ts';
 const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
+const NAME_MARGIN = 2;
 
 async function openTraining(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
@@ -61,8 +62,12 @@ test('nine dragons fit a small phone and fight at the player level', async ({ pa
     expect(x).toBeGreaterThanOrEqual(0);
     expect(x + width).toBeLessThanOrEqual(320);
     expect(y + height).toBeLessThanOrEqual(568);
-    const name = card.locator('.card-name');
-    expect(await name.evaluate((label) => label.scrollWidth <= label.parentElement!.clientWidth)).toBe(true);
+    const spare = await card.evaluate((button) => {
+      const text = document.createRange();
+      text.selectNodeContents(button.querySelector('.card-name')!);
+      return button.clientWidth - text.getBoundingClientRect().width;
+    });
+    expect(spare).toBeGreaterThanOrEqual(NAME_MARGIN);
   }
 });
 

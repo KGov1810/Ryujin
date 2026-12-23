@@ -850,6 +850,9 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #dock { gap: 8px; }
   .energy { width: 56px; }
   #dock:not(.is-tight) .card-name { font-size: 16px; }
+  #bottom { padding-inline: 8px; }
+  #dock.is-tight { gap: 5px; }
+  .is-tight .card-name { letter-spacing: -0.3px; }
   #tray { gap: 6px; }
   #drill-dragons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
