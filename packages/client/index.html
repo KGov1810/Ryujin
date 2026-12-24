@@ -187,24 +187,26 @@
     <p id="summon-note" role="status"></p>
     <button id="summon-retry" class="button plain" type="button" hidden>Réessayer</button>
   </section>
-  <section class="ledger" aria-labelledby="odds-title">
-    <h3 id="odds-title">Tes chances</h3>
-    <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucun dragon n’est garanti.</p>
-    <div id="odds"></div>
-    <p id="odds-note"></p>
-  </section>
-  <section class="ledger" aria-labelledby="tally-title">
-    <h3 id="tally-title">Tes invocations</h3>
-    <p id="tally-note" role="status"></p>
-    <table id="tally" hidden>
-      <thead><tr><th scope="col">Rareté</th><th scope="col">Obtenus</th><th scope="col">Ta part</th><th scope="col">Taux</th></tr></thead>
-      <tbody id="tally-rows"></tbody>
-    </table>
-  </section>
-  <section id="history" class="ledger" aria-labelledby="history-title" hidden>
-    <h3 id="history-title"></h3>
-    <div id="history-days"></div>
-  </section>
+  <div class="ledgers">
+    <section class="ledger" aria-labelledby="odds-title">
+      <h3 id="odds-title">Tes chances</h3>
+      <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucun dragon n’est garanti.</p>
+      <div id="odds"></div>
+      <p id="odds-note"></p>
+    </section>
+    <section class="ledger" aria-labelledby="tally-title">
+      <h3 id="tally-title">Tes invocations</h3>
+      <p id="tally-note" role="status"></p>
+      <table id="tally" hidden>
+        <thead><tr><th scope="col">Rareté</th><th scope="col">Obtenus</th><th scope="col">Ta part</th><th scope="col">Taux</th></tr></thead>
+        <tbody id="tally-rows"></tbody>
+      </table>
+    </section>
+    <section id="history" class="ledger" aria-labelledby="history-title" hidden>
+      <h3 id="history-title"></h3>
+      <div id="history-days"></div>
+    </section>
+  </div>
   <button class="button plain" type="button" data-home>Retour</button>
   <dialog id="ceremony" aria-label="Invocation" aria-describedby="ceremony-words">
     <div id="stage" aria-hidden="true">

@@ -48,6 +48,7 @@
 #summon-note { max-width: 22em; font-size: 18px; text-wrap: balance; }
 #summon-retry { width: 100%; }
 
+.ledgers { display: flex; flex: none; flex-direction: column; align-items: center; gap: inherit; width: 100%; }
 .ledger { flex: none; width: var(--part); text-align: left; }
 .ledger h3 { margin-top: 14px; font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--cream); }
 .ledger h4 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.1; }
@@ -239,6 +240,25 @@ body:has(#ceremony[open]) { background: #07080f; }
 @keyframes summon-shake { 0%, 100% { transform: none; } 15% { transform: translate(-9px, 5px); } 30% { transform: translate(8px, -6px); } 45% { transform: translate(-6px, -4px); } 60% { transform: translate(5px, 4px); } 80% { transform: translate(-3px, 2px); } }
 @keyframes summon-spark-rise { 0% { opacity: 0; transform: none; } 15%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--from) * 40px), calc(var(--rise) * var(--size) * -1.1)) scale(0.3); } }
 
+.has-sanctuary { --ground: #181b2e; background: #07080f; }
+.has-sanctuary #edge { visibility: hidden; }
+body.has-sanctuary #edge ~ #summon { background: none; }
+.has-sanctuary:has(#ceremony[open]) :is(#summon > :not(#ceremony), .rouse) { visibility: hidden; }
+.has-sanctuary #altar { --gateway: min(36.26dvh, 340px); --fade: 60px; gap: 10px; padding: 0; border: 0; border-image: linear-gradient(rgb(24 27 46 / 0) calc(var(--gateway) - 16px), rgb(24 27 46 / 0.75) calc(var(--gateway) + var(--fade) * 0.2), var(--ground) calc(var(--gateway) + var(--fade))) fill 0 / 0 / 0 100vw 20px; background: none; }
+.has-sanctuary .gateway { height: var(--gateway); background: none; }
+.has-sanctuary .ledgers { border-image: linear-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vw 200px; }
+.has-sanctuary :is(.halo, .gate) { display: none; }
+.has-sanctuary #ceremony { --ball: calc(min(74vw, 37dvh) * 0.46); background: none; }
+.has-sanctuary #ceremony::backdrop { background: none; }
+.has-sanctuary #stage .orb { --span: var(--ball); }
+.has-sanctuary [data-phase='climb'] #stage .glow { visibility: hidden; }
+.has-sanctuary [data-phase='reveal'] #stage .glow { background: radial-gradient(closest-side, var(--shine), var(--tone) 14%, var(--depth) 36%, transparent 80%); animation: summon-appear 900ms ease-in; }
+.has-sanctuary [data-phase='climb'] #ceremony-next { color: #ffffff; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words { z-index: 0; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words::before { content: ''; position: absolute; z-index: -1; inset: -40px -50vw -200px; background: linear-gradient(rgb(7 8 15 / 0), rgb(7 8 15 / 0.6) 140px); animation: summon-appear 900ms ease-in; }
+.has-sanctuary #ceremony[data-phase='haul'] { background: rgb(7 8 15 / 0.3); }
+.has-sanctuary [data-phase='haul'] #stage { display: block; visibility: hidden; transition: none; }
+
 @media (max-width: 350px) {
   :is(#summon, #hoard) { padding-inline: 20px; }
   :is(#summon, #hoard) h2 { font-size: 40px; }
@@ -269,6 +289,17 @@ body:has(#ceremony[open]) { background: #07080f; }
   [data-phase='haul'] #ceremony-name { font-size: 40px; }
 }
 
+@media (orientation: landscape) and (max-height: 520px) {
+  .has-sanctuary #altar { --gateway: max(210px, 53dvh); --fade: 20px; gap: 10px 16px; }
+  .has-sanctuary #altar::before { content: ''; position: absolute; grid-column: 2; inset: -6px -12px; border-radius: 16px; background: rgb(24 27 46 / 0.8); }
+  .has-sanctuary #altar > * { position: relative; }
+  .has-sanctuary #ceremony { --ball: calc(min(38vw, 55dvh) * 0.46); --level: 52%; }
+  .has-sanctuary #ceremony[data-phase='reveal'] { --middle: 50%; }
+  .has-sanctuary [data-phase='reveal'] #ceremony-words::before { display: none; }
+  .has-sanctuary [data-phase='climb'] #ceremony-next { width: auto; min-height: 44px; background: rgb(24 27 46 / 0.85); }
+  .has-sanctuary [data-phase='reveal'] #stage { translate: -21vw 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #ceremony, #ceremony *, .gateway .halo { animation: none !important; }
+  #ceremony, #ceremony *, #ceremony-words::before, .gateway .halo { animation: none !important; }
 }

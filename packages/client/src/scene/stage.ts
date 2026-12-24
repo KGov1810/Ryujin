@@ -14,6 +14,7 @@ export class Stage {
   private readonly backdrop = new Backdrop();
   private readonly dimmer = new Dimmer([this.shade, this.sun]);
   isStill = false;
+  isBlank = true;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
   private readonly asideQuality = new Quality(this.quality.ratio);
   private current = this.quality;
@@ -27,6 +28,7 @@ export class Stage {
     this.speedUpFlat();
     canvas.addEventListener('webglcontextrestored', () => {
       this.speedUpFlat();
+      this.isBlank = true;
       this.refreshShadows();
     });
     this.scene.background = this.sky;
@@ -74,6 +76,7 @@ export class Stage {
 
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
+    this.isBlank = true;
   }
 
   setFog(distance: number): void {
@@ -89,7 +92,6 @@ export class Stage {
     else this.renderer.render(this.scene, camera);
   }
 
-  // Another scene in place of the terrain, with its own sharpness: a slow summon must not freeze the scenery of the battles.
   renderAside(scene: THREE.Scene, camera: THREE.PerspectiveCamera, elapsed: number): void {
     this.follow(this.asideQuality, elapsed);
     this.isStill = false;
@@ -97,6 +99,7 @@ export class Stage {
   }
 
   private follow(quality: Quality, elapsed: number): void {
+    this.isBlank = false;
     this.current = quality;
     quality.update(elapsed);
     if (this.renderer.getPixelRatio() !== quality.ratio) this.renderer.setPixelRatio(quality.ratio);

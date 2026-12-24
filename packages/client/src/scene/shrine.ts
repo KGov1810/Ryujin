@@ -16,8 +16,7 @@ export interface Frame {
 }
 
 export const tones: Readonly<Record<Rarity, string>> = { common: '#c3ccda', uncommon: '#6fd67c', rare: '#5fb0ff', epic: '#b679ff', legendary: '#ffc93a' };
-// A pale light looks stronger than a deep one: without this, a common dragon would dazzle more than a legendary one.
-const POWER: Readonly<Record<Rarity, number>> = { common: 0.7, uncommon: 0.85, rare: 0.95, epic: 1, legendary: 1 };
+const BALANCED_POWER: Readonly<Record<Rarity, number>> = { common: 0.7, uncommon: 0.85, rare: 0.95, epic: 1, legendary: 1 };
 
 interface Bank {
   width: number;
@@ -39,25 +38,22 @@ interface View {
 const FIELD = 35;
 const SLOPE = Math.tan(THREE.MathUtils.degToRad(FIELD / 2));
 const BEHIND = -4;
-// Every face of the sanctuary is behind the camera from here on.
-const PASSED = -1.7;
+const ALL_STONE_BEHIND = -1.7;
 const NEAR = 0.1;
 
 const SKY_RATIO = 1180 / 3072;
 const CLOUD_RATIO = 389 / 1536;
 const CLOUD_START = 8.5 / 14;
-const CREST = 0.35; // height of the cloud tops in the picture, from its top
+const CREST_FROM_TOP = 0.35;
 const FAR_BANK = { width: 1250 / 1560, foot: 215 / 1560, line: 0.4763 };
-// In loops of the picture per second: a speed in pixels would make the clouds rush when a layer changes width.
-const DRIFT = { far: 0.0016, banks: [0.006, 0.0042] } as const;
+const LOOPS_PER_SECOND = { far: 0.0016, banks: [0.006, 0.0042] } as const;
 
-// Lengths are half openings of the gate, measured from its centre, y down. The two views come from the approved images.
-function measured(unit: number, middle: number, view: View): View {
+function inHalfOpenings(unit: number, middle: number, view: View): View {
   const bank = ({ width, foot, slide, line }: Bank): Bank => ({ width: width / unit, foot: (foot - middle) / unit, slide: slide / width, line });
   return { ...view, sky: view.sky / unit, banks: [bank(view.banks[0]), bank(view.banks[1])], dusk: [(view.dusk[0] - middle) / unit, (view.dusk[1] - middle) / unit] };
 }
 
-const WIDE = measured(46, 296, {
+const WIDE = inHalfOpenings(46, 296, {
   height: 1.3,
   sky: 1560,
   slide: 240 / 1250,
@@ -67,7 +63,7 @@ const WIDE = measured(46, 296, {
   night: 0.96,
 });
 
-const FRONT = measured(76.5, 380, {
+const FRONT = inHalfOpenings(76.5, 380, {
   height: 1,
   sky: 1950,
   slide: 240 / 1562.5,
@@ -79,8 +75,7 @@ const FRONT = measured(76.5, 380, {
 
 const { clamp, lerp, smoothstep } = THREE.MathUtils;
 
-// Sky and clouds are mixed as the page mixes its colours, in sRGB values.
-const rgb = (hex: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)).join(', ')})`;
+const srgb = (hex: string): string => `vec3(${[1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(4)).join(', ')})`;
 
 const stoneShader = {
   vertexShader: `
@@ -128,21 +123,19 @@ const backShader = {
     uniform sampler2D uSky;
     uniform float uHeart, uRest, uBall, uTint;
     varying vec2 vSky, vFar;
-    const vec3 LOW = ${rgb('#121938')};
-    const vec3 HIGH = ${rgb('#4d619f')};
-    const vec3 NIGHT = ${rgb('#0b1026')};
+    const vec3 LOW = ${srgb('#121938')};
+    const vec3 HIGH = ${srgb('#4d619f')};
+    const vec3 NIGHT = ${srgb('#0b1026')};
     const float HORIZON = ${(-FRONT.height).toFixed(1)};
-    // The night stays blue. The light of the dragon comes from the horizon and catches the crests of the clouds, the snow and the halo of the moon.
-    // Squared, the tone is deeper: a plain dark gold turns olive.
     vec3 dyed(vec3 color) {
       float grey = dot(color, vec3(0.3, 0.59, 0.11));
       float moon = smoothstep(-0.2, -0.05, color.r - color.b) * smoothstep(0.4, 0.55, grey);
       float below = vAt.y - HORIZON;
       float dim = mix(0.34, 0.24, smoothstep(-0.3, 1.2, below));
       float crest = smoothstep(dim, dim + 0.24, grey) * (0.15 + 0.85 * exp(-max(below, 0.0) / 2.4));
-      vec3 ember = uTone * uTone;
-      vec3 night = mix(color * vec3(0.62, 0.68, 0.8), ember * 0.4, 0.6 * exp(-abs(below) / 0.8));
-      return mix(mix(night, mix(ember, uTone, 0.5) * 0.56, crest), color * 0.4 + uTone * 0.08, moon);
+      vec3 deepTone = uTone * uTone;
+      vec3 night = mix(color * vec3(0.62, 0.68, 0.8), deepTone * 0.4, 0.6 * exp(-abs(below) / 0.8));
+      return mix(mix(night, mix(deepTone, uTone, 0.5) * 0.56, crest), color * 0.4 + uTone * 0.08, moon);
     }
     void main() {
       vec3 color = texture2D(uSky, vSky).rgb;
@@ -151,7 +144,7 @@ const backShader = {
       vec2 heart = vec2(vAt.x / 1.25, (vAt.y - 0.1) / 1.5);
       color = mix(color, NIGHT, uHeart * bell(heart * heart));
       color = mix(color, dyed(color), uTint);
-      color += ${rgb('#6f93ff')} * 0.26 * uRest * bell(vAt / vec2(1.0, 1.15));
+      color += ${srgb('#6f93ff')} * 0.26 * uRest * bell(vAt / vec2(1.0, 1.15));
       vec2 ball = vAt / vec2(1.0, 1.12) / uBall;
       color = mix(color, uTone * 0.92, 0.9 * uGlow * bell(ball / 1.098));
       color += uGlow * (uTone * 0.3 * exp(-length(ball) / 1.569) + mix(uTone, vec3(1.0), 0.8) * 0.45 * bell(ball / 0.601));
@@ -182,9 +175,9 @@ const frontShader = {
       return vec4(low * cloud.a + (high - low + uTone * touch * uAdvance * spread()) * cloud.r, cloud.a) * uBanks;
     }
     void main() {
-      lay(bank(texture2D(uClouds, vFirst), mix(${rgb('#1b2550')}, ${rgb('#1a2249')}, uAdvance), mix(${rgb('#8da2df')}, ${rgb('#7288c8')}, uAdvance), 0.3) * mix(0.96, 0.93, uAdvance));
-      lay(bank(texture2D(uClouds, vSecond), mix(${rgb('#161d3f')}, ${rgb('#12183a')}, uAdvance), mix(${rgb('#6f86c8')}, ${rgb('#5e72b6')}, uAdvance), 0.2));
-      lay(vec4(mix(${rgb('#181b2e')}, ${rgb('#0a0d1e')}, uAdvance), 1.0) * uNight * smoothstep(uDusk.x, uDusk.y, vAt.y));
+      lay(bank(texture2D(uClouds, vFirst), mix(${srgb('#1b2550')}, ${srgb('#1a2249')}, uAdvance), mix(${srgb('#8da2df')}, ${srgb('#7288c8')}, uAdvance), 0.3) * mix(0.96, 0.93, uAdvance));
+      lay(bank(texture2D(uClouds, vSecond), mix(${srgb('#161d3f')}, ${srgb('#12183a')}, uAdvance), mix(${srgb('#6f86c8')}, ${srgb('#5e72b6')}, uAdvance), 0.2));
+      lay(vec4(mix(${srgb('#181b2e')}, ${srgb('#0a0d1e')}, uAdvance), 1.0) * uNight * smoothstep(uDusk.x, uDusk.y, vAt.y));
       lay(vec4(vec3(0.0), uVeil));
       gl_FragColor = pile;
     }`,
@@ -200,8 +193,7 @@ export function frameOf(target: Target, screen: { width: number; height: number 
 
 const nextFrame = (): Promise<unknown> => new Promise(requestAnimationFrame);
 
-// Decoded away from the page, and multiplied by its alpha: the clouds then keep clean edges whatever the browser stores under the clear parts.
-async function pictureOf(name: string): Promise<THREE.Texture> {
+async function premultipliedPictureOf(name: string): Promise<THREE.Texture> {
   const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'premultiply' });
   const texture = new THREE.Texture(await loader.loadAsync(`./summon/${name}.webp`));
   texture.flipY = false;
@@ -210,11 +202,11 @@ async function pictureOf(name: string): Promise<THREE.Texture> {
 }
 
 async function wrapOf(name: string): Promise<THREE.Texture> {
-  return Object.assign(await pictureOf(name), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
+  return Object.assign(await premultipliedPictureOf(name), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
 }
 
 async function layerOf(name: string, wrapS: THREE.Wrapping): Promise<THREE.Texture> {
-  return Object.assign(await pictureOf(name), { wrapS, minFilter: THREE.LinearFilter, generateMipmaps: false });
+  return Object.assign(await premultipliedPictureOf(name), { wrapS, minFilter: THREE.LinearFilter, generateMipmaps: false });
 }
 
 async function modelOf(): Promise<{ object: THREE.Group; mesh: THREE.Mesh }> {
@@ -260,7 +252,6 @@ export class Shrine {
     mesh.material = new THREE.ShaderMaterial({ ...stoneShader, uniforms: { ...this.stone, uColor: { value: color }, uReach: { value: reach } } });
     const uClouds = { value: clouds };
     const quad = new THREE.PlaneGeometry(2, 2);
-    // Drawn after the stone, which hides a good part of it.
     const back = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...backShader, uniforms: { ...this.shared, ...this.back, uClouds, uSky: { value: sky } }, depthWrite: false }));
     const front = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...frontShader, uniforms: { ...this.shared, ...this.front, uClouds }, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }));
     Object.assign(back, { frustumCulled: false, renderOrder: 1 });
@@ -268,7 +259,6 @@ export class Shrine {
     this.scene.add(object, back, front);
   }
 
-  // Sends one picture per frame to the graphics card, so that the first image of the sanctuary is not a long one.
   async prepare(renderer: THREE.WebGLRenderer): Promise<void> {
     await renderer.compileAsync(this.scene, this.camera);
     for (const texture of this.textures) {
@@ -293,7 +283,6 @@ export class Shrine {
     this.placeLayers(shot, time);
   }
 
-  // The way through goes straight from the front view to the centre of the gate, under its rope: the opening never leaves its target.
   private moveCamera({ advance, cross }: Shot): number {
     const { camera, screen } = this;
     const height = lerp(WIDE.height, FRONT.height, advance);
@@ -303,7 +292,7 @@ export class Shrine {
     camera.position.set(0, height * ahead, z);
     camera.far = distance + 10;
     camera.setViewOffset(screen.width, screen.height, shiftX, shiftY, screen.width, screen.height);
-    this.mesh.visible = z > PASSED;
+    this.mesh.visible = z > ALL_STONE_BEHIND;
     return ahead;
   }
 
@@ -314,7 +303,7 @@ export class Shrine {
     const [first, last] = [from ?? to, to ?? from];
     if (first && last) tone.set(tones[first]).lerp(this.other.set(tones[last]), blend);
     const near = smoothstep(ahead, 0, 0.5);
-    const power = (shares[0] * (from ? POWER[from] : 0) + shares[1] * (to ? POWER[to] : 0)) * light * near;
+    const power = (shares[0] * (from ? BALANCED_POWER[from] : 0) + shares[1] * (to ? BALANCED_POWER[to] : 0)) * light * near;
     stone.uGate.value.copy(tone).multiplyScalar(6 * power);
     stone.uFire.value.copy(this.fire).multiplyScalar(4 * lanterns * (1 + 0.05 * Math.sin(time * 2.3) + 0.03 * Math.sin(time * 5.9)));
     shared.uTone.value.copyLinearToSRGB(tone);
@@ -333,7 +322,7 @@ export class Shrine {
     const sky = Math.max(reach, lerp(WIDE.sky, FRONT.sky, advance)) * (1 + 0.3 * cross);
     back.uSkyPlace.value.set(1 / sky, 1 / (sky * SKY_RATIO), 0.5, 0.5 - horizon / (sky * SKY_RATIO));
     const far = sky * FAR_BANK.width;
-    layBank(back.uFarPlace.value, far, far * CLOUD_RATIO, horizon + sky * FAR_BANK.foot, lerp(WIDE.slide, FRONT.slide, advance) + ((time * DRIFT.far) % 1), FAR_BANK.line);
+    layBank(back.uFarPlace.value, far, far * CLOUD_RATIO, horizon + sky * FAR_BANK.foot, lerp(WIDE.slide, FRONT.slide, advance) + ((time * LOOPS_PER_SECOND.far) % 1), FAR_BANK.line);
     back.uHeart.value = lerp(WIDE.heart, FRONT.heart, advance) * clamp(1 - cross * 1.4, 0, 1);
 
     const rush = 1 + 2.5 * cross;
@@ -344,12 +333,11 @@ export class Shrine {
       const [a, b] = [WIDE.banks[i], FRONT.banks[i]];
       const own = lerp(a.width, b.width, advance);
       const line = lerp(a.line, b.line, advance);
-      // One loop covers a wide screen. The clouds then grow half as much in height, downwards: they must not climb the stairs.
       const width = Math.max(reach, own);
       const height = Math.sqrt(own * width) * CLOUD_RATIO;
-      const grown = (line - CREST) * (height - own * CLOUD_RATIO);
-      const foot = horizon + (lerp(a.foot, b.foot, advance) + grown - horizon) * rush;
-      layBank((i ? front.uSecondPlace : front.uFirstPlace).value, width * rush, height * rush, foot, lerp(a.slide, b.slide, advance) + ((time * DRIFT.banks[i]) % 1), line);
+      const grownDownwards = (line - CREST_FROM_TOP) * (height - own * CLOUD_RATIO);
+      const foot = horizon + (lerp(a.foot, b.foot, advance) + grownDownwards - horizon) * rush;
+      layBank((i ? front.uSecondPlace : front.uFirstPlace).value, width * rush, height * rush, foot, lerp(a.slide, b.slide, advance) + ((time * LOOPS_PER_SECOND.banks[i]) % 1), line);
       if (front.uBanks.value > 0) top = Math.min(top, foot - line * height * rush);
     }
     front.uTop.value = veil > 0 ? 1 : clamp(1 - (2 * (opening.y + top * unit)) / screen.height, -1, 1);

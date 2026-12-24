@@ -8,24 +8,23 @@ export type Moment =
   | { phase: 'haul'; time: number };
 
 export interface Shot {
-  advance: number; // 0: the view of the screen, 1: facing the gate
-  cross: number; // 0: before the gate, 1: behind it
+  advance: number;
+  cross: number;
   from: Rarity | null;
   to: Rarity | null;
-  blend: number; // 0: from, 1: to
+  blend: number;
   light: number;
   lanterns: number;
-  tint: number; // of the rarity, in the sky
-  veil: number; // black over the scene
+  tint: number;
+  veil: number;
 }
 
 const WALK = 800;
 const CROSSING = 620;
 const TURN = 650;
 const FADE = 400;
-// The legendary dimming of summon.css.
 const HUSH_BEFORE_BURST = 620;
-const HUSH = 420;
+const LEGENDARY_HUSH = 420;
 const HUSHED_LIGHT = 0.08;
 const HAUL_VEIL = 0.4;
 
@@ -40,7 +39,7 @@ const easeOut = (share: number): number => 1 - easeIn(1 - share);
 function climbShot(time: number, rarity: Rarity, isFirst: boolean): Shot {
   const lit = lightsOf(rarity).filter((colour) => climbs[colour].light <= time);
   const to = lit.at(-1) ?? null;
-  const hush = rarity === 'legendary' ? easeIn(progress(time - (climbs[rarity].burst - HUSH_BEFORE_BURST), HUSH)) : 0;
+  const hush = rarity === 'legendary' ? easeIn(progress(time - (climbs[rarity].burst - HUSH_BEFORE_BURST), LEGENDARY_HUSH)) : 0;
   return {
     ...FRONT,
     advance: isFirst ? easeOut(progress(time, WALK)) : 1,
@@ -66,7 +65,6 @@ export function shotAt(moment: Moment, isCalm: boolean): Shot {
     case 'calling':
       return { ...WIDE };
     case 'climb':
-      // With reduced motion the dragon appears at once: no colour may be announced here.
       return isCalm ? { ...FRONT } : climbShot(time, moment.rarity, moment.isFirst);
     case 'reveal':
       return revealShot(time, moment.rarity);

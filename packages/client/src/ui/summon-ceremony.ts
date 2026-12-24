@@ -2,6 +2,7 @@ import { dragons, rarities } from '@ryujin/sim';
 import type { Rarity } from '@ryujin/sim';
 import type { Draw } from '@ryujin/server/protocol';
 import { element, setText, setVariable } from './dom.ts';
+import type { Moment } from './summon-shots.ts';
 import { climbs, describeFate, describeHaul, lightsOf } from './summon-texts.ts';
 import { create, createDrawTile, portraitOf, titleOf } from './summon-tiles.ts';
 
@@ -42,6 +43,7 @@ export class Ceremony {
   private draws: Draw[] = [];
   private index = 0;
   private phase: Phase = 'climb';
+  private since = 0;
   private ready = false;
   private burst = 0;
   private rest = 0;
@@ -63,6 +65,15 @@ export class Ceremony {
 
   get isPlaying(): boolean {
     return this.dialog.open;
+  }
+
+  get moment(): Moment | null {
+    if (!this.isPlaying) return null;
+    const { phase, index } = this;
+    const time = performance.now() - this.since;
+    if (phase === 'haul') return { phase, time };
+    const { rarity } = dragons[this.draws[index]!.dragon];
+    return phase === 'climb' ? { phase, time, rarity, isFirst: index === 0 } : { phase, time, rarity };
   }
 
   play(draws: Draw[], shown: () => void): Promise<void> {
@@ -138,6 +149,7 @@ export class Ceremony {
 
   private enter(phase: Phase, label: string): void {
     this.phase = phase;
+    this.since = performance.now();
     this.dialog.dataset['phase'] = phase;
     setText(this.next, label);
     this.settle(false);
