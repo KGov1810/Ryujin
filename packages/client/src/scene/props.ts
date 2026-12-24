@@ -21,6 +21,11 @@ const shared = new Set<THREE.BufferGeometry>();
 
 export const isShared = (geometry: THREE.BufferGeometry): boolean => shared.has(geometry);
 
+export function markShared(geometry: THREE.BufferGeometry): THREE.BufferGeometry {
+  shared.add(geometry);
+  return geometry;
+}
+
 export class Sculpt {
   private readonly solids: THREE.BufferGeometry[] = [];
   private readonly foliage: THREE.BufferGeometry[] = [];
