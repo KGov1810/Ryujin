@@ -44,7 +44,7 @@ test('the band of the status bar melts into the picture', async ({ page }) => {
   await openMap(page);
   await expect(page.locator('#edge')).toBeVisible();
   const [band, sky] = await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, `#${(window.ryujin!.game.stage.scene.background as unknown as { getHexString(): string }).getHexString()}`]);
-  expect(band).toBe('rgb(188, 208, 203)');
+  expect(band).toBe('rgb(163, 168, 173)');
   expect(sky).toBe('#bcd0cb');
   await openFromIcon(page, { height: 852, top: 59 });
   await expect(page.locator('#edge')).toBeHidden();

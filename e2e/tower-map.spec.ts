@@ -258,3 +258,73 @@ test('nothing moves back when the map opens on past victories', async ({ page })
   await openEast(page);
   expect(await shareOf(page)).toBe(1);
 });
+
+test('the band of the status bar matches the mist below it', async ({ page }) => {
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  const { band, mist } = await page.evaluate(() => {
+    const { map, stage } = window.ryujin!.game;
+    map.update(0, 0);
+    stage.isBlank = true;
+    stage.render(map.camera, 0);
+    const gl = stage.renderer.getContext();
+    const [width, height] = [gl.drawingBufferWidth, Math.round((gl.drawingBufferHeight * 40) / window.innerHeight)];
+    const pixels = new Uint8Array(width * height * 4);
+    gl.readPixels(0, gl.drawingBufferHeight - height, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+    const mean = [0, 1, 2].map((channel) => pixels.filter((_, i) => i % 4 === channel).reduce((sum, value) => sum + value, 0) / (width * height));
+    return { band: getComputedStyle(document.body).backgroundColor.match(/\d+/g)!.slice(0, 3).map(Number), mist: mean };
+  });
+  for (const channel of [0, 1, 2]) expect(Math.abs(band[channel]! - mist[channel]!)).toBeLessThan(24);
+});
+
+test('the map plays without its towers, and asks for them again', async ({ page }) => {
+  await page.route('**/towers/**', (route) => route.abort());
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await expect.poll(() => page.evaluate(() => window.ryujin!.game.map.object.getObjectByName('plate 0,1') !== undefined)).toBe(true);
+  await tapPlace(page, { q: 1, r: 0 });
+  await expect(page.locator('#sheet-title')).toHaveText('Cavalcade en forêt');
+  await expect(page.getByRole('button', { name: 'Combattre' })).toBeEnabled();
+  expect(await countOf(page, 'stampede-crown')).toBe(0);
+  await page.unroute('**/towers/**');
+  await page.locator('#map-home').click();
+  await openMap(page);
+  await towersReady(page);
+});
+
+test('the mist stands still with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  await page.evaluate(() => {
+    for (let step = 0; step < 100; step++) window.ryujin!.game.map.update(0.05, 0, true);
+  });
+  const picture = (): Promise<string> =>
+    page.evaluate(() => {
+      const { map, stage } = window.ryujin!.game;
+      stage.isBlank = true;
+      stage.render(map.camera, 0);
+      return stage.renderer.domElement.toDataURL();
+    });
+  const before = await picture();
+  await page.waitForTimeout(1000);
+  expect((await picture()) === before).toBe(true);
+});
+
+test('the towers come back after the phone took its graphics away', async ({ page }) => {
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  const spot = { q: 0, r: 0.95 };
+  const before = await colorAt(page, spot);
+  const lose = await page.locator('#scene').evaluateHandle((node) => (node as HTMLCanvasElement).getContext('webgl2')!.getExtension('WEBGL_lose_context')!);
+  await lose.evaluate((graphics) => graphics.loseContext());
+  await expect(page.locator('#loading')).toBeVisible();
+  await lose.evaluate((graphics) => graphics.restoreContext());
+  await expect(page.locator('#loading')).toBeHidden();
+  expect(await countOf(page, 'horde-crown')).toBeGreaterThan(0);
+  const after = await colorAt(page, spot);
+  for (const channel of [0, 1, 2]) expect(Math.abs(after[channel]! - before[channel]!)).toBeLessThan(0.06);
+});
