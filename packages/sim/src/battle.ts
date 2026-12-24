@@ -1,5 +1,5 @@
 import { dragonIds, dragons, starterIds } from './dragons.ts';
-import type { DragonDefinition, DragonId } from './dragons.ts';
+import type { Burn, DragonDefinition, DragonId, Touch } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
 import type { EnemyKind } from './enemies.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
@@ -20,6 +20,8 @@ import { enemyPosition, progressAt, roadCells, routeLengths } from './routes.ts'
 import type { Route } from './routes.ts';
 import { densestGroup, isWalking, livingEnemies, selectTargets } from './targets.ts';
 import type { Candidate } from './targets.ts';
+import { soulOf } from './souls.ts';
+import type { SoulEffects, Souls } from './souls.ts';
 import { isDoomed, wound } from './wounds.ts';
 import { coverRoad, grow, isInside, raiseWall, tendZones } from './zones.ts';
 import type { Zone } from './zones.ts';
@@ -28,6 +30,8 @@ export const TICKS_PER_SECOND = 20;
 export const MAX_TICKS = TICKS_PER_SECOND * 60 * 15;
 
 const FIRST_ATTACK_DELAY = 10;
+const ECHO_DELAY = 2;
+const ECHO_SHARE = 8;
 const SPAWN_JITTER = 5;
 export const PACE = 100;
 const STOP_BEFORE = 450;
@@ -80,11 +84,13 @@ export interface PlacedDragon {
   fury: number;
   focus: number;
   since: number;
+  lead: number;
 }
 
 export type BattleEvent =
   | { type: 'wave'; wave: number }
-  | { type: 'attack' | 'impact'; dragon: DragonId; targets: number[]; at: Point[] }
+  | { type: 'attack'; dragon: DragonId; targets: number[]; at: Point[]; fierce: boolean }
+  | { type: 'impact'; dragon: DragonId; targets: number[]; at: Point[] }
   | { type: 'power'; dragon: DragonId; targets: number[]; at: Point[]; rocks: Rock[]; strays: number }
   | { type: 'death'; enemy: number; kind: EnemyKind; at: Point; energy: number }
   | { type: 'leak'; enemy: number }
@@ -115,6 +121,7 @@ export interface Battle {
   level: Level;
   ranks: Ranks;
   fusions: Fusions;
+  souls: Souls;
   tick: number;
   wave: number;
   lives: number;
@@ -172,12 +179,13 @@ function firstEnergy(level: Level, team: readonly DragonId[]): number {
   return team.length > 0 ? Math.max(level.startEnergy, cheapest) : level.startEnergy;
 }
 
-export function createBattle(level: Level, seed: number, ranks: Ranks = starterRanks, fusions: Fusions = {}): Battle {
+export function createBattle(level: Level, seed: number, ranks: Ranks = starterRanks, fusions: Fusions = {}, souls: Souls = {}): Battle {
   const team = teamOf(ranks);
   return {
     level,
     ranks,
     fusions,
+    souls,
     tick: 0,
     wave: 0,
     lives: level.lives,
@@ -240,7 +248,7 @@ export function canUnleash(battle: Battle, dragon: DragonId): PowerCheck {
   if (!placed) return 'absent';
   if (placed.held > 0) return 'held';
   if (battle.recharge[dragon] > 0) return 'recharging';
-  if (battle.energy < powerCostOf(battle.level, dragon)) return 'energy';
+  if (battle.energy < powerCostOf(battle, dragon)) return 'energy';
   return isPowerUseful(battle, dragon) ? 'ok' : 'empty';
 }
 
@@ -252,7 +260,7 @@ export function canCall(battle: Battle): boolean {
 function place(battle: Battle, dragon: DragonId, hex: Hex): void {
   if (canPlace(battle, dragon, hex) !== 'ok') return;
   battle.energy -= dragons[dragon].cost;
-  battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY * PACE, held: 0, attacks: 0, fury: 0, focus: 0, since: 0 });
+  battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY * PACE, held: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 });
   if (!battle.stats.placed.includes(dragon)) battle.stats.placed.push(dragon);
   battle.fingerprint = mix(mix(battle.fingerprint, hex.q), hex.r);
 }
@@ -290,7 +298,7 @@ function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void 
   const placed = battle.dragons.find((d) => d.id === dragon)!;
   const aimed = powerTargets(battle, dragon);
   const targets = power.bolts ? bolts(battle, aimed, power.bolts) : aimed;
-  battle.energy -= powerCostOf(battle.level, dragon);
+  battle.energy -= powerCostOf(battle, dragon);
   battle.stats.powers += 1;
   battle.stats.widestPower = Math.max(battle.stats.widestPower, targets.length);
   battle.recharge[dragon] = power.recharge;
@@ -490,14 +498,14 @@ export function paceOf(battle: Battle, { hex, id, fury }: PlacedDragon): number 
   if (battle.haste.ticks > 0) bonus = Math.max(bonus, battle.haste.percent);
   for (const other of battle.dragons) {
     const { aura } = definitionOf(battle, other.id);
-    if (!aura || other.id === id || other.held > 0 || squaredDistance(toPlane(other.hex), at) > squaredReach(rangeOf(battle.level, other.id, other.hex))) continue;
+    if (!aura || other.id === id || other.held > 0 || squaredDistance(toPlane(other.hex), at) > squaredReach(rangeOf(battle, other.id, other.hex))) continue;
     bonus = Math.max(bonus, aura);
   }
   return PACE + bonus;
 }
 
 function keepFocus(battle: Battle, placed: PlacedDragon, first: Candidate, candidates: readonly Candidate[]): Candidate {
-  const reach = squaredReach(rangeOf(battle.level, placed.id, placed.hex));
+  const reach = squaredReach(rangeOf(battle, placed.id, placed.hex));
   const kept = candidates.find(({ enemy, at }) => enemy.id === placed.focus && enemy.health > 0 && squaredDistance(toPlane(placed.hex), at) <= reach);
   if (kept) return kept;
   placed.focus = first.enemy.id;
@@ -510,6 +518,55 @@ function shareOf({ beam, fade = 0 }: DragonDefinition, lasted: number, jump: num
   let share = 100;
   for (let i = 0; i < jump; i++) share = Math.trunc((share * (100 - fade)) / 100);
   return share;
+}
+
+function isLucky(battle: Battle, percent = 0): boolean {
+  if (percent === 0) return false;
+  const roll = createRandom(battle.fingerprint).below(100);
+  battle.fingerprint = mix(battle.fingerprint, percent);
+  return roll < percent;
+}
+
+function smoulder({ damage, burn = { damage: 0, ticks: 0 } }: Touch, { share, ticks }: NonNullable<SoulEffects['embers']>): Burn {
+  return { damage: burn.damage + (damage * share) / (100 * ticks), ticks: Math.max(burn.ticks, ticks) };
+}
+
+function kindle(strike: DragonDefinition, embers: NonNullable<SoulEffects['embers']>): Pick<DragonDefinition, 'burn' | 'thorns'> {
+  const { thorns } = strike;
+  return thorns ? { thorns: { ...thorns, damage: (thorns.damage * (100 + embers.share)) / 100 } } : { burn: smoulder(strike, embers) };
+}
+
+function doubled(strike: DragonDefinition): DragonDefinition {
+  const { damage, burn, poison, thorns } = strike;
+  return {
+    ...strike,
+    damage: 2 * damage,
+    ...(burn ? { burn: { ...burn, damage: 2 * burn.damage } } : {}),
+    ...(poison ? { poison: { ...poison, stacks: 2 * poison.stacks } } : {}),
+    ...(thorns ? { thorns: { ...thorns, damage: 2 * thorns.damage } } : {}),
+  };
+}
+
+function strikeOf(battle: Battle, { id, attacks }: PlacedDragon): DragonDefinition {
+  const dragon = definitionOf(battle, id);
+  const { rhythm } = dragon;
+  const strike = rhythm && (attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
+  const { slow, embers } = soulOf(battle, id);
+  if (!slow && !embers) return strike;
+  return {
+    ...strike,
+    ...(slow ? { slow: strike.slow ? { ...strike.slow, percent: strike.slow.percent + slow.percent } : slow } : {}),
+    ...(embers ? kindle(strike, embers) : {}),
+  };
+}
+
+function restAfter(battle: Battle, placed: PlacedDragon, cooldown: number): number {
+  const { pace = 0, repeating } = soulOf(battle, placed.id);
+  if (isLucky(battle, repeating)) return Math.min(ECHO_DELAY, Math.trunc(cooldown / ECHO_SHARE)) * PACE;
+  placed.lead += Math.trunc((cooldown * PACE * pace) / (100 + pace));
+  const gained = placed.lead - (placed.lead % paceOf(battle, placed));
+  placed.lead -= gained;
+  return cooldown * PACE - gained;
 }
 
 function attack(battle: Battle, events: BattleEvent[]): void {
@@ -525,17 +582,18 @@ function attack(battle: Battle, events: BattleEvent[]): void {
       continue;
     }
     const dragon = definitionOf(battle, placed.id);
-    const { rhythm } = dragon;
-    const strike = rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
+    const strike = strikeOf(battle, placed);
     candidates ??= livingEnemies(battle);
-    let targets = selectTargets(strike, rangeOf(battle.level, placed.id, placed.hex), toPlane(placed.hex), candidates);
+    let targets = selectTargets(strike, rangeOf(battle, placed.id, placed.hex), toPlane(placed.hex), candidates);
     if (targets.length === 0) continue;
     if (dragon.beam) targets = [keepFocus(battle, placed, targets[0]!, candidates)];
-    placed.cooldown = dragon.cooldown * PACE;
+    const fierce = isLucky(battle, soulOf(battle, placed.id).doubling);
+    const blow = fierce ? doubled(strike) : strike;
+    placed.cooldown = restAfter(battle, placed, dragon.cooldown);
     placed.attacks += 1;
-    targets.forEach(({ enemy }, jump) => wound(battle, placed, enemy, strike, shareOf(dragon, battle.tick - placed.since, jump)));
-    if (dragon.thorns) grow(battle, placed, targets[0]!.at, dragon.thorns);
-    events.push({ type: 'attack', dragon: placed.id, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at) });
+    targets.forEach(({ enemy }, jump) => wound(battle, placed, enemy, blow, shareOf(dragon, battle.tick - placed.since, jump)));
+    if (blow.thorns) grow(battle, placed, targets[0]!.at, blow.thorns);
+    events.push({ type: 'attack', dragon: placed.id, targets: targets.map((t) => t.enemy.id), at: targets.map((t) => t.at), fierce });
   }
   if (battle.haste.ticks > 0) battle.haste.ticks -= 1;
 }
@@ -544,8 +602,10 @@ function energyOf(battle: Battle, { kind }: Enemy, at: Point): number {
   const { energy, killsPerEnergy } = enemies[kind];
   if (battle.kills[kind] % killsPerEnergy !== 0) return 0;
   const harvested = battle.dragons.reduce((sum, { id, hex, held }) => {
-    const { harvest } = definitionOf(battle, id);
-    return harvest && held === 0 && squaredDistance(toPlane(hex), at) <= squaredReach(rangeOf(battle.level, id, hex)) ? sum + harvest : sum;
+    const { harvest = 0 } = definitionOf(battle, id);
+    const { gleaning } = soulOf(battle, id);
+    if ((!harvest && !gleaning) || held > 0 || squaredDistance(toPlane(hex), at) > squaredReach(rangeOf(battle, id, hex))) return sum;
+    return sum + harvest + (isLucky(battle, gleaning) ? 1 : 0);
   }, 0);
   return (energy + harvested) * (battle.bloom > 0 ? 2 : 1);
 }

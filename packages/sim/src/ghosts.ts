@@ -45,7 +45,7 @@ export function bury(battle: Battle, enemy: Enemy, at: Point): void {
   const fallen: Fallen = { kind: enemy.kind, route: enemy.route, progress: enemy.progress };
   const placed = battle.dragons.find(({ id }) => definitionOf(battle, id).haunting);
   const isBusy = battle.ghosts.some(({ single }) => single);
-  if (placed && !isBusy && placed.held === 0 && squaredDistance(toPlane(placed.hex), at) <= squaredReach(rangeOf(battle.level, placed.id, placed.hex))) {
+  if (placed && !isBusy && placed.held === 0 && squaredDistance(toPlane(placed.hex), at) <= squaredReach(rangeOf(battle, placed.id, placed.hex))) {
     raise(battle, placed, fallen, definitionOf(battle, placed.id).haunting!.ticks, true);
     return;
   }
@@ -64,7 +64,7 @@ export function tendGhosts(battle: Battle): void {
     candidates ??= livingEnemies(battle);
     const at = enemyPosition(battle.level, ghost.progress, ghost.route);
     for (const candidate of candidates) {
-      if (squaredDistance(at, candidate.at) <= radius * radius) candidate.enemy.health -= throughArmor(candidate.enemy, ghost.damage);
+      if (squaredDistance(at, candidate.at) <= radius * radius) candidate.enemy.health -= throughArmor(battle, ghost.dragon, candidate.enemy, ghost.damage);
     }
   }
   battle.ghosts = battle.ghosts.filter(({ left, progress }) => left > 0 && progress > 0);

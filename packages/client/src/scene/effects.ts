@@ -16,6 +16,9 @@ const FROST = 1.2;
 const FALL = 0.3;
 const MANY = 14;
 const CALM_SHARE = 0.3;
+const RAGE_FLIGHT = 0.16;
+const RAGE_HITS = 4;
+const golds = ['#fff3b0', '#ffd84a', '#ffb51f'] as const;
 const FULL_TURN = Math.PI * 2;
 
 interface Delayed {
@@ -335,6 +338,17 @@ export class Effects {
     this.sparks.emit({ look: 'sun', at: place.clone().setY(place.y + 0.8), color: '#7a2bff', size: 2, span: 0.8 });
     if (!isCalm()) for (let i = 0; i < 6; i++) this.ribbons.orbit('void', place, { radius: between(1, 2.2), height: between(0.6, 1.6), spin: 7 }, 0.18, (i / 6) * FULL_TURN, 2.4, 0.8);
     for (const [wait, radius] of [[0.2, 3.4], [0.34, 2.2]] as const) this.later(wait, () => this.rings.burst('void', place, radius, 0.7, place.y));
+  }
+
+  rage(from: THREE.Vector3, points: readonly THREE.Vector3[]): void {
+    this.sparks.emit({ look: 'sun', at: from, color: '#ffc93a', size: 0.9, span: 0.3 });
+    for (const point of points.slice(0, RAGE_HITS)) {
+      this.sparks.emit({ look: 'shard', at: from, velocity: point.clone().sub(from).divideScalar(RAGE_FLIGHT), color: '#ffd84a', size: 0.2, span: RAGE_FLIGHT });
+      this.later(RAGE_FLIGHT, () => {
+        this.sparks.emit({ look: 'sun', at: point, color: '#ffb51f', size: 1.25, span: 0.4 });
+        this.several(8, (share) => this.sparks.emit({ look: 'shard', at: point, velocity: around(share * FULL_TURN, between(2.4, 3.6), between(1.4, 3)), color: pick(golds), size: between(0.12, 0.18), span: 0.45, gravity: 5 }));
+      });
+    }
   }
 
   puff(at: THREE.Vector3, energy: number): void {

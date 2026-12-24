@@ -63,7 +63,7 @@ export function tendZones(battle: Battle): void {
     if (zone.kind === 'wall' || zone.age % zone.every !== 0) continue;
     candidates ??= livingEnemies(battle).filter(isWalking);
     for (const { enemy, at } of candidates) {
-      if (isInside(zone, at)) enemy.health -= throughArmor(enemy, zone.damage);
+      if (isInside(zone, at)) enemy.health -= throughArmor(battle, zone.dragon, enemy, zone.damage);
     }
   }
   battle.zones = battle.zones.filter(({ left }) => left > 0);

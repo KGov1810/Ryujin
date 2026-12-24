@@ -5,7 +5,7 @@ import type { Point } from './hex.ts';
 import { createRandom } from './random.ts';
 import { enemyPosition } from './routes.ts';
 import type { Candidate } from './targets.ts';
-import { damageOf } from './wounds.ts';
+import { against, damageOf } from './wounds.ts';
 
 export interface Rock {
   enemy: number;
@@ -42,7 +42,7 @@ export function landRocks(battle: Battle, events: BattleEvent[]): void {
   battle.volleys = battle.volleys.filter(({ tick }) => tick > battle.tick);
   for (const { dragon, damage, targets } of landing) {
     const hit = targets.flatMap((target) => battle.enemies.filter(({ id, health }) => id === target && health > 0));
-    for (const enemy of hit) enemy.health -= damage;
+    for (const enemy of hit) enemy.health -= against(battle, dragon, enemy, damage);
     events.push({ type: 'impact', dragon, targets: hit.map(({ id }) => id), at: hit.map(({ progress, route }) => enemyPosition(battle.level, progress, route)) });
   }
 }

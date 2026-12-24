@@ -1,5 +1,5 @@
 import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording, Souls } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
@@ -94,7 +94,7 @@ export class Game {
     this.setFog();
   }
 
-  restart(seed: number, ranks: Ranks, fusions: Fusions = {}): void {
+  restart(seed: number, ranks: Ranks, fusions: Fusions = {}, souls: Souls = {}): void {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.nets.clear();
@@ -104,7 +104,7 @@ export class Game {
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
-    this.battle = createBattle(this.level, seed, ranks, fusions);
+    this.battle = createBattle(this.level, seed, ranks, fusions, souls);
     this.unprepared = teamOf(ranks);
     this.isBusy = this.unprepared.length >= BUSY_TEAM;
     for (const id of this.unprepared) modelOf(id);
@@ -306,7 +306,7 @@ export class Game {
   }
 
   private play(event: BattleEvent): void {
-    if (event.type === 'attack') this.playAttack(event.dragon, event.targets, event.at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'attack') this.playAttack(event);
     if (event.type === 'power') this.playPower(event);
     if (event.type === 'impact') this.playImpact(event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
     if (event.type === 'death') this.effects.puff(toWorld(event.at, this.crowd.heightOf(event.enemy)), event.energy);
@@ -317,8 +317,9 @@ export class Game {
     }
   }
 
-  private playAttack(dragon: DragonId, targets: number[], points: THREE.Vector3[]): void {
+  private playAttack({ dragon, targets, at, fierce }: Extract<BattleEvent, { type: 'attack' }>): void {
     const view = this.views.get(dragon);
+    const points = at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(targets[i]!)));
     const first = points[0];
     if (!view || !first) return;
     view.attack(first);
@@ -327,7 +328,8 @@ export class Game {
     const { rhythm, beam } = dragons[dragon];
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
-    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.level, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0 });
+    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0 });
+    if (fierce) this.effects.rage(view.mouth(), points);
   }
 
   private playImpact(targets: number[], points: THREE.Vector3[]): void {
@@ -385,7 +387,7 @@ export class Game {
   }
 
   private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
-    const range = rangeOf(this.level, dragon, hex);
+    const range = rangeOf(this.battle, dragon, hex);
     if (range === Infinity) return [];
     const reach = squaredReach(range);
     const origin = toPlane(hex);

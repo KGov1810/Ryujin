@@ -1,23 +1,43 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
 import { POISON_LIMIT } from './dragons.ts';
-import type { Touch } from './dragons.ts';
+import type { DragonId, Touch } from './dragons.ts';
 import { enemies } from './enemies.ts';
-import { fusedDamage } from './fusions.ts';
+import { fusedDamage, fusionsOf } from './fusions.ts';
+import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import { strengthen } from './progression.ts';
 import { isCircle } from './reach.ts';
+import { soulOf } from './souls.ts';
 
 export const HEALTH_UNIT = 100;
 
 const CIRCLE_DAMAGE = 125;
 const STEADY_SLOW = 50;
 
-export function damageOf(battle: Battle, { id, hex }: PlacedDragon, damage: number): number {
-  const strengthened = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[id] ?? 1), battle.fusions[id] ?? 0);
-  return isCircle(battle.level, hex) ? Math.trunc((strengthened * CIRCLE_DAMAGE) / 100) : strengthened;
+function companyOf(battle: Battle, { id, hex }: PlacedDragon, range: number): number {
+  const at = toPlane(hex);
+  return battle.dragons.filter((other) => other.id !== id && squaredDistance(toPlane(other.hex), at) <= squaredReach(range)).length;
 }
 
-export function throughArmor(enemy: Enemy, damage: number): number {
-  return Math.trunc((damage * (100 - (enemies[enemy.kind].armor ?? 0))) / 100);
+function boostOf(battle: Battle, placed: PlacedDragon): number {
+  const { damage = 0, pack } = soulOf(battle, placed.id);
+  return damage + (pack ? pack.damage * companyOf(battle, placed, pack.range) : 0);
+}
+
+export function damageOf(battle: Battle, placed: PlacedDragon, damage: number): number {
+  const strengthened = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[placed.id] ?? 1), fusionsOf(battle, placed.id));
+  const boosted = Math.trunc((strengthened * (100 + boostOf(battle, placed))) / 100);
+  return isCircle(battle.level, placed.hex) ? Math.trunc((boosted * CIRCLE_DAMAGE) / 100) : boosted;
+}
+
+export function against(battle: Battle, dragon: DragonId, { kind }: Enemy, damage: number): number {
+  const { prey } = soulOf(battle, dragon);
+  return prey?.kinds.includes(kind) ? Math.trunc((damage * (100 + prey.damage)) / 100) : damage;
+}
+
+export function throughArmor(battle: Battle, dragon: DragonId, enemy: Enemy, damage: number): number {
+  const { armor = 0 } = enemies[enemy.kind];
+  const left = Math.trunc((armor * (100 - (soulOf(battle, dragon).piercing ?? 0))) / 100);
+  return Math.trunc((against(battle, dragon, enemy, damage) * (100 - left)) / 100);
 }
 
 export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): boolean {
@@ -27,16 +47,16 @@ export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): b
 export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, burn, slow, poison, stun, push, pierces, executes }: Touch, share = 100): void {
   const { steady, heavy } = enemies[enemy.kind];
   const dealt = Math.trunc((damageOf(battle, placed, damage) * share) / 100);
-  enemy.health -= pierces ? dealt : throughArmor(enemy, dealt);
+  enemy.health -= pierces ? against(battle, placed.id, enemy, dealt) : throughArmor(battle, placed.id, enemy, dealt);
   if (burn) {
-    const burnDamage = damageOf(battle, placed, burn.damage);
+    const burnDamage = against(battle, placed.id, enemy, damageOf(battle, placed, burn.damage));
     if (enemy.burnTicks === 0 || burnDamage >= enemy.burnDamage) {
       enemy.burnTicks = burn.ticks;
       enemy.burnDamage = burnDamage;
     }
   }
   if (poison) {
-    enemy.poisonDamage = Math.max(enemy.poisonTicks > 0 ? enemy.poisonDamage : 0, damageOf(battle, placed, poison.damage));
+    enemy.poisonDamage = Math.max(enemy.poisonTicks > 0 ? enemy.poisonDamage : 0, against(battle, placed.id, enemy, damageOf(battle, placed, poison.damage)));
     enemy.poisonStacks = Math.min(POISON_LIMIT, (enemy.poisonTicks > 0 ? enemy.poisonStacks : 0) + poison.stacks);
     enemy.poisonTicks = Math.max(enemy.poisonTicks, poison.ticks);
   }

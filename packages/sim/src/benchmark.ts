@@ -10,11 +10,14 @@ import type { Hex } from './hex.ts';
 import { forestEdge } from './levels.ts';
 import type { Level } from './levels.ts';
 import { MAX_RANK } from './progression.ts';
+import { soulIds } from './souls.ts';
+import type { Souls } from './souls.ts';
 import { describeCard, levelOf, SANCTUARY } from './world.ts';
 
 const TRAINING_EVERY = 10;
 const STRIDE = 3;
 const TEAM_SIZES = 7;
+const SOULS_EVERY = 4;
 
 export function spiral(index: number): Hex {
   let ring = 1;
@@ -50,12 +53,17 @@ function referenceFusions(game: number, team: readonly DragonId[]): Fusions {
   return Object.fromEntries(team.map((id, i) => [id, (Math.trunc(game / 2) + i) % (MAX_FUSIONS + 1)]));
 }
 
+function referenceSouls(game: number, team: readonly DragonId[]): Souls {
+  if (game % SOULS_EVERY !== 1) return {};
+  return Object.fromEntries(team.map((id, i) => [id, soulIds[(Math.trunc(game / SOULS_EVERY) + i) % soulIds.length]!]));
+}
+
 export function combineFingerprints(firstGame: number, count: number, start = EMPTY_FINGERPRINT): number {
   let combined = start;
   for (let game = firstGame; game < firstGame + count; game++) {
     const level = referenceLevel(game);
     const team = referenceTeam(game);
-    const { battle } = recordPlan(level, game, scattered(level, game, team), { powers: true, calls: game % 4 < 2, ranks: referenceRanks(game, team), fusions: referenceFusions(game, team) });
+    const { battle } = recordPlan(level, game, scattered(level, game, team), { powers: true, calls: game % 4 < 2, ranks: referenceRanks(game, team), fusions: referenceFusions(game, team), souls: referenceSouls(game, team) });
     combined = mix(combined, battle.fingerprint);
   }
   return combined;

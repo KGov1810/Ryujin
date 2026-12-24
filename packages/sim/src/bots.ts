@@ -2,7 +2,7 @@ import { canCall, canPlace, canUnleash, createBattle, MAX_TICKS, powerTargets, s
 import type { Battle, Command, Ranks } from './battle.ts';
 import { dragonIds, dragons, starterIds } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
-import { fusedDamage } from './fusions.ts';
+import { fusedDamage, fusionsOf } from './fusions.ts';
 import type { Fusions } from './gacha.ts';
 import type { DragonId } from './dragons.ts';
 import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
@@ -15,6 +15,7 @@ import { powerCostOf, rangeOf } from './reach.ts';
 import type { Recording } from './replay.ts';
 import { CELL_LENGTH, enemyPosition, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
+import type { Souls } from './souls.ts';
 import { HEALTH_UNIT } from './wounds.ts';
 
 export type Plan = { dragon: DragonId; hex: Hex }[];
@@ -72,13 +73,13 @@ function milestones(level: Level, route: Route): Point[] {
 
 export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
   const origin = toPlane(hex);
-  const reach = squaredReach(rangeOf(level, dragon, hex));
+  const reach = squaredReach(rangeOf({ level, souls: {} }, dragon, hex));
   return routeShares(level).reduce((sum, [route, share]) => sum + share * milestones(level, route).filter((point) => squaredDistance(origin, point) <= reach).length, 0);
 }
 
 function coverFrom(level: Level, friends: Plan, hex: Hex): number {
   const at = toPlane(hex);
-  return friends.filter((friend) => squaredDistance(toPlane(friend.hex), at) <= squaredReach(rangeOf(level, friend.dragon, friend.hex))).length;
+  return friends.filter((friend) => squaredDistance(toPlane(friend.hex), at) <= squaredReach(rangeOf({ level, souls: {} }, friend.dragon, friend.hex))).length;
 }
 
 function rankCells(level: Level, dragon: DragonId, friends: Plan): Hex[] {
@@ -119,9 +120,9 @@ function isWorthwhile(battle: Battle, dragon: DragonId): boolean {
   const { damage, haste, fury, bloom, raises } = dragons[dragon].power;
   if (raises) return battle.fallen.length >= WORTHWHILE_CROWD && battle.enemies.length >= WORTHWHILE_TARGETS;
   if (haste || fury || bloom) return battle.enemies.length >= WORTHWHILE_CROWD;
-  const strength = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1), battle.fusions[dragon] ?? 0);
+  const strength = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1), fusionsOf(battle, dragon));
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
-  return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && battle.energy >= powerCostOf(battle.level, dragon) + SPARE_ENERGY);
+  return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && battle.energy >= powerCostOf(battle, dragon) + SPARE_ENERGY);
 }
 
 function choosePower(battle: Battle): Command[] {
@@ -140,10 +141,11 @@ export interface Habits {
   frees?: boolean;
   ranks?: Ranks;
   fusions?: Fusions;
+  souls?: Souls;
 }
 
-export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = starterRanks, fusions = {} }: Habits): { battle: Battle; recording: Recording } {
-  const battle = createBattle(level, seed, ranks, fusions);
+export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = starterRanks, fusions = {}, souls = {} }: Habits): { battle: Battle; recording: Recording } {
+  const battle = createBattle(level, seed, ranks, fusions, souls);
   const recording: Recording = [];
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
@@ -158,6 +160,6 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
   return { battle, recording };
 }
 
-export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = starterRanks, fusions: Fusions = {}): Battle {
-  return recordPlan(level, seed, plan, { powers, ranks, fusions }).battle;
+export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = starterRanks, fusions: Fusions = {}, souls: Souls = {}): Battle {
+  return recordPlan(level, seed, plan, { powers, ranks, fusions, souls }).battle;
 }

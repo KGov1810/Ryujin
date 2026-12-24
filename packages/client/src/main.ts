@@ -3,11 +3,12 @@ import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import './ui/collection.css';
+import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
 import type { Ticket } from '@ryujin/server/protocol';
 import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
-import type { BattleStatus, Card, Fusions, Hex, Level, Ranks } from '@ryujin/sim';
+import type { BattleStatus, Card, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
 import { Game } from './game.ts';
 import { Atlas } from './ui/atlas.ts';
@@ -31,6 +32,13 @@ declare global {
   interface Window {
     ryujin?: { game: Game; atlas: Atlas; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
   }
+}
+
+interface Setup {
+  card?: Card;
+  seed?: number;
+  fusions?: Fusions;
+  souls?: Souls;
 }
 
 type Screen = AccountScreen | 'training' | 'summon' | 'collection' | 'squad' | 'map' | 'play' | 'result';
@@ -126,15 +134,15 @@ function boot(): void {
     if (!game.paused && game.battle.status === 'running') setPaused(true);
   }
 
-  function start(level: Level, ranks: Ranks, chosen: Card | null = null, seed = (Date.now() % 1_000_000_000) + 1, fusions: Fusions = {}): void {
-    card = chosen;
+  function start(level: Level, ranks: Ranks, { card: chosen, seed = (Date.now() % 1_000_000_000) + 1, fusions = {}, souls = {} }: Setup = {}): void {
+    card = chosen ?? null;
     document.body.classList.add('is-waiting');
     controls.cancel();
     game.paused = true;
     game.open(level);
     const team = teamOf(ranks);
-    hud.prepare(chosen, team);
-    game.restart(seed, ranks, fusions);
+    hud.prepare(card, team, souls);
+    game.restart(seed, ranks, fusions, souls);
     element('veil').hidden = true;
     show('play');
     hud.showSpeed(game.speed, false);
@@ -177,8 +185,8 @@ function boot(): void {
   function train(): void {
     ticket = null;
     if (!drill) return start(forestEdge, starterRanks);
-    const { threat, difficulty, place, team } = drill;
-    start(trainingLevel(threat, difficulty, place), sameRank(team, account.player?.rank ?? 1));
+    const { threat, difficulty, place, team, souls } = drill;
+    start(trainingLevel(threat, difficulty, place), sameRank(team, account.player?.rank ?? 1), { souls });
   }
 
   function leave(): void {
@@ -200,7 +208,7 @@ function boot(): void {
       squad.engage(team);
       const place = describeCard(ticket.hex);
       drill = null;
-      start(levelOf(place), ticket.ranks, place, ticket.seed, ticket.fusions);
+      start(levelOf(place), ticket.ranks, { card: place, seed: ticket.seed, fusions: ticket.fusions });
     } catch (error) {
       if (isGone()) return;
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
@@ -311,7 +319,7 @@ function boot(): void {
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
   if (debug) {
-    window.ryujin = { game, atlas, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, null, seed), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, describeCard(hex), 1) };
+    window.ryujin = { game, atlas, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, { seed }), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, { card: describeCard(hex), seed: 1 }) };
     element('meter').hidden = false;
   }
 

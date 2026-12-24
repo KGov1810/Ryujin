@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : le gacha. Les éclats servent à invoquer 20 dragons, les doublons se fusionnent, et la carte du monde infinie se joue avec l'équipe de son choix, de 3 à 9 dragons. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-3.md](docs/step-3.md) et le suivi dans `tasks/`.
+Étape actuelle : les âmes de dragon. Les 15 âmes s'essaient à l'entraînement, sur n'importe quel dragon. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-4.md](docs/step-4.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 

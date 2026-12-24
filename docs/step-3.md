@@ -58,7 +58,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 - **Taille :** 3 dragons, puis 1 de plus aux niveaux 10, 20, 30, 40, 50 et 60. Si tu as déjà le niveau 10, ta 4e place s’ouvrira à la livraison 3.
 - **Barre de combat :** elle montrera jusqu’à 9 cartes sans gêner le doigt, même sur un petit iPhone.
 - **Quitter une carte :** ce sera possible avant même d’avoir posé un dragon.
-- **Difficulté :** elle suit la taille de l’équipe et les fusions. À son niveau, un joueur simulé correct gagne environ une fois sur deux. C’est un peu plus facile quand une place vient de s’ouvrir, un peu plus dur juste avant la suivante. La couleur de chaque carte en tient compte.
+- **Difficulté :** elle suit la taille de l’équipe et les fusions. À son niveau, un joueur simulé correct gagne environ une fois sur deux. C’est un peu plus facile quand une place vient de s’ouvrir, un peu plus dur juste avant la suivante. La couleur de chaque carte en tient compte. Après l’essai, les cartes sont jugées assez dures et restent ainsi : il faut jouer pour monter ses dragons, et les âmes aideront.
 
 ## Invocations et collection
 

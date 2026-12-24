@@ -1,6 +1,6 @@
 # Ryujin : document de conception
 
-Version du 23 décembre 2026. Plan en cours : [étape 3](step-3.md).
+Version du 24 décembre 2026. Plan en cours : [étape 4](step-4.md).
 
 ## L’essentiel
 
@@ -171,25 +171,25 @@ Pour une âme légendaire, le ciel se déchire et Ryujin traverse tout l’écra
 
 ### Les 15 âmes
 
-Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre dragon gratuitement, en dehors des niveaux.
+Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre dragon gratuitement, en dehors des niveaux. Une âme en trop se recycle contre 10, 15, 25, 50 ou 100 éclats selon sa rareté. Les cartes ne deviennent pas plus dures quand tes dragons portent des âmes.
 
 | Âme | Rareté | Effet sur le dragon |
 | --- | --- | --- |
 | Force | Commun | +8 % de dégâts |
-| Vivacité | Commun | Attaque 6 % plus vite |
-| Économie | Commun | Coûte 1 énergie de moins (minimum 1) |
-| Brume | Commun | Ses attaques ralentissent de 8 % |
-| Sagesse | Commun | Gagne 15 % d’exp en plus |
-| Perçante | Peu commun | Ignore 20 % de l’armure |
-| Chasseresse | Peu commun | +20 % de dégâts sur les coureurs et les planeurs |
-| Moisson | Peu commun | 10 % de chances de donner 1 énergie par ennemi vaincu |
-| Braises | Peu commun | Ses attaques brûlent pendant 3 s |
+| Vivacité | Commun | Attaque 8 % plus vite |
+| Économie | Commun | Son pouvoir coûte 15 % d’énergie en moins |
+| Brume | Commun | Ses attaques ralentissent de 20 % |
+| Sagesse | Commun | Gagne 50 % d’exp en plus |
+| Perçante | Peu commun | Ignore la moitié de l’armure |
+| Chasseresse | Peu commun | +30 % de dégâts sur les coureurs et les planeurs |
+| Moisson | Peu commun | 15 % de chances de donner 1 énergie par ennemi vaincu à sa portée |
+| Braises | Peu commun | Ses attaques brûlent pendant 3 s, pour 35 % de leurs dégâts en plus |
 | Longue-vue | Rare | +1 case de portée |
-| Fureur | Rare | 15 % de chances de doubler les dégâts |
-| Tueuse de géants | Rare | +30 % de dégâts sur les colosses et les boss |
+| Fureur | Rare | 18 % de chances de doubler les dégâts |
+| Tueuse de géants | Rare | +10 % de dégâts, et +40 % de plus sur les colosses et les boss |
 | Jumelle | Épique | 25 % de chances d’attaquer deux fois |
-| Meute | Épique | +6 % de dégâts par dragon posé à 2 cases ou moins |
-| Ryujin | Légendaire | Sa capacité est 50 % plus puissante |
+| Meute | Épique | +8 % de dégâts par dragon posé à 2 cases ou moins |
+| Ryujin | Légendaire | Compte comme 5 fusions de plus, même au-delà de 5 |
 
 ## Progression et carte
 

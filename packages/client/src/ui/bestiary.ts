@@ -37,7 +37,7 @@ export const counted = (count: number, noun: string): string => `${String(count)
 
 export const cellsText = (cells: number): string => (cells === Infinity ? 'toute la carte' : counted(cells, 'case'));
 
-const secondsText = (ticks: number): string => counted(ticks / TICKS_PER_SECOND, 'seconde');
+export const secondsText = (ticks: number): string => counted(ticks / TICKS_PER_SECOND, 'seconde');
 
 const pushText = (push: number): string => (push === CELL_LENGTH ? 'd’une case' : `de ${cellsText(push / CELL_LENGTH)}`);
 

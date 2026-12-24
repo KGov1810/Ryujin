@@ -63,6 +63,7 @@
   <section id="details" hidden>
     <h2 id="details-name"></h2>
     <p id="details-text"></p>
+    <p id="details-soul"><i id="details-badge" class="soul-badge"></i><span id="details-effect"></span></p>
     <p id="details-power"></p>
     <div class="actions">
       <button id="unleash" class="button" type="button"></button>
@@ -159,6 +160,12 @@
     <div class="choice"><h3>Dragons</h3><p id="drill-count"></p></div>
     <div id="drill-dragons" role="group" aria-label="Dragons"></div>
     <p id="drill-note" role="status"></p>
+    <section id="drill-wearing" aria-labelledby="drill-souls-title">
+      <div class="choice"><h3 id="drill-souls-title">Âmes</h3><p id="drill-worn"></p></div>
+      <div id="drill-souls">
+        <button id="drill-everyone" class="wearer" type="button"><span><b>Toute l’équipe</b><small>La même âme pour tous, ou aucune</small></span></button>
+      </div>
+    </section>
   </div>
   <button id="drill-start" class="button" type="button">Commencer</button>
   <button class="button plain" type="button" data-home>Retour</button>
@@ -308,6 +315,18 @@
   <button id="leave" class="button plain" type="button">Accueil</button>
   <p class="code">Empreinte de la partie : <span id="result-code"></span></p>
 </section>
+
+<dialog id="soul-picker" aria-labelledby="soul-wearer" aria-describedby="soul-invitation">
+  <header>
+    <img id="soul-portrait" alt="" draggable="false">
+    <div><h2 id="soul-wearer"></h2><p id="soul-invitation"></p></div>
+  </header>
+  <div id="soul-shelves"></div>
+  <footer class="actions">
+    <button id="soul-none" class="button plain" type="button">Aucune âme</button>
+    <button id="soul-back" class="button plain" type="button" autofocus>Retour</button>
+  </footer>
+</dialog>
 
 <output id="meter" hidden></output>
 
