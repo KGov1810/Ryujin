@@ -40,6 +40,7 @@ export class Scenery {
   }
 
   open(): void {
+    this.panel.classList.toggle('is-returning', this.shrine !== null);
     this.loading ??= this.load().catch((error: unknown) => {
       console.warn(error);
       this.loading = null;

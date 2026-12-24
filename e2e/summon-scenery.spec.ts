@@ -269,6 +269,37 @@ test('the pictures leave the graphics card with the screen, and come back withou
   expect(asked).toHaveLength(5);
 });
 
+test('on a return the drawn gate waits, and shows only if the sanctuary does not come', async ({ page }) => {
+  await visit(page, []);
+  await openSanctuary(page);
+  const comeBack = async () => {
+    await goHome(page);
+    await expect(body(page)).not.toHaveClass(/has-sanctuary/);
+    return page.evaluate(async () => {
+      const isVisible = (part: string) => document.querySelector(part)!.checkVisibility({ visibilityProperty: true });
+      const start = performance.now();
+      let isDrawn = false;
+      document.querySelector<HTMLElement>('#open-summon')!.click();
+      const areButtonsThere = isVisible('#summon-one') && isVisible('#odds-title');
+      while (!document.body.classList.contains('has-sanctuary') && performance.now() - start < 300) {
+        isDrawn ||= isVisible('.gateway .gate') || isVisible('.gateway .halo');
+        await new Promise(requestAnimationFrame);
+      }
+      return { isDrawn, areButtonsThere, waited: performance.now() - start };
+    });
+  };
+  for (const reducedMotion of ['no-preference', 'reduce'] as const) {
+    await page.emulateMedia({ reducedMotion });
+    expect(await comeBack()).toMatchObject({ isDrawn: false, areButtonsThere: true });
+    await expect(body(page)).toHaveClass(/has-sanctuary/);
+  }
+
+  await page.evaluate(() => (window.ryujin!.scenery['shrine']!.prepare = () => new Promise(() => {})));
+  expect(await comeBack()).toMatchObject({ isDrawn: false, areButtonsThere: true });
+  for (const part of ['.gate', '.halo']) await expect(page.locator(`.gateway ${part}`)).toBeVisible();
+  await expect(body(page)).not.toHaveClass(/has-sanctuary/);
+});
+
 test('a graphics context lost while the sanctuary loads costs neither a second download nor a second copy', async ({ page }) => {
   const asked = filesAskedBy(page);
   await visit(page, []);

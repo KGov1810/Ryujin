@@ -34,6 +34,9 @@
 .gateway .gate { position: absolute; inset: 0 0 20%; background: var(--gate); }
 .gateway .halo { position: absolute; top: 19%; left: 50%; height: 64%; aspect-ratio: 1; translate: -50%; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, #a9c6ff 16%, #4d6fd0 38%, rgb(77 111 208 / 0)); animation: summon-breathe 3.2s ease-in-out infinite alternate; }
 .is-calling .halo { animation-duration: 500ms; }
+.is-returning .gateway { animation: summon-hold 1ms 400ms backwards; }
+
+@keyframes summon-hold { from, to { visibility: hidden; } }
 
 @keyframes summon-breathe {
   from { opacity: 0.55; transform: scale(0.86); }
