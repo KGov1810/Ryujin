@@ -2,7 +2,7 @@
 
 Demandé dans [l'étape 3](../../step-3.md) : « Pour la livraison 3 : le décor de l'écran d'invocation. » L'écran et son animation existent déjà. Il leur manque un lieu.
 
-**État : validé le 24 décembre 2026.** La 3D en direct est le premier choix. Un essai sur iPhone la confirme ou la remplace par des images.
+**État : validé le 24 décembre 2026.** L'essai sur iPhone a confirmé la 3D en direct : 59,9 images par seconde. Les mesures sont dans « Résultats ».
 
 ## Pourquoi
 
@@ -99,3 +99,29 @@ Le sanctuaire tourne sur l'iPhone, avec l'animation actuelle par-dessus, pendant
 5. `npm run build`, `npm test` et `npm run e2e` une seule fois, à la fin.
 
 Le travail se fait sur sa propre branche, `feat/summon-decor`, à partir de `main`. Elle ne dépend pas des dragons déjà envoyés. Comme eux, elle touche à l'affichage 3D du jeu : les changements y restent petits, et la fusion des deux est vérifiée avant l'envoi.
+
+## Résultats
+
+### Fluidité sur iPhone
+
+Mesurée le 24 décembre 2026 : 10 invocations de suite, dont un légendaire, sur un iPhone de 390 × 844 points, dans Safari.
+
+| | Images par seconde | Image la plus lente |
+| --- | --- | --- |
+| Montée | 60 | 26 ms |
+| Apparition | 59,9 | 25 ms |
+| Montée d'un légendaire | 59,9 | 24 ms |
+| Apparition d'un légendaire | 59,4 | 41 ms |
+| **Toute l'animation** | **59,9** | **41 ms** |
+
+La netteté est restée au maximum. Le seuil était de 55 : la 3D reste.
+
+Cette mesure date d'avant les dernières corrections : les boutons ne bougent plus à l'arrivée du décor, et ses images quittent la mémoire graphique quand on sort de l'écran. La fluidité d'un combat lancé après une invocation n'est pas mesurée.
+
+### Tests
+
+La suite complète (`npm test` et `npm run e2e`) n'a pas été lancée sur la version finale. Ce qui l'a été :
+
+- `npm run build` passe sur la version finale.
+- Juste avant la dernière correction, 57 tests unitaires et 50 tests e2e des écrans d'invocation et des âmes passaient.
+- La dernière correction supprime un clignotement de l'ancien portail au retour sur l'écran. Les 14 tests e2e du décor passent avec elle.
