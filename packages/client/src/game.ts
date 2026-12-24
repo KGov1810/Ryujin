@@ -1,4 +1,4 @@
-import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemies, enemyPosition, hexKey, PACE, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, ruleOf, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording, Souls } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
@@ -12,7 +12,7 @@ import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
 import { reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
-import type { Road, Walk } from './scene/casts/spell.ts';
+import type { Road } from './scene/casts/spell.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
 import { shotsAhead, WINDUP } from './scene/strikes.ts';
@@ -21,6 +21,7 @@ import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
+import { walkOf } from './scene/walk.ts';
 import { WorldMap } from './scene/worldmap.ts';
 import { Zones } from './scene/zones.ts';
 
@@ -387,7 +388,7 @@ export class Game {
       center: view.object.position.clone(),
       radius: radiusOf(range),
       points: at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!))),
-      walks: at.map((point, i) => this.walkOf(targets[i]!, toWorld(point, this.crowd.heightOf(targets[i]!)))),
+      walks: at.map((point, i) => walkOf(this.battle, targets[i]!, toWorld(point, this.crowd.heightOf(targets[i]!)), this.speed)),
       rocks: rocks.map(({ enemy, at: spot }) => toWorld(spot, this.crowd.heightOf(enemy))),
       strays,
       fall: ((dragons[dragon].power.rocks?.delay ?? 0) * TICK) / this.speed,
@@ -400,14 +401,6 @@ export class Game {
 
   private react(targets: readonly number[], reaction: Reaction | undefined, toward: THREE.Vector3): void {
     if (reaction) for (const id of targets) this.crowd.react(id, reaction, toward);
-  }
-
-  private walkOf(id: number, at: THREE.Vector3): Walk {
-    const enemy = this.battle.enemies.find((other) => other.id === id);
-    if (!enemy || enemy.stunTicks > 0 || enemy.heldBy) return () => at.clone();
-    const { progress, route, kind, slowTicks, slowPercent } = enemy;
-    const pace = ((enemies[kind].speed * ruleOf(this.level.rule).speed * this.speed) / PACE / TICK) * (slowTicks > 0 ? 1 - slowPercent / 100 : 1);
-    return (seconds) => toWorld(enemyPosition(this.level, Math.trunc(progress + pace * seconds), route), at.y);
   }
 
   private meetingOf(targets: readonly number[]): THREE.Vector3 | null {
