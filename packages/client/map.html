@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Essai de la carte, Ryujin</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+html, body { margin: 0; height: 100%; overflow: hidden; background: #1e2233; }
+canvas { display: block; width: 100%; height: 100%; }
+#report { position: fixed; inset: auto 16px calc(16px + env(safe-area-inset-bottom)); margin: 0; padding: 14px 18px; border-radius: 14px; background: #1e2233e6; color: #fff; font: 600 17px/1.5 system-ui, sans-serif; white-space: pre-line; }
+</style>
+</head>
+<body>
+<canvas id="scene"></canvas>
+<p id="report">Chargement des tours…</p>
+<script type="module" src="./map.ts"></script>
+</body>
+</html>

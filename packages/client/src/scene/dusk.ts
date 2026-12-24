@@ -15,7 +15,7 @@ const PUFFS = 256;
 const PUFF_SPAN = 14;
 const GROUND_ZOOM = 1.9;
 const SKIRT = { size: 160, depth: 0.05 };
-const evening = { ground: ['#24503a', '#4c7a40'], wild: '#1b3a2e', bloom: '#5c7a56', path: '#a9a29c', rock: '#59627d' } satisfies Partial<Biome>;
+const evening = { ground: ['#26452f', '#4d6638'], wild: '#1b3229', bloom: '#56694c', path: '#8f8983', rock: '#59627d' } satisfies Partial<Biome>;
 
 const smooth = (from: number, to: number, value: number): number => THREE.MathUtils.smoothstep(value, from, to);
 
@@ -106,7 +106,7 @@ const mistDeclared = `
     vec2 fine = texture2D(uPuffs, vec2(above.x * 0.8 + above.y * 0.6, above.y * 0.8 - above.x * 0.6) / 6.1 - uTime * vec2(0.0032, -0.0041)).rg;
     vec2 puff = wide * 0.72 + fine * 0.28;
     float height = 0.56 + (puff.x - 0.5) * 1.15;
-    float light = clamp(0.5 + (puff.y - 0.42) * 1.25, 0.0, 1.0);
+    float light = clamp(0.5 + (puff.y - 0.7) * 2.3, 0.0, 1.0);
     float tall = smoothstep(0.08, 1.44, at.y);
     float veil = smoothstep(0.05, 1.12, cover + (height - 0.56) * 0.9 * smoothstep(0.02, 0.5, cover)) * 0.84;
     veil = clamp(veil - tall * (0.42 * (1.0 - smoothstep(0.8, 1.0, cover)) + 0.16), 0.0, 1.0) * (0.8 + 0.2 * smoothstep(0.35, 0.75, height));
@@ -138,7 +138,7 @@ const moonlight = `
   vec3 facing = inverseTransformDirection(normal, viewMatrix);
   float moon = max(0.0, dot(facing, vec3(-0.578, 0.671, 0.466)));
   float ember = max(0.0, dot(facing, vec3(0.810, 0.456, 0.354)));
-  reflectedLight.directDiffuse = diffuseColor.rgb * (vec3(0.17, 0.21, 0.36) * (0.62 + 0.38 * facing.y) + vec3(0.76, 0.86, 1.02) * moon + vec3(0.24, 0.15, 0.10) * ember);
+  reflectedLight.directDiffuse = diffuseColor.rgb * (vec3(0.17, 0.21, 0.36) * (0.62 + 0.38 * facing.y) + vec3(0.50, 0.57, 0.74) * moon + vec3(0.34, 0.20, 0.11) * ember);
 `;
 
 function moodOf(veil: Veil): Mood {
@@ -163,7 +163,7 @@ export const duskProps = (veil: Veil): THREE.Material[] => propMaterials(veil.ma
 const towerColor = `
   vec3 lamp = texture2D(uLight, vMapUv).rgb;
   float lit = step(0.004, max(vColor.r, max(vColor.g, vColor.b)));
-  vec3 asleep = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.5, 0.55, 0.68) * (1.0 - 0.8 * max(lamp.r, lamp.g));
+  vec3 asleep = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.34, 0.37, 0.47) * (1.0 - 0.8 * max(lamp.r, lamp.g));
   vec3 awake = mix(diffuseColor.rgb * (1.15 + 0.5 * lamp.r), vColor.rgb * 1.1 + 0.06, smoothstep(0.3, 0.7, lamp.g)) + vColor.rgb * lamp.b * lamp.b * 0.8;
   diffuseColor.rgb = mix(asleep, awake, lit);
 `;
