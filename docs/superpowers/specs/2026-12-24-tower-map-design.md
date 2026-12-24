@@ -107,6 +107,20 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 - **Fluidité :** 55 images par seconde ou plus sur iPhone, en faisant glisser une carte de 60 niveaux gagnés, au zoom le plus large.
 - **Lecture :** contraste d'au moins 4,5 pour 1 sur les plaques. Le numéro se lit à 320 px de large, au zoom le plus large.
 
+## Fluidité sur iPhone
+
+Mesurée avec `map.html?won=60&zoom=24` : 60 tours gagnées, zoom le plus large, carte en mouvement pendant 45 secondes.
+
+| Essai | Moyenne | Pire seconde | Image la plus longue | Calcul le plus long | Netteté |
+| --- | --- | --- | --- | --- | --- |
+| 1. Première version | 44 | non notée | non notée | non noté | 1,30 |
+| 2. Shaders gardés d'une carte à l'autre | 43 | 0 | 4 624 ms | 178 ms | 1,30 |
+| 3. Terrain gardé en mémoire, reconstruction répartie sur plusieurs images | 58 | 56 | 50 ms | 36 ms | 2,00 |
+
+- **La cause principale :** reconstruire la carte tous les deux niveaux bloquait la page. Chaque point du sol était comparé à tous les chemins.
+- **Sans effet mesuré :** le dessin d'une image prend 19 ms avant et après l'allègement des arbres.
+- **Tout est gardé :** 5 arbres par tour gagnée et silhouettes complètes. L'approche 3 n'est pas nécessaire.
+
 ## Hors sujet
 
 - Les tours à plusieurs de l'étape 7. Elles auront leur propre forme, et ces cinq-là ne leur sont pas réservées.
