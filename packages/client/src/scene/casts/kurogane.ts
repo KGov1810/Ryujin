@@ -9,7 +9,7 @@ const DUST = '#e6d3b0';
 const TREMOR = 0.8;
 const BOULDER_HEIGHT = 2.3;
 const BOULDER_REST = 0.45;
-const BESIDE = 0.4;
+const BESIDE = new THREE.Vector3(0.6, 0, 0.3);
 const CLEARANCE = 0.8;
 const APART = 1.5;
 const TRIES = 24;
@@ -35,7 +35,7 @@ function clearing(center: THREE.Vector3, radius: number, angle: number, enemies:
 function besideVictims(rocks: readonly THREE.Vector3[]): THREE.Vector3[] {
   return rocks.map((rock, i) => {
     const isSecond = rocks.findIndex((other) => other.equals(rock)) < i;
-    return footOf(rock).add(new THREE.Vector3(isSecond ? -BESIDE : BESIDE, 0, 0));
+    return footOf(rock).addScaledVector(BESIDE, isSecond ? -1 : 1);
   });
 }
 
