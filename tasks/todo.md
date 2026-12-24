@@ -22,4 +22,6 @@
 
 **Vérification :** `npm test`, `npm run e2e -- hoard souls`
 
-- [ ] Point de contrôle : une âme ouverte, équipée, et une carte gagnée avec elle
+- [x] Premier essai : âme ouverte et équipée, écrans compris, mais l'ouverture n'est pas fluide
+- [x] Ouverture refaite : des mouvements plus doux, et des images légères à la place des dessins calculés
+- [ ] Point de contrôle : l'ouverture est fluide sur iPhone

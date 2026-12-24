@@ -25,24 +25,21 @@
 
 #hatching-stage { position: absolute; left: var(--middle); top: var(--level); width: 0; height: 0; pointer-events: none; }
 #hatching-stage > div { position: absolute; inset: calc(var(--span) / -2); }
-#hatching-flash { position: absolute; inset: 0; background: radial-gradient(circle at var(--middle) var(--level), #ffffff, var(--shine) 30%, var(--tone) 90%); opacity: 0; pointer-events: none; }
+#hatching-flash { position: absolute; left: calc(var(--middle) - 32px); top: calc(var(--level) - 32px); width: 64px; height: 64px; background: radial-gradient(closest-side, #ffffff, var(--shine) 24%, var(--tone) 72%); opacity: 0; transform: scale(40); pointer-events: none; }
 
 #hatching-lights { --span: calc(var(--size) * 1.1); }
-#hatching-lights i { position: absolute; inset: 0; transform: scale(var(--reach)); }
-#hatching-lights i::before, #hatching-lights i::after { content: ''; position: absolute; inset: 0; }
-#hatching-lights i::before { border-radius: 50%; background: radial-gradient(closest-side, var(--tone) 30%, var(--depth) 62%, transparent); }
-#hatching-lights i::after { background: linear-gradient(var(--shine), var(--tone)); clip-path: polygon(evenodd, 50% 0, 93.3% 25%, 93.3% 75%, 50% 100%, 6.7% 75%, 6.7% 25%, 50% 0, 50% 2.4%, 8.8% 26.2%, 8.8% 73.8%, 50% 97.6%, 91.2% 73.8%, 91.2% 26.2%, 50% 2.4%); }
+#hatching-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hatching-lights img { transform: scale(var(--reach)); }
 #hatching-lights [data-rarity='common'] { --reach: 1; }
 #hatching-lights [data-rarity='uncommon'] { --reach: 1.1; }
 #hatching-lights [data-rarity='rare'] { --reach: 1.2; }
 #hatching-lights [data-rarity='epic'] { --reach: 1.3; }
 #hatching-lights [data-rarity='legendary'] { --reach: 1.4; }
 
-#hatching-egg { --span: calc(var(--size) * 0.94); transform-origin: 50% 88%; }
-#hatching-egg img { position: absolute; inset: 0; width: 100%; height: 100%; }
+#hatching-egg { --span: calc(var(--size) * 0.94); transform-origin: 50% 80%; }
+#hatching-halves { position: absolute; inset: 0; transform-origin: 50% 90%; }
 #hatching-soul { --span: calc(var(--size) * 1.24); opacity: 0; }
-#hatching-dragon, #hatching-dragon img { width: 100%; height: 100%; }
-#hatching-dragon img { object-fit: contain; }
+#hatching-dragon { position: absolute; inset: 0; }
 #hatching-symbol { --badge: calc(var(--size) * 0.3); position: absolute; left: 50%; bottom: -3%; margin-left: calc(var(--badge) * -0.44); }
 
 #hatching header { position: absolute; inset: calc(var(--safe-top) + 12px) 12px auto; display: flex; justify-content: space-between; pointer-events: none; }
@@ -65,13 +62,12 @@
 #hatching-board span { font-size: 16px; line-height: 1.1; color: var(--tone); }
 
 [data-phase='sleep'] #hatching-next { min-height: 48px; border-color: transparent; background: none; box-shadow: none; color: #c3c9d6; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
-[data-phase='sleep'] #hatching-egg img { transform-origin: 50% 90%; animation: hatching-breathe 1s ease-in-out infinite alternate; }
-[data-phase='sleep'] #hatching-lights i { animation: hatching-light 520ms var(--press) var(--at) backwards; }
+[data-phase='sleep'] #hatching-halves { animation: hatching-breathe 1100ms ease-in-out infinite alternate; }
+[data-phase='sleep'] #hatching-lights img { animation: hatching-light 520ms var(--press) var(--at) backwards; }
 
-[data-phase='reveal'] #hatching-lights i { opacity: 0.8; animation: hatching-blaze 900ms var(--press); }
-[data-phase='reveal'] #hatching-egg img { opacity: 0; }
-[data-phase='reveal'] #hatching-egg img:first-child { clip-path: polygon(0 0, 100% 0, 100% 50%, 86% 58%, 72% 47%, 58% 60%, 44% 48%, 30% 61%, 16% 49%, 0 57%); animation: hatching-lid 700ms ease-out; }
-[data-phase='reveal'] #hatching-egg img:last-child { clip-path: polygon(0 57%, 16% 49%, 30% 61%, 44% 48%, 58% 60%, 72% 47%, 86% 58%, 100% 50%, 100% 100%, 0 100%); animation: hatching-shell 700ms ease-out; }
+[data-phase='reveal'] #hatching-lights img { opacity: 0.8; animation: hatching-blaze 900ms var(--press); }
+[data-phase='reveal'] #hatching-halves img { opacity: 0; animation: hatching-lid 700ms ease-out; }
+[data-phase='reveal'] #hatching-halves img:last-child { animation-name: hatching-shell; }
 [data-phase='reveal'] #hatching-flash { animation: hatching-flash 800ms ease-out; }
 [data-phase='reveal'] #hatching-soul { opacity: 1; animation: hatching-rise 800ms var(--press) 120ms backwards; }
 [data-phase='reveal'] #hatching-dragon { animation: hatching-float 3s ease-in-out infinite alternate; }
@@ -85,11 +81,11 @@
 [data-phase='board'] #hatching-effect { margin-top: 2px; }
 [data-phase='board'] li { animation: hatching-word 380ms var(--press) calc(var(--turn) * 45ms) backwards; }
 
-@keyframes hatching-breathe { to { transform: scale(1.015, 1.03); } }
+@keyframes hatching-breathe { to { transform: scale(1.02, 1.04); } }
 @keyframes hatching-light { from { opacity: 0; transform: scale(0.5); } }
 @keyframes hatching-blaze { from { opacity: 1; transform: scale(2.6); } }
-@keyframes hatching-lid { from { opacity: 1; } to { opacity: 0; transform: translate(-22%, -58%) rotate(-38deg); } }
-@keyframes hatching-shell { from { opacity: 1; } to { opacity: 0; transform: translate(12%, 46%) rotate(20deg); } }
+@keyframes hatching-lid { from { opacity: 1; transform: scale(0.86); } to { opacity: 0; transform: translate(-22%, -58%) rotate(-38deg); } }
+@keyframes hatching-shell { from { opacity: 1; transform: scale(0.86); } to { opacity: 0; transform: translate(12%, 46%) rotate(20deg); } }
 @keyframes hatching-flash { from { opacity: 0.9; } to { opacity: 0; } }
 @keyframes hatching-rise { from { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.06); } }
 @keyframes hatching-float { from { transform: translateY(1.2%); } to { transform: translateY(-1.2%); } }

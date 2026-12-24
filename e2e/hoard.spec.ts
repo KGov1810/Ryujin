@@ -352,11 +352,12 @@ test('the light takes the colours one by one up to the rarity, and only cheap pr
       animation.pause();
       animation.currentTime = moment;
     }
-    return [...document.querySelectorAll<HTMLElement>('#hatching-lights i')].filter((light) => Number(getComputedStyle(light).opacity) > 0).map((light) => light.dataset['rarity']);
+    return [...document.querySelectorAll<HTMLElement>('#hatching-lights img')].filter((light) => Number(getComputedStyle(light).opacity) > 0).map((light) => light.dataset['rarity']);
   }), [1900, 2900, 3900, 5400, 6900, 7500]);
   expect(seen).toEqual(seen.map((_, count) => rarities.slice(0, count)));
   const frames = () => page.evaluate(() => [...new Set(document.querySelector('#hoard')!.getAnimations({ subtree: true }).flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))]);
   const asleep = await frames();
+  expect(await page.locator('#hatching-egg').evaluate((egg) => egg.getAnimations().length)).toBe(1);
   await tapSky(page);
   await expect(words(page)).toContainText('Ryujin');
   const moving = [...asleep, ...(await frames())];

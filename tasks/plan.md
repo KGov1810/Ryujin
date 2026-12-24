@@ -35,6 +35,7 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Sagesse :** l'expérience en plus est ajoutée sur le serveur, dans `reward`.
 - **Demandes gardées :** `kept-request.ts` garde une invocation ou une ouverture jusqu'à ce que le joueur en voie le résultat.
 - **Animation d'ouverture :** seule dans `soul-ceremony.ts` et `soul-ceremony.css`, dessin compris. Pour la remplacer, garder `play(souls, shown)` et `isPlaying`.
+- **Fluidité de l'ouverture :** l'œuf et les lumières sont des images (`public/souls`), et l'œuf n'a qu'une seule animation. Safari sort de la voie rapide dès que deux animations bougent le même élément.
 - **Images à jour :** portraits, modèles, effets et symboles sont vérifiés à chaque chargement (`no-cache` dans `_headers`). Un nouveau dessin se voit tout de suite, et un fichier inchangé ne se télécharge pas deux fois.
 - **Écrans :** deux âmes identiques se valent, donc `stockOf` les regroupe. Il n'y a jamais plus de 15 lignes.
 

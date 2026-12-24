@@ -1,4 +1,4 @@
-import { rarities, souls } from '@ryujin/sim';
+import { souls } from '@ryujin/sim';
 import type { Rarity, SoulId } from '@ryujin/sim';
 import type { OwnedSoul } from '@ryujin/server/protocol';
 import { element, setText, setVariable } from './dom.ts';
@@ -13,14 +13,16 @@ type Phase = 'sleep' | 'reveal' | 'board';
 const lengths: Readonly<Record<Rarity, number>> = { common: 4000, uncommon: 5000, rare: 6000, epic: 7500, legendary: 9000 };
 const CLIMAX = 2000;
 const HASTE = 0.4;
-const SWING = 80;
+const KNOCK = 900;
+const SHORTEST_KNOCK = 400;
+const GATHERING = 500;
 const REST = 500;
 const PATIENCE = 2000;
 
 const SCENE = `
 <div id="hatching-stage" aria-hidden="true">
-  <div id="hatching-lights">${rarities.map((rarity) => `<i data-rarity="${rarity}"></i>`).join('')}</div>
-  <div id="hatching-egg"><img src="./souls/sealed.svg" alt="" draggable="false"><img src="./souls/sealed.svg" alt="" draggable="false"></div>
+  <div id="hatching-lights"></div>
+  <div id="hatching-egg"><div id="hatching-halves"></div></div>
   <div id="hatching-soul"><div id="hatching-dragon"></div><i id="hatching-symbol" class="soul-badge"></i></div>
 </div>
 <i id="hatching-flash" aria-hidden="true"></i>
@@ -29,14 +31,19 @@ const SCENE = `
 <ol id="hatching-board"></ol>
 <button id="hatching-next" class="button plain" type="button" autofocus></button>`;
 
-const pictureOf = (rarity: Rarity): string => `./souls/open-${rarity}.webp`;
+const HALVES = ['./souls/egg-lid.webp', './souls/egg-shell.webp'];
 
-function shake(length: number, pace: number): Keyframe[] {
-  return Array.from({ length: Math.round(length / SWING) + 1 }, (_, swing) => {
-    const force = Math.max(0, (swing * SWING) / pace / 1000 - 1);
-    const side = swing % 2 ? 1 : -1;
-    return { transform: `translateX(${(side * force * 0.3).toFixed(2)}%) rotate(${(side * force * 1.2).toFixed(2)}deg)` };
-  });
+const dragonOf = (rarity: Rarity): string => `./souls/open-${rarity}.webp`;
+
+const lightOf = (rarity: Rarity): string => `./souls/light-${rarity}.webp`;
+
+function struggle(colours: readonly Rarity[], pace: number, length: number): Keyframe[] {
+  const knocks = colours.flatMap((colour, step) => [0, -1, 0.6, 0].map((side, beat) => {
+    const tilt = side * (3 + step) * Math.sqrt(pace);
+    const moment = (lengths[colour] - CLIMAX) * pace + (beat / 3) * Math.max(SHORTEST_KNOCK, KNOCK * pace);
+    return { offset: moment / length, transform: `rotate(${tilt}deg) scale(${1 + Math.abs(tilt) / 90})`, easing: 'ease-in-out' };
+  }));
+  return [{ transform: 'none' }, ...knocks, { offset: 1 - (GATHERING * pace) / length, transform: 'none', easing: 'ease-in' }, { offset: 1, transform: 'scale(0.86)' }];
 }
 
 function createTile(soul: SoulId, index: number): HTMLLIElement {
@@ -57,12 +64,13 @@ export class SoulCeremony {
   private readonly next: HTMLButtonElement;
   private readonly all: HTMLButtonElement;
   private readonly board: HTMLElement;
-  private readonly lights: HTMLElement[];
+  private readonly lights: HTMLElement;
+  private readonly egg: HTMLElement;
   private souls: OwnedSoul[] = [];
   private index = 0;
   private phase: Phase = 'sleep';
   private ready = false;
-  private shaking: Animation | null = null;
+  private struggling: Animation | null = null;
   private crack = 0;
   private rest = 0;
   private shown = (): void => {};
@@ -73,7 +81,8 @@ export class SoulCeremony {
     this.next = element<HTMLButtonElement>('hatching-next');
     this.all = element<HTMLButtonElement>('hatching-all');
     this.board = element('hatching-board');
-    this.lights = [...this.dialog.querySelectorAll<HTMLElement>('#hatching-lights i')];
+    this.lights = element('hatching-lights');
+    this.egg = element('hatching-egg');
     this.dialog.addEventListener('click', ({ target }) => {
       if (target === this.all) this.gather();
       else if (target === this.next || this.phase !== 'board') this.advance();
@@ -93,8 +102,8 @@ export class SoulCeremony {
     this.showSeveral(false);
     this.board.hidden = true;
     this.write('', '', '');
-    this.light([]);
-    element('hatching-dragon').replaceChildren();
+    for (const part of [this.lights, element('hatching-dragon')]) part.replaceChildren();
+    element('hatching-halves').replaceChildren(...HALVES.map((path) => this.picture(path)));
     this.enter('sleep', 'Passer');
     this.settle(false);
     this.dialog.showModal();
@@ -104,15 +113,19 @@ export class SoulCeremony {
     });
   }
 
+  private picture(path: string): HTMLImageElement {
+    const picture = this.pictures.get(path) ?? Object.assign(create('img'), { alt: '', draggable: false, src: path });
+    this.pictures.set(path, picture);
+    return picture;
+  }
+
   private async preload(): Promise<void> {
-    const paths = this.souls.flatMap(({ soul }) => [pictureOf(souls[soul].rarity), `./souls/${soul}.svg`]);
-    const loadings = [...new Set(paths)].map((path) => {
-      const picture = create('img');
-      Object.assign(picture, { alt: '', draggable: false, src: path });
-      this.pictures.set(path, picture);
-      return picture.decode();
+    const paths = this.souls.flatMap(({ soul }) => {
+      const { rarity } = souls[soul];
+      return [dragonOf(rarity), `./souls/${soul}.svg`, ...lightsOf(rarity).map(lightOf)];
     });
-    await Promise.race([Promise.allSettled(loadings), new Promise((resolve) => window.setTimeout(resolve, PATIENCE))]);
+    const loadings = [...new Set([...HALVES, ...paths])].map((path) => this.picture(path).decode().catch(() => this.pictures.delete(path)));
+    await Promise.race([Promise.all(loadings), new Promise((resolve) => window.setTimeout(resolve, PATIENCE))]);
   }
 
   private begin(index: number): void {
@@ -122,23 +135,30 @@ export class SoulCeremony {
     const pace = index > 0 ? HASTE : 1;
     const length = lengths[rarity] * pace;
     this.dialog.dataset['rarity'] = rarity;
-    element('hatching-dragon').replaceChildren(this.pictures.get(pictureOf(rarity))!);
+    element('hatching-dragon').replaceChildren(this.picture(dragonOf(rarity)));
     showSoul(element('hatching-symbol'), soul);
     this.showSeveral(this.souls.length > 1);
     setText(element('hatching-count'), `${index + 1} sur ${this.souls.length}`);
     this.write('', '', '');
     if (this.calm.matches) return this.reveal();
-    rarities.forEach((colour, step) => setVariable(this.lights[step]!, '--at', `${(lengths[colour] - CLIMAX) * pace}ms`));
-    this.light(lightsOf(rarity));
     this.enter('sleep', 'Passer');
-    this.shaking = element('hatching-egg').animate(shake(length, pace), length);
+    const colours = lightsOf(rarity);
+    this.lights.replaceChildren(...colours.map((colour) => this.kindle(colour, (lengths[colour] - CLIMAX) * pace)));
+    this.struggling = this.egg.animate(struggle(colours, pace, length), { duration: length, fill: 'forwards' });
     this.crack = window.setTimeout(() => this.reveal(), length);
+  }
+
+  private kindle(colour: Rarity, delay: number): HTMLImageElement {
+    const light = this.picture(lightOf(colour));
+    light.dataset['rarity'] = colour;
+    setVariable(light, '--at', `${delay}ms`);
+    return light;
   }
 
   private reveal(): void {
     const { soul } = this.souls[this.index]!;
     const { name, rarity } = souls[soul];
-    this.light([rarity]);
+    this.lights.replaceChildren(this.picture(lightOf(rarity)));
     this.enter('reveal', 'Continuer');
     this.write(`Âme ${soulRarities[rarity]}`, name, effectOf(soul));
     if (this.souls.length === 1) this.shown();
@@ -184,16 +204,10 @@ export class SoulCeremony {
   private settle(ready: boolean): void {
     if (!ready) {
       for (const timer of [this.crack, this.rest]) window.clearTimeout(timer);
-      this.shaking?.cancel();
+      this.struggling?.cancel();
     }
     this.ready = ready;
     this.next.setAttribute('aria-disabled', String(!ready));
-  }
-
-  private light(colours: readonly Rarity[]): void {
-    rarities.forEach((colour, step) => {
-      this.lights[step]!.hidden = !colours.includes(colour);
-    });
   }
 
   private showSeveral(isSeveral: boolean): void {
