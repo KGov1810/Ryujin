@@ -175,7 +175,8 @@ const east: Won = [[1, 0], [2, 0], [3, 0], [4, 0]];
 const tall = { q: 5, r: 0 };
 
 const spotOf = (page: Page, hex: Hex, [x, y, z]: [number, number, number]): Promise<{ x: number; y: number; under: string }> =>
-  page.evaluate(({ cell, shift }) => {
+  page.evaluate(async ({ cell, shift }) => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
     const { map } = window.ryujin!.game;
     map.glideTo(cell, true);
     map.update(0, 0);
