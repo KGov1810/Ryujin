@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Backdrop, SCENERY } from './backdrop.ts';
 import type { Biome } from './biomes.ts';
+import { Dimmer } from './dimmer.ts';
 import { Quality } from './quality.ts';
 
 export class Stage {
@@ -11,16 +12,21 @@ export class Stage {
   private readonly shade = new THREE.HemisphereLight();
   private readonly sun = new THREE.DirectionalLight();
   private readonly backdrop = new Backdrop();
+  private readonly dimmer = new Dimmer([this.shade, this.sun]);
   isStill = false;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
 
   constructor(canvas: HTMLCanvasElement) {
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.quality.ratio);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
-    canvas.addEventListener('webglcontextrestored', () => this.refreshShadows());
+    this.speedUpFlat();
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.speedUpFlat();
+      this.refreshShadows();
+    });
     this.scene.background = this.sky;
     this.scene.fog = this.fog;
     const { sun } = this;
@@ -35,6 +41,12 @@ export class Stage {
     this.scene.add(this.shade, sun, sun.target, this.backdrop.object);
   }
 
+  /** Safari is slow to find the last corner of each triangle; the values that need it are the same at every corner. */
+  private speedUpFlat(): void {
+    const vertex = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
+    vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);
+  }
+
   applyBiome({ sky, mist, sun, shade }: Biome): void {
     this.sky.set(sky);
     this.fog.color.set(mist);
@@ -43,6 +55,15 @@ export class Stage {
     this.shade.color.set(shade.sky);
     this.shade.groundColor.set(shade.ground);
     this.shade.intensity = shade.intensity;
+    this.dimmer.keep();
+  }
+
+  dim(level: number, seconds: number): void {
+    this.dimmer.dim(level, seconds);
+  }
+
+  settle(): void {
+    this.dimmer.clear();
   }
 
   refreshShadows(): void {
@@ -61,8 +82,9 @@ export class Stage {
 
   render(camera: THREE.PerspectiveCamera, elapsed: number, isBusy = false): void {
     if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
+    this.dimmer.update(elapsed);
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
-    if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera);
+    if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera, this.dimmer.light);
     else this.renderer.render(this.scene, camera);
   }
 

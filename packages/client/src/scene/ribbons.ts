@@ -1,23 +1,18 @@
 import * as THREE from 'three';
 import { Pool, noise, tone } from './pool.ts';
 
-const CAPACITY = 220;
+const CAPACITY = 320;
 const STEPS = 20;
-const paths = { trail: 0, orbit: 1, beam: 2 };
+const paths = { trail: 0, orbit: 1, beam: 2, blade: 3 };
 const palettes = {
   water: ['#1f7fc4', '#a9ecff'],
   fire: ['#d42a10', '#ffc23a'],
   lightning: ['#3f7dff', '#a8f4ff'],
-  leaf: ['#3f8a24', '#d2f58a'],
   wind: ['#8fbbd8', '#ffffff'],
   ice: ['#6f9cf0', '#f2fbff'],
-  venom: ['#6d2a92', '#e9a6ff'],
   moon: ['#5140d0', '#fff1c2'],
-  coral: ['#e04a3a', '#ffd0a8'],
   magma: ['#a01e08', '#ff9a3a'],
-  storm: ['#e0a010', '#fff6c0'],
   shadow: ['#5a1040', '#ff6a90'],
-  spirit: ['#8a9a1f', '#fff0a0'],
   mercury: ['#4fb8ac', '#f0fffb'],
   comet: ['#4a50e0', '#ffd0a8'],
   soul: ['#12a070', '#d0ffe6'],
@@ -55,7 +50,17 @@ const vertexShader = `
     return aFrom + vec3(cos(angle) * radius, height, sin(angle) * radius);
   }
 
+  vec3 blade(float u, float t) {
+    float head = 1.0 - pow(1.0 - min(1.0, t * 2.8), 2.0);
+    float tail = smoothstep(0.3, 1.0, t) * 0.7;
+    float angle = (mix(tail, head, u) - 0.5) * 2.44;
+    vec3 reach = vec3(cos(aShape.z), 0.0, sin(aShape.z));
+    vec3 sweep = vec3(-reach.z * cos(aTo.y), sin(aTo.y), reach.x * cos(aTo.y));
+    return aFrom + aTo.x * (reach * (cos(angle) - 0.75) + sweep * sin(angle));
+  }
+
   vec3 pathAt(float u, float t) {
+    if (aShape.x > 2.5) return blade(u, t);
     if (aShape.x < 0.5) return trail(u, t);
     if (aShape.x < 1.5) return orbit(u, t);
     return mix(aFrom, aTo, u);
@@ -74,7 +79,7 @@ const vertexShader = `
     vec3 next = (viewMatrix * vec4(pathAt(u + 0.02, t), 1.0)).xyz;
     vec3 before = (viewMatrix * vec4(pathAt(u - 0.02, t), 1.0)).xyz;
     vec3 across = normalize(cross(next - before + vec3(0.00001), here));
-    float taper = aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
+    float taper = aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
     gl_Position = projectionMatrix * vec4(here + across * position.x * 2.0 * aShape.y * taper, 1.0);
   }
 `;
@@ -88,8 +93,15 @@ const fragmentShader = `
   void main() {
     float t = vState.x;
     float edge = abs(vSpot.x);
+    if (vState.y > 2.5) {
+      float body = smoothstep(1.0, 0.72, edge) * smoothstep(1.0, 0.6, t);
+      vec3 metal = mix(vDeep, vBright, smoothstep(0.85, 0.35, edge));
+      metal = mix(metal, vec3(1.0), smoothstep(0.35, 0.1, edge) * (1.0 - t));
+      gl_FragColor = vec4(metal * body, body);
+      return;
+    }
     if (vState.y > 1.5) {
-      float halo = pow(1.0 - edge, 2.0) * (1.0 - t);
+      float halo = pow(max(0.0, 1.0 - edge), 2.0) * (1.0 - t);
       gl_FragColor = vec4(mix(vDeep, vBright, halo) * halo, halo * 0.35);
       return;
     }
@@ -120,6 +132,10 @@ export class Ribbons extends Pool {
 
   beam(element: RibbonElement, from: THREE.Vector3, to: THREE.Vector3, width: number, span: number): void {
     this.lay(element, 'beam', from, to.toArray(), [width, 0, 0], span);
+  }
+
+  blade(element: RibbonElement, at: THREE.Vector3, { radius, tilt, turn }: { radius: number; tilt: number; turn: number }, width: number, span: number): void {
+    this.lay(element, 'blade', at, [radius, tilt, 0], [width, turn, 0], span);
   }
 
   private lay(element: RibbonElement, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {

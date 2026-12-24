@@ -4,18 +4,24 @@ import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
-import { DragonView, prepareDragon } from './scene/dragons.ts';
+import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
 import { modelOf } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
+import { reactions } from './scene/reactions.ts';
+import type { Reaction } from './scene/reactions.ts';
+import type { Road } from './scene/casts/spell.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
+import { shotsAhead, WINDUP } from './scene/strikes.ts';
+import type { Shot } from './scene/strikes.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
+import { walkOf } from './scene/walk.ts';
 import { WorldMap } from './scene/worldmap.ts';
 import { Zones } from './scene/zones.ts';
 
@@ -26,6 +32,7 @@ const FOG_DISTANCE = 0.74;
 const HUNTER_HAND = 1.6;
 const BODY_HEIGHT = 0.8;
 const FULL_HEAT = 200;
+const STRUCK_HEIGHT = 0.8;
 const BUSY_TEAM = 4;
 const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -59,8 +66,10 @@ export class Game {
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private unprepared: DragonId[] = [];
+  private unuploaded: DragonId[] = [];
   private isBusy = false;
   private pending = 0;
+  private foreseen = { tick: -1, shots: new Map<DragonId, Shot>() };
   private time = 0;
   private previousFrame = 0;
 
@@ -71,10 +80,19 @@ export class Game {
     this.map = new WorldMap(biomeOf(level));
     this.rig = new CameraRig(level);
     this.battle = createBattle(level, 1);
+    this.effects.onPieces = (geometries) => this.zones.fill(geometries);
+    this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
+    this.effects.onQuake = (at, reach, seconds) => {
+      this.rig.jolt(seconds);
+      this.crowd.quake(at, reach);
+    };
+    this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
+    void this.effects.load();
     this.terrain = this.build(level);
     this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
+    this.stage.renderer.compile(this.stage.scene, this.rig.camera);
   }
 
   open(level: Level): void {
@@ -90,7 +108,8 @@ export class Game {
   showMap(shown: boolean): void {
     this.map.object.visible = shown;
     this.arena.visible = !shown;
-    if (!shown) this.stage.refreshShadows();
+    if (shown) this.stage.settle();
+    else this.stage.refreshShadows();
     this.setFog();
   }
 
@@ -101,12 +120,15 @@ export class Game {
     this.effects.clear();
     this.crowd.clear();
     this.rig.settle();
+    this.stage.settle();
     this.commands.length = 0;
     this.pending = 0;
     this.recording = [];
+    this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
     this.unprepared = teamOf(ranks);
     this.isBusy = this.unprepared.length >= BUSY_TEAM;
+    this.unuploaded = [...this.unprepared];
     for (const id of this.unprepared) modelOf(id);
     this.crowd.remember(this.battle);
     this.clearAim();
@@ -250,11 +272,15 @@ export class Game {
     }
     const next = this.unprepared.pop();
     if (next) prepareDragon(next);
+    const uploaded = this.unuploaded.findIndex((id) => uploadDragon(id, this.stage.renderer));
+    if (uploaded >= 0) this.unuploaded.splice(uploaded, 1);
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
-    for (const [id, view] of this.views) if (!this.nets.has(id)) view.update(visible, this.time);
+    for (const [id, view] of this.views) this.views.set(id, view.renewed());
+    if (!calm.matches) this.aimDragons();
+    for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
@@ -262,12 +288,22 @@ export class Game {
     this.stage.render(this.rig.camera, elapsed, this.isBusy);
   }
 
+  private aimDragons(): void {
+    const { tick } = this.battle;
+    if (this.foreseen.tick !== tick) this.foreseen = { tick, shots: shotsAhead(this.battle, Math.ceil((WINDUP * this.speed) / TICK) + 1) };
+    for (const [id, view] of this.views) {
+      const shot = this.foreseen.shots.get(id);
+      const delay = shot ? Math.max(0, (shot.tick - tick) * TICK - this.pending) / this.speed : Infinity;
+      view.aim(shot && delay < WINDUP ? toWorld(shot.at) : null, delay);
+    }
+  }
+
   private build(level: Level): Terrain {
     const biome = biomeOf(level);
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
-    this.crowd.land = this.zones.land = terrain.height;
+    this.crowd.land = this.zones.land = this.effects.spreads.land = this.effects.streams.land = terrain.height;
     this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
   }
@@ -328,34 +364,43 @@ export class Game {
     const { rhythm, beam } = dragons[dragon];
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
-    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0 });
+    this.react(targets, reactions[dragon]?.attack, view.object.position);
+    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
     if (fierce) this.effects.rage(view.mouth(), points);
   }
 
   private playImpact(targets: number[], points: THREE.Vector3[]): void {
     for (const id of targets) this.crowd.hurt(id);
-    for (const point of points) this.effects.quake('iron', point, 0.7);
+    for (const point of points) this.effects.debris('stone', point.setY(point.y + STRUCK_HEIGHT), 3, 1.2, 0.08);
   }
 
   private playPower({ dragon, targets, at, rocks, strays }: Extract<BattleEvent, { type: 'power' }>): void {
     const view = this.views.get(dragon);
     if (!view) return;
+    if (at[0]) view.face(toWorld(at[0]));
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
     if (dragons[dragon].rhythm?.stun) for (const id of targets) this.crowd.ice(id);
+    this.react(targets, reactions[dragon]?.power, this.meetingOf(targets) ?? view.object.position);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
     const range = dragons[dragon].power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
     powers[dragon](this.effects, {
       center: view.object.position.clone(),
       radius: radiusOf(range),
       points: at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!))),
+      walks: at.map((point, i) => walkOf(this.battle, targets[i]!, toWorld(point, this.crowd.heightOf(targets[i]!)), this.speed)),
       rocks: rocks.map(({ enemy, at: spot }) => toWorld(spot, this.crowd.heightOf(enemy))),
       strays,
+      fall: ((dragons[dragon].power.rocks?.delay ?? 0) * TICK) / this.speed,
       place: this.meetingOf(targets) ?? view.object.position.clone(),
       dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
-      road: roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) })),
+      road: this.road(),
     });
     this.rig.jolt();
+  }
+
+  private react(targets: readonly number[], reaction: Reaction | undefined, toward: THREE.Vector3): void {
+    if (reaction) for (const id of targets) this.crowd.react(id, reaction, toward);
   }
 
   private meetingOf(targets: readonly number[]): THREE.Vector3 | null {
@@ -363,6 +408,10 @@ export class Game {
     if (met.length === 0) return null;
     const places = met.map(({ id, progress, route }) => toWorld(enemyPosition(this.level, progress, route), this.crowd.heightOf(id)));
     return places.reduce((sum, place) => sum.add(place), new THREE.Vector3()).divideScalar(places.length);
+  }
+
+  private road(): Road {
+    return roadCells(this.level).map((hex) => ({ at: hexToWorld(hex, this.rise(hex)), order: this.cellsToSanctuary(hex) }));
   }
 
   private cellsToSanctuary(hex: Hex): number {

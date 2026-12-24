@@ -1,38 +1,314 @@
 import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
+import { rigs } from './joints.ts';
+import type { Arm, Leg, Point, Rig, Walker } from './joints.ts';
 import type { HunterModel } from './models.ts';
 
-const walk = (step: string, lift: string, still = '0.0'): string => `
-  float side = clamp(position.x * 12.0, -1.0, 1.0);
-  float leg = smoothstep(0.45, 0.05, position.y) * (1.0 - ${still});
-  transformed.z += sin(stride) * side * leg * ${step};
-  transformed.y += max(0.0, cos(stride) * side) * leg * ${lift};
-  transformed.x += sin(stride) * smoothstep(0.3, 1.0, position.y) * 0.05;
+type Pair = readonly [number, number];
+
+export interface Gait {
+  reach: number;
+  duty: number;
+  crouch: number;
+  lift: number;
+  heel: number;
+  bob: number;
+  sway: number;
+  lean: number;
+  nod: number;
+  twist: number;
+  tilt: number;
+  poise: Pair;
+  swing: Pair;
+  heave: Pair;
+  fold: Pair;
+  grip: Pair;
+  steady: Pair;
+  lag: number;
+  recoil: number;
+  upright: number;
+}
+
+const calmArms = { poise: [0, 0], swing: [0, 0], heave: [0, 0], fold: [0, 0], grip: [0, 0], steady: [0, 0] } as const satisfies Partial<Gait>;
+
+export const gaits: Record<Walker, Gait> = {
+  soldier: { reach: 0.2, duty: 0.56, crouch: 0.065, lift: 0.1, heel: 0.7, bob: 0.024, sway: 0.02, lean: 0.03, nod: 0.03, twist: 0.2, tilt: 0.06, poise: [0, 0], swing: [0.32, 0.24], heave: [0.05, 0.12], fold: [0.15, 0.1], grip: [-0.1, -0.12], steady: [0.45, 0.4], lag: 0.5, recoil: 0.4, upright: 0.5 },
+  runner: { reach: 0.3, duty: 0.38, crouch: 0, lift: 0.19, heel: 1, bob: -0.035, sway: 0.012, lean: 0.02, nod: 0.05, twist: 0.26, tilt: 0.05, poise: [0.75, -0.55], swing: [0.75, 0.75], heave: [0, 0], fold: [0.35, 0.35], grip: [0.2, 0.2], steady: [0.2, 0.2], lag: 0.2, recoil: 0.45, upright: 0.5 },
+  swarm: { reach: 0.2, duty: 0.36, crouch: 0.02, lift: 0.1, heel: 0, bob: 0.05, sway: 0, lean: 0, nod: 0.14, twist: 0, tilt: 0, ...calmArms, lag: 0.6, recoil: 0.3, upright: 0.5 },
+  bearer: { reach: 0.165, duty: 0.62, crouch: 0.09, lift: 0.08, heel: 0.5, bob: 0.03, sway: 0.035, lean: 0.05, nod: 0.04, twist: 0.1, tilt: 0.09, poise: [0, 0], swing: [0.3, 0.05], heave: [0.05, 0.26], fold: [0.1, 0], grip: [0, 0.05], steady: [0, 0.9], lag: 0.6, recoil: 0.25, upright: 0.5 },
+  healer: { reach: 0.16, duty: 0.6, crouch: 0.03, lift: 0.045, heel: 0.3, bob: 0.018, sway: 0.015, lean: 0.04, nod: 0.02, twist: 0.12, tilt: 0.03, poise: [0, 0], swing: [0.18, 0.4], heave: [0, 0.03], fold: [0, 0.25], grip: [0, 0], steady: [0, 0], lag: 0.3, recoil: 0.35, upright: 0 },
+  colossus: { reach: 0.26, duty: 0.64, crouch: 0.07, lift: 0.15, heel: 0.45, bob: 0.055, sway: 0.11, lean: 0.05, nod: 0.05, twist: 0.16, tilt: 0.13, poise: [0, 0], swing: [0.2, 0.32], heave: [0.05, 0.05], fold: [0.12, 0.2], grip: [0.12, 0], steady: [0.2, 0], lag: 0.9, recoil: 0.16, upright: 0.6 },
+  huntsman: { reach: 0.26, duty: 0.62, crouch: 0, lift: 0.08, heel: 0.15, bob: 0.075, sway: 0.1, lean: 0.03, nod: 0.04, twist: 0.2, tilt: 0.09, poise: [0, 0], swing: [0.28, 0.16], heave: [0.03, 0], fold: [0.05, 0.05], grip: [0.35, 0], steady: [0, 0], lag: 0.8, recoil: 0.15, upright: 0.2 },
+};
+
+export const spanOf = (kind: Walker): number => (2 * gaits[kind].reach) / gaits[kind].duty;
+
+const real = (value: number): string => value.toFixed(5);
+const vec = (values: readonly number[]): string => `vec${values.length}(${values.map(real).join(', ')})`;
+const one = (name: string, value: number | readonly number[]): string => (typeof value === 'number' ? `const float ${name} = ${real(value)};` : `const vec${value.length} ${name} = ${vec(value)};`);
+
+function many(name: string, values: readonly (number | readonly number[])[]): string {
+  const type = typeof values[0] === 'number' ? 'float' : `vec${(values[0] as readonly number[]).length}`;
+  return `const ${type} ${name}[${values.length}] = ${type}[${values.length}](${values.map((value) => (typeof value === 'number' ? real(value) : vec(value))).join(', ')});`;
+}
+
+const angle = (from: Point, to: Point): number => Math.atan2(to[2] - from[2], from[1] - to[1]);
+const reach = (from: Point, to: Point): number => Math.hypot(to[1] - from[1], to[2] - from[2]);
+
+function legConstants(legs: readonly Leg[]): string[] {
+  const footed = ({ ankle, toe, sole }: Leg): boolean => sole > 0 && reach(ankle, toe) > 0;
+  return [
+    many('HIP', legs.map(({ hip }) => hip)),
+    many('KNEE', legs.map(({ knee }) => knee)),
+    many('ANKLE', legs.map(({ ankle }) => ankle)),
+    many('TOE', legs.map(({ toe }) => toe)),
+    many('RESTING', legs.map((leg) => [angle(leg.hip, leg.knee), angle(leg.knee, leg.ankle), footed(leg) ? angle(leg.ankle, leg.toe) : 0])),
+    many('SPAN', legs.map((leg) => [reach(leg.hip, leg.knee), reach(leg.knee, leg.ankle), footed(leg) ? reach(leg.ankle, leg.toe) : 0])),
+    many('FLAT', legs.map((leg) => (footed(leg) ? Math.acos(Math.min(1, leg.sole / reach(leg.ankle, leg.toe))) : 0))),
+    many('BEND', legs.map((_, i) => (i > 1 ? -1 : 1))),
+  ];
+}
+
+function armConstants({ right, left }: Record<'right' | 'left', Arm>): string[] {
+  return [many('SHOULDER', [right.shoulder, left.shoulder]), many('ELBOW', [right.elbow, left.elbow]), many('HAND', [right.hand, left.hand])];
+}
+
+function constants(rig: Rig, gait: Gait): string {
+  const pairs = (['poise', 'swing', 'heave', 'fold', 'grip', 'steady'] as const).map((name) => many(name.toUpperCase(), gait[name]));
+  const single = (['reach', 'duty', 'lift', 'heel', 'bob', 'sway', 'lean', 'nod', 'twist', 'tilt', 'lag', 'recoil', 'upright'] as const).map((name) => one(name.toUpperCase(), gait[name]));
+  return [...single, ...pairs, one('CENTER', rig.center), one('HOME', rig.home), one('TREAD', rig.tread ?? 0.02), one('NECK', rig.neck), one('WAIST', rig.waist[0]), one('HEIGHT', rig.center[1] - gait.crouch), ...(rig.legs.length > 0 ? legConstants(rig.legs) : []), ...armConstants(rig.arms), one('BASE', rig.cane?.base ?? [0, 0, 0])].join('\n');
+}
+
+const turns = `
+attribute vec2 stride;
+attribute vec4 jolt;
+attribute vec4 legs;
+attribute vec4 arms;
+attribute vec4 body;
+const float TAU = 6.28318531;
+
+void nod(inout vec3 p, inout vec3 n, vec3 pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  vec2 q = p.yz - pivot.yz;
+  p.yz = pivot.yz + vec2(q.x * c + q.y * s, q.y * c - q.x * s);
+  n.yz = vec2(n.y * c + n.z * s, n.z * c - n.y * s);
+}
+
+void spin(inout vec3 p, inout vec3 n, vec3 pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  vec2 q = p.xz - pivot.xz;
+  p.xz = pivot.xz + vec2(q.x * c + q.y * s, q.y * c - q.x * s);
+  n.xz = vec2(n.x * c + n.z * s, n.z * c - n.x * s);
+}
+
+void roll(inout vec3 p, inout vec3 n, vec3 pivot, float angle) {
+  float c = cos(angle);
+  float s = sin(angle);
+  vec2 q = p.xy - pivot.xy;
+  p.xy = pivot.xy + vec2(q.x * c - q.y * s, q.x * s + q.y * c);
+  n.xy = vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+}
+
+vec3 up;
+vec3 ahead;
+vec3 aside;
+vec3 stand;
+vec3 ground;
+
+void survey() {
+  up = normalize(vec3(instanceMatrix[0].y, instanceMatrix[1].y, instanceMatrix[2].y));
+  vec3 z = instanceMatrix[2].xyz;
+  ahead = normalize(vec3(z.x, 0.0, (z.z < 0.0 ? -1.0 : 1.0) * length(z.yz)) * mat3(instanceMatrix));
+  aside = cross(up, ahead);
+  vec3 axis = normalize(mix(vec3(0.0, 1.0, 0.0), up, UPRIGHT));
+  stand = CENTER + up * (HEIGHT - dot(CENTER, up));
+  ground = stand - axis * (HEIGHT / dot(axis, up));
+}
+
+float airOf(float phase) {
+  return max(0.0, (phase - DUTY) / (1.0 - DUTY));
+}
+
+float travelOf(float phase) {
+  float s = airOf(phase);
+  float slope = max(-1.8, -2.0 * (1.0 - DUTY) / DUTY);
+  float swing = s * s * (6.0 - 4.0 * s) - 1.0 + slope * s * (1.0 - s) * (1.0 - 2.0 * s);
+  return stride.y * REACH * (phase < DUTY ? 1.0 - 2.0 * phase / DUTY : swing);
+}
+
+float liftOf(float phase) {
+  return sin(3.14159265 * pow(airOf(phase), 0.8)) * (1.0 - jolt.z);
+}
 `;
 
-const gaits: Record<EnemyKind, string> = {
-  bearer: walk('0.1', '0.07', 'smoothstep(0.16, 0.24, position.z)'),
-  healer: walk('0.05', '0.03'),
-  colossus: walk('0.16', '0.1'),
-  huntsman: walk('0.15', '0.08'),
-  soldier: walk('0.12', '0.08'),
+const treading = `
+void tread(inout vec3 p, inout vec3 n, int i, float phase, vec3 hip, float parent, vec3 weight) {
+  float s = airOf(phase);
+  float pitch = -HEEL * (phase < DUTY ? smoothstep(0.5, 1.0, phase / DUTY) : 1.0 - smoothstep(0.0, 0.65, s)) + 0.3 * HEEL * sin(3.14159265 * s) * s;
+  float foot = FLAT[i] + pitch + atan(ahead.y, ahead.z);
+  vec3 toe = ground + aside * (TOE[i].x - CENTER.x) + ahead * (HOME + HOLD(i) + travelOf(phase)) + up * (TREAD + LIFT * liftOf(phase) + SPAN[i].z * 0.45 * max(0.0, -sin(pitch)));
+  vec2 gap = toe.yz + SPAN[i].z * vec2(cos(foot), -sin(foot)) - hip.yz;
+  vec2 bone = SPAN[i].xy;
+  float d = clamp(length(gap), abs(bone.x - bone.y) + 0.01, (bone.x + bone.y) * 0.998);
+  float base = atan(gap.y, -gap.x);
+  float thigh = base + BEND[i] * acos(clamp((bone.x * bone.x + d * d - bone.y * bone.y) / (2.0 * bone.x * d), -1.0, 1.0)) - RESTING[i].x;
+  float shin = base - BEND[i] * acos(clamp((bone.y * bone.y + d * d - bone.x * bone.x) / (2.0 * bone.y * d), -1.0, 1.0)) - RESTING[i].y;
+  vec3 level = up * (p.x - TOE[i].x) * up.x * weight.z;
+  float along = max(weight.z, weight.x * clamp((HIP[i].y - p.y) / (HIP[i].y - TOE[i].y), 0.0, 1.0));
+  if (SPAN[i].z > 0.0) nod(p, n, ANKLE[i], (foot - RESTING[i].z - shin) * weight.z);
+  nod(p, n, KNEE[i], (shin - thigh) * weight.y);
+  nod(p, n, HIP[i], (thigh - parent) * weight.x);
+  p.x += (toe.x - TOE[i].x - hip.x + HIP[i].x) * along;
+  p -= level;
+}
+`;
+
+const robes = `
+  float hem = body.z * step(legs.x + legs.y, 0.7);
+  p.z += hem * (cos(beat - 0.3) * clamp((at.x - CENTER.x) * 6.0, -1.0, 1.0) * REACH * 0.45 - 0.02);
+  p.xz += hem * 0.016 * vec2(sin(jolt.w * 3.0 + at.z * 14.0), cos(jolt.w * 4.0 + at.x * 16.0));
+`;
+
+const cloths: Partial<Record<Walker, string>> = {
   runner: `
-    ${walk('0.16', '0.1')}
-    float cape = smoothstep(-0.05, -0.45, position.z) * smoothstep(0.45, 0.6, position.y);
-    transformed.y += cape * sin(uTime * 11.0 + position.z * 9.0 + stride) * 0.07;
+    p.y += body.z * (sin(jolt.w * 11.0 + at.z * 9.0) * 0.045 + cos(2.0 * beat - 2.2) * 0.04);
+    p.x += body.z * sin(jolt.w * 7.0 + at.z * 7.0) * 0.03;
   `,
-  swarm: `
-    float front = clamp(position.z * 5.0, -1.0, 1.0);
-    float leg = smoothstep(0.3, 0.05, position.y);
-    transformed.z += sin(stride) * front * leg * 0.13;
-    transformed.y += cos(stride) * position.z * 0.16;
-    transformed.x += smoothstep(-0.25, -0.55, position.z) * sin(uTime * 8.0 + stride) * 0.07;
+  bearer: `
+    p.z += body.z * (cos(2.0 * beat - 1.8) * 0.03 + sin(jolt.w * 13.0 + at.z * 8.0) * 0.008);
+    p.x += body.z * sin(beat - 1.2) * 0.02;
   `,
-  glider: `
-    float wing = smoothstep(0.2, 1.0, abs(position.x));
-    transformed.y += wing * sin(uTime * 2.6 + stride) * 0.09 + sin(uTime * 9.0 + position.x * 6.0) * 0.012 * step(0.8, position.y);
+  healer: robes,
+  huntsman: `
+    p.z += body.z * (sin(jolt.w * 2.0 + at.x * 3.0) * 0.07 + cos(2.0 * beat - 1.4) * 0.04 - 0.05);
+    p.x += body.z * (sin(jolt.w * 1.6 + at.y * 3.0) * 0.05 - sin(beat - 1.2) * 0.05);
   `,
 };
+
+const hems: Partial<Record<Walker, string>> = {
+  healer: 'p += up * body.z * step(legs.x + legs.y, 0.7) * (at.y - dot(p, up));',
+  huntsman: `
+    p += up * smoothstep(1.0, 0.1, at.y) * step(legs.x + legs.y + arms.x + arms.y, 0.5) * (at.y - dot(p, up));
+    p.xz = mix(p.xz, stand.xz, (legs.x + legs.y) * smoothstep(0.15, 0.5, at.y) * 0.6);
+  `,
+};
+
+const cane = (side: number): string => `
+  float planting = fract(stride.x + ${side === 0 ? '0.0' : '0.5'});
+  vec3 hand = HAND[${side}];
+  vec3 unused = vec3(0.0, 1.0, 0.0);
+  wield(hand, unused, ${side}, vec3(1.0, 1.0, 0.0), beat);
+  bow(hand, unused, 1.0, beat);
+  hand += shift;
+  vec3 base = ground + aside * (BASE.x - CENTER.x) + ahead * (BASE.z - CENTER.z + travelOf(planting)) + up * (BASE.y + LIFT * liftOf(planting));
+  vec3 from = normalize(HAND[${side}] - BASE);
+  vec3 to = normalize(hand - base);
+  vec3 axis = cross(from, to);
+  float near = 1.0 / (1.0 + dot(from, to));
+  vec3 rod = at - BASE;
+  float held = arms.w * arms.${side === 0 ? 'x' : 'y'};
+  p = mix(p, base + rod + cross(axis, rod) + cross(axis, cross(axis, rod)) * near, held);
+  n = mix(n, normal + cross(axis, normal) + cross(axis, cross(axis, normal)) * near, held);
+`;
+
+const walking = (kind: Walker, rig: Rig): string => `
+void wield(inout vec3 p, inout vec3 n, int i, vec3 weight, float beat) {
+  float side = i == 0 ? 1.0 : -1.0;
+  float awake = 1.0 - 0.6 * jolt.y;
+  float swing = side * cos(beat - LAG) * awake;
+  float fold = FOLD[i] * (0.5 + swing * 0.5);
+  float raise = POISE[i] + SWING[i] * swing + HEAVE[i] * cos(2.0 * beat - LAG - 0.6);
+  float wrist = -STEADY[i] * (raise - POISE[i] + fold) + GRIP[i] * side * cos(beat - LAG - 0.9) * awake + jolt.x * RECOIL * (0.7 - 1.6 * STEADY[i]) + jolt.y * 0.12 * sin(jolt.w * 5.0 - 1.4 + side);
+  nod(p, n, HAND[i], wrist * weight.z);
+  nod(p, n, ELBOW[i], (fold + jolt.x * RECOIL * 0.3) * weight.y);
+  nod(p, n, SHOULDER[i], (raise + jolt.x * RECOIL * 0.3) * weight.x);
+}
+
+void bow(inout vec3 p, inout vec3 n, float weight, float beat) {
+  vec3 waist = vec3(CENTER.x, WAIST, CENTER.z);
+  float still = 1.0 - 0.5 * jolt.z;
+  nod(p, n, waist, (-LEAN * (1.0 - jolt.z) + NOD * still * cos(2.0 * beat - 0.7) + RECOIL * jolt.x + 0.15 * jolt.y * sin(jolt.w * 5.0) + 0.02 * jolt.z * sin(jolt.w * 2.0)) * weight);
+  spin(p, n, waist, (TWIST * still * cos(beat - 0.25) + 0.12 * jolt.y * sin(jolt.w * 3.0)) * weight);
+  roll(p, n, waist, (0.17 * jolt.y * cos(jolt.w * 5.0) - TILT * still * sin(beat - 0.3)) * weight);
+}
+
+vec3 pose(vec3 at, inout vec3 n) {
+  survey();
+  vec3 p = at;
+  float beat = stride.x * TAU;
+  vec3 shift = stand - CENTER - up * BOB * cos(2.0 * beat - 0.35) * (1.0 - 0.6 * jolt.z) + aside * (SWAY * sin(beat - 0.1) + 0.03 * jolt.y * sin(jolt.w * 5.0 + 0.6));
+  ${cloths[kind] ?? ''}
+  ${rig.legs.length > 0 ? `
+  if (legs.x + legs.y > 0.0) {
+    int i = legs.x > legs.y ? 0 : 1;
+    tread(p, n, i, fract(stride.x + (i == 0 ? 0.0 : 0.5)), HIP[i] + shift, 0.0, vec3(max(legs.x, legs.y), legs.zw));
+  }` : ''}
+  if (arms.x + arms.y > 0.0) wield(p, n, arms.x > arms.y ? 0 : 1, vec3(max(arms.x, arms.y), arms.zw), beat);
+  if (body.y > 0.0) {
+    nod(p, n, NECK, (-NOD * 0.7 * cos(2.0 * beat - 0.7) - RECOIL * 0.5 * jolt.x + 0.2 * jolt.y * sin(jolt.w * 5.0 - 1.1)) * body.y);
+    spin(p, n, NECK, -0.85 * TWIST * cos(beat - 0.25) * body.y);
+    roll(p, n, NECK, (0.7 * TILT * sin(beat - 0.3) + 0.2 * jolt.y * cos(jolt.w * 5.0 - 1.1)) * body.y);
+  }
+  bow(p, n, body.x, beat);
+  p += shift;
+  ${hems[kind] ?? ''}
+  ${rig.cane ? cane(rig.cane.side === 'right' ? 0 : 1) : ''}
+  return p;
+}
+`;
+
+const galloping = `
+vec3 pose(vec3 at, inout vec3 n) {
+  survey();
+  vec3 p = at;
+  float beat = stride.x * TAU;
+  float live = 1.0 - jolt.z;
+  float flex = 0.34 * cos(beat - 0.5) * live;
+  float pitch = NOD * sin(beat + 0.4) * live + RECOIL * jolt.x + 0.1 * jolt.y * sin(jolt.w * 5.0);
+  vec3 spine = vec3(0.0, CENTER.y + 0.05, 0.02);
+  vec3 shift = stand - CENTER + up * (BOB * cos(2.0 * beat + 2.4) * live - 0.02 * jolt.y);
+  float free = 1.0;
+  if (legs.x + legs.y > 0.0) {
+    int i = (legs.x > legs.y ? 0 : 1) + (body.w > 0.5 ? 2 : 0);
+    vec3 hip = HIP[i];
+    vec3 unused = n;
+    float rump = body.w > 0.5 ? flex : 0.0;
+    nod(hip, unused, spine, rump);
+    nod(hip, unused, CENTER, pitch);
+    float phase = fract(stride.x + (i == 0 ? 0.52 : i == 1 ? 0.42 : i == 2 ? 0.0 : 0.9));
+    free = 1.0 - clamp((HIP[i].y - at.y) / (HIP[i].y - TOE[i].y), 0.0, 1.0);
+    tread(p, n, i, phase, hip + shift, rump + pitch, vec3(max(legs.x, legs.y), legs.zw));
+  }
+  nod(p, n, vec3(0.0, CENTER.y + 0.06, -0.24), (0.45 * sin(beat - 1.2) * live + 0.12 * sin(jolt.w * 6.0) - 0.4 * jolt.y) * body.z);
+  p.x += body.z * (0.06 * sin(jolt.w * 8.0 + at.z * 5.0) + 0.05 * sin(beat));
+  nod(p, n, NECK, (-0.8 * pitch - 0.16 * cos(beat - 0.6) * live - 0.35 * jolt.y + 0.2 * jolt.y * sin(jolt.w * 5.0 - 1.0)) * body.y);
+  spin(p, n, NECK, 0.25 * jolt.y * sin(jolt.w * 3.0) * body.y);
+  nod(p, n, spine, flex * body.x);
+  nod(p, n, CENTER, pitch);
+  roll(p, n, vec3(0.0), 0.2 * jolt.y * cos(jolt.w * 5.0) * free);
+  return p + shift;
+}
+`;
+
+const gliding = `
+attribute vec2 stride;
+attribute vec4 jolt;
+vec3 pose(vec3 at, inout vec3 n) {
+  float wing = smoothstep(0.2, 1.0, abs(at.x));
+  at.y += wing * sin(jolt.w * 2.6 + stride.x * 6.28318531) * 0.09 + sin(jolt.w * 9.0 + at.x * 6.0) * 0.012 * step(0.8, at.y);
+  return at;
+}
+`;
+
+function motion(kind: EnemyKind, sculpted: boolean): string {
+  if (kind === 'glider') return gliding;
+  const rig = (sculpted && rigs[kind].sculpted) || rigs[kind].built;
+  const quadruped = rig.legs.length > 2;
+  const footing = quadruped ? '#define HOLD(i) (HIP[i].z - CENTER.z)' : '#define HOLD(i) 0.0';
+  return [constants(rig, gaits[kind]), footing, turns, rig.legs.length > 0 ? treading : '', quadruped ? galloping : walking(kind, rig)].join('\n');
+}
 
 const tinted = `
   float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
@@ -42,19 +318,18 @@ const tinted = `
   #include <opaque_fragment>
 `;
 
-export const clock = { value: 0 };
-
 export function hunterMaterial(kind: EnemyKind, model: HunterModel | null, flatShading = false): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, flatShading, ...(model ? { map: model.map } : { vertexColors: true }) });
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTime: clock, uLift: { value: model ? 0.75 : 0.15 } });
+    Object.assign(shader.uniforms, { uLift: { value: model ? 0.75 : 0.15 } });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float stride;\nuniform float uTime;\nvarying vec3 vTint;')
-      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvTint = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\nvTint = instanceColor.rgb;\n#endif\n${gaits[kind]}`);
+      .replace('#include <common>', `#include <common>\nvarying vec3 vTint;\n${motion(kind, model !== null)}`)
+      .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 posed = pose(position, objectNormal);')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = posed;\nvTint = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\nvTint = instanceColor.rgb;\n#endif');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform float uLift;\nvarying vec3 vTint;')
       .replace('#include <opaque_fragment>', tinted);
   };
-  material.customProgramCacheKey = () => `hunter-${kind}`;
+  material.customProgramCacheKey = () => `hunter-${kind}-${model ? 'sculpted' : 'built'}`;
   return material;
 }

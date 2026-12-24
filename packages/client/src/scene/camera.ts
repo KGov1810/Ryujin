@@ -11,7 +11,7 @@ export interface Insets {
   right?: number;
 }
 
-const TILT = 1.07;
+export const TILT = 1.07;
 const MIN_ZOOM = 0.45;
 const TREMOR = 26;
 
@@ -76,8 +76,8 @@ export class CameraRig {
     this.clamp();
   }
 
-  jolt(): void {
-    if (!isCalm()) this.shake = 0.3;
+  jolt(seconds = 0.3): void {
+    if (!isCalm()) this.shake = Math.max(this.shake, seconds);
   }
 
   settle(): void {

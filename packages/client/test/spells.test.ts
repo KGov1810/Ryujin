@@ -27,7 +27,7 @@ describe.each(dragonIds)('%s', (id) => {
   it('shows its attack, then leaves nothing to draw', async () => {
     const { effects, spells, drawn, wait } = await createStage();
     for (const special of [false, true]) {
-      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, special, heat: 1 });
+      spells.attacks[id](effects, { from, center: new THREE.Vector3(), radius: 2.6, points, walks: points.map((at) => () => at.clone()), special, heat: 1, road });
       wait(0.15);
       expect(drawn()).toBeGreaterThan(0);
       wait(2);
@@ -35,22 +35,12 @@ describe.each(dragonIds)('%s', (id) => {
     }
   });
 
-  it('shows its power for 2.5 seconds at most', async () => {
+  it('shows its power for 2.5 seconds at most, and its trace on the ground for 4', async () => {
     const { effects, spells, drawn, wait } = await createStage();
-    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, rocks: points, strays: 2, place: points[0], dragons: points, road });
+    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, walks: points.map((at) => () => at.clone()), rocks: points, strays: 2, fall: 1, place: points[0], dragons: points, road });
     wait(0.1);
     expect(drawn()).toBeGreaterThan(0);
-    wait(2.5);
+    wait(['okibi', 'shizuku'].includes(id) ? 4.1 : 2.5);
     expect(drawn()).toBe(0);
   });
-});
-
-it('sends the tide from the sanctuary to the far end of the road', async () => {
-  const { effects, wait } = await createStage();
-  const { Rings } = await import('../src/scene/rings.ts');
-  const bursts: number[] = [];
-  vi.spyOn(Rings.prototype, 'burst').mockImplementation((_element, center) => void bursts.push(center.x));
-  effects.tide([...road].reverse());
-  wait(2);
-  expect(bursts).toEqual(road.map(({ order }) => order));
 });

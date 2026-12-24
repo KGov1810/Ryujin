@@ -135,7 +135,8 @@ it('replaces the bearer, healer and colossus by their models during a battle', a
   show(battle);
   const batches = meshes.length;
   models.readyModel.mockImplementation((name) => (heavy.includes(name) ? model : null));
-  show(battle);
+  const ready = (): number => meshes.filter((mesh) => (mesh.material as THREE.MeshLambertMaterial).map === model.map).length;
+  expect(heavy.map(() => (show(battle), ready()))).toEqual([1, 2, 3]);
   expect(meshes).toHaveLength(batches);
   const upgraded = meshes.filter((mesh) => (mesh.material as THREE.MeshLambertMaterial).map === model.map);
   expect(upgraded.map((mesh) => mesh.count)).toEqual([1, 1, 1]);
@@ -154,4 +155,184 @@ it('remembers the height of a glider that dies, and lays its shadow on the land'
   battle.enemies = [];
   expect(crowd.heightOf(0)).toBe(0);
   expect(crowd.heightOf(1)).toBeGreaterThan(1);
+});
+
+const TICK = 0.05;
+
+async function createWalk(...kinds: EnemyKind[]) {
+  const { crowd, meshes } = await createCrowd();
+  const battle = battleWith(...kinds);
+  let time = 1;
+  const next = (elapsed = 0.016, advance = 0): void => {
+    crowd.remember(battle);
+    for (const enemy of battle.enemies) enemy.progress += advance;
+    crowd.update(battle, 1, elapsed, (time += elapsed), camera);
+  };
+  next();
+  const body = meshes.find((mesh) => mesh.geometry.hasAttribute('stride') && mesh.count > 0)!;
+  const read = (name: string, slot: number): number[] => {
+    const values = body.geometry.getAttribute(name);
+    return Array.from({ length: values.itemSize }, (_, i) => values.getComponent(slot, i));
+  };
+  const placeOf = (slot: number): THREE.Matrix4 => {
+    const matrix = new THREE.Matrix4();
+    body.getMatrixAt(slot, matrix);
+    return matrix;
+  };
+  const stateOf = (slot: number): number[] => [...placeOf(slot).elements, ...read('stride', slot), ...read('jolt', slot)];
+  return { crowd, battle, next, read, placeOf, stateOf };
+}
+
+it('jerks a hunter that is hit, then lets it settle within a quarter of a second', async () => {
+  const { crowd, next, read } = await createWalk('soldier', 'soldier');
+  expect(read('jolt', 0)[0]).toBe(0);
+  crowd.hurt(0);
+  const jerk = Array.from({ length: 6 }, () => (next(TICK), read('jolt', 0)[0]!));
+  expect(Math.max(...jerk)).toBeGreaterThan(0.8);
+  expect(jerk.at(-1)).toBe(0);
+  expect(read('jolt', 1)[0]).toBe(0);
+});
+
+it('does not start a new jerk at every hit of a burst', async () => {
+  const { crowd, next, read } = await createWalk('soldier');
+  const jerks = Array.from({ length: 40 }, () => (crowd.hurt(0), next(TICK), read('jolt', 0)[0]!));
+  const starts = jerks.filter((value, i) => value > 0 && (jerks[i - 1] ?? 0) === 0);
+  expect(starts.length).toBeGreaterThan(1);
+  expect(starts.length).toBeLessThanOrEqual(5);
+});
+
+it('keeps a frozen hunter perfectly still, and makes a stunned one stagger', async () => {
+  const { crowd, battle, next, read, stateOf } = await createWalk('runner', 'runner');
+  next(TICK, 80);
+  crowd.hurt(0);
+  crowd.ice(0);
+  battle.enemies.forEach((enemy) => (enemy.stunTicks = 20));
+  next(TICK);
+  const [frozen, stunned] = [stateOf(0), stateOf(1)];
+  for (let i = 0; i < 8; i++) next(TICK);
+  expect(stateOf(0)).toEqual(frozen);
+  expect(stateOf(1)).not.toEqual(stunned);
+  expect(read('jolt', 0)[1]).toBe(0);
+  expect(read('jolt', 1)[1]).toBe(1);
+  battle.enemies[0]!.stunTicks = 0;
+  for (let i = 0; i < 6; i++) {
+    next(TICK, 80);
+    expect(read('jolt', 0)[0]).toBe(0);
+  }
+  battle.enemies[1]!.stunTicks = 0;
+  for (let i = 0; i < 12; i++) next(TICK, 80);
+  expect(read('jolt', 1)[1]).toBe(0);
+});
+
+it('puts both feet down when a hunter is stopped', async () => {
+  const { next, read } = await createWalk('soldier');
+  for (let i = 0; i < 12; i++) next(TICK, 40);
+  expect(read('jolt', 0)[2]).toBe(0);
+  for (let i = 0; i < 12; i++) next(TICK);
+  expect(read('jolt', 0)[2]).toBe(1);
+});
+
+it('stops every motion when animations are reduced', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+  const { crowd, battle, next, read } = await createWalk('soldier');
+  const before = [read('stride', 0), read('jolt', 0)];
+  crowd.hurt(0);
+  battle.enemies[0]!.stunTicks = 20;
+  for (let i = 0; i < 5; i++) next(TICK, 40);
+  expect([read('stride', 0), read('jolt', 0)]).toEqual(before);
+});
+
+const walkers = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus', 'huntsman'] as const;
+
+it.each(walkers)('moves the planted foot of a %s back exactly as fast as it walks', async (kind) => {
+  const { gaits } = await import('../src/scene/hunters.ts');
+  const { next, read, placeOf } = await createWalk(kind, kind);
+  const { reach, duty } = gaits[kind];
+  for (const slot of [0, 1]) {
+    const [phase, length] = read('stride', slot);
+    const from = new THREE.Vector3().setFromMatrixPosition(placeOf(slot));
+    next(TICK, 60);
+    const [later] = read('stride', slot);
+    const walked = new THREE.Vector3().setFromMatrixPosition(placeOf(slot)).distanceTo(from);
+    const turned = (later! - phase! + 1) % 1;
+    const size = new THREE.Vector3().setFromMatrixScale(placeOf(slot)).x;
+    expect((turned / duty) * 2 * reach * length! * size).toBeCloseTo(walked, 2);
+  }
+});
+
+it('gives each hunter its own step, and keeps the step within one cycle on a long road', async () => {
+  const { battle, next, read } = await createWalk('soldier', 'soldier', 'soldier');
+  battle.enemies.forEach((enemy) => (enemy.progress = 9000));
+  next();
+  const strides = [0, 1, 2].map((slot) => read('stride', slot));
+  expect(new Set(strides.map(([phase]) => phase!.toFixed(3))).size).toBe(3);
+  expect(new Set(strides.map(([, length]) => length!.toFixed(3))).size).toBe(3);
+  for (const [phase] of strides) {
+    expect(phase).toBeGreaterThanOrEqual(0);
+    expect(phase).toBeLessThan(1);
+  }
+});
+
+const FRAME = 1 / 60;
+
+it.each([
+  ['toss', 'char'],
+  ['char', 'toss'],
+  ['toss', 'shake'],
+  ['toss', 'pull'],
+] as const)('keeps a hunter rising and falling smoothly when a %s is followed by a %s', async (first, second) => {
+  const { crowd, next, placeOf } = await createWalk('soldier');
+  const height = (): number => placeOf(0).elements[13]!;
+  const ground = height();
+  const toward = new THREE.Vector3(3, 0, 3);
+  crowd.react(0, first, toward);
+  const heights = [ground];
+  for (let i = 0; i < 40; i++) {
+    if (i === 13) crowd.react(0, second, toward);
+    next(FRAME);
+    heights.push(height());
+  }
+  expect(Math.max(...heights) - ground).toBeGreaterThan(0.4);
+  heights.slice(1).forEach((value, i) => expect(Math.abs(value - heights[i]!)).toBeLessThan(0.15));
+  expect(heights.at(-1)).toBeCloseTo(ground);
+});
+
+it('colours a tossed hunter without stopping the toss', async () => {
+  const { crowd, meshes } = await createCrowd();
+  const battle = battleWith('soldier');
+  crowd.remember(battle);
+  const show = (): void => crowd.update(battle, 1, 0.15, 1, camera);
+  show();
+  const [body, color, matrix] = [meshes[0]!, new THREE.Color(), new THREE.Matrix4()];
+  body.getMatrixAt(0, matrix);
+  const ground = matrix.elements[13]!;
+  crowd.react(0, 'toss', new THREE.Vector3());
+  crowd.react(0, 'char', new THREE.Vector3());
+  show();
+  body.getColorAt(0, color);
+  body.getMatrixAt(0, matrix);
+  expect(color.r).toBeLessThan(0.5);
+  expect(matrix.elements[13]! - ground).toBeGreaterThan(0.4);
+});
+
+it('sends to the graphics card only the hunters in play', async () => {
+  const { show, meshes } = await createCrowd();
+  const battle = battleWith('soldier', 'soldier', 'soldier');
+  const buffersOf = (mesh: THREE.InstancedMesh): THREE.BufferAttribute[] => [mesh.instanceMatrix, mesh.instanceColor!, mesh.geometry.getAttribute('stride') as THREE.BufferAttribute, mesh.geometry.getAttribute('jolt') as THREE.BufferAttribute];
+  const [soldiers, others] = [meshes[0]!, meshes.slice(1, 8)];
+  const versions = (): number[] => others.flatMap(buffersOf).map(({ version }) => version);
+  const before = versions();
+  const sent = (): void => {
+    for (const buffer of buffersOf(soldiers)) expect(buffer.updateRanges).toEqual([{ start: 0, count: soldiers.count * buffer.itemSize }]);
+  };
+  show(battle);
+  sent();
+  battle.enemies.push({ ...battle.enemies[0]!, id: 9 });
+  show(battle);
+  expect(soldiers.count).toBe(4);
+  sent();
+  expect(versions()).toEqual(before);
+  battle.enemies = [];
+  show(battle);
+  expect(soldiers.count).toBe(0);
 });
