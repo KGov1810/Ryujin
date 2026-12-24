@@ -44,7 +44,6 @@ export class Summon extends Rite {
     [1, element<HTMLButtonElement>('summon-one')],
     [10, element<HTMLButtonElement>('summon-ten')],
   ]);
-  private called = 0;
   private reading = 0;
   private isRead = false;
 
@@ -61,7 +60,11 @@ export class Summon extends Rite {
   }
 
   get moment(): Moment | null {
-    return this.ceremony.moment ?? (this.busy ? { phase: 'calling', time: performance.now() - this.called } : null);
+    return this.ceremony.moment;
+  }
+
+  get isCalling(): boolean {
+    return this.busy && !this.moment;
   }
 
   override open(): void {
@@ -89,7 +92,6 @@ export class Summon extends Rite {
   }
 
   protected async perform(request: SummonRequest): Promise<void> {
-    this.called = performance.now();
     this.reading += 1;
     const { draws } = await this.account.summon(request);
     if (!this.panel.hidden) await this.ceremony.play(draws, () => this.account.confirmSummon());

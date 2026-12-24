@@ -10,7 +10,6 @@ beforeEach(() => {
   vi.stubGlobal('window', { matchMedia: () => ({ get matches() { return calm; } }) });
 });
 
-const HALF_STROKE = 0.54;
 const REPEAT = 0.4;
 const flat = ({ x, z }: THREE.Vector3): number[] => [x, z];
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,6 +45,7 @@ describe('the drop', () => {
 
 describe('the flood', () => {
   it.each([4.33, 6.06, 7.79, 9.53])('covers the road and nearly the whole of a zone of %f, without spilling over', async (radius) => {
+    const { HALF_STROKE } = await import('../src/scene/spreads.ts');
     const { effects, powers, play, cover } = await openWater();
     const cast = castAt([new THREE.Vector3(1, 0, 2)], { radius });
     powers.shizuku(effects, cast);

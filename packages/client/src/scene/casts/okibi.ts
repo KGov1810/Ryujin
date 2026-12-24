@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
+import { HALF_STROKE } from '../spreads.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import { above, footOf, QUARTER, roadPath } from './ground.ts';
 import type { Cast, Road, Spell, Walk } from './spell.ts';
@@ -33,7 +34,6 @@ const TIP = 0.12;
 const LANE = 1.5;
 const TAPER = 2.6;
 const SLIVER = 2;
-const HALF_STROKE = 0.54;
 const BROAD = 0.35;
 const FLAMES = 34;
 const HEIGHTS = [0.6, 1.1, 0.75, 1.3, 0.9];

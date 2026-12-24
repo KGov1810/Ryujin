@@ -17,6 +17,8 @@ const DENSITY = 4;
 const LOWEST = -0.2;
 const RISE = 1.6;
 
+export const HALF_STROKE = 0.54;
+
 const looks = ['water', 'scorch'] as const;
 
 export type SpreadLook = (typeof looks)[number];
