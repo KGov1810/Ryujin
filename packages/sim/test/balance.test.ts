@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { careful, casual, combineFingerprints, describeCard, forestEdge, hexDistance, idle, levelOf, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, SANCTUARY, scattered, skilled, spiral } from '../src/index.ts';
+import { careful, casual, combineFingerprints, describeCard, forestEdge, hexDistance, idle, levelOf, playPlan, REFERENCE_FINGERPRINT, REFERENCE_GAMES, SANCTUARY, scattered, skilled, spiral, usualCompany } from '../src/index.ts';
 import type { Strategy } from '../src/index.ts';
 
 function winRate(strategy: Strategy, games: number, usePowers = true): number {
@@ -42,8 +42,8 @@ describe('world balance', () => {
   const play = (place: number, seed: number, strategy: Strategy, ahead = 0): boolean => {
     const card = describeCard(spiral(place));
     const level = levelOf(card);
-    const rank = card.difficulty + ahead;
-    return playPlan(level, seed, strategy(level, seed), true, { okibi: rank, shizuku: rank, hibana: rank }).status === 'won';
+    const { team, ranks, fusions } = usualCompany(card.difficulty + ahead);
+    return playPlan(level, seed, strategy(level, seed, team), true, ranks, fusions).status === 'won';
   };
   const rateAt = (difficulty: number, games: number, ahead = 0): number => {
     const first = 3 * difficulty * (difficulty - 1);
@@ -61,8 +61,11 @@ describe('world balance', () => {
     [7, 0.4, 0.65],
     [8, 0.4, 0.65],
     [9, 0.4, 0.65],
-    [10, 0.4, 0.65],
-  ])('asks a good player of level %i to work for a map of the same difficulty', (difficulty, least, most) => {
+    [10, 0.7, 0.95],
+    [15, 0.4, 0.65],
+    [20, 0.4, 0.7],
+    [25, 0.35, 0.65],
+  ])('asks a good player of level %i to work for a map of the same difficulty, less so when a dragon has just joined', (difficulty, least, most) => {
     const rate = rateAt(difficulty, 120);
     expect(rate).toBeGreaterThanOrEqual(least);
     expect(rate).toBeLessThanOrEqual(most);

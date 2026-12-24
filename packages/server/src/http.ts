@@ -32,11 +32,22 @@ export function assertOwnPage(request: Request): void {
   if (foreign) throw new Refusal(403, 'origin');
 }
 
+async function readText({ body }: Request): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = '';
+  let size = 0;
+  for await (const chunk of body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_BODY) throw new Refusal(413, 'request');
+    text += decoder.decode(chunk, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Refusal(415, 'request');
   if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) throw new Refusal(413, 'request');
-  const text = await request.text();
-  if (text.length > MAX_BODY) throw new Refusal(413, 'request');
+  const text = await readText(request);
   try {
     const body: unknown = JSON.parse(text);
     if (typeof body === 'object' && body !== null) return body as Record<string, unknown>;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Pool, noise, tone } from './pool.ts';
 
 const CAPACITY = 800;
-const looks = { flame: 0, drop: 1, shard: 2, smoke: 3, sun: 4, bubble: 5, seal: 6 };
+const looks = { flame: 0, drop: 1, shard: 2, smoke: 3, sun: 4, bubble: 5, seal: 6, rock: 7 };
 
 export type SparkLook = keyof typeof looks;
 
@@ -43,6 +43,7 @@ const vertexShader = `
     else if (aShape.z < 1.5) { size *= 1.0 - t * 0.5; stretch = 1.0 + min(speed * 0.18, 1.4); }
     else if (aShape.z < 2.5) { size *= 1.0 - t * t; stretch = 2.2; }
     else if (aShape.z < 3.5) size *= 0.5 + 0.8 * t;
+    else if (aShape.z > 6.5) { float turn = aShape.w * 6.28 + t * (aShape.w - 0.5) * 9.0; up = vec2(cos(turn), sin(turn)); }
     else { up = vec2(0.0, 1.0); if (aShape.z < 4.5) size *= 0.5 + 0.5 * sqrt(t); else if (aShape.z > 5.5) size *= 1.0 - t * t; }
     vec2 offset = vec2(up.y, -up.x) * position.x + up * position.y * stretch;
     seen.xy += offset * size * 2.0;
@@ -97,12 +98,24 @@ const fragmentShader = `
       float swirl = noise(vSpot * 2.5 + vec2(t * 3.0, vState.z * 20.0));
       color = mix(color, vec3(0.93, 1.0, 1.0), clamp(rim * 0.9 + shine + smoothstep(0.62, 0.75, swirl) * 0.5, 0.0, 1.0));
       alpha = smoothstep(1.0, 0.94, far) * max(0.6, max(rim, shine));
-    } else {
+    } else if (look < 6.5) {
       vec2 p = abs(vSpot);
       float edge = max(p.x, p.x * 0.5 + p.y * 0.866) / 0.86;
       alpha = smoothstep(1.0, 0.9, edge);
       color = mix(color * 0.72, mix(color, vec3(1.0), 0.45), smoothstep(-0.8, 0.8, vSpot.y));
       color = mix(vec3(0.62, 0.09, 0.05), color, smoothstep(0.3, 0.42, edge));
+    } else {
+      float edge = 0.0;
+      float light = 0.0;
+      for (int i = 0; i < 6; i++) {
+        float side = float(i);
+        float angle = side * 1.047 + sin(vState.z * 37.0 + side * 4.1) * 0.35;
+        vec2 facet = vec2(cos(angle), sin(angle));
+        float reach = dot(vSpot, facet) / (0.68 + 0.2 * sin(vState.z * 53.0 + side * 2.3));
+        if (reach > edge) { edge = reach; light = facet.y; }
+      }
+      alpha = smoothstep(1.0, 0.93, edge);
+      color *= edge < 0.5 ? 1.08 : 0.8 + 0.3 * light;
     }
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color * alpha, alpha * cover);

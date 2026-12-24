@@ -1,4 +1,4 @@
-import { careful, casual, describeCard, growthOf, healthOf, levelOf, playPlan, skilled, spiral } from '../packages/sim/src/index.ts';
+import { careful, casual, describeCard, growthOf, healthOf, levelOf, playPlan, skilled, spiral, usualCompany } from '../packages/sim/src/index.ts';
 import type { Card, Strategy } from '../packages/sim/src/index.ts';
 
 const LAST_DIFFICULTY = Number(process.argv[2] ?? 10);
@@ -14,8 +14,9 @@ function cardsAt(difficulty: number): Card[] {
 
 function winRate(card: Card, rank: number, strategy: Strategy): number {
   const level = levelOf(card);
+  const { team, ranks, fusions } = usualCompany(rank);
   let wins = 0;
-  for (let seed = 1; seed <= GAMES; seed++) if (playPlan(level, seed, strategy(level, seed), true, { okibi: rank, shizuku: rank, hibana: rank }).status === 'won') wins += 1;
+  for (let seed = 1; seed <= GAMES; seed++) if (playPlan(level, seed, strategy(level, seed, team), true, ranks, fusions).status === 'won') wins += 1;
   return wins / GAMES;
 }
 

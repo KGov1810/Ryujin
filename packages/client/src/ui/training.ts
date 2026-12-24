@@ -1,14 +1,18 @@
-import { dragonIds, dragons, starterIds } from '@ryujin/sim';
-import type { DragonId, ThreatId } from '@ryujin/sim';
-import { abilities, elements, powerTexts, rarityTexts } from './bestiary.ts';
+import { dragonIds, dragons, soulIds, souls, starterIds, suits } from '@ryujin/sim';
+import type { DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
+import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { threatTexts } from './cards.ts';
-import { element, setText } from './dom.ts';
+import { createButton, element, setLabel, setText } from './dom.ts';
+import { SoulPicker } from './soul-picker.ts';
+import { showSoul } from './souls.ts';
+import { portraitOf } from './summon-tiles.ts';
 
 export interface Drill {
   threat: ThreatId;
   difficulty: number;
   place: number;
   team: DragonId[];
+  souls: Souls;
 }
 
 const STORAGE_KEY = 'ryujin.training';
@@ -19,15 +23,37 @@ const threats = Object.keys(threatTexts) as ThreatId[];
 
 type Choice = Omit<Drill, 'place'>;
 
-function readChoice(): Partial<Choice> {
+function keptSouls(team: readonly DragonId[], worn: Souls): Souls {
+  const kept = team.filter((id) => soulIds.includes(worn[id]!) && suits(worn[id]!, id));
+  return Object.fromEntries(kept.map((id) => [id, worn[id]]));
+}
+
+export function withSoul(worn: Souls, team: readonly DragonId[], soul: SoulId | null): Souls {
+  const next = { ...worn };
+  for (const id of team) {
+    if (!soul) delete next[id];
+    else if (suits(soul, id)) next[id] = soul;
+  }
+  return next;
+}
+
+export function parseChoice(stored: string): Partial<Choice> {
   try {
-    const { threat, difficulty, team } = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}') as Partial<Choice>;
+    const { threat, difficulty, team, souls: worn } = JSON.parse(stored) as Partial<Choice>;
     const known = dragonIds.filter((id) => Array.isArray(team) && team.includes(id)).slice(0, MAX_TEAM);
     return {
       ...(threats.includes(threat!) ? { threat: threat! } : {}),
       ...(Number.isInteger(difficulty) ? { difficulty: Math.min(MAX_DIFFICULTY, Math.max(1, difficulty!)) } : {}),
-      ...(known.length > 0 ? { team: known } : {}),
+      ...(known.length > 0 ? { team: known, souls: keptSouls(known, worn ?? {}) } : {}),
     };
+  } catch {
+    return {};
+  }
+}
+
+function readChoice(): Partial<Choice> {
+  try {
+    return parseChoice(localStorage.getItem(STORAGE_KEY) ?? '{}');
   } catch {
     return {};
   }
@@ -41,20 +67,14 @@ function saveChoice(choice: Choice): void {
   }
 }
 
-function createButton(className: string, choose: () => void): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.className = className;
-  button.addEventListener('click', choose);
-  return button;
-}
-
 export class Training {
   private readonly threatButtons = new Map<ThreatId, HTMLButtonElement>();
   private readonly dragonButtons = new Map<DragonId, HTMLButtonElement>();
+  private readonly wearers = new Map<DragonId, HTMLButtonElement>();
+  private readonly picker = new SoulPicker((team, soul) => this.change({ souls: withSoul(this.choice.souls, team, soul) }));
   private readonly slider = element<HTMLInputElement>('drill-difficulty');
   private readonly note = element('drill-note');
-  private choice: Choice = { threat: 'horde', difficulty: 1, team: [...starterIds] };
+  private choice: Choice = { threat: 'horde', difficulty: 1, team: [...starterIds], souls: {} };
 
   constructor(start: (drill: Drill) => void) {
     for (const id of threats) {
@@ -67,14 +87,14 @@ export class Training {
       button.dataset['element'] = elements[id];
       button.innerHTML = `<img src="./portraits/${id}.webp" alt="" loading="lazy" draggable="false"><span>${dragons[id].name}</span>`;
       this.dragonButtons.set(id, button);
+      this.wearers.set(id, this.createWearer(id));
     }
     element('drill-threats').append(...this.threatButtons.values());
     element('drill-dragons').append(...this.dragonButtons.values());
+    element('drill-souls').prepend(...this.wearers.values());
+    element('drill-everyone').addEventListener('click', () => this.picker.open(this.choice.team, this.choice.souls));
     this.slider.addEventListener('input', () => this.change({ difficulty: this.slider.valueAsNumber }));
-    element('drill-start').addEventListener('click', () => {
-      saveChoice(this.choice);
-      start({ ...this.choice, place: Math.trunc(Math.random() * PLACES) });
-    });
+    element('drill-start').addEventListener('click', () => start({ ...this.choice, place: Math.trunc(Math.random() * PLACES) }));
   }
 
   open(rank: number): void {
@@ -83,24 +103,33 @@ export class Training {
     this.change({ difficulty: Math.min(MAX_DIFFICULTY, rank), ...readChoice() });
   }
 
+  private createWearer(id: DragonId): HTMLButtonElement {
+    const button = createButton('wearer', () => this.picker.open([id], this.choice.souls));
+    button.dataset['element'] = elements[id];
+    button.innerHTML = `<img src="${portraitOf(id)}" alt="" loading="lazy" draggable="false"><i class="soul-badge"></i><span><b>${dragons[id].name}</b><small></small></span>`;
+    return button;
+  }
+
   private toggle(id: DragonId): void {
-    const { team } = this.choice;
+    const { team, souls: worn } = this.choice;
     const { name, rarity, cost, power, range } = dragons[id];
     if (team.includes(id)) {
-      this.change({ team: team.filter((other) => other !== id) });
+      const rest = team.filter((other) => other !== id);
+      this.change({ team: rest, souls: keptSouls(rest, worn) });
       return;
     }
     if (team.length === MAX_TEAM) {
       setText(this.note, `${MAX_TEAM} dragons au maximum : retires-en un d’abord.`);
       return;
     }
-    setText(this.note, `${name}, ${rarityTexts[rarity]}, coûte ${cost}. ${abilities[id]} ${power.name}\u00a0: ${powerTexts[id](power.range ?? range)}`);
+    setText(this.note, `${name}, ${rarityTexts[rarity]}, coûte ${cost}. ${abilityOf(id)} ${power.name}\u00a0: ${powerTexts[id](power.range ?? range)}`);
     this.change({ team: dragonIds.filter((other) => other === id || team.includes(other)) });
   }
 
   private change(part: Partial<Choice>): void {
     this.choice = { ...this.choice, ...part };
-    const { threat, difficulty, team } = this.choice;
+    saveChoice(this.choice);
+    const { threat, difficulty, team, souls: worn } = this.choice;
     for (const [id, button] of this.threatButtons) button.setAttribute('aria-pressed', String(id === threat));
     for (const [id, button] of this.dragonButtons) button.setAttribute('aria-pressed', String(team.includes(id)));
     setText(element('drill-advice'), threatTexts[threat].advice);
@@ -108,5 +137,20 @@ export class Training {
     setText(element('drill-level'), String(difficulty));
     setText(element('drill-count'), `${team.length} sur ${MAX_TEAM}`);
     element<HTMLButtonElement>('drill-start').disabled = team.length === 0;
+    this.showSouls(team, worn);
+  }
+
+  private showSouls(team: readonly DragonId[], worn: Souls): void {
+    element('drill-wearing').hidden = team.length === 0;
+    element('drill-everyone').hidden = team.length < 2;
+    setText(element('drill-worn'), `${team.filter((id) => worn[id]).length} sur ${team.length}`);
+    for (const [id, button] of this.wearers) {
+      const soul = worn[id];
+      button.hidden = !team.includes(id);
+      button.dataset['rarity'] = soul ? souls[soul].rarity : '';
+      showSoul(button.querySelector('i')!, soul);
+      setText(button.querySelector('small')!, soul ? souls[soul].name : 'Aucune');
+      setLabel(button, `${dragons[id].name}, ${soul ? `âme ${souls[soul].name}` : 'aucune âme'}`);
+    }
   }
 }

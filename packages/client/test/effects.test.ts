@@ -89,3 +89,32 @@ it('drops gold seals for the energy an enemy gives, and none when it gives nothi
   effects.puff(to, 0);
   expect(looks()).not.toContain('seal');
 });
+
+it('gilds a doubled attack with a few golden sparks only', async () => {
+  const { Sparks } = await import('../src/scene/sparks.ts');
+  const emit = vi.spyOn(Sparks.prototype, 'emit');
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  effects.rage(from, Array.from({ length: 12 }, () => to));
+  expect(emit.mock.calls.length).toBeGreaterThan(0);
+  wait(0.3);
+  expect(drawn()).toBe(1);
+  expect(emit.mock.calls.length).toBeLessThan(50);
+  expect(new Set(emit.mock.calls.map(([{ look }]) => look))).toEqual(new Set(['sun', 'shard']));
+  wait(0.7);
+  expect(drawn()).toBe(0);
+});
+
+it('forgets the spells of a battle that was left', async () => {
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  effects.storm('lightning', Array.from({ length: 12 }, () => to));
+  wait(0.1);
+  expect(drawn()).toBeGreaterThan(0);
+  effects.clear();
+  expect(drawn()).toBe(0);
+  wait(0.5);
+  expect(drawn()).toBe(0);
+  effects.breathe(from, to);
+  expect(drawn()).toBeGreaterThan(0);
+});

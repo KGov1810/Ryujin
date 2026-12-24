@@ -14,6 +14,14 @@ export function safeArea(): { top: number; bottom: number } {
   return { top: read('top'), bottom: read('bottom') };
 }
 
+export function createButton(className: string, choose: () => void): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = className;
+  button.addEventListener('click', choose);
+  return button;
+}
+
 export function setText(target: HTMLElement, value: string): void {
   if (target.textContent !== value) target.textContent = value;
 }

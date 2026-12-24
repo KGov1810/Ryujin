@@ -16,6 +16,9 @@ const FROST = 1.2;
 const FALL = 0.3;
 const MANY = 14;
 const CALM_SHARE = 0.3;
+const RAGE_FLIGHT = 0.16;
+const RAGE_HITS = 4;
+const golds = ['#fff3b0', '#ffd84a', '#ffb51f'] as const;
 const FULL_TURN = Math.PI * 2;
 
 interface Delayed {
@@ -27,6 +30,10 @@ const spread = (amount: number) => (Math.random() - 0.5) * 2 * amount;
 const between = (low: number, high: number) => low + Math.random() * (high - low);
 const pick = <T>(list: readonly T[]): T => list[Math.trunc(Math.random() * list.length)]!;
 const around = (angle: number, pace: number, rise: number) => new THREE.Vector3(Math.cos(angle) * pace, rise, Math.sin(angle) * pace);
+
+const boulders = ['#b9aea2', '#9c9188', '#c9b79f'] as const;
+const ROCK_SECONDS = 1;
+const ROCK_WEIGHT = 20;
 
 interface Tint {
   ball: string;
@@ -161,6 +168,17 @@ export class Effects {
       const velocity = around(share * FULL_TURN * waves, radius * between(0.7, 1.5), between(2, 4.2));
       this.sparks.emit({ look: 'shard', at: center.clone().setY(center.y + 0.2), velocity, color: pick(rubble[kind]), size: between(0.09, 0.17), span: between(0.45, 0.65), gravity: 9 });
     });
+  }
+
+  hurl(center: THREE.Vector3, radius: number, rocks: readonly THREE.Vector3[], strays: number): void {
+    const beside = Array.from({ length: strays }, () => center.clone().add(around(between(0, FULL_TURN), radius * between(0.3, 1), 0)));
+    for (const to of [...rocks, ...beside]) {
+      const from = center.clone().add(around(between(0, FULL_TURN), radius * between(0.1, 0.4), 0.3));
+      const velocity = to.clone().sub(from).divideScalar(ROCK_SECONDS);
+      velocity.y += (ROCK_WEIGHT * ROCK_SECONDS) / 2;
+      this.sparks.emit({ look: 'rock', at: from, velocity, color: pick(boulders), size: between(0.3, 0.42), span: ROCK_SECONDS, gravity: ROCK_WEIGHT });
+      this.later(ROCK_SECONDS, () => this.rings.burst('dust', to, 0.8, 0.4, to.y));
+    }
   }
 
   gust(from: THREE.Vector3, to: THREE.Vector3, strong: boolean): void {
@@ -322,6 +340,17 @@ export class Effects {
     for (const [wait, radius] of [[0.2, 3.4], [0.34, 2.2]] as const) this.later(wait, () => this.rings.burst('void', place, radius, 0.7, place.y));
   }
 
+  rage(from: THREE.Vector3, points: readonly THREE.Vector3[]): void {
+    this.sparks.emit({ look: 'sun', at: from, color: '#ffc93a', size: 0.9, span: 0.3 });
+    for (const point of points.slice(0, RAGE_HITS)) {
+      this.sparks.emit({ look: 'shard', at: from, velocity: point.clone().sub(from).divideScalar(RAGE_FLIGHT), color: '#ffd84a', size: 0.2, span: RAGE_FLIGHT });
+      this.later(RAGE_FLIGHT, () => {
+        this.sparks.emit({ look: 'sun', at: point, color: '#ffb51f', size: 1.25, span: 0.4 });
+        this.several(8, (share) => this.sparks.emit({ look: 'shard', at: point, velocity: around(share * FULL_TURN, between(2.4, 3.6), between(1.4, 3)), color: pick(golds), size: between(0.12, 0.18), span: 0.45, gravity: 5 }));
+      });
+    }
+  }
+
   puff(at: THREE.Vector3, energy: number): void {
     this.several(6, () => this.sparks.emit({ look: 'smoke', at: at.clone().setY(at.y + 0.4), velocity: new THREE.Vector3(spread(1.2), between(0.2, 1.4), spread(1.2)), color: pick(['#efe6d6', '#cfc2b0', '#a99c90']), size: between(0.2, 0.34), span: 0.5 }));
     for (let i = 0; i < energy * 3; i++) this.sparks.emit({ look: 'seal', at: at.clone().setY(at.y + 0.5), velocity: new THREE.Vector3(spread(0.45), between(2.4, 3.4), spread(0.45)), color: '#ffcf3f', size: 0.13, span: 0.7, gravity: 1 });
@@ -334,6 +363,11 @@ export class Effects {
 
   alarm(at: THREE.Vector3): void {
     this.several(16, () => this.sparks.emit({ look: 'shard', at: at.clone().setY(0.8), velocity: new THREE.Vector3(spread(2.4), between(0.4, 2.8), spread(2.4)), color: pick(['#ff4a3a', '#ff9a7a']), size: 0.12, span: 0.5, gravity: 4 }));
+  }
+
+  clear(): void {
+    this.delayed.length = 0;
+    for (const pool of this.pools) pool.clear();
   }
 
   update(elapsed: number): void {

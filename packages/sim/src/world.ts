@@ -5,7 +5,7 @@ import type { Hex } from './hex.ts';
 import type { Biome, Level, Wave } from './levels.ts';
 import { ruleIds, ruleOf } from './modifiers.ts';
 import type { ChallengeId, RuleId } from './modifiers.ts';
-import { growthOf } from './progression.ts';
+import { growthOf, MAX_RANK, STARTING_TEAM, teamSize } from './progression.ts';
 import { createRandom } from './random.ts';
 import type { Random } from './random.ts';
 import { parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from './terrains.ts';
@@ -29,10 +29,15 @@ export const SANCTUARY: Hex = { q: 0, r: 0 };
 
 const WORLD_SEED = 20261222;
 const LIVES = 20;
-const EARLY_HEALTH = [122, 141, 145, 142];
+const EARLY_HEALTH = [122, 146, 147, 142];
 const HEALTH = 113;
 const EARLY_EFFORT = [86, 93, 96, 98];
 const EFFORT = 100;
+const RINGS_PER_DRAGON = 10;
+const HEALTH_PER_RING = 2;
+const HEALTH_PER_DRAGON = 20;
+const FIRST_CROWD = 73;
+const STRENGTH_PER_DRAGON = 32;
 const START_ENERGY = 5;
 const NEIGHBOR_COLORS = 3;
 const FIRST_SPECIAL_CELLS = 2;
@@ -40,6 +45,7 @@ const FIRST_RULES = 3;
 const FIRST_DENS = 6;
 const DEN_BLOCK = { q: 5, r: 4 };
 const DEN_DELAY = 260;
+const DEN_STRENGTH = 135;
 const MIN_WAVES = 5;
 const MAX_WAVES = 8;
 const relief: Record<RuleId, number> = { fog: 62, march: 88, pack: 98, twin: 97, famine: 100, fury: 97 };
@@ -90,12 +96,18 @@ function waveCount(difficulty: number): number {
   return Math.min(MAX_WAVES, MIN_WAVES - 1 + difficulty);
 }
 
-export function healthOf(difficulty: number): number {
-  return Math.trunc((growthOf(difficulty) * (EARLY_HEALTH[difficulty - 1] ?? HEALTH)) / 10_000);
+function crowdFactor(difficulty: number): number {
+  const ring = Math.min(difficulty, MAX_RANK);
+  return Math.max(100, FIRST_CROWD + HEALTH_PER_RING * ring + HEALTH_PER_DRAGON * Math.trunc(ring / RINGS_PER_DRAGON));
 }
 
-export function effortOf(difficulty: number, rank: number): Effort {
-  const ratio = Math.trunc((growthOf(difficulty) * (EARLY_EFFORT[difficulty - 1] ?? EFFORT)) / growthOf(rank));
+export function healthOf(difficulty: number): number {
+  return Math.trunc((growthOf(difficulty) * (EARLY_HEALTH[difficulty - 1] ?? HEALTH) * crowdFactor(difficulty)) / 1_000_000);
+}
+
+export function effortOf(difficulty: number, rank: number, team = teamSize(rank)): Effort {
+  const strength = growthOf(rank) * (100 + STRENGTH_PER_DRAGON * (team - STARTING_TEAM));
+  const ratio = Math.trunc((growthOf(difficulty) * (EARLY_EFFORT[difficulty - 1] ?? EFFORT) * crowdFactor(difficulty)) / strength);
   if (ratio <= 90) return 'easy';
   if (ratio <= 107) return 'fair';
   return ratio <= 125 ? 'hard' : 'brutal';
@@ -116,9 +128,10 @@ export function levelOf(card: Card): Level {
   const { toughness, twinToughness } = forest[card.terrain]!;
   const { path, detour, obstacles, highlands, circles } = parsed[card.terrain]!;
   const tough = (rule === 'twin' ? twinToughness : toughness)[threat];
-  const strength = Math.trunc((healthOf(difficulty) * tough * effects.health * (rule ? relief[rule] : 100)) / 1_000_000);
+  const health = Math.trunc((healthOf(difficulty) * (den ? DEN_STRENGTH : 100)) / 100);
+  const strength = Math.trunc((health * tough * effects.health * (rule ? relief[rule] : 100)) / 1_000_000);
   const waves = wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3));
-  const finale: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * healthOf(difficulty) * toughness.siege) / 10_000), groups: [...denFinale] };
+  const finale: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * health * toughness.siege) / 10_000), groups: [...denFinale] };
   return {
     id: `forest:${hex.q}:${hex.r}`,
     name: 'La forêt',

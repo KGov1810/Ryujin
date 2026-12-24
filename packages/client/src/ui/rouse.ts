@@ -188,7 +188,7 @@ export function rouse(button: HTMLButtonElement, at?: { x: number; y: number }):
 export function watchButtons(root: HTMLElement): void {
   const buttonOf = ({ target }: Event) => {
     const button = target instanceof Element ? target.closest('button') : null;
-    return button && !button.disabled ? button : null;
+    return button && !button.disabled && !button.closest('dialog') ? button : null;
   };
   const options = { capture: true, passive: true };
   root.addEventListener('pointerdown', (event) => {

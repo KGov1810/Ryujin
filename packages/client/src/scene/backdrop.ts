@@ -8,8 +8,9 @@ const SAMPLES = 4;
 const fragmentShader = `
   uniform sampler2D uColor;
   uniform highp sampler2D uDepth;
+  uniform vec2 uShift;
   void main() {
-    ivec2 spot = ivec2(gl_FragCoord.xy);
+    ivec2 spot = clamp(ivec2(gl_FragCoord.xy + uShift), ivec2(0), textureSize(uColor, 0) - 1);
     gl_FragColor = texelFetch(uColor, spot, 0);
     gl_FragDepth = texelFetch(uDepth, spot, 0).r;
   }
@@ -23,7 +24,7 @@ function pictureOf({ x: width, y: height }: THREE.Vector2): THREE.WebGLRenderTar
 export class Backdrop {
   readonly object = new THREE.Mesh(
     new THREE.PlaneGeometry(2, 2),
-    new THREE.ShaderMaterial({ uniforms: { uColor: { value: null }, uDepth: { value: null } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader, depthFunc: THREE.AlwaysDepth }),
+    new THREE.ShaderMaterial({ uniforms: { uColor: { value: null }, uDepth: { value: null }, uShift: { value: new THREE.Vector2() } }, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader, depthFunc: THREE.AlwaysDepth }),
   );
   private picture: THREE.WebGLRenderTarget | null = null;
   private expired = true;
@@ -40,22 +41,32 @@ export class Backdrop {
     this.expired = true;
   }
 
-  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
-    this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-    renderer.getDrawingBufferSize(this.size);
-    const isResting = this.view.equals(this.lastView);
-    this.lastView.copy(this.view);
-    const isCurrent = !this.expired && this.view.equals(this.pictured) && this.picture?.width === this.size.x && this.picture.height === this.size.y;
-    if (!isCurrent && !isResting) {
+  render(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    const shift = camera.view?.enabled ? { ...camera.view } : null;
+    if (shift) camera.clearViewOffset();
+    const isReady = this.prepare(renderer, scene, camera);
+    if (shift) camera.setViewOffset(shift.fullWidth, shift.fullHeight, shift.offsetX, shift.offsetY, shift.width, shift.height);
+    if (!isReady) {
       renderer.render(scene, camera);
       return;
     }
-    if (!isCurrent) this.take(renderer, scene, camera);
+    const ratio = renderer.getPixelRatio();
+    (this.object.material.uniforms['uShift']!.value as THREE.Vector2).set(shift?.offsetX ?? 0, -(shift?.offsetY ?? 0)).multiplyScalar(ratio).round();
     camera.layers.set(MOVING);
     this.object.visible = true;
     renderer.render(scene, camera);
     this.object.visible = false;
     camera.layers.enable(SCENERY);
+  }
+
+  private prepare(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): boolean {
+    this.view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    renderer.getDrawingBufferSize(this.size);
+    const isResting = this.view.equals(this.lastView);
+    this.lastView.copy(this.view);
+    const isCurrent = !this.expired && this.view.equals(this.pictured) && this.picture?.width === this.size.x && this.picture.height === this.size.y;
+    if (!isCurrent && isResting) this.take(renderer, scene, camera);
+    return isCurrent || isResting;
   }
 
   private take(renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
@@ -71,6 +82,7 @@ export class Backdrop {
     renderer.setRenderTarget(this.picture);
     renderer.render(scene, camera);
     renderer.setRenderTarget(null);
+    camera.layers.enable(MOVING);
     this.pictured.copy(this.view);
     this.expired = false;
   }

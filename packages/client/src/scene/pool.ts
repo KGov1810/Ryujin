@@ -59,7 +59,15 @@ export class Pool {
       this.warmingUp = false;
       return;
     }
-    if (this.time.value < this.end || !this.object.visible) return;
+    if (this.time.value >= this.end && this.object.visible) this.empty();
+  }
+
+  clear(): void {
+    this.end = this.time.value;
+    if (!this.warmingUp) this.empty();
+  }
+
+  private empty(): void {
     this.object.visible = false;
     this.object.geometry.instanceCount = 0;
     this.next = 0;

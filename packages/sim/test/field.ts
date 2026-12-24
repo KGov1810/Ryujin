@@ -10,9 +10,11 @@ export function road(groups: [EnemyKind, number, number?][], health = HARDY): Le
   return { ...forestEdge, columns: COLUMNS, rows: 5, path: row, obstacles: [], startEnergy: 400, waves: [{ delay: 1, health, groups: groups.map(([enemy, count, every = 6]) => ({ enemy, count, every })) }] };
 }
 
-export function field(...groups: [EnemyKind, number, number?][]): Battle {
-  return createBattle(road(groups), 3, sameRank(dragonIds, 1));
+export function fusedField(fusions: number, ...groups: [EnemyKind, number, number?][]): Battle {
+  return createBattle(road(groups), 3, sameRank(dragonIds, 1), sameRank(dragonIds, fusions));
 }
+
+export const field = (...groups: [EnemyKind, number, number?][]): Battle => fusedField(0, ...groups);
 
 export function wait(battle: Battle, ticks: number, ...commands: Command[]): BattleEvent[] {
   const events = [...step(battle, commands)];

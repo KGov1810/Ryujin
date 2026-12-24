@@ -17,6 +17,7 @@
     "balance": "node scripts/balance.ts",
     "balance:world": "node scripts/balance-world.ts",
     "balance:dragons": "node scripts/balance-dragons.ts",
+    "balance:souls": "node scripts/balance-souls.ts",
     "terrains": "node scripts/terrains.ts && npm run calibrate",
     "calibrate": "node scripts/calibrate.ts",
     "models": "node scripts/models.ts",

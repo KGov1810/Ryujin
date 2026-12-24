@@ -4,7 +4,7 @@ import type { Player } from '@ryujin/server/protocol';
 import { openMap, tapPlace, waitForGame } from './explorer.ts';
 
 const SMALL = { width: 320, height: 568 };
-const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], won: [] };
+const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], won: [] };
 
 async function openAsMember(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
@@ -193,7 +193,7 @@ test('energy and shards have their own icons', async ({ page }) => {
   const [reserve, price, shard] = [await pictureOf('.energy .gem'), await pictureOf('.card-cost .gem'), await pictureOf('#map-top .shard')];
   for (const picture of [reserve, price, shard]) expect(picture).toMatch(/^url\(/);
   expect(new Set([reserve, price, shard]).size).toBe(3);
-  await expect(page.locator('.shard')).toHaveCount(4);
+  await expect(page.locator('.shard')).toHaveCount(7);
   const loads = await page.evaluate(
     (pictures) => Promise.all(pictures.map((picture) => {
       const image = new Image();
