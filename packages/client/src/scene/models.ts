@@ -27,6 +27,9 @@ const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
 const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames]);
 const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
+// browsers keep a model for a month: a new address makes them fetch the one that replaced it
+const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2' };
+
 const ready = new Map<ModelName, HunterModel & Partial<Model>>();
 const loading = new Set<ModelName>();
 
@@ -39,7 +42,8 @@ async function picture(url: string): Promise<THREE.Texture> {
 
 async function load(name: ModelName): Promise<void> {
   const url = `./models/${name}`;
-  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb`), picture(`${url}.webp`), sculpted.has(name) ? picture(`${url}-mask.webp`) : undefined]);
+  const version = renewed[name] ?? '';
+  const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb${version}`), picture(`${url}.webp${version}`), sculpted.has(name) ? picture(`${url}-mask.webp${version}`) : undefined]);
   map.colorSpace = THREE.SRGBColorSpace;
   let geometry: THREE.BufferGeometry | undefined;
   gltf.scene.traverse((node) => {

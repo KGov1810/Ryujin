@@ -31,7 +31,7 @@ All models except Kodama were generated with Meshy (meshy.ai) on 2026-12-22 and 
 | Healer (`healer`) | `Meshy_AI_Green_Robe_Mage_20261222_image-to-3d-texture.glb` |
 | Colossus (`colossus`) | `Meshy_AI_Armored_Ogre_Warrior_20261222_image-to-3d-texture.glb` |
 
-Shizuku's Meshy model was reworked in Blender, on a script written for this project, into a coiled body without legs, then converted with the same script.
+Shizuku's Meshy model was reworked in Blender, on a script written for this project, into a coiled body without legs, then converted with the same script. The Blender scripts of Shizuku and Kodama are not in this repository.
 
 Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
 
