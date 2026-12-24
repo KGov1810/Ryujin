@@ -30,6 +30,7 @@ map.explore(Array.from({ length: won * 2 }, (_, index) => spiral(index)).filter(
 
 const whole = (value: number): string => String(Math.round(value));
 const frames: number[] = [];
+let slowest = 0;
 let before = performance.now();
 let since = 0;
 let time = 0;
@@ -50,6 +51,7 @@ function sayResult(): void {
     `Pire seconde : ${whole(Math.min(...seconds))}`,
     `Image la plus longue : ${whole(Math.max(...frames) * 1000)} ms`,
     `Netteté : ${stage.sharpness.toFixed(2)}`,
+    `Calcul le plus long : ${whole(slowest)} ms`,
   ].join('\n');
 }
 
@@ -64,7 +66,9 @@ function next(now: number): void {
     map.drag(260 * elapsed * Math.cos(run * 0.7), 200 * elapsed * Math.cos(run * 1.4));
     report.textContent = `Essai en cours : encore ${Math.ceil(LENGTH - run)} s`;
   }
+  const start = performance.now();
   map.update(Math.min(elapsed, 0.1), time);
+  if (run > 0) slowest = Math.max(slowest, performance.now() - start);
   stage.render(map.camera, elapsed);
   if (run >= LENGTH) return sayResult();
   requestAnimationFrame(next);

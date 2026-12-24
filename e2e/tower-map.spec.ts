@@ -133,3 +133,36 @@ test('the mist is pale grey over a dark forest', async ({ page }) => {
   expect(lightness(mist)).toBeLessThan(0.95);
   expect(lightness(await colorAt(page, { q: -0.3, r: 0.6 }))).toBeLessThan(0.35);
 });
+
+test('moving the map compiles no shader again', async ({ page }) => {
+  await page.addInitScript(() => {
+    const context = WebGL2RenderingContext.prototype;
+    const { linkProgram } = context;
+    Object.assign(window, { links: 0 });
+    context.linkProgram = function (program) {
+      (window as unknown as { links: number }).links++;
+      linkProgram.call(this, program);
+    };
+  });
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  const links = await page.evaluate(async () => {
+    const { map, stage } = window.ryujin!.game;
+    const count = (): number => (window as unknown as { links: number }).links;
+    const draw = async (): Promise<void> => {
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+    };
+    await draw();
+    stage.isBlank = true;
+    const before = count();
+    const ground = (): string => map.object.children.map(({ children }) => children[0]?.uuid).join();
+    const land = ground();
+    for (const q of [3, 0]) {
+      map.glideTo({ q, r: 0 }, true);
+      await draw();
+    }
+    return { moved: ground() !== land, compiled: count() - before };
+  });
+  expect(links).toEqual({ moved: true, compiled: 0 });
+});

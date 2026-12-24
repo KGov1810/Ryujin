@@ -15,6 +15,7 @@ const PUFFS = 256;
 const PUFF_SPAN = 14;
 const GROUND_ZOOM = 1.9;
 const SKIRT = { size: 160, depth: 0.05 };
+export const LAST = { ground: 1, skirt: 2 };
 const evening = { ground: ['#26452f', '#4d6638'], wild: '#1b3229', bloom: '#56694c', path: '#8f8983', rock: '#59627d' } satisfies Partial<Biome>;
 
 const smooth = (from: number, to: number, value: number): number => THREE.MathUtils.smoothstep(value, from, to);
@@ -91,9 +92,7 @@ function puffsTexture(): THREE.DataTexture {
   const { size, data } = drawPuffs();
   puffs = new THREE.DataTexture(data, size, size);
   puffs.wrapS = puffs.wrapT = THREE.RepeatWrapping;
-  puffs.magFilter = THREE.LinearFilter;
-  puffs.minFilter = THREE.LinearMipmapLinearFilter;
-  puffs.generateMipmaps = true;
+  puffs.magFilter = puffs.minFilter = THREE.LinearFilter;
   puffs.needsUpdate = true;
   return puffs;
 }
@@ -102,8 +101,9 @@ const mistDeclared = `
   uniform sampler2D uPuffs;
   vec3 underMist(vec3 color, vec3 at, vec2 above, float near, float far) {
     float cover = max(near * 0.85, far);
-    vec2 wide = texture2D(uPuffs, above / ${PUFF_SPAN.toFixed(1)} + uTime * vec2(0.0045, 0.0016)).rg;
-    vec2 fine = texture2D(uPuffs, vec2(above.x * 0.8 + above.y * 0.6, above.y * 0.8 - above.x * 0.6) / 6.1 - uTime * vec2(0.0032, -0.0041)).rg;
+    if (cover < 0.004) return color;
+    vec2 wide = textureLod(uPuffs, above / ${PUFF_SPAN.toFixed(1)} + uTime * vec2(0.0045, 0.0016), 0.0).rg;
+    vec2 fine = textureLod(uPuffs, vec2(above.x * 0.8 + above.y * 0.6, above.y * 0.8 - above.x * 0.6) / 6.1 - uTime * vec2(0.0032, -0.0041), 0.0).rg;
     vec2 puff = wide * 0.72 + fine * 0.28;
     float height = 0.56 + (puff.x - 0.5) * 1.15;
     float light = clamp(0.5 + (puff.y - 0.7) * 2.3, 0.0, 1.0);
@@ -131,7 +131,10 @@ const laidMist = `
 const marksDeclared = `
   uniform sampler2D uPast;
   uniform float uShare;
-  float mistAt(vec2 at) { return mix(texture2D(uPast, at).a, texture2D(uMarks, at).a, uShare); }
+  float mistAt(vec2 at) {
+    float now = textureLod(uMarks, at, 0.0).a;
+    return uShare < 1.0 ? mix(textureLod(uPast, at, 0.0).a, now, uShare) : now;
+  }
 `;
 
 const moonlight = `
@@ -203,5 +206,6 @@ export function duskSkirt(): THREE.Mesh {
   const skirt = new THREE.Mesh(new THREE.PlaneGeometry(SKIRT.size, SKIRT.size).rotateX(-Math.PI / 2), material);
   skirt.position.y = -SKIRT.depth;
   skirt.frustumCulled = false;
+  skirt.renderOrder = LAST.skirt;
   return skirt;
 }

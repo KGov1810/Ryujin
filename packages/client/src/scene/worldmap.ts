@@ -6,7 +6,7 @@ import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
 import { buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
-import { duskGround, duskProps, duskSkirt, duskTowers } from './dusk.ts';
+import { duskGround, duskProps, duskSkirt, duskTowers, LAST } from './dusk.ts';
 import type { Veil } from './dusk.ts';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
@@ -199,6 +199,8 @@ export class WorldMap {
   private selected: Hex | null = null;
   private kit: TowerKit | null = null;
   private readonly skirt = duskSkirt();
+  private outdated: THREE.Object3D[] = [];
+  private isDrawn = false;
 
   constructor(biome: Biome) {
     this.biome = biome;
@@ -315,6 +317,7 @@ export class WorldMap {
 
   update(elapsed: number, time: number, still = false): void {
     if (!still) breeze.value = time;
+    if (this.isDrawn) this.clearOutdated();
     this.target.lerp(this.wanted, Math.min(1, elapsed * 7));
     this.lift += (this.wantedLift - this.lift) * Math.min(1, elapsed * 7);
     const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
@@ -405,8 +408,16 @@ export class WorldMap {
     });
   }
 
+  private clearOutdated(): void {
+    for (const old of this.outdated) discard(old);
+    this.outdated = [];
+  }
+
   private rebuild(): void {
-    const old = [...this.tiles.children];
+    if (this.isDrawn) this.clearOutdated();
+    this.outdated.push(...this.tiles.children.filter((child) => !(child instanceof THREE.Sprite)));
+    this.tiles.clear();
+    this.isDrawn = false;
     const cells: { hex: Hex; kind: Place }[] = [];
     for (let q = -VIEW_RADIUS; q <= VIEW_RADIUS; q++) {
       for (let r = Math.max(-VIEW_RADIUS, -q - VIEW_RADIUS); r <= Math.min(VIEW_RADIUS, -q + VIEW_RADIUS); r++) {
@@ -421,6 +432,8 @@ export class WorldMap {
     const { x, z, width, depth } = marks.area;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), duskGround(this.biome, veil));
     ground.position.set(x + width / 2, 0, z + depth / 2);
+    ground.renderOrder = LAST.ground;
+    ground.onAfterRender = () => (this.isDrawn = true);
     const stands = cells.flatMap(({ hex, kind }) => this.standOf(hex, kind) ?? []);
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
     this.tiles.add(ground, ...this.plant(cells, trails, veil), this.shine(stands, marks));
@@ -434,10 +447,6 @@ export class WorldMap {
       badge.scale.setScalar(0.8);
       badge.renderOrder = 8;
       this.tiles.add(badge);
-    }
-    for (const child of old) {
-      if (child instanceof THREE.Sprite) child.removeFromParent();
-      else discard(child);
     }
     this.select(this.selected);
   }
