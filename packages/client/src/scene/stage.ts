@@ -14,7 +14,10 @@ export class Stage {
   private readonly backdrop = new Backdrop();
   private readonly dimmer = new Dimmer([this.shade, this.sun]);
   isStill = false;
+  isBlank = true;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
+  private readonly asideQuality = new Quality(this.quality.ratio);
+  private current = this.quality;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -25,6 +28,7 @@ export class Stage {
     this.speedUpFlat();
     canvas.addEventListener('webglcontextrestored', () => {
       this.speedUpFlat();
+      this.isBlank = true;
       this.refreshShadows();
     });
     this.scene.background = this.sky;
@@ -72,6 +76,7 @@ export class Stage {
 
   resize(width: number, height: number): void {
     this.renderer.setSize(width, height, false);
+    this.isBlank = true;
   }
 
   setFog(distance: number): void {
@@ -80,11 +85,24 @@ export class Stage {
   }
 
   render(camera: THREE.PerspectiveCamera, elapsed: number, isBusy = false): void {
-    if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
+    this.follow(this.quality, elapsed);
     this.dimmer.update(elapsed);
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
     if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera, this.dimmer.light);
     else this.renderer.render(this.scene, camera);
+  }
+
+  renderAside(scene: THREE.Scene, camera: THREE.PerspectiveCamera, elapsed: number): void {
+    this.follow(this.asideQuality, elapsed);
+    this.isStill = false;
+    this.renderer.render(scene, camera);
+  }
+
+  private follow(quality: Quality, elapsed: number): void {
+    this.isBlank = false;
+    this.current = quality;
+    quality.update(elapsed);
+    if (this.renderer.getPixelRatio() !== quality.ratio) this.renderer.setPixelRatio(quality.ratio);
   }
 
   get isLost(): boolean {
@@ -92,10 +110,10 @@ export class Stage {
   }
 
   get framesPerSecond(): number {
-    return this.quality.framesPerSecond;
+    return this.current.framesPerSecond;
   }
 
   get sharpness(): number {
-    return this.quality.ratio;
+    return this.current.ratio;
   }
 }

@@ -30,13 +30,14 @@ import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
 import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
+import { Scenery } from './ui/summon-scenery.ts';
 import { Summon } from './ui/summon.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 
 declare global {
   interface Window {
-    ryujin?: { game: Game; atlas: Atlas; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
+    ryujin?: { game: Game; atlas: Atlas; scenery: Scenery; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
   }
 }
 
@@ -174,6 +175,7 @@ function boot(): void {
   function openSummon(): void {
     show('summon');
     summon.open();
+    scenery.open();
   }
 
   function openHoard(): void {
@@ -339,7 +341,7 @@ function boot(): void {
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
   if (debug) {
-    window.ryujin = { game, atlas, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, { seed }), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, { card: describeCard(hex), seed: 1 }) };
+    window.ryujin = { game, atlas, get scenery() { return scenery; }, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, { seed }), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, { card: describeCard(hex), seed: 1 }) };
     element('meter').hidden = false;
   }
 
@@ -356,6 +358,7 @@ function boot(): void {
   }, (error) => hud.say(explainOutcome(error), 8000));
   const profile = new Profile(account, show);
   const summon = new Summon(account);
+  const scenery = new Scenery(game, summon);
   const hoard = new Hoard(account);
   const equipment = new Equipment(account, picker);
   const collection = new Collection(account, equipment, openSummon);
@@ -366,7 +369,7 @@ function boot(): void {
 
   let previous = 0;
   function loop(now: number): void {
-    if (!summon.hidesTheScene && !hoard.hidesTheScene) {
+    if (!scenery.frame(now) && !summon.hidesTheScene && !hoard.hidesTheScene) {
       game.frame(now);
       hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
     }

@@ -5,6 +5,7 @@ import type { Account } from '../account.ts';
 import { element, setLabel, setText } from './dom.ts';
 import { Rite } from './rite.ts';
 import { Ceremony } from './summon-ceremony.ts';
+import type { Moment } from './summon-shots.ts';
 import { describePurse, describeShards, describeTotal, formatCount, formatShare, groupByDay, missingShards, priceOf, shareOf } from './summon-texts.ts';
 import { create, createDrawTile, createTile, titleOf } from './summon-tiles.ts';
 
@@ -43,6 +44,7 @@ export class Summon extends Rite {
     [1, element<HTMLButtonElement>('summon-one')],
     [10, element<HTMLButtonElement>('summon-ten')],
   ]);
+  private called = 0;
   private reading = 0;
   private isRead = false;
 
@@ -56,6 +58,10 @@ export class Summon extends Rite {
 
   protected get pending(): SummonRequest | null {
     return this.account.pendingSummon;
+  }
+
+  get moment(): Moment | null {
+    return this.ceremony.moment ?? (this.busy ? { phase: 'calling', time: performance.now() - this.called } : null);
   }
 
   override open(): void {
@@ -83,6 +89,7 @@ export class Summon extends Rite {
   }
 
   protected async perform(request: SummonRequest): Promise<void> {
+    this.called = performance.now();
     this.reading += 1;
     const { draws } = await this.account.summon(request);
     if (!this.panel.hidden) await this.ceremony.play(draws, () => this.account.confirmSummon());

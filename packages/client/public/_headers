@@ -19,3 +19,6 @@
 
 /portraits/*
   Cache-Control: public, no-cache
+
+/summon/*
+  Cache-Control: public, no-cache

@@ -28,10 +28,15 @@
   background: linear-gradient(#1b2044, #131629 62%, #1e2233);
 }
 
-.gateway { position: relative; width: 100%; height: 176px; background: var(--stars); overflow: hidden; }
-.gateway .gate { position: absolute; inset: 14px 0 0; background: var(--gate); }
-.gateway .halo { position: absolute; left: 50%; bottom: -30px; width: 210px; height: 210px; margin-left: -105px; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, #a9c6ff 16%, #4d6fd0 38%, rgb(77 111 208 / 0)); animation: summon-breathe 3.2s ease-in-out infinite alternate; }
+#altar { --gateway: min(36.26dvh, 340px); gap: 10px; padding: 0; border: 0; background: none; }
+
+.gateway { position: relative; width: 100%; height: var(--gateway); background: var(--stars); overflow: hidden; }
+.gateway .gate { position: absolute; inset: 0 0 20%; background: var(--gate); }
+.gateway .halo { position: absolute; top: 19%; left: 50%; height: 64%; aspect-ratio: 1; translate: -50%; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, #a9c6ff 16%, #4d6fd0 38%, rgb(77 111 208 / 0)); animation: summon-breathe 3.2s ease-in-out infinite alternate; }
 .is-calling .halo { animation-duration: 500ms; }
+.is-returning .gateway { animation: summon-hold 1ms 400ms backwards; }
+
+@keyframes summon-hold { from, to { visibility: hidden; } }
 
 @keyframes summon-breathe {
   from { opacity: 0.55; transform: scale(0.86); }
@@ -48,6 +53,7 @@
 #summon-note { max-width: 22em; font-size: 18px; text-wrap: balance; }
 #summon-retry { width: 100%; }
 
+.ledgers { display: flex; flex: none; flex-direction: column; align-items: center; gap: inherit; width: 100%; }
 .ledger { flex: none; width: var(--part); text-align: left; }
 .ledger h3 { margin-top: 14px; font-size: 28px; font-weight: 600; line-height: 1.1; color: var(--cream); }
 .ledger h4 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.1; }
@@ -239,6 +245,26 @@ body:has(#ceremony[open]) { background: #07080f; }
 @keyframes summon-shake { 0%, 100% { transform: none; } 15% { transform: translate(-9px, 5px); } 30% { transform: translate(8px, -6px); } 45% { transform: translate(-6px, -4px); } 60% { transform: translate(5px, 4px); } 80% { transform: translate(-3px, 2px); } }
 @keyframes summon-spark-rise { 0% { opacity: 0; transform: none; } 15%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--from) * 40px), calc(var(--rise) * var(--size) * -1.1)) scale(0.3); } }
 
+.has-sanctuary { --ground: #181b2e; background: #07080f; }
+.has-sanctuary #edge { visibility: hidden; }
+body.has-sanctuary #edge ~ #summon { background: none; }
+.has-sanctuary:has(#ceremony[open]) :is(#summon > :not(#ceremony), .rouse) { visibility: hidden; }
+.has-sanctuary #altar { --fade: 60px; border-image: linear-gradient(rgb(24 27 46 / 0) calc(var(--gateway) - 16px), rgb(24 27 46 / 0.75) calc(var(--gateway) + var(--fade) * 0.2), var(--ground) calc(var(--gateway) + var(--fade))) fill 0 / 0 / 0 100vw 20px; }
+.has-sanctuary .gateway { background: none; }
+.has-sanctuary .ledgers { border-image: linear-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vw 200px; }
+.has-sanctuary :is(.halo, .gate) { display: none; }
+.has-sanctuary #ceremony { --ball: calc(min(74vw, 37dvh) * 0.46); background: none; }
+.has-sanctuary #ceremony::backdrop { background: none; }
+.has-sanctuary #stage .orb { --span: var(--ball); }
+.has-sanctuary [data-phase='climb'] #stage .glow { visibility: hidden; }
+.has-sanctuary [data-phase='reveal'] #stage .glow { background: radial-gradient(closest-side, var(--shine), var(--tone) 14%, var(--depth) 36%, transparent 80%); animation: summon-appear 900ms ease-in; }
+.has-sanctuary [data-phase='climb'] #ceremony-next { color: #ffffff; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words { z-index: 0; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words::before { content: ''; position: absolute; z-index: -1; inset: -40px -50vw -200px; background: linear-gradient(rgb(7 8 15 / 0), rgb(7 8 15 / 0.6) 140px); animation: summon-appear 900ms ease-in; }
+.has-sanctuary #ceremony[data-phase='haul'] { background: rgb(7 8 15 / 0.3); }
+.has-sanctuary [data-phase='haul'] #stage { display: block; visibility: hidden; transition: none; }
+.has-sanctuary [data-phase='haul'] #stage > :not(.orb) { display: none; }
+
 @media (max-width: 350px) {
   :is(#summon, #hoard) { padding-inline: 20px; }
   :is(#summon, #hoard) h2 { font-size: 40px; }
@@ -255,7 +281,8 @@ body:has(#ceremony[open]) { background: #07080f; }
   :is(#summon, #hoard) h2 { margin-top: -56px; }
   :is(#summon, #hoard) > .chip { top: 0; }
   :is(#altar, #nest) { display: grid; grid-template-columns: 1fr 1.25fr; align-content: center; justify-items: center; gap: 10px 16px; padding: 12px 18px 16px 0; }
-  .gateway { grid-row: 1 / 5; height: 100%; min-height: 210px; }
+  #altar { --gateway: max(210px, 53dvh); padding: 0; }
+  .gateway { grid-row: 1 / 5; }
   .odds-group .summon-tiles { flex-wrap: nowrap; }
   .odds-group .summon-tile { flex: 1; }
   #history .summon-tile { width: calc((100% - 45px) / 10); }
@@ -269,6 +296,17 @@ body:has(#ceremony[open]) { background: #07080f; }
   [data-phase='haul'] #ceremony-name { font-size: 40px; }
 }
 
+@media (orientation: landscape) and (max-height: 520px) {
+  .has-sanctuary #altar { --fade: 20px; }
+  .has-sanctuary #altar::before { content: ''; position: absolute; grid-column: 2; inset: -6px -12px; border-radius: 16px; background: rgb(24 27 46 / 0.8); }
+  .has-sanctuary #altar > * { position: relative; }
+  .has-sanctuary #ceremony { --ball: calc(min(38vw, 55dvh) * 0.46); --level: 52%; }
+  .has-sanctuary #ceremony[data-phase='reveal'] { --middle: 50%; }
+  .has-sanctuary [data-phase='reveal'] #ceremony-words::before { display: none; }
+  .has-sanctuary [data-phase='climb'] #ceremony-next { width: auto; min-height: 44px; background: rgb(24 27 46 / 0.85); }
+  .has-sanctuary [data-phase='reveal'] #stage { translate: -21vw 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  #ceremony, #ceremony *, .gateway .halo { animation: none !important; }
+  #ceremony, #ceremony *, #ceremony-words::before, .gateway .halo { animation: none !important; }
 }
