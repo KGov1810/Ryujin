@@ -163,8 +163,10 @@ const fragmentShader = `
     cap = pointed ? cap * (1.6 - 0.6 * cap) : sqrt(cap * (2.0 - cap));
     float body = full * cap;
     edge = min(edge, w * ${EXTENT.toFixed(2)} + ${MARGIN.toFixed(2)} - abs(vSpot.y)) + lack * 1.5;
-    float x = d / max(0.001, body);
     float pixel = length(vec2(dFdx(vSpot.y), dFdy(vSpot.y))) + 0.001;
+    // past its shadow there is nothing to draw: only the moon and the pools of mercury go further
+    if (edge < -0.2 - (pointed ? 0.45 * w : 0.0) && (look < 7.5 || look > 8.5)) discard;
+    float x = d / max(0.001, body);
     float solid = smoothstep(0.0, pixel * 1.5, edge);
     vec2 ahead = vec2(vSide.y, -vSide.x);
     float slope = x * x * x;
