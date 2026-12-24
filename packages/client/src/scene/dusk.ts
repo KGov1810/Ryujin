@@ -18,19 +18,28 @@ const SKIRT = { size: 160, depth: 0.05 };
 export const LAST = { ground: 1, skirt: 2 };
 const evening = { ground: ['#26452f', '#4d6638'], wild: '#1b3229', bloom: '#56694c', path: '#8f8983', rock: '#59627d' } satisfies Partial<Biome>;
 
-const smooth = (from: number, to: number, value: number): number => THREE.MathUtils.smoothstep(value, from, to);
+const eased = (t: number): number => t * t * (3 - 2 * t);
 
 function wovenNoise(random: () => number): (x: number, y: number, period: number, octaves: number) => number {
   const table = Float32Array.from({ length: 65536 }, random);
   const value = (x: number, y: number, period: number): number => {
-    const [i, j] = [Math.floor(x), Math.floor(y)];
-    const [u, v] = [smooth(0, 1, x - i), smooth(0, 1, y - j)];
-    const wrap = (n: number): number => ((n % period) + period) % period;
-    const at = (a: number, b: number): number => table[((wrap(a) * 37 + period * 7) & 255) * 256 + ((wrap(b) * 59 + period * 13) & 255)]!;
-    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+    const i = Math.floor(x);
+    const j = Math.floor(y);
+    const u = eased(x - i);
+    const v = eased(y - j);
+    const near = i % period;
+    const low = j % period;
+    const left = ((near * 37 + period * 7) & 255) << 8;
+    const right = (((near + 1 === period ? 0 : near + 1) * 37 + period * 7) & 255) << 8;
+    const top = (low * 59 + period * 13) & 255;
+    const bottom = ((low + 1 === period ? 0 : low + 1) * 59 + period * 13) & 255;
+    return (table[left + top]! * (1 - u) + table[right + top]! * u) * (1 - v) + (table[left + bottom]! * (1 - u) + table[right + bottom]! * u) * v;
   };
   return (x, y, period, octaves) => {
-    let [sum, weight, share, scale] = [0, 0, 0.5, period];
+    let sum = 0;
+    let weight = 0;
+    let share = 0.5;
+    let scale = period;
     for (let n = 0; n < octaves; n++) {
       sum += share * value(x * scale, y * scale, scale);
       weight += share;
@@ -43,20 +52,25 @@ function wovenNoise(random: () => number): (x: number, y: number, period: number
 
 function cloudHeads(random: () => number): (x: number, y: number, period: number) => number {
   const cells = Float32Array.from({ length: 64 * 64 * 3 }, random);
+  const wrap = (n: number, period: number): number => (n < 0 ? n + period : n >= period ? n - period : n);
   return (x, y, period) => {
-    const [px, py] = [x * period, y * period];
-    const [i, j] = [Math.floor(px), Math.floor(py)];
-    const wrap = (n: number): number => (((n % period) + period) % period) & 63;
+    const px = x * period;
+    const py = y * period;
+    const i = Math.floor(px);
+    const j = Math.floor(py);
     let best = 0;
     for (let a = i - 1; a <= i + 1; a++) {
+      const line = wrap(a, period) * 64;
       for (let b = j - 1; b <= j + 1; b++) {
-        const cell = (wrap(a) * 64 + wrap(b)) * 3;
+        const cell = (line + wrap(b, period)) * 3;
         const radius = 0.62 + 0.5 * cells[cell + 2]!;
-        const away = Math.hypot(px - a - cells[cell]!, py - b - cells[cell + 1]!) / radius;
-        if (away < 1) best = Math.max(best, radius * Math.sqrt(1 - away * away));
+        const dx = px - a - cells[cell]!;
+        const dy = py - b - cells[cell + 1]!;
+        const room = radius * radius - dx * dx - dy * dy;
+        if (room > best) best = room;
       }
     }
-    return best;
+    return Math.sqrt(best);
   };
 }
 

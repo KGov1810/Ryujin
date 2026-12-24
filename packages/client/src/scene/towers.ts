@@ -99,8 +99,8 @@ export function towerAt(ray: THREE.Ray, stands: readonly Stand[], rises: Rises):
 }
 
 async function picture(name: string): Promise<THREE.Texture> {
-  const texture = await new THREE.TextureLoader().loadAsync(`./towers/${name}.webp`);
-  return Object.assign(texture, { flipY: false, anisotropy: 4 });
+  const image = await new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).loadAsync(`./towers/${name}.webp`);
+  return Object.assign(new THREE.Texture(image), { flipY: false, anisotropy: 4, needsUpdate: true });
 }
 
 function solidOf(mesh: THREE.Mesh): THREE.BufferGeometry {

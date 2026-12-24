@@ -143,7 +143,7 @@ describe('the kit', () => {
 
   it('asks once for the files, and again after a failure', async () => {
     const ask = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockRejectedValue(new Error('offline'));
-    vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockResolvedValue(new THREE.Texture());
+    vi.spyOn(THREE.ImageBitmapLoader.prototype, 'loadAsync').mockResolvedValue({} as never);
     await expect(Promise.all([TowerKit.load(), TowerKit.load()])).rejects.toThrow('offline');
     await expect(TowerKit.load()).rejects.toThrow('offline');
     expect(ask).toHaveBeenCalledTimes(2);
