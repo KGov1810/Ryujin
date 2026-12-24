@@ -113,7 +113,7 @@ describe('kodama', () => {
     wait(near, 1, put('kodama', beside(3)));
     weaken(near, 1);
     near.dragons[0]!.cooldown = 1e6;
-    for (const enemy of near.enemies) enemy.burnTicks = enemy.burnDamage = 10;
+    for (const enemy of near.enemies) Object.assign(enemy, { burnTicks: 10, burnDamage: 10, burnedBy: 'okibi' });
     expect(energyFrom(wait(near, 1))).toBe(3 * (1 + 1) + 1 + 1);
   });
 

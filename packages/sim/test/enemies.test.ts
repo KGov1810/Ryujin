@@ -28,7 +28,7 @@ describe('shield bearers', () => {
   it('burn like the others', () => {
     const battle = wounded([group('bearer')]);
     const [bearer] = battle.enemies;
-    Object.assign(bearer!, { burnTicks: 10, burnDamage: 100 });
+    Object.assign(bearer!, { burnTicks: 10, burnDamage: 100, burnedBy: 'okibi' });
     const before = bearer!.health;
     for (let i = 0; i < 10; i++) step(battle, []);
     expect(before - bearer!.health).toBe(1000);

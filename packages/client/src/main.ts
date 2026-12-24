@@ -16,6 +16,7 @@ import { groundOf } from './ui/bestiary.ts';
 import { Collection } from './ui/collection.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
+import { DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Hero } from './ui/hero.ts';
 import { Hud } from './ui/hud.ts';
@@ -107,9 +108,11 @@ function boot(): void {
     drill = chosen;
     train();
   });
+  const report = new DrillReport();
   let ticket: Ticket | null = null;
   let card: Card | null = null;
   let drill: Drill | null = null;
+  let seeded = 0;
 
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
@@ -136,6 +139,8 @@ function boot(): void {
 
   function start(level: Level, ranks: Ranks, { card: chosen, seed = (Date.now() % 1_000_000_000) + 1, fusions = {}, souls = {} }: Setup = {}): void {
     card = chosen ?? null;
+    seeded = seed;
+    report.hide();
     document.body.classList.add('is-waiting');
     controls.cancel();
     game.paused = true;
@@ -252,6 +257,7 @@ function boot(): void {
       setText(element('leave'), card ? 'Carte du monde' : drill ? 'Entraînement' : 'Accueil');
       element('leave').hidden = card !== null && won;
       element('result').classList.toggle('is-lost', !won);
+      if (drill && !card) void report.show(game.battle, seeded, game.recording);
       show('result');
     }, 900);
   }

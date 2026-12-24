@@ -285,3 +285,32 @@ for (const [width, height] of [[320, 568], [393, 852]] as const) {
     expect(await overflowOf(page, 'html')).toBe(0);
   });
 }
+
+for (const [width, height] of [[320, 568], [393, 852]] as const) {
+  test(`the end of a training battle tells what the souls brought, on ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openTraining(page);
+    await giveSoul(page, 'Okibi', 'force');
+    await giveSoul(page, 'Hibana', 'ryujin');
+    const level = await begin(page);
+    const cells = buildableCells(level).filter((cell) => roadCells(level).some((road) => hexDistance(cell, road) === 1));
+    const chosen = (['okibi', 'hibana'] as const).map((dragon, i) => ({ dragon, hex: cells[Math.trunc(cells.length / 2) + i]! }));
+    await page.evaluate((places) => {
+      const { game } = window.ryujin!;
+      for (const { dragon, hex } of places) while (game.place(dragon, hex) !== 'ok') game.skip(1);
+      while (game.battle.status === 'running') game.skip(20);
+    }, chosen);
+    const row = (name: string) => page.locator('.effort').filter({ hasText: name });
+    await expect(page.locator('#report-bare')).toHaveText(/^Le même combat sans tes âmes\s: (victoire|défaite)/);
+    await expect(row('Okibi')).toContainText(/\d\sdégâts/);
+    const gainOf = async (name: string): Promise<number> => {
+      await expect(row(name).locator('strong')).toHaveText(/^\+\d+\s%$/);
+      return Number.parseInt(await row(name).locator('strong').innerText(), 10);
+    };
+    expect(Math.abs((await gainOf('Okibi')) - souls.force.damage!)).toBeLessThanOrEqual(1);
+    expect(await gainOf('Hibana')).toBeGreaterThanOrEqual(80);
+    expect(await overflowOf(page, '#result')).toBe(0);
+    await page.getByRole('button', { name: 'Rejouer' }).click();
+    await expect(page.locator('#report')).toBeHidden();
+  });
+}

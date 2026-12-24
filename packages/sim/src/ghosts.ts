@@ -10,7 +10,7 @@ import { enemyPosition } from './routes.ts';
 import type { Route } from './routes.ts';
 import { livingEnemies } from './targets.ts';
 import type { Candidate } from './targets.ts';
-import { damageOf, throughArmor } from './wounds.ts';
+import { damageOf, hurt, throughArmor } from './wounds.ts';
 
 const MEMORY = 10;
 
@@ -64,7 +64,7 @@ export function tendGhosts(battle: Battle): void {
     candidates ??= livingEnemies(battle);
     const at = enemyPosition(battle.level, ghost.progress, ghost.route);
     for (const candidate of candidates) {
-      if (squaredDistance(at, candidate.at) <= radius * radius) candidate.enemy.health -= throughArmor(battle, ghost.dragon, candidate.enemy, ghost.damage);
+      if (squaredDistance(at, candidate.at) <= radius * radius) hurt(battle, ghost.dragon, candidate.enemy, throughArmor(battle, ghost.dragon, candidate.enemy, ghost.damage));
     }
   }
   battle.ghosts = battle.ghosts.filter(({ left, progress }) => left > 0 && progress > 0);

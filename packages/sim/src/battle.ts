@@ -22,7 +22,7 @@ import { densestGroup, isWalking, livingEnemies, selectTargets } from './targets
 import type { Candidate } from './targets.ts';
 import { soulOf } from './souls.ts';
 import type { SoulEffects, Souls } from './souls.ts';
-import { isDoomed, wound } from './wounds.ts';
+import { hurt, isDoomed, wound } from './wounds.ts';
 import { coverRoad, grow, isInside, raiseWall, tendZones } from './zones.ts';
 import type { Zone } from './zones.ts';
 
@@ -65,11 +65,13 @@ export interface Enemy {
   progress: number;
   burnTicks: number;
   burnDamage: number;
+  burnedBy: DragonId | null;
   slowTicks: number;
   slowPercent: number;
   poisonTicks: number;
   poisonDamage: number;
   poisonStacks: number;
+  poisonedBy: DragonId | null;
   stunTicks: number;
   heldBy: DragonId | null;
   born: number;
@@ -115,6 +117,8 @@ export interface BattleStats {
   freed: number;
   longestHold: number;
   leaks: Record<EnemyKind, number>;
+  dealt: Partial<Record<DragonId, number>>;
+  spared: Partial<Record<DragonId, number>>;
 }
 
 export interface Battle {
@@ -205,7 +209,7 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     spawns: scheduleSpawns(level, seed),
     spawned: 0,
     ahead: 0,
-    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, leaks: countEnemies() },
+    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, leaks: countEnemies(), dealt: {}, spared: {} },
     buildable: new Set(buildableCells(level).map(hexKey)),
     road: new Set(roadCells(level).map(hexKey)),
     guards: team.filter((id) => dragons[id].holds),
@@ -292,13 +296,19 @@ function gather(battle: Battle, targets: readonly Candidate[]): void {
   }
 }
 
+function spare({ stats }: Battle, dragon: DragonId, energy: number): void {
+  if (energy > 0) stats.spared[dragon] = (stats.spared[dragon] ?? 0) + energy;
+}
+
 function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void {
   if (canUnleash(battle, dragon) !== 'ok') return;
   const { power } = dragons[dragon];
   const placed = battle.dragons.find((d) => d.id === dragon)!;
   const aimed = powerTargets(battle, dragon);
   const targets = power.bolts ? bolts(battle, aimed, power.bolts) : aimed;
-  battle.energy -= powerCostOf(battle, dragon);
+  const price = powerCostOf(battle, dragon);
+  battle.energy -= price;
+  spare(battle, dragon, powerCostOf({ level: battle.level, souls: {} }, dragon) - price);
   battle.stats.powers += 1;
   battle.stats.widestPower = Math.max(battle.stats.widestPower, targets.length);
   battle.recharge[dragon] = power.recharge;
@@ -360,11 +370,13 @@ function spawnDue(battle: Battle, events: BattleEvent[]): void {
       progress: 0,
       burnTicks: 0,
       burnDamage: 0,
+      burnedBy: null,
       slowTicks: 0,
       slowPercent: 0,
       poisonTicks: 0,
       poisonDamage: 0,
       poisonStacks: 0,
+      poisonedBy: null,
       stunTicks: 0,
       heldBy: null,
       born: battle.tick,
@@ -425,16 +437,16 @@ function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly 
   }
 }
 
-function sicken(enemy: Enemy): void {
+function sicken(battle: Battle, enemy: Enemy): void {
   if (enemy.slowTicks > 0) enemy.slowTicks -= 1;
   if (enemy.stunTicks > 0) enemy.stunTicks -= 1;
   if (enemy.burnTicks > 0) {
     enemy.burnTicks -= 1;
-    enemy.health -= enemy.burnDamage;
+    if (enemy.burnedBy) hurt(battle, enemy.burnedBy, enemy, enemy.burnDamage);
   }
   if (enemy.poisonTicks > 0) {
     enemy.poisonTicks -= 1;
-    enemy.health -= enemy.poisonDamage * enemy.poisonStacks;
+    if (enemy.poisonedBy) hurt(battle, enemy.poisonedBy, enemy, enemy.poisonDamage * enemy.poisonStacks);
   }
 }
 
@@ -445,7 +457,7 @@ function moveEnemies(battle: Battle, events: BattleEvent[]): void {
   const walls = battle.zones.length > 0 ? battle.zones.filter(({ kind }) => kind === 'wall') : battle.zones;
   for (const enemy of battle.enemies) {
     if (!isStopped(battle, enemy, walls)) advance(battle, enemy, speed, barriers);
-    sicken(enemy);
+    sicken(battle, enemy);
     if (enemy.health > 0 && enemy.progress >= routes[enemy.route].length) {
       battle.stats.leaks[enemy.kind] += 1;
       battle.lives = Math.max(0, battle.lives - enemies[enemy.kind].damage);
@@ -601,13 +613,16 @@ function attack(battle: Battle, events: BattleEvent[]): void {
 function energyOf(battle: Battle, { kind }: Enemy, at: Point): number {
   const { energy, killsPerEnergy } = enemies[kind];
   if (battle.kills[kind] % killsPerEnergy !== 0) return 0;
+  const worth = battle.bloom > 0 ? 2 : 1;
   const harvested = battle.dragons.reduce((sum, { id, hex, held }) => {
     const { harvest = 0 } = definitionOf(battle, id);
     const { gleaning } = soulOf(battle, id);
     if ((!harvest && !gleaning) || held > 0 || squaredDistance(toPlane(hex), at) > squaredReach(rangeOf(battle, id, hex))) return sum;
-    return sum + harvest + (isLucky(battle, gleaning) ? 1 : 0);
+    const gleaned = isLucky(battle, gleaning) ? 1 : 0;
+    spare(battle, id, gleaned * worth);
+    return sum + harvest + gleaned;
   }, 0);
-  return (energy + harvested) * (battle.bloom > 0 ? 2 : 1);
+  return (energy + harvested) * worth;
 }
 
 function collectDefeated(battle: Battle, events: BattleEvent[]): void {

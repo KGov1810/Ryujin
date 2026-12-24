@@ -8,18 +8,34 @@ import type { Level } from './levels.ts';
 import type { Souls } from './souls.ts';
 
 const MAX_COMMANDS = 2000;
+const PLENTY = 1000;
+const TOUGH = 1_000_000_000;
 
 export type Recording = { tick: number; command: Command }[];
 
-export function replay(level: Level, seed: number, ranks: Ranks, recording: Recording, fusions: Fusions = {}, souls: Souls = {}): Battle {
-  const battle = createBattle(level, seed, ranks, fusions, souls);
+function run(battle: Battle, recording: Recording, ticks = MAX_TICKS, prepare?: (battle: Battle) => void): Battle {
   let next = 0;
-  while (battle.status === 'running' && battle.tick < MAX_TICKS) {
+  while (battle.status === 'running' && battle.tick < ticks) {
     const commands: Command[] = [];
     while (recording[next]?.tick === battle.tick) commands.push(recording[next++]!.command);
+    prepare?.(battle);
     step(battle, commands);
   }
   return battle;
+}
+
+export function replay(level: Level, seed: number, ranks: Ranks, recording: Recording, fusions: Fusions = {}, souls: Souls = {}): Battle {
+  return run(createBattle(level, seed, ranks, fusions, souls), recording);
+}
+
+function toughen(battle: Battle): void {
+  battle.energy = PLENTY;
+  battle.lives = battle.level.lives;
+  for (const enemy of battle.enemies) enemy.health = enemy.maxHealth = TOUGH;
+}
+
+export function rehearse({ level, ranks, fusions, tick }: Battle, seed: number, recording: Recording, souls: Souls): Battle {
+  return run(createBattle(level, seed, ranks, fusions, souls), recording, tick, toughen);
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

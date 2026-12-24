@@ -180,16 +180,16 @@ Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre drag
 | Économie | Commun | Son pouvoir coûte 15 % d’énergie en moins |
 | Brume | Commun | Ses attaques ralentissent de 20 % |
 | Sagesse | Commun | Gagne 50 % d’exp en plus |
-| Perçante | Peu commun | Ignore la moitié de l’armure |
-| Chasseresse | Peu commun | +30 % de dégâts sur les coureurs et les planeurs |
-| Moisson | Peu commun | 15 % de chances de donner 1 énergie par ennemi vaincu à sa portée |
-| Braises | Peu commun | Ses attaques brûlent pendant 3 s, pour 35 % de leurs dégâts en plus |
-| Longue-vue | Rare | +1 case de portée |
-| Fureur | Rare | 18 % de chances de doubler les dégâts |
-| Tueuse de géants | Rare | +10 % de dégâts, et +40 % de plus sur les colosses et les boss |
-| Jumelle | Épique | 25 % de chances d’attaquer deux fois |
-| Meute | Épique | +8 % de dégâts par dragon posé à 2 cases ou moins |
-| Ryujin | Légendaire | Compte comme 5 fusions de plus, même au-delà de 5 |
+| Perçante | Peu commun | +10 % de dégâts, et ignore la moitié de l’armure |
+| Chasseresse | Peu commun | +50 % de dégâts sur les coureurs et les planeurs |
+| Moisson | Peu commun | 25 % de chances de donner 1 énergie par ennemi vaincu à sa portée |
+| Braises | Peu commun | Ses attaques brûlent pendant 3 s, pour 50 % de leurs dégâts en plus |
+| Longue-vue | Rare | +1 case de portée, et +12 % de dégâts |
+| Fureur | Rare | 32 % de chances de doubler les dégâts |
+| Tueuse de géants | Rare | +20 % de dégâts, et +50 % de plus sur les colosses et les boss |
+| Jumelle | Épique | 35 % de chances d’attaquer deux fois |
+| Meute | Épique | +12 % de dégâts par dragon posé à 2 cases ou moins |
+| Ryujin | Légendaire | Compte comme 5 fusions de plus, même au-delà de 5, et +20 % de dégâts |
 
 ## Progression et carte
 

@@ -1,0 +1,89 @@
+import { careful, dragonIds, recordPlan, replay, sameRank, soulIds, souls, suits, trainingLevel } from '@ryujin/sim';
+import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
+import { describe, expect, it } from 'vitest';
+import { bareText, effortsOf, gainText, giftText, hurtsMore, measureGain, sureGain } from '../src/ui/drill-report.ts';
+import type { Effort } from '../src/ui/drill-report.ts';
+
+const SEED = 9;
+const team: DragonId[] = ['okibi', 'shizuku', 'hibana'];
+const level = trainingLevel('horde', 6, 12);
+
+function drillWith(worn: Souls, crew = team): { battle: Battle; recording: Recording } {
+  return recordPlan(level, SEED, careful(level, SEED, crew), { powers: true, ranks: sameRank(crew, 6), souls: worn });
+}
+
+function gainWith(dragon: DragonId, soul: SoulId, crew = team): number {
+  const { battle, recording } = drillWith({ [dragon]: soul }, crew);
+  return measureGain(battle, SEED, recording, { dragon, soul });
+}
+
+describe('the damage of a training battle', () => {
+  it('ranks the dragons, strongest first', () => {
+    const efforts = effortsOf(drillWith({}).battle);
+    expect(efforts.map(({ dragon }) => dragon).toSorted()).toEqual([...team].toSorted());
+    expect(efforts.map(({ damage }) => damage)).toEqual(efforts.map(({ damage }) => damage).toSorted((a, b) => b - a));
+    expect(efforts.every(({ damage, energy, soul }) => damage > 0 && energy === 0 && !soul)).toBe(true);
+  });
+
+  it('counts the energy that a soul spared', () => {
+    const spared = (worn: Souls, dragon: DragonId): number => effortsOf(drillWith(worn).battle).find((effort) => effort.dragon === dragon)!.energy;
+    expect(spared({ okibi: 'harvest' }, 'okibi')).toBeGreaterThan(0);
+    expect(spared({ hibana: 'economy' }, 'hibana')).toBeGreaterThan(0);
+  });
+});
+
+describe('what a soul adds', () => {
+  it('is measured apart from luck and from the other dragons', () => {
+    for (const dragon of team) {
+      expect(Math.abs(gainWith(dragon, 'force') - souls.force.damage!)).toBeLessThanOrEqual(1);
+      expect(Math.abs(gainWith(dragon, 'ryujin') - sureGain('ryujin', 0))).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('grows with the rarity', () => {
+    const gains = (['force', 'fury', 'twin', 'ryujin'] as const).map((soul) => gainWith('hibana', soul));
+    expect(gains).toEqual(gains.toSorted((a, b) => a - b));
+    expect(new Set(gains).size).toBe(gains.length);
+  });
+
+  it('is never less than what the soul promises, even when its dragon pushes enemies away', () => {
+    for (const dragon of ['hayate', 'kurayami', 'ishigaki'] as const) {
+      expect(gainWith(dragon, 'ryujin', [dragon, 'okibi', 'hibana'])).toBeGreaterThanOrEqual(sureGain('ryujin', 0));
+    }
+  });
+
+  it('weighs less on a dragon that is already fused', () => {
+    expect(sureGain('ryujin', 0)).toBe(80);
+    expect(sureGain('ryujin', 5)).toBe(60);
+    expect(sureGain('force', 5)).toBe(8);
+    expect(sureGain('twin', 0)).toBe(0);
+  });
+
+  it('is shown in damage for every soul that hurts more', () => {
+    expect(soulIds.filter((id) => !hurtsMore(id))).toEqual(['economy', 'mist', 'wisdom', 'harvest']);
+    expect(dragonIds.some((id) => suits('fury', id))).toBe(true);
+  });
+});
+
+describe('the texts of the report', () => {
+  const effort = (soul: SoulId | undefined): Effort => ({ dragon: 'okibi', soul, damage: 100, energy: 7 });
+
+  it('tells what the soul brought, in its own unit', () => {
+    expect(giftText(effort(undefined))).toBe('');
+    expect(giftText(effort('force'))).toBe('…');
+    expect(giftText({ ...effort('force'), damage: 0 })).toBe('');
+    expect(giftText(effort('economy'))).toBe('+7\u00a0énergie');
+    expect(giftText(effort('harvest'))).toBe('+7\u00a0énergie');
+    expect(giftText(effort('mist'))).toBe('ralentit');
+    expect(giftText(effort('wisdom'))).toBe('hors combat');
+    expect(gainText(80)).toBe('+80\u00a0%');
+  });
+
+  it('tells how the same battle ends without souls', () => {
+    const { battle, recording } = drillWith({});
+    expect(replay(level, SEED, battle.ranks, recording)).toMatchObject({ status: battle.status, lives: battle.lives, wave: battle.wave });
+    expect(bareText({ status: 'won', lives: 12, wave: 10 })).toBe('Le même combat sans tes âmes\u00a0: victoire avec 12 vies.');
+    expect(bareText({ status: 'won', lives: 1, wave: 10 })).toBe('Le même combat sans tes âmes\u00a0: victoire avec 1 vie.');
+    expect(bareText({ status: 'lost', lives: 0, wave: 7 })).toBe('Le même combat sans tes âmes\u00a0: défaite à la vague 7.');
+  });
+});

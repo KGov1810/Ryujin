@@ -8,7 +8,7 @@ Une victoire peut donner une âme de dragon. Tu l’ouvres, tu l’équipes sur 
 
 Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’après ton accord.
 
-1. **Essayer les 15 âmes.** À l’entraînement, tu équipes n’importe quelle âme sur n’importe quel dragon, sans la posséder. C’est terminé quand tu sens la différence entre une âme commune et une légendaire.
+1. **Essayer les 15 âmes.** À l’entraînement, tu équipes n’importe quelle âme sur n’importe quel dragon, sans la posséder. À la fin du combat, un bilan montre les dégâts de chaque dragon, ce que son âme a ajouté, et comment le même combat finit sans âmes. C’est terminé quand tu sens la différence entre une âme commune et une légendaire.
 2. **Gagner, ouvrir, équiper.** Tes victoires donnent de vraies âmes scellées. C’est terminé quand tu as ouvert une âme, que tu l’as équipée et que tu as gagné une carte avec elle.
 
 ## Ce qui est décidé
@@ -30,25 +30,25 @@ Les 15 âmes ont été mesurées sur une copie du moteur, avec 2 880 combats par
 
 ## Les 15 âmes
 
-La force est l’écart de victoires quand un seul dragon d’une équipe de 3 porte l’âme, à niveau égal. Les chiffres en gras ont changé après les mesures. Pour refaire ces mesures : `npm run balance:souls`.
+La force est l’écart de victoires quand un seul dragon d’une équipe de 3 porte l’âme, à niveau égal. Au premier essai, la différence entre les raretés ne se sentait pas : les écarts ont été agrandis, d’environ 4 points pour une commune à 38 pour Ryujin. Pour refaire ces mesures : `npm run balance:souls`.
 
 | Âme | Rareté | Effet | Force mesurée |
 | --- | --- | --- | --- |
 | Force | Commune | +8 % de dégâts | +4,6 points |
-| Vivacité | Commune | Attaque **8 %** plus vite (6 % avant) | +3,9 |
-| Économie | Commune | **Son pouvoir coûte 15 % d’énergie en moins** | +4,0 |
-| Brume | Commune | Ses attaques ralentissent de **20 %** (8 % avant) | +2,7 |
-| Sagesse | Commune | Gagne **50 %** d’exp en plus (15 % avant) | Hors combat |
-| Perçante | Peu commune | Ignore **50 %** de l’armure (20 % avant) | +4,5 |
-| Chasseresse | Peu commune | **+30 %** de dégâts sur les coureurs et les planeurs (20 % avant) | +5,1, et +10 contre eux |
-| Moisson | Peu commune | **15 %** de chances de donner 1 énergie par ennemi vaincu à sa portée (10 % avant) | +5,1 |
-| Braises | Peu commune | Ses attaques brûlent 3 s, pour **35 %** de leurs dégâts en plus. Une nouvelle brûlure remplace la précédente | +5,7 |
-| Longue-vue | Rare | +1 case de portée | +6,2 |
-| Fureur | Rare | **18 %** de chances de doubler les dégâts (15 % avant) | +6,6 |
-| Tueuse de géants | Rare | **+10 %** de dégâts, et **+40 %** de plus sur les colosses et les boss (30 % avant) | +6,5, et +6 contre un boss |
-| Jumelle | Épique | 25 % de chances d’attaquer deux fois | +13,0 |
-| Meute | Épique | **+8 %** de dégâts par dragon posé à 2 cases ou moins (6 % avant) | +4,1 à 3 dragons, +14,5 à 5 |
-| Ryujin | Légendaire | **Compte comme 5 fusions de plus** | +24,9 |
+| Vivacité | Commune | Attaque 8 % plus vite | +3,9 |
+| Économie | Commune | Son pouvoir coûte 15 % d’énergie en moins | +4,0 |
+| Brume | Commune | Ses attaques ralentissent de 20 % | +2,7 |
+| Sagesse | Commune | Gagne 50 % d’exp en plus | Hors combat |
+| Perçante | Peu commune | +10 % de dégâts, et ignore 50 % de l’armure | +10,8 |
+| Chasseresse | Peu commune | +50 % de dégâts sur les coureurs et les planeurs | +8,3 |
+| Moisson | Peu commune | 25 % de chances de donner 1 énergie par ennemi vaincu à sa portée | +9,7 |
+| Braises | Peu commune | Ses attaques brûlent 3 s, pour 50 % de leurs dégâts en plus. Une nouvelle brûlure remplace la précédente | +8,7 |
+| Longue-vue | Rare | +1 case de portée, et +12 % de dégâts | +13,6 |
+| Fureur | Rare | 32 % de chances de doubler les dégâts | +12,3 |
+| Tueuse de géants | Rare | +20 % de dégâts, et +50 % de plus sur les colosses et les boss | +12,8 |
+| Jumelle | Épique | 35 % de chances d’attaquer deux fois | +20,0 |
+| Meute | Épique | +12 % de dégâts par dragon posé à 2 cases ou moins | +5,2 à 3 dragons, +15,5 à 5 |
+| Ryujin | Légendaire | Compte comme 5 fusions de plus, et +20 % de dégâts | +38,0 |
 
 Avec une âme sur chaque dragon, en général commune ou peu commune, un bon joueur simulé passe d’environ 1 carte gagnée sur 2 à 3 sur 4. La Meute vaut plus que sa mesure : les joueurs simulés ne regroupent pas leurs dragons exprès.
 

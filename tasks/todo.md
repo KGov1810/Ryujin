@@ -10,7 +10,9 @@
 
 **Vérification :** `npm test`, `npm run balance:souls`, `npm run e2e -- training`
 
-- [ ] Point de contrôle : les 15 âmes essayées sur téléphone
+- [x] Premier essai : symboles lisibles et jeu fluide, mais écart entre raretés trop faible
+- [x] Écarts agrandis entre les raretés, et bilan de fin d'entraînement
+- [ ] Point de contrôle : la différence entre une âme commune et Ryujin se voit
 
 ## Livraison 2 : gagner, ouvrir, équiper
 

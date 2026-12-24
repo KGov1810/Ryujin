@@ -40,6 +40,11 @@ export function throughArmor(battle: Battle, dragon: DragonId, enemy: Enemy, dam
   return Math.trunc((against(battle, dragon, enemy, damage) * (100 - left)) / 100);
 }
 
+export function hurt({ stats }: Battle, dragon: DragonId, enemy: Enemy, damage: number): void {
+  stats.dealt[dragon] = (stats.dealt[dragon] ?? 0) + Math.min(damage, Math.max(0, enemy.health));
+  enemy.health -= damage;
+}
+
 export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): boolean {
   return !enemies[kind].steady && health * 100 <= maxHealth * percent;
 }
@@ -47,24 +52,26 @@ export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): b
 export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, burn, slow, poison, stun, push, pierces, executes }: Touch, share = 100): void {
   const { steady, heavy } = enemies[enemy.kind];
   const dealt = Math.trunc((damageOf(battle, placed, damage) * share) / 100);
-  enemy.health -= pierces ? against(battle, placed.id, enemy, dealt) : throughArmor(battle, placed.id, enemy, dealt);
+  hurt(battle, placed.id, enemy, pierces ? against(battle, placed.id, enemy, dealt) : throughArmor(battle, placed.id, enemy, dealt));
   if (burn) {
     const burnDamage = against(battle, placed.id, enemy, damageOf(battle, placed, burn.damage));
     if (enemy.burnTicks === 0 || burnDamage >= enemy.burnDamage) {
       enemy.burnTicks = burn.ticks;
       enemy.burnDamage = burnDamage;
+      enemy.burnedBy = placed.id;
     }
   }
   if (poison) {
     enemy.poisonDamage = Math.max(enemy.poisonTicks > 0 ? enemy.poisonDamage : 0, against(battle, placed.id, enemy, damageOf(battle, placed, poison.damage)));
     enemy.poisonStacks = Math.min(POISON_LIMIT, (enemy.poisonTicks > 0 ? enemy.poisonStacks : 0) + poison.stacks);
     enemy.poisonTicks = Math.max(enemy.poisonTicks, poison.ticks);
+    enemy.poisonedBy = placed.id;
   }
   if (slow) slowDown(enemy, slow.percent, slow.ticks);
   if (stun && steady) slowDown(enemy, STEADY_SLOW, stun);
   if (stun && !steady) enemy.stunTicks = Math.max(enemy.stunTicks, stun);
   if (push && !steady) enemy.progress = Math.max(0, enemy.progress - (heavy ? Math.trunc(push / 2) : push));
-  if (executes && isDoomed(enemy, executes)) enemy.health = 0;
+  if (executes && isDoomed(enemy, executes)) hurt(battle, placed.id, enemy, Math.max(0, enemy.health));
 }
 
 function slowDown(enemy: Enemy, percent: number, ticks: number): void {

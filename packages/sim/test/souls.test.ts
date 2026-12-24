@@ -5,6 +5,8 @@ import { advanceTo, beside, lostBy, put, road, row, unleash, wait } from './fiel
 
 const LONE = 3000;
 const LONG = 6000;
+const PREY = souls.huntress.prey!.damage;
+const EMBERS = souls.embers.embers!.share;
 
 function souledField(worn: Souls, ...groups: [EnemyKind, number, number?][]): Battle {
   return createBattle(road(groups), 3, sameRank(dragonIds, 1), {}, worn);
@@ -160,8 +162,9 @@ describe('piercing', () => {
   it('ignores a part of the armor', () => {
     const full = dragons.hibana.damage * HEALTH_UNIT;
     expect(strikeOf('hibana', undefined, 'bearer')).toBe(Math.trunc((full * 50) / 100));
-    expect(strikeOf('hibana', 'piercing', 'bearer')).toBe(Math.trunc((full * 75) / 100));
-    expect(strikeOf('hibana', 'piercing')).toBe(full);
+    const sharp = raised(full, souls.piercing.damage!);
+    expect(strikeOf('hibana', 'piercing', 'bearer')).toBe(Math.trunc((sharp * 75) / 100));
+    expect(strikeOf('hibana', 'piercing')).toBe(sharp);
   });
 
   it('also serves thorns', () => {
@@ -177,12 +180,12 @@ describe('piercing', () => {
 
 describe('huntress', () => {
   it('hurts runners and gliders more', () => {
-    for (const kind of ['runner', 'glider'] as const) expect(strikeOf('hibana', 'huntress', kind)).toBe(raised(strikeOf('hibana', undefined, kind), 30));
+    for (const kind of ['runner', 'glider'] as const) expect(strikeOf('hibana', 'huntress', kind)).toBe(raised(strikeOf('hibana', undefined, kind), PREY));
     expect(strikeOf('hibana', 'huntress')).toBe(strikeOf('hibana'));
   });
 
   it('counts for a hit that ignores armor and for falling rocks', () => {
-    expect(strikeOf('kurogane', 'huntress', 'runner')).toBe(raised(strikeOf('kurogane', undefined, 'runner'), 30));
+    expect(strikeOf('kurogane', 'huntress', 'runner')).toBe(raised(strikeOf('kurogane', undefined, 'runner'), PREY));
     const crushed = (soul?: SoulId): number => {
       const battle = souledField(wearing('kurogane', soul), ['glider', 1]);
       const enemy = advanceTo(battle, LONE);
@@ -194,7 +197,7 @@ describe('huntress', () => {
       return health - enemy.health;
     };
     expect(crushed()).toBeGreaterThan(0);
-    expect(crushed('huntress')).toBe(raised(crushed(), 30));
+    expect(crushed('huntress')).toBe(raised(crushed(), PREY));
   });
 
   it('counts for the ghosts of gaikotsu', () => {
@@ -212,12 +215,12 @@ describe('huntress', () => {
       return lostBy(runner);
     };
     expect(haunted()).toBeGreaterThan(0);
-    expect(haunted('huntress')).toBe(raised(haunted(), 30));
+    expect(haunted('huntress')).toBe(raised(haunted(), PREY));
   });
 
   it('also hurts them more with a burn or a poison', () => {
-    expect(strikeLone('okibi', 'huntress', 'runner').burnDamage).toBe(raised(strikeLone('okibi', undefined, 'runner').burnDamage, 30));
-    expect(strikeLone('dokunuma', 'huntress', 'runner').poisonDamage).toBe(raised(strikeLone('dokunuma', undefined, 'runner').poisonDamage, 30));
+    expect(strikeLone('okibi', 'huntress', 'runner').burnDamage).toBe(raised(strikeLone('okibi', undefined, 'runner').burnDamage, PREY));
+    expect(strikeLone('dokunuma', 'huntress', 'runner').poisonDamage).toBe(raised(strikeLone('dokunuma', undefined, 'runner').poisonDamage, PREY));
   });
 });
 
@@ -236,8 +239,8 @@ describe('harvest', () => {
 
   it('sometimes gives one more energy', () => {
     const extra = energyFrom('harvest', 'soldier', 6, 1000) - energyFrom(undefined, 'soldier', 6, 1000);
-    expect(extra).toBeGreaterThan(115);
-    expect(extra).toBeLessThan(185);
+    expect(extra / 1000).toBeGreaterThan(souls.harvest.gleaning! / 100 - 0.04);
+    expect(extra / 1000).toBeLessThan(souls.harvest.gleaning! / 100 + 0.04);
   });
 
   it('gives nothing while the dragon is held in a net', () => {
@@ -263,16 +266,16 @@ describe('harvest', () => {
 });
 
 describe('embers', () => {
-  it('burns for a third of the damage', () => {
+  it('burns for a share of the damage', () => {
     const { burnDamage, burnTicks } = strikeLone('ryusei', 'embers');
-    const share = (dragons.ryusei.damage * HEALTH_UNIT * 35) / 100;
+    const share = (dragons.ryusei.damage * HEALTH_UNIT * EMBERS) / 100;
     expect(burnTicks).toBe(60);
     expect(Math.abs(burnDamage * burnTicks - share)).toBeLessThanOrEqual(60);
   });
 
   it('feeds the fire of okibi', () => {
     const usual = strikeLone('okibi').burnDamage;
-    expect(strikeLone('okibi', 'embers').burnDamage).toBe(usual + Math.trunc((dragons.okibi.damage * 35) / 60));
+    expect(strikeLone('okibi', 'embers').burnDamage).toBe(usual + Math.trunc((dragons.okibi.damage * EMBERS) / 60));
   });
 
   it('burns harder with a stronger strike', () => {
@@ -285,12 +288,12 @@ describe('embers', () => {
       return enemy.burnDamage;
     };
     const usual = dragons.kazan.burn!.damage * HEALTH_UNIT;
-    expect(eruption(dragons.kazan.rhythm!.every - 1)).toBe(usual + Math.trunc((dragons.kazan.rhythm!.damage! * 35) / 60));
-    expect(eruption(0)).toBe(usual + Math.trunc((dragons.kazan.damage * 35) / 60));
+    expect(eruption(dragons.kazan.rhythm!.every - 1)).toBe(usual + Math.trunc((dragons.kazan.rhythm!.damage! * EMBERS) / 60));
+    expect(eruption(0)).toBe(usual + Math.trunc((dragons.kazan.damage * EMBERS) / 60));
   });
 
   it('sharpens the thorns of wakaba instead, since her strike does not hurt', () => {
-    expect(thornsWith('embers').zone).toBe(raised(thornsWith().zone, 35));
+    expect(thornsWith('embers').zone).toBe(raised(thornsWith().zone, EMBERS));
     expect(thornsWith('embers').burnTicks).toBe(0);
   });
 
@@ -332,8 +335,8 @@ describe('spyglass', () => {
 describe('fury', () => {
   it('doubles some attacks and tells which', () => {
     const { fierce, total } = attacksDuring('shizuku', 'fury', LONG);
-    expect(fierce / total).toBeGreaterThan(0.14);
-    expect(fierce / total).toBeLessThan(0.22);
+    expect(fierce / total).toBeGreaterThan(souls.fury.doubling! / 100 - 0.04);
+    expect(fierce / total).toBeLessThan(souls.fury.doubling! / 100 + 0.04);
     expect(attacksDuring('shizuku', undefined, LONG).fierce).toBe(0);
   });
 
@@ -390,15 +393,16 @@ describe('fury on dragons that do not hurt at once', () => {
       if (fierce > 0) either += 1;
       if (fierce === 2) both += 1;
     }
-    expect(either).toBeGreaterThan(260);
-    expect(both).toBeLessThan(60);
+    const chance = souls.fury.doubling! / 100;
+    expect(Math.abs(either / 1000 - (1 - (1 - chance) ** 2))).toBeLessThan(0.05);
+    expect(Math.abs(both / 1000 - chance ** 2)).toBeLessThan(0.04);
   });
 });
 
 describe('slayer', () => {
   it('hurts everyone a little more, and the biggest much more', () => {
-    expect(strikeOf('hibana', 'slayer')).toBe(raised(strikeOf('hibana'), 10));
-    for (const kind of ['colossus', 'huntsman'] as const) expect(strikeOf('hibana', 'slayer', kind)).toBe(raised(raised(strikeOf('hibana', undefined, kind), 10), 40));
+    expect(strikeOf('hibana', 'slayer')).toBe(raised(strikeOf('hibana'), souls.slayer.damage!));
+    for (const kind of ['colossus', 'huntsman'] as const) expect(strikeOf('hibana', 'slayer', kind)).toBe(raised(raised(strikeOf('hibana', undefined, kind), souls.slayer.damage!), souls.slayer.prey!.damage));
   });
 });
 
@@ -441,17 +445,18 @@ describe('pack', () => {
   it('grows with the dragons within two cells', () => {
     const alone = strikeOf('hibana');
     expect(strikeAmong()).toBe(alone);
-    expect(strikeAmong(3)).toBe(raised(alone, 8));
-    expect(strikeAmong(2, 3, 4)).toBe(raised(alone, 24));
-    expect(strikeAmong(3, 9)).toBe(raised(alone, 8));
+    const { damage } = souls.pack.pack!;
+    expect(strikeAmong(3)).toBe(raised(alone, damage));
+    expect(strikeAmong(2, 3, 4)).toBe(raised(alone, 3 * damage));
+    expect(strikeAmong(3, 9)).toBe(raised(alone, damage));
   });
 });
 
 describe('ryujin', () => {
-  it('is worth five fusions, for every dragon', () => {
+  it('is worth five fusions and a little more, for every dragon', () => {
     for (const dragon of dragonIds) {
       expect(fusionsOf({ fusions: {}, souls: { [dragon]: 'ryujin' } }, dragon)).toBe(MAX_FUSIONS);
-      expect(lostBy(strikeLone(dragon, 'ryujin'))).toBe(lostBy(strikeLone(dragon, undefined, 'soldier', MAX_FUSIONS)));
+      expect(Math.abs(lostBy(strikeLone(dragon, 'ryujin')) - raised(lostBy(strikeLone(dragon, undefined, 'soldier', MAX_FUSIONS)), souls.ryujin.damage!))).toBeLessThanOrEqual(1);
     }
   });
 
@@ -459,7 +464,7 @@ describe('ryujin', () => {
     for (const dragon of dragonIds) {
       const beyond = lostBy(strikeLone(dragon, 'ryujin', 'colossus', MAX_FUSIONS));
       const plain = lostBy(strikeLone(dragon, undefined, 'colossus'));
-      expect(Math.abs(beyond - 2 * plain)).toBeLessThanOrEqual(2);
+      expect(Math.abs(beyond - raised(2 * plain, souls.ryujin.damage!))).toBeLessThanOrEqual(3);
     }
   });
 

@@ -1,4 +1,4 @@
-import { dragonIds, rarities, soulIds, souls, suits } from '@ryujin/sim';
+import { dragonIds, FUSION_DAMAGE, rarities, soulIds, souls, suits } from '@ryujin/sim';
 import type { SoulId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { effectOf, soulShelves, unfitText } from '../src/ui/soul-texts.ts';
@@ -12,16 +12,16 @@ const numbers: Readonly<Record<SoulId, (number | undefined)[]>> = {
   economy: [souls.economy.discount],
   mist: [souls.mist.slow!.percent, seconds(souls.mist.slow!.ticks)],
   wisdom: [souls.wisdom.learning],
-  piercing: [souls.piercing.piercing],
+  piercing: [souls.piercing.damage, souls.piercing.piercing],
   huntress: [souls.huntress.prey!.damage],
   harvest: [souls.harvest.gleaning, 1],
   embers: [seconds(souls.embers.embers!.ticks), souls.embers.embers!.share],
-  spyglass: [souls.spyglass.range],
+  spyglass: [souls.spyglass.range, souls.spyglass.damage],
   fury: [souls.fury.doubling, 2],
   slayer: [souls.slayer.damage, souls.slayer.prey!.damage],
   twin: [souls.twin.repeating, 2],
   pack: [souls.pack.pack!.damage, souls.pack.pack!.range],
-  ryujin: [souls.ryujin.fusions],
+  ryujin: [souls.ryujin.fusions, souls.ryujin.fusions! * FUSION_DAMAGE, souls.ryujin.damage],
 };
 
 describe('the text of a soul', () => {

@@ -6,7 +6,7 @@ import { powerRangeOf } from './reach.ts';
 import { roadCells } from './routes.ts';
 import { isWalking, livingEnemies } from './targets.ts';
 import type { Candidate } from './targets.ts';
-import { damageOf, throughArmor } from './wounds.ts';
+import { damageOf, hurt, throughArmor } from './wounds.ts';
 
 export interface Zone {
   id: number;
@@ -63,7 +63,7 @@ export function tendZones(battle: Battle): void {
     if (zone.kind === 'wall' || zone.age % zone.every !== 0) continue;
     candidates ??= livingEnemies(battle).filter(isWalking);
     for (const { enemy, at } of candidates) {
-      if (isInside(zone, at)) enemy.health -= throughArmor(battle, zone.dragon, enemy, zone.damage);
+      if (isInside(zone, at)) hurt(battle, zone.dragon, enemy, throughArmor(battle, zone.dragon, enemy, zone.damage));
     }
   }
   battle.zones = battle.zones.filter(({ left }) => left > 0);

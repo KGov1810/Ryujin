@@ -22,6 +22,7 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Force :** `npm run balance:souls` donne un seul porteur à la fois, tour à tour parmi les 20 dragons, puis dans les tanières et dans des équipes de 5, 7 et 9.
 - **Symboles :** un fichier d'une seule couleur par âme dans `packages/client/public/souls`. Pour en changer un, remplacer le fichier.
 - **Textes :** `packages/client/src/ui/soul-texts.ts` lit les chiffres dans les données.
+- **Bilan d'entraînement :** `battle.stats.dealt` compte la vie que chaque dragon fait perdre. L'apport d'une âme se mesure avec `rehearse` : mêmes placements, ennemis qui ne meurent pas. Dans un vrai combat, les dragons se volent les ennemis et le chiffre dépend du hasard.
 - **Référence :** une partie de contrôle sur quatre porte des âmes.
 
 ## Force des 15 âmes
@@ -35,15 +36,15 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 | Économie | +4,0 | +4,1 | +4,0 | −1,5 | +7,3 | 0,0 |
 | Brume | +2,7 | +2,8 | +2,6 | +5,5 | +13,3 | +2,8 |
 | Sagesse | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
-| Perçante | +4,5 | +6,0 | +2,9 | 0,0 | +12,2 | +0,9 |
-| Chasseresse | +5,1 | +6,3 | +4,0 | +1,3 | +11,5 | +1,9 |
-| Moisson | +5,1 | +6,5 | +3,8 | +0,3 | +12,7 | +1,0 |
-| Braises | +5,7 | +6,7 | +4,8 | +1,8 | +9,5 | +2,0 |
-| Longue-vue | +6,2 | +6,3 | +6,1 | +5,6 | +11,0 | +3,7 |
-| Fureur | +6,6 | +7,4 | +5,8 | +3,9 | +13,5 | +4,4 |
-| Tueuse de géants | +6,5 | +7,7 | +5,2 | +6,1 | +12,0 | +2,6 |
-| Jumelle | +13,0 | +15,6 | +10,5 | +9,3 | +17,5 | +4,6 |
-| Meute | +4,1 | +5,6 | +2,6 | +3,3 | +14,5 | +2,5 |
-| Ryujin | +24,9 | +27,4 | +22,3 | +23,3 | +34,8 | +8,2 |
+| Perçante | +10,8 | +13,3 | +8,3 | +5,2 | +17,2 | +3,1 |
+| Chasseresse | +8,3 | +10,1 | +6,5 | +1,8 | +13,5 | +2,9 |
+| Moisson | +9,7 | +12,2 | +7,1 | +1,6 | +15,5 | +3,0 |
+| Braises | +8,7 | +9,5 | +7,8 | +2,4 | +13,3 | +2,8 |
+| Longue-vue | +13,6 | +14,2 | +13,0 | +9,6 | +18,3 | +8,0 |
+| Fureur | +12,3 | +13,8 | +10,9 | +9,1 | +15,8 | +5,6 |
+| Tueuse de géants | +12,8 | +15,1 | +10,6 | +11,7 | +19,0 | +3,9 |
+| Jumelle | +20,0 | +22,4 | +17,6 | +15,6 | +24,5 | +7,6 |
+| Meute | +5,2 | +7,4 | +3,1 | +5,9 | +15,5 | +4,9 |
+| Ryujin | +38,0 | +39,2 | +36,7 | +34,4 | +48,3 | +15,0 |
 
-Sans âme, les victoires vont de 20,4 % (joueur ordinaire) à 37,8 % (bon joueur) à 3 dragons. Avec une âme par dragon, un bon joueur passe de 46 à 74 % à son niveau.
+Sans âme, les victoires vont de 20,4 % (joueur ordinaire) à 37,8 % (bon joueur) à 3 dragons. Avec une âme par dragon, un bon joueur passe de 46 à 78 % à son niveau.
