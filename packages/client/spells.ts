@@ -157,6 +157,7 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
       center: center.clone(),
       radius: ((power.range ?? 0) + 0.5) * CELL,
       points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ? [] : bolts,
+      walks: bolts.map((at) => () => at.clone()),
       rocks: power.rocks ? soldiers.slice(0, 4).flatMap((at) => [at.clone(), at.clone()]).slice(0, 6) : [],
       strays: power.rocks ? 2 : 0,
       fall: (power.rocks?.delay ?? 0) / 20,

@@ -23,6 +23,7 @@ export const castAt = (points: THREE.Vector3[], change: Partial<Cast> = {}): Cas
   center: new THREE.Vector3(),
   radius: 6,
   points,
+  walks: points.map((at) => () => at.clone()),
   rocks: [],
   strays: 0,
   fall: 1,

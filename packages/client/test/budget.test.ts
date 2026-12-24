@@ -64,7 +64,7 @@ it('never cuts an effect short with twenty dragons', async () => {
     const mine = ends.get(this) ?? [];
     ends.set(this, mine);
     const capacity = this.object.geometry.getAttribute('aLife').count;
-    if ((mine[mine.length - capacity] ?? 0) > now) cut.add(nameOf(this));
+    if (mine.filter((end) => end > now).length >= capacity) cut.add(nameOf(this));
     mine.push(now + span);
     add.call(this, span, values);
   });

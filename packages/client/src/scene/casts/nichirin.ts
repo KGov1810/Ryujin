@@ -3,7 +3,7 @@ import type { Effects } from '../effects.ts';
 import { isCalm } from '../motion.ts';
 import { around, between, FULL_TURN, middleOf, pick, spread } from './chance.ts';
 import { above, footOf } from './ground.ts';
-import type { Cast, Road, Spell } from './spell.ts';
+import type { Cast, Spell, Walk } from './spell.ts';
 
 const MOLTEN = ['#ffb52a', '#ff8a10'];
 const GOLD = '#ffc23a';
@@ -22,33 +22,11 @@ const FIRST = 0.6;
 const FLASH = 1.32;
 const STEPS = 5;
 const COOLED = 2.35;
-// cells a common soldier walks in a second: the rays follow him
-const MARCH = 0.8;
-const NEIGHBOUR = 1.9;
 const MELTED = 16;
 const SMOKING = 8;
 const BURNT = 1.5;
 
 const flat = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
-
-type Prey = (seconds: number) => THREE.Vector3;
-
-/** Where an enemy will be, if he keeps walking along the road. */
-function preyOf(road: Road, at: THREE.Vector3): Prey {
-  const start = road.toSorted((a, b) => flat(a.at, at) - flat(b.at, at))[0];
-  if (!start || flat(start.at, at) > NEIGHBOUR) return () => at.clone();
-  return (seconds) => {
-    let [cell, left] = [start, MARCH * seconds];
-    const place = at.clone();
-    while (left > 0) {
-      const next = road.find((other) => Math.round(cell.order - other.order) === 1 && flat(cell.at, other.at) < NEIGHBOUR);
-      if (!next) break;
-      place.addScaledVector(footOf(next.at).sub(footOf(cell.at)), Math.min(1, left));
-      [cell, left] = [next, left - 1];
-    }
-    return place;
-  };
-}
 
 function melt(effects: Effects, at: THREE.Vector3, width: number, span: number): void {
   const reach = new THREE.Vector3(width * 0.66, 0, 0);
@@ -75,7 +53,7 @@ function sunrise(effects: Effects, center: THREE.Vector3): void {
   }));
 }
 
-function ray(effects: Effects, mouthNow: () => THREE.Vector3, prey: Prey, start: number): void {
+function ray(effects: Effects, mouthNow: () => THREE.Vector3, prey: Walk, start: number): void {
   const pace = (FLASH - start) / STEPS;
   for (let step = 0; step <= STEPS; step++) effects.later(start + step * pace, () => {
     const width = 0.16 + 0.2 * (step / STEPS);
@@ -88,7 +66,7 @@ function ray(effects: Effects, mouthNow: () => THREE.Vector3, prey: Prey, start:
   });
 }
 
-function ignite(effects: Effects, center: THREE.Vector3, prey: Prey, start: number, rank: number): void {
+function ignite(effects: Effects, center: THREE.Vector3, prey: Walk, start: number, rank: number): void {
   const target = above(prey(FLASH), 0.4);
   if (rank < MELTED) effects.later(start, () => melt(effects, prey((start + FLASH) / 2), 1.15, COOLED - start));
   effects.later(FLASH + rank * 0.004, () => {
@@ -125,18 +103,19 @@ export const nichirin: Spell = {
     effects.several(2, () => effects.sparks.emit({ look: 'drop', at: to, velocity: new THREE.Vector3(spread(1.6), between(1.6, 2.8), spread(1.6)), color: pick(MOLTEN), size: 0.09, span: 0.5, gravity: 9 }));
   },
   power: (effects, cast) => {
-    const { center, points, road } = cast;
+    const { center, points, walks } = cast;
     const targets = points.toSorted((a, b) => flat(a, center) - flat(b, center));
     const near = targets.slice(0, NEAREST);
     const aimed = near.filter((_, i) => near.length <= RAYS || Math.floor((i * RAYS) / near.length) !== Math.floor(((i - 1) * RAYS) / near.length));
     const others = targets.filter((target) => !aimed.includes(target));
+    const preyOf = (target: THREE.Vector3): Walk => walks[points.indexOf(target)]!;
     const mouthNow = (): THREE.Vector3 => mouthOf(effects, cast, aimed);
     effects.dim(DUSK, SUN_END);
     sunrise(effects, center);
     effects.later(FIRST - 0.15, () => {
       for (const wait of isCalm() ? [0] : [0, 0.25, 0.5, 0.75]) effects.later(wait, () => effects.sparks.emit({ look: 'sun', at: mouthNow(), color: GOLD, size: 0.7 + wait * 0.3, span: 0.5 }));
     });
-    aimed.forEach((target, i) => ray(effects, mouthNow, preyOf(road, target), FIRST + (i % 5) * 0.05));
-    [...aimed, ...others].forEach((target, i) => ignite(effects, center, preyOf(road, target), i < aimed.length ? FIRST + (i % 5) * 0.05 + 0.05 : FLASH, i));
+    aimed.forEach((target, i) => ray(effects, mouthNow, preyOf(target), FIRST + (i % 5) * 0.05));
+    [...aimed, ...others].forEach((target, i) => ignite(effects, center, preyOf(target), i < aimed.length ? FIRST + (i % 5) * 0.05 + 0.05 : FLASH, i));
   },
 };

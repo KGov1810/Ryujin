@@ -73,10 +73,10 @@ describe('the waves', () => {
     expect(waves.object.visible).toBe(false);
     waves.roll(courseOf(straight), style);
     waves.jet(spot(0, 0, 2), spot(4, 3), 0.6);
+    expect(waves.object.geometry.instanceCount).toBe(2);
     waves.update(1);
     expect(waves.object.visible).toBe(true);
     expect(waves.object.children).toHaveLength(0);
-    expect(waves.object.geometry.instanceCount).toBe(2);
     waves.update(0.7);
     expect(waves.object.visible).toBe(false);
   });

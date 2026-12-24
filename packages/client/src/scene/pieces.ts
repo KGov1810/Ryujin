@@ -32,6 +32,8 @@ const STEEP = 0.5;
 const LEVEL = 0;
 const fields = { aLife: 4, aPath: 4, aSway: 4 } as const;
 const glassy: ReadonlySet<PieceShape> = new Set(['bubble', 'icecube']);
+// too small or too thin for their shadow to be worth one more drawing
+const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube']);
 const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star']);
 const warmUps = ['column', 'bubble'] as const satisfies readonly PieceShape[];
 
@@ -106,7 +108,7 @@ const casting = `
 const shining = `
   outgoingLight = mix(outgoingLight, diffuseColor.rgb, vGlow);
   #ifndef OPAQUE
-    diffuseColor.a = mix(diffuseColor.a, 1.0, pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0));
+    diffuseColor.a = mix(diffuseColor.a, 1.0, pow(max(0.0, 1.0 - abs(dot(normal, normalize(vViewPosition)))), 3.0));
   #endif
   #include <opaque_fragment>
 `;
@@ -225,7 +227,7 @@ export class Pieces {
     mesh.count = 0;
     mesh.visible = false;
     mesh.frustumCulled = false;
-    castFrom(mesh, this.shade);
+    if (!light.has(shape)) castFrom(mesh, this.shade);
     this.object.add(mesh);
     const troop: Troop = { mesh, starts: [], ends: [] };
     this.troops.set(shape, troop);

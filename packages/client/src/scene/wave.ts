@@ -327,7 +327,7 @@ const fragmentShader = `
     vec3 facing = normalize(vFacing + vec3(0.0, 0.0001, 0.0));
     if (dot(facing, eye) < 0.0) facing = -facing;
     float light = dot(facing, SUN);
-    float rim = pow(1.0 - max(0.0, dot(facing, eye)), 3.0);
+    float rim = pow(max(0.0, 1.0 - max(0.0, dot(facing, eye))), 3.0);
     float shine = pow(max(0.0, dot(reflect(-eye, facing), SUN)), 24.0);
     vec3 color;
     float alpha;
