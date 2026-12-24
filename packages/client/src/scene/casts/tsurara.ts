@@ -26,7 +26,8 @@ const REACH = [0.94, 0.8, 1, 0.87, 0.96, 0.82];
 const KNOTS = [0.06, 0.24, 0.44, 0.68, 1];
 const TWIGS = [{ knot: 2, length: 0.31 }, { knot: 3, length: 0.23 }];
 const SPIKES = [0.3, 0.42, 0.54, 0.66, 0.77, 0.87];
-const CLEARANCE = 0.75;
+const CLEARANCE = 0.4;
+const LEAN = 0.48;
 const FLAKES = 60;
 
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -101,7 +102,7 @@ function snowflake(effects: Effects, center: THREE.Vector3, radius: number, enem
     for (const along of SPIKES) {
       effects.later(GROW * along, () => {
         const foot = center.clone().add(around(angle, length * along, 0));
-        if (enemies.some((enemy) => gap(enemy, foot) < CLEARANCE * Math.max(1, scale))) return;
+        if (enemies.some((enemy) => gap(enemy, foot) < CLEARANCE + LEAN * scale)) return;
         const height = (0.4 + along * 0.6) * scale;
         const life = span - GROW * along - between(0, 0.15);
         spike(effects, foot, angle, height * between(0.85, 1.15), (0.15 + along * 0.05) * scale, life);

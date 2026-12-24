@@ -68,7 +68,7 @@ it.each([4.33, 6.06, 7.79, 9.53])('frosts nearly the whole of a zone of %f, with
   expect(Math.max(...spikes)).toBeLessThan(0.98);
 });
 
-it.each([4.33, 6.06, 7.79, 9.53])('grows no spike over an enemy in a zone of %f', async (radius) => {
+it.each([4.33, 5.05, 6.06, 7.79, 9.53])('grows no spike over an enemy in a zone of %f', async (radius) => {
   const { effects, play, powers } = await recorded();
   const sprout = vi.spyOn(effects.crystals, 'sprout');
   const enemies = Array.from({ length: 24 }, (_, i) => new THREE.Vector3(((i % 6) - 2.5) * radius * 0.3, 0.4, (Math.floor(i / 6) - 1.5) * radius * 0.35));
