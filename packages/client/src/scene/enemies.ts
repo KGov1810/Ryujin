@@ -157,8 +157,10 @@ const GUST = 20 * Math.PI;
 const CHARRED = new THREE.Color(0.16, 0.12, 0.1);
 const SICKLY = new THREE.Color(0.8, 1.9, 0.7);
 const ROTTEN = new THREE.Color(1.5, 0.6, 2);
+const EMBER = new THREE.Color(1.5, 0.5, 0.22);
+const COAL = new THREE.Color(0.62, 0.3, 0.2);
 const CRYSTAL = new THREE.Color(0.45, 2.5, 2.35);
-const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9 };
+const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9, smoulder: 0.9 };
 const TOSS = 0.5;
 const HOP = 0.35;
 const HOP_HEIGHT = 0.35;
@@ -200,6 +202,7 @@ export class EnemyCrowd {
   private readonly flashes = new Map<number, number>();
   private readonly flying = new Set<number>();
   private readonly iced = new Set<number>();
+  private readonly singed = new Set<number>();
   private readonly poses = new Map<number, Pose>();
   private readonly slides = new Map<number, { offset: number; left: number }>();
   private readonly acts = new Map<number, Act>();
@@ -277,6 +280,7 @@ export class EnemyCrowd {
     if (!this.previous.has(id) && !this.poses.has(id)) return;
     if (this.acts.get(id)?.reaction === reaction) return;
     this.acts.set(id, { reaction, age: 0, toward: toward.clone() });
+    if (reaction === 'smoulder') this.singed.add(id);
     const pose = this.poses.get(id);
     if (reaction === 'freeze' && pose && !isCalm()) pose.struck = Infinity;
   }
@@ -422,15 +426,17 @@ export class EnemyCrowd {
       const flash = this.flashes.get(enemy.id) ?? 0;
       const pulse = calm ? 0 : Math.sin(time * 14 + enemy.id);
       if (enemy.stunTicks === 0) this.iced.delete(enemy.id);
+      if (enemy.burnTicks === 0) this.singed.delete(enemy.id);
       if (flash > 0) color.setRGB(2.6, 2.4, 2.2);
       else if (enemy.stunTicks > 0) color.copy(this.iced.has(enemy.id) ? FROZEN : STUNNED);
+      else if (this.singed.has(enemy.id)) color.lerpColors(COAL, EMBER, 0.5 + pulse * 0.5);
       else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + pulse * 0.55, 0.45);
       else if (enemy.poisonTicks > 0) color.setRGB(0.75, 1.7 + pulse * 0.3, 0.45);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
       else color.setRGB(1, 1, 1);
       if (act && flash <= 0 && enemy.stunTicks === 0) {
         if (act.reaction === 'freeze') color.copy(FROZEN);
-        if (act.reaction === 'char') color.lerp(CHARRED, envelopeOf(act));
+        if (act.reaction === 'char' || act.reaction === 'smoulder') color.lerp(CHARRED, envelopeOf(act));
         if (act.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(act));
         if (act.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(act));
       }

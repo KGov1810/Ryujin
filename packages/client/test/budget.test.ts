@@ -1,4 +1,4 @@
-import { dragonIds, dragons, starterIds, TICKS_PER_SECOND } from '@ryujin/sim';
+import { dragonIds, dragons, TICKS_PER_SECOND } from '@ryujin/sim';
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { castAt, crowdOf, openStage, shotAt } from './casts.ts';
@@ -12,7 +12,6 @@ beforeEach(() => {
   vi.stubGlobal('window', { matchMedia: () => ({ get matches() { return calm; } }) });
 });
 
-const newcomers = dragonIds.filter((id) => !starterIds.includes(id));
 const attackBudget = { sparks: 40, ribbons: 24, crystals: 24, rings: 5, streams: 6, pieces: 16 };
 const beamBudget = { sparks: 6, ribbons: 3, crystals: 0, rings: 1, streams: 1, pieces: 0 };
 const powerBudget = { sparks: 400, ribbons: 130, crystals: 200, rings: 40, streams: 40, pieces: 160 };
@@ -21,7 +20,7 @@ function expectWithin(trace: Trace, budget: typeof attackBudget): void {
   for (const pool of ['sparks', 'ribbons', 'crystals', 'rings', 'streams', 'pieces'] as const) expect(trace[pool].length, pool).toBeLessThanOrEqual(budget[pool]);
 }
 
-describe.each(newcomers)('%s', (id) => {
+describe.each(dragonIds)('%s', (id) => {
   it('stays within its budget', async () => {
     const { attackOf, powerOf } = await openStage();
     const targets = Math.max(2, dragons[id].heads ?? 0, dragons[id].barrage?.strikes ?? 0, (dragons[id].jumps ?? 0) + 1);
@@ -91,7 +90,7 @@ it('shares the sparks of an eruption between fourteen enemies', async () => {
   expect(sparks.length).toBeLessThanOrEqual(attackBudget.sparks);
 });
 
-it.each(newcomers)('%s leaves its marks on the ground under gliders', async (id) => {
+it.each(dragonIds)('%s leaves its marks on the ground under gliders', async (id) => {
   const { effects, play, attacks, powers } = await openStage();
   const burst = vi.spyOn(effects.rings, 'burst');
   const sprout = vi.spyOn(effects.crystals, 'sprout');

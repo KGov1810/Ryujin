@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 import { Pool, noise } from './pool.ts';
 
-const CAPACITY = 160;
+const CAPACITY = 256;
 const STEPS = 12;
 const NEIGHBOURS = 8;
 const EPSILON = 0.01;
@@ -199,9 +199,11 @@ const fragmentShader = `
     if (own <= 0.0) discard;
     float field = own;
     vec2 slope = slopeOf(vSpot);
+    float girth = own * vSpot.z;
     float other;
-    ${each((i) => `other = pull(vNear${i}); if (other > own) discard; field += other; slope += slopeOf(vNear${i});`)}
+    ${each((i) => `other = pull(vNear${i}); if (other > own) discard; field += other; girth += other * vNear${i}.z; slope += slopeOf(vNear${i});`)}
     slope /= max(0.0001, length(slope));
+    girth /= field;
 
     field = 1.3 * (1.0 - exp(-1.4 * field));
 
@@ -243,7 +245,9 @@ const fragmentShader = `
       vec2 way = away / max(0.001, far);
       float claw = noise(way * 3.5 * scale + p * 0.16 + 40.0);
       float outer = smoothstep(0.25, 0.9, far * vFrom.z / ${TRAVEL.toFixed(2)});
-      field += ((claw - 0.5 - 0.12 * outer) * (0.6 + 1.7 * outer) + (mid - 0.5) * 0.5 + (small - 0.5) * 0.55) * room - 0.4;
+      // a thin claw keeps the outline it was given: the noise would cut it into beads
+      float rough = smoothstep(0.1, 0.9, girth);
+      field += ((claw - 0.5 - 0.12 * outer) * (0.6 + 1.7 * outer) * rough + (mid - 0.5) * 0.5 * rough + (small - 0.5) * (0.2 + 0.35 * rough)) * room - 0.4;
       float age = (vClock.x / vFrom.w - late + ((claw - 0.8) * 0.4 + (mid - 0.5) * 0.22 + (small - 0.5) * 0.12) * min(1.0, far)) * vFrom.w + calm * 9.0;
       result = scorch(p, field * shore, age, pixel, vec3(big, mid, small), still);
       key = result.a;

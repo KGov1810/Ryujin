@@ -11,6 +11,7 @@ import { kodama } from './casts/kodama.ts';
 import { kurayami } from './casts/kurayami.ts';
 import { kurogane } from './casts/kurogane.ts';
 import { nichirin } from './casts/nichirin.ts';
+import { okibi } from './casts/okibi.ts';
 import { ryusei } from './casts/ryusei.ts';
 import { sango } from './casts/sango.ts';
 import { shikkoku } from './casts/shikkoku.ts';
@@ -22,11 +23,6 @@ import { wakaba } from './casts/wakaba.ts';
 import type { Spell } from './casts/spell.ts';
 
 export type { Cast, Shot } from './casts/spell.ts';
-
-const okibi: Spell = {
-  attack: (effects, { from, points }) => effects.breathe(from, points[0]),
-  power: (effects, { center, radius, points }) => effects.blaze(center, radius, points),
-};
 
 const spells: Readonly<Record<DragonId, Spell>> = {
   okibi, shizuku, hibana, ishigaki, wakaba, hayate, tsurara, dokunuma, kurogane, tsukikage, sango, kazan, inazuma, shikkoku, kodama, suigin, ryusei, gaikotsu, nichirin, kurayami,

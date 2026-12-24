@@ -40,7 +40,7 @@ describe.each(dragonIds)('%s', (id) => {
     spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, place: points[0], dragons: points, road });
     wait(0.1);
     expect(drawn()).toBeGreaterThan(0);
-    wait(id === 'shizuku' ? 4.1 : 2.5);
+    wait(['okibi', 'shizuku'].includes(id) ? 4.1 : 2.5);
     expect(drawn()).toBe(0);
   });
 });
