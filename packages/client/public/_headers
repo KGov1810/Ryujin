@@ -22,3 +22,6 @@
 
 /summon/*
   Cache-Control: public, no-cache
+
+/towers/*
+  Cache-Control: public, no-cache
