@@ -2,7 +2,7 @@ import type { Rarity } from '@ryujin/sim';
 import { climbs, lightsOf } from './summon-texts.ts';
 
 export type Moment =
-  | { phase: 'rest' | 'calling'; time: number }
+  | { phase: 'rest'; time: number }
   | { phase: 'climb'; time: number; rarity: Rarity; isFirst: boolean }
   | { phase: 'reveal'; time: number; rarity: Rarity }
   | { phase: 'haul'; time: number };
@@ -62,8 +62,6 @@ export function shotAt(moment: Moment, isCalm: boolean): Shot {
   switch (moment.phase) {
     case 'rest':
       return { ...WIDE, veil: 1 - progress(time, FADE) };
-    case 'calling':
-      return { ...WIDE };
     case 'climb':
       return isCalm ? { ...FRONT } : climbShot(time, moment.rarity, moment.isFirst);
     case 'reveal':

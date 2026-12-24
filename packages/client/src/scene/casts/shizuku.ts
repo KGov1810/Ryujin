@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
+import { HALF_STROKE } from '../spreads.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import { CHEST, footOf, QUARTER, roadPath, toss } from './ground.ts';
 import type { Cast, Spell } from './spell.ts';
@@ -23,7 +24,6 @@ const FALL = 13;
 const FLOODED = { grow: 0.85, hold: 0.45, ebb: 0.78, fade: 2.28 };
 const REACH = 0.95;
 const FRONT = 1.4;
-const HALF_STROKE = 0.54;
 const NARROWEST = 0.5;
 const ROAD_WIDTH = 2;
 const BANKS = [{ away: 1.5, width: 2.2 }, { away: 1.25, width: 1.7 }, { away: 1.6, width: 2 }];
