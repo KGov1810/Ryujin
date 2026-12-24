@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { Game } from '../game.ts';
 import { DragonView } from '../scene/dragons.ts';
-import { modelOf } from '../scene/models.ts';
+import { homeDragon, modelOf } from '../scene/models.ts';
 import { element, isShallow, safeArea } from './dom.ts';
 import { roomAbove } from './room.ts';
 
@@ -36,8 +36,8 @@ export class Hero {
   private arrive(time: number): void {
     this.nextTry = time + this.wait;
     this.wait *= 1.6;
-    if (!modelOf('okibi')) return;
-    const view = new DragonView('okibi');
+    if (!modelOf(homeDragon)) return;
+    const view = new DragonView(homeDragon);
     view.object.children[0]!.visible = false;
     view.object.quaternion.copy(this.turn);
     const box = new THREE.Box3().setFromObject(view.object, true);

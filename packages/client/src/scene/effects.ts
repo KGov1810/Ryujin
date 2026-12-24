@@ -38,6 +38,8 @@ export class Effects {
   readonly pieces = new Pieces();
   private readonly pools = [this.rings, this.spreads, this.streams, this.ribbons, this.crystals, this.sparks, this.pieces, this.waves];
   private readonly delayed: Delayed[] = [];
+  private groundArrival: Promise<void> | null = null;
+  private piecesArrival: Promise<void> | null = null;
   onQuake: (at: THREE.Vector3, reach: number, seconds: number) => void = () => undefined;
   onPieces: (geometries: ReadonlyMap<string, THREE.BufferGeometry>) => void = () => undefined;
   onDim: (level: number, seconds: number) => void = () => undefined;
@@ -51,22 +53,31 @@ export class Effects {
   }
 
   async load(): Promise<void> {
-    const ground = new THREE.TextureLoader().loadAsync(GROUND).then((picture) => {
-      Object.assign(picture, { flipY: false, format: THREE.RedFormat, anisotropy: 4 });
-      this.rings.paint(picture);
+    this.groundArrival ??= this.loadGround().catch((error: unknown) => {
+      this.groundArrival = null;
+      console.warn('The broken ground is unavailable, spells play without it', error);
     });
-    const pieces = new GLTFLoader().loadAsync(PIECES).then(({ scene }) => {
-      const geometries = new Map<string, THREE.BufferGeometry>();
-      scene.traverse((node) => {
-        if (node instanceof THREE.Mesh) geometries.set(node.name, node.geometry as THREE.BufferGeometry);
-      });
-      this.pieces.fill(geometries);
-      this.onPieces(geometries);
+    this.piecesArrival ??= this.loadPieces().catch((error: unknown) => {
+      this.piecesArrival = null;
+      console.warn('The spell pieces are unavailable, spells play without them', error);
     });
-    await Promise.all([
-      ground.catch((error: unknown) => console.warn('The broken ground is unavailable, spells play without it', error)),
-      pieces.catch((error: unknown) => console.warn('The spell pieces are unavailable, spells play without them', error)),
-    ]);
+    await Promise.all([this.groundArrival, this.piecesArrival]);
+  }
+
+  private async loadGround(): Promise<void> {
+    const picture = await new THREE.TextureLoader().loadAsync(GROUND);
+    Object.assign(picture, { flipY: false, format: THREE.RedFormat, anisotropy: 4 });
+    this.rings.paint(picture);
+  }
+
+  private async loadPieces(): Promise<void> {
+    const { scene } = await new GLTFLoader().loadAsync(PIECES);
+    const geometries = new Map<string, THREE.BufferGeometry>();
+    scene.traverse((node) => {
+      if (node instanceof THREE.Mesh) geometries.set(node.name, node.geometry as THREE.BufferGeometry);
+    });
+    this.pieces.fill(geometries);
+    this.onPieces(geometries);
   }
 
   quake(at: THREE.Vector3, reach: number, seconds: number): void {

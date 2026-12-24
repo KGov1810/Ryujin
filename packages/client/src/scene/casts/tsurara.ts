@@ -20,11 +20,12 @@ const GROW = 0.55;
 const MELT = 0.35;
 const HOLD = 1.65;
 const MELT_ORDER = [0, 3, 1, 5, 2, 4];
-const SIZE = 0.62;
+const SIZE = 0.95;
+const DRAWN = 4.83;
 const REACH = [0.94, 0.8, 1, 0.87, 0.96, 0.82];
 const KNOTS = [0.06, 0.24, 0.44, 0.68, 1];
 const TWIGS = [{ knot: 2, length: 0.31 }, { knot: 3, length: 0.23 }];
-const SPIKES = [0.36, 0.48, 0.62, 0.74, 0.86];
+const SPIKES = [0.3, 0.42, 0.54, 0.66, 0.77, 0.87];
 const CLEARANCE = 0.75;
 const FLAKES = 60;
 
@@ -81,18 +82,19 @@ function branch(center: THREE.Vector3, angle: number, length: number): THREE.Vec
 }
 
 function snowflake(effects: Effects, center: THREE.Vector3, radius: number, enemies: readonly THREE.Vector3[]): void {
+  const scale = (radius * SIZE) / DRAWN;
   REACH.forEach((share, i) => {
     const angle = FULL_TURN / 4 + (i * FULL_TURN) / 6 + spread(0.05);
     const length = radius * SIZE * share;
     const path = branch(center, angle, length);
     const span = HOLD + 0.085 * MELT_ORDER[i]!;
-    effects.streams.run('frost', path, { width: 1.4, tip: 0.15, span, grow: GROW, fade: MELT, ragged: 0.5 });
+    effects.streams.run('frost', path, { width: 1.4 * scale, tip: 0.15, span, grow: GROW, fade: MELT, ragged: 0.5 });
     for (const { knot, length: part } of TWIGS) {
       const wait = GROW * KNOTS[knot]!;
       effects.later(wait, () => {
         for (const side of [-1, 1]) {
           const end = path[knot]!.clone().add(around(angle + (side * FULL_TURN) / 6 + spread(0.08), length * part * between(0.8, 1.15), 0));
-          effects.streams.run('frost', [path[knot]!, end], { width: 0.68, tip: 0.08, span: span - wait - 0.1, grow: 0.22, fade: MELT * 0.6, ragged: 0.5 });
+          effects.streams.run('frost', [path[knot]!, end], { width: 0.68 * scale, tip: 0.08, span: span - wait - 0.1, grow: 0.22, fade: MELT * 0.6, ragged: 0.5 });
         }
       });
     }
@@ -100,10 +102,10 @@ function snowflake(effects: Effects, center: THREE.Vector3, radius: number, enem
       effects.later(GROW * along, () => {
         const foot = center.clone().add(around(angle, length * along, 0));
         if (enemies.some((enemy) => gap(enemy, foot) < CLEARANCE)) return;
-        const height = 0.4 + along * 0.6;
+        const height = (0.4 + along * 0.6) * scale;
         const life = span - GROW * along - between(0, 0.15);
-        spike(effects, foot, angle, height * between(0.85, 1.15), 0.15 + along * 0.05, life);
-        for (const side of [-1, 1]) spike(effects, foot.clone().add(around(angle + (side * FULL_TURN) / 4, 0.26, 0)), angle + side * 1.1, height * 0.55, 0.11, life);
+        spike(effects, foot, angle, height * between(0.85, 1.15), (0.15 + along * 0.05) * scale, life);
+        for (const side of [-1, 1]) spike(effects, foot.clone().add(around(angle + (side * FULL_TURN) / 4, 0.26 * scale, 0)), angle + side * 1.1, height * 0.55, 0.11 * scale, life);
       });
     }
     effects.several(3, (step) => effects.later(GROW * (0.4 + step * 0.6), () => effects.sparks.emit({ look: 'smoke', at: center.clone().add(around(angle, length * (0.4 + step * 0.6), 0.25)), velocity: around(angle, 0.8, 0.35), color: SNOW, size: between(0.4, 0.6), span: 0.6 })));

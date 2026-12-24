@@ -8,7 +8,7 @@ import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
-import { modelOf } from './scene/models.ts';
+import { modelOf, releaseDragonModels } from './scene/models.ts';
 import { Nets } from './scene/nets.ts';
 import { reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
@@ -118,6 +118,7 @@ export class Game {
     this.views.clear();
     this.nets.clear();
     this.effects.clear();
+    void this.effects.load();
     this.crowd.clear();
     this.rig.settle();
     this.stage.settle();
@@ -127,6 +128,8 @@ export class Game {
     this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
     this.unprepared = teamOf(ranks);
+    this.dropGhostsOutside(this.unprepared);
+    releaseDragonModels(this.unprepared);
     this.isBusy = this.unprepared.length >= BUSY_TEAM;
     this.unuploaded = [...this.unprepared];
     for (const id of this.unprepared) modelOf(id);
@@ -181,6 +184,14 @@ export class Game {
     this.ghosts.set(dragon, ghost);
     this.arena.add(ghost.object);
     return ghost;
+  }
+
+  private dropGhostsOutside(team: readonly DragonId[]): void {
+    for (const [id, ghost] of this.ghosts) {
+      if (team.includes(id)) continue;
+      ghost.dispose();
+      this.ghosts.delete(id);
+    }
   }
 
   inspect(dragon: DragonId | null): void {
