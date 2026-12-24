@@ -1,10 +1,11 @@
 import * as THREE from 'three';
-import { tints } from '../effects.ts';
 import type { Effects } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import { footOf, roadPath, splash, toss } from './ground.ts';
 import type { Cast, Spell } from './spell.ts';
 
+const SPIT = '#a844c8';
+const DROPS = ['#e9a6ff', '#b04fd0', '#6d2a92', '#c9f04a'];
 const SPIT_FLIGHT = 0.13;
 const GROUND = -0.1;
 const LIME = '#c9f74a';
@@ -155,7 +156,7 @@ function fester(effects: Effects, laid: readonly Laid[]): void {
 export const dokunuma: Spell = {
   attack: (effects, { from, points: [target] }) => {
     const ground = footOf(target);
-    for (const [size, lag] of [[0.55, 0], [0.3, 0.14], [0.2, 0.26]] as const) toss(effects, tints.venom.ball, size, from.clone().lerp(target, 0.25 - lag), target, SPIT_FLIGHT);
+    for (const [size, lag] of [[0.55, 0], [0.3, 0.14], [0.2, 0.26]] as const) toss(effects, SPIT, size, from.clone().lerp(target, 0.25 - lag), target, SPIT_FLIGHT);
     effects.later(SPIT_FLIGHT, () => {
       const turn = between(0, FULL_TURN);
       const run = (path: THREE.Vector3[], width: number, tip: number): void => effects.streams.run('mud', path, { width, tip, span: between(0.85, 1), grow: 0.1, fade: 0.3, ragged: 0.2 });
@@ -164,7 +165,7 @@ export const dokunuma: Spell = {
         const end = ([bearing, length]: readonly [number, number]): THREE.Vector3 => ground.clone().add(around(turn + bearing, length, 0));
         run([end(first), ground.clone(), ...(second ? [end(second)] : [])], 0.36, 0.36);
       }
-      splash(effects, 'venom', target, 9, 2.6);
+      splash(effects, DROPS, target, 9, 2.6);
       for (const [size, wait] of [[0.62, 0.04], [0.45, 0.16], [0.36, 0.3]] as const) {
         const at = ground.clone().add(around(between(0, FULL_TURN), between(0.25, 0.7), 0));
         effects.later(wait, () => effects.pieces.show('bubble', at, { size, span: 0.45, rise: 0.7, fall: 0.1, tint: BUBBLE }));
@@ -174,9 +175,9 @@ export const dokunuma: Spell = {
   },
   power: (effects, cast) => {
     const laid: Laid[] = [];
-    splash(effects, 'venom', cast.center.clone().setY(0.6), 14, 3.4);
+    splash(effects, DROPS, cast.center.clone().setY(0.6), 14, 3.4);
     flood(effects, laid, cast);
-    effects.later(SLAM, () => splash(effects, 'venom', footOf(cast.center).setY(0.3), 16, 5));
+    effects.later(SLAM, () => splash(effects, DROPS, footOf(cast.center).setY(0.3), 16, 5));
     fester(effects, laid);
     const bare = cast.points.map(footOf).filter((at) => laid.every(({ path, width }) => offPath(path, at) > width / 2));
     for (const at of bare.slice(0, SPLATTED)) {

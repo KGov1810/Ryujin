@@ -1,4 +1,4 @@
-import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
+import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
 import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
@@ -170,6 +170,7 @@ export class WorldMap {
   private readonly size = { width: 1, height: 1 };
   private distance = 19;
   private rank = 1;
+  private team = STARTING_TEAM;
   private lift = 0;
   private wantedLift = 0;
   private margin = 0;
@@ -194,8 +195,9 @@ export class WorldMap {
     return neighbors(hex).some((near) => this.isOpen(near)) ? 'far' : 'hidden';
   }
 
-  explore(won: readonly (readonly [number, number])[], rank: number): void {
+  explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
     this.rank = rank;
+    this.team = team;
     this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
     this.rebuild();
   }
@@ -380,7 +382,7 @@ export class WorldMap {
       if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
       const card = describeCard(hex);
       if (kind === 'far' && !card.den) continue;
-      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank), kind === 'open'));
+      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank, this.team), kind === 'open'));
       badge.position.copy(hexToWorld(hex, 0.55));
       badge.scale.setScalar(1.12);
       badge.renderOrder = 8;

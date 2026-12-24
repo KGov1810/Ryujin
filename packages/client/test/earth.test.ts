@@ -37,25 +37,33 @@ it('tears the whole zone open with Séisme', async () => {
   expect(quake).toHaveBeenCalledExactlyOnceWith(cast.center, cast.radius, 0.8);
 });
 
-it.each([[false, 10], [true, 3]])('drops boulders between the enemies (reduced motion: %s)', async (matches, count) => {
+it.each([[false, 1], [true, 1], [false, 0.5]])('drops each rock on its victim, and the others where nobody stands (reduced motion: %s, fall: %d s)', async (matches, fall) => {
   vi.stubGlobal('window', { matchMedia: () => ({ matches }) });
   const { effects, play, powers } = await openStage();
   const mark = vi.spyOn(effects.rings, 'mark');
-  const cast = castAt(crowdOf(5));
+  const crowd = crowdOf(5);
+  const cast = castAt(crowd, { rocks: [crowd[0]!, crowd[0]!, crowd[3]!], strays: 4, fall });
   const falls: [THREE.Vector3, number][] = [];
   let now = 0;
-  mark.mockImplementation((kind, at, { radius }) => {
+  mark.mockImplementation((kind, at) => {
     if (kind === 'crater') falls.push([at, now]);
-    if (kind === 'crater') expect(radius).toBe(0.9);
   });
   powers.kurogane(effects, cast);
   for (; now < 2; now += 1 / 30) play(1 / 60);
-  expect(falls).toHaveLength(count);
+  expect(falls).toHaveLength(7);
+  const gapTo = (at: THREE.Vector3, point: THREE.Vector3): number => Math.hypot(at.x - point.x, at.z - point.z);
+  const hits = falls.filter(([at]) => crowd.some((point) => gapTo(at, point) < 0.72));
+  expect(hits.filter(([at]) => gapTo(at, crowd[0]!) < 0.72)).toHaveLength(2);
+  expect(hits.filter(([at]) => gapTo(at, crowd[3]!) < 0.72)).toHaveLength(1);
+  expect(hits).toHaveLength(3);
+  expect(hits[0]![0].distanceTo(hits[1]![0])).toBeGreaterThan(1.2);
+  for (const [at, time] of hits) {
+    expect(at.y).toBe(0);
+    expect(Math.abs(time - fall)).toBeLessThanOrEqual(0.05);
+  }
   for (const [at, time] of falls) {
-    expect(time).toBeGreaterThanOrEqual(0.7);
-    expect(time).toBeLessThanOrEqual(1.2);
+    expect(Math.abs(time - fall)).toBeLessThanOrEqual(0.25 * fall + 0.04);
     expect(Math.hypot(at.x, at.z)).toBeLessThanOrEqual(cast.radius);
-    for (const point of cast.points) expect(Math.hypot(at.x - point.x, at.z - point.z)).toBeGreaterThanOrEqual(0.8);
   }
 });
 

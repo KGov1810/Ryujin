@@ -17,6 +17,9 @@ export interface Cast {
   center: THREE.Vector3;
   radius: number;
   points: THREE.Vector3[];
+  rocks: THREE.Vector3[];
+  strays: number;
+  fall: number;
   place: THREE.Vector3;
   dragons: THREE.Vector3[];
   road: Road;

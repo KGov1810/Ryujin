@@ -1,13 +1,16 @@
-import type { DragonId, Hex, Progress, Ranks, Recording } from '@ryujin/sim';
+import type { DragonId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
+  fusions: number;
+  spares: number;
 }
 
 export interface Player extends Progress {
   name: string;
   shards: number;
   dragons: DragonProgress[];
+  team: DragonId[];
   won: [number, number][];
 }
 
@@ -21,7 +24,26 @@ export interface Ticket {
   id: string;
   seed: number;
   ranks: Ranks;
+  fusions: Fusions;
   hex: Hex;
+}
+
+export interface Draw {
+  dragon: DragonId;
+  fate: Fate;
+  shards: number;
+  at: number;
+}
+
+export interface Summoning {
+  player: Player;
+  draws: Draw[];
+}
+
+export interface Chronicle {
+  total: number;
+  byRarity: Record<Rarity, number>;
+  last: Draw[];
 }
 
 export interface Outcome {
@@ -45,6 +67,16 @@ export interface JoinRequest {
 export interface StartRequest {
   rules: string;
   hex: Hex;
+  team: DragonId[];
+}
+
+export interface SummonRequest {
+  id: string;
+  count: number;
+}
+
+export interface FusionRequest {
+  dragon: DragonId;
 }
 
 export interface FinishRequest {
@@ -57,6 +89,7 @@ export type ErrorCode =
   | 'closed'
   | 'code'
   | 'full'
+  | 'fusion'
   | 'internal'
   | 'invite'
   | 'member'
@@ -64,8 +97,10 @@ export type ErrorCode =
   | 'origin'
   | 'outdated'
   | 'request'
+  | 'shards'
   | 'signed-out'
   | 'taken'
+  | 'team'
   | 'unknown'
   | 'unreachable'
   | 'wait';

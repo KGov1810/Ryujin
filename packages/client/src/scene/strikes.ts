@@ -344,7 +344,7 @@ function targetOf(battle: Battle, placed: PlacedDragon, candidates: Candidate[])
   const dragon = dragons[placed.id];
   const { rhythm, beam } = dragon;
   const strike = rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
-  const range = rangeOf(battle.level, placed.id, placed.hex);
+  const range = rangeOf(battle, placed.id, placed.hex);
   const firstOf = (among: Candidate[]): Point | undefined => selectTargets(strike, range, toPlane(placed.hex), among)[0]?.at;
   return (beam && firstOf(candidates.filter(({ enemy }) => enemy.id === placed.focus))) ?? firstOf(candidates);
 }

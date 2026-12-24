@@ -233,6 +233,10 @@ export class EnemyCrowd {
     this.object.add(...all);
   }
 
+  clear(): void {
+    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.acts, this.hops, this.places]) kept.clear();
+  }
+
   remember(battle: Battle): void {
     this.previous.clear();
     this.flying.clear();

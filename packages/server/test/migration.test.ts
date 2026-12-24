@@ -1,0 +1,122 @@
+import { starterIds } from '@ryujin/sim';
+import { describe, expect, it } from 'vitest';
+import type { Summoning, Ticket } from '../src/protocol.ts';
+import { call, finishBattle, FIRST, join, me, OLD_RULES, query, restartRealm, startBattle, startServer, winningRecording } from './harness.ts';
+
+const FIRST_ONLINE_SCHEMA = `
+  CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL UNIQUE,
+    recovery_hash TEXT NOT NULL UNIQUE,
+    rank INTEGER NOT NULL DEFAULT 1,
+    experience INTEGER NOT NULL DEFAULT 0,
+    shards INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS dragons (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    dragon TEXT NOT NULL,
+    rank INTEGER NOT NULL DEFAULT 1,
+    experience INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (player, dragon)
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    hash TEXT PRIMARY KEY,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+  DROP TABLE IF EXISTS battles;
+  CREATE TABLE IF NOT EXISTS expeditions (
+    id TEXT PRIMARY KEY,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    seed INTEGER NOT NULL,
+    ranks TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    outcome TEXT
+  );
+  CREATE INDEX IF NOT EXISTS expeditions_by_player ON expeditions (player, started_at);
+  CREATE TABLE IF NOT EXISTS victories (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    won_at INTEGER NOT NULL,
+    PRIMARY KEY (player, q, r)
+  );
+  CREATE INDEX IF NOT EXISTS victories_by_date ON victories (player, won_at);
+  CREATE TABLE IF NOT EXISTS failures (
+    address TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+`;
+
+const PARENTS_LAST = ['draws', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
+const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, won: [[0, 1]] };
+const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {} };
+const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0'];
+const columnsOf = async (table: string) => (await query<{ name: string }>('SELECT name FROM pragma_table_info(?)', table)).map(({ name }) => name);
+
+async function goBackToTheFirstSchema(): Promise<void> {
+  const [player] = await query<{ id: string; name: string; name_key: string; recovery_hash: string }>('SELECT id, name, name_key, recovery_hash FROM players');
+  const [session] = await query<{ hash: string; expires_at: number }>('SELECT hash, expires_at FROM sessions');
+  for (const table of PARENTS_LAST) await query(`DROP TABLE ${table}`);
+  await query(FIRST_ONLINE_SCHEMA);
+  await query('INSERT INTO players VALUES (?, ?, ?, ?, 7, 45, 250, 1)', player!.id, player!.name, player!.name_key, player!.recovery_hash);
+  for (const dragon of starterIds) await query('INSERT INTO dragons VALUES (?, ?, 6, 30)', player!.id, dragon);
+  await query('INSERT INTO sessions VALUES (?, ?, ?)', session!.hash, player!.id, session!.expires_at);
+  await query('INSERT INTO victories VALUES (?, 0, 1, 5)', player!.id);
+  await query('INSERT INTO expeditions VALUES (?, ?, 1, 0, 1234, ?, 6, NULL)', 'before', player!.id, JSON.stringify({ okibi: 6, shizuku: 6, hibana: 6 }));
+}
+
+startServer();
+
+describe('an update of the game', () => {
+  it('keeps the player, the dragons and the shards of the first online version', async () => {
+    const { cookie, body } = await join('Hana');
+    await goBackToTheFirstSchema();
+    expect(await columnsOf('players')).not.toContain('team');
+    expect(await columnsOf('dragons')).not.toContain('spares');
+    expect(await columnsOf('expeditions')).not.toContain('fusions');
+    expect(await columnsOf('draws')).toEqual([]);
+    await restartRealm();
+    expect((await me(cookie)).body).toEqual(KEPT);
+    await restartRealm();
+    expect((await me(cookie)).body).toEqual(KEPT);
+    expect((await call('/api/recover', { body: { code: body.recovery } })).body).toEqual(KEPT);
+  });
+
+  it.each([1, 2, 3])('finishes an update stopped after %i new columns', async (count) => {
+    const { cookie } = await join('Hana');
+    await goBackToTheFirstSchema();
+    for (const column of NEW_COLUMNS.slice(0, count)) await query(`ALTER TABLE ${column}`);
+    await restartRealm();
+    expect((await me(cookie)).body).toEqual(KEPT);
+    expect((await finishBattle(cookie, 'before', winningRecording(BEFORE))).body.won).toBe(true);
+  });
+
+  it('refuses a battle started and finished by the old game, and takes nothing from the player', async () => {
+    const { cookie } = await join('Hana');
+    await goBackToTheFirstSchema();
+    await restartRealm();
+    const { status, body } = await finishBattle(cookie, 'before', winningRecording(BEFORE), OLD_RULES);
+    expect([status, body]).toEqual([409, { error: 'outdated' }]);
+    expect((await me(cookie)).body).toEqual(KEPT);
+  });
+
+  it('settles a battle started before it, then lets the player summon and fight', async () => {
+    const { cookie } = await join('Hana');
+    await goBackToTheFirstSchema();
+    await restartRealm();
+    const { status, body } = await finishBattle(cookie, 'before', winningRecording(BEFORE));
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ won: true, shards: 12, player: { shards: 262 } });
+    expect(body.player.dragons.map(({ experience }) => experience)).toEqual(Array(3).fill(30 + body.experience));
+    const summoning = await call<Summoning>('/api/summons', { cookie, body: { id: crypto.randomUUID(), count: 1 } });
+    expect(summoning.body.player.shards).toBe(162);
+    expect((await startBattle(cookie, { q: 2, r: 0 })).status).toBe(201);
+    await restartRealm();
+    expect((await me(cookie)).body).toEqual(summoning.body.player);
+  });
+});

@@ -1,0 +1,75 @@
+export type Row = Record<string, SqlStorageValue>;
+
+const TABLES = `
+  CREATE TABLE IF NOT EXISTS players (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    name_key TEXT NOT NULL UNIQUE,
+    recovery_hash TEXT NOT NULL UNIQUE,
+    rank INTEGER NOT NULL DEFAULT 1,
+    experience INTEGER NOT NULL DEFAULT 0,
+    shards INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS dragons (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    dragon TEXT NOT NULL,
+    rank INTEGER NOT NULL DEFAULT 1,
+    experience INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (player, dragon)
+  );
+  CREATE TABLE IF NOT EXISTS sessions (
+    hash TEXT PRIMARY KEY,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    expires_at INTEGER NOT NULL
+  );
+  DROP TABLE IF EXISTS battles;
+  CREATE TABLE IF NOT EXISTS expeditions (
+    id TEXT PRIMARY KEY,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    seed INTEGER NOT NULL,
+    ranks TEXT NOT NULL,
+    started_at INTEGER NOT NULL,
+    outcome TEXT
+  );
+  CREATE INDEX IF NOT EXISTS expeditions_by_player ON expeditions (player, started_at);
+  CREATE TABLE IF NOT EXISTS victories (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    won_at INTEGER NOT NULL,
+    PRIMARY KEY (player, q, r)
+  );
+  CREATE INDEX IF NOT EXISTS victories_by_date ON victories (player, won_at);
+  CREATE TABLE IF NOT EXISTS failures (
+    address TEXT NOT NULL,
+    at INTEGER NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS draws (
+    id INTEGER PRIMARY KEY,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    summon TEXT NOT NULL,
+    dragon TEXT NOT NULL,
+    fate TEXT NOT NULL,
+    shards INTEGER NOT NULL,
+    drawn_at INTEGER NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS draws_by_player ON draws (player, summon);
+`;
+
+const ADDED_COLUMNS = [
+  { table: 'players', column: 'team', definition: 'TEXT' },
+  { table: 'dragons', column: 'fusions', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'dragons', column: 'spares', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'expeditions', column: 'fusions', definition: `TEXT NOT NULL DEFAULT '{}'` },
+];
+
+export function prepareSchema(sql: SqlStorage): void {
+  sql.exec(TABLES);
+  for (const { table, column, definition } of ADDED_COLUMNS) {
+    const columns = sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', table).toArray();
+    if (!columns.some(({ name }) => name === column)) sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  }
+}

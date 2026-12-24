@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import type { CrystalElement } from '../crystals.ts';
-import { tints } from '../effects.ts';
-import type { Effects, Liquid } from '../effects.ts';
+import type { Effects } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import type { Road } from './spell.ts';
 
@@ -38,8 +37,8 @@ export function toss(effects: Effects, color: string, size: number, from: THREE.
   effects.sparks.emit({ look: 'drop', at: from, velocity, color, size, span: flight, gravity });
 }
 
-export function splash(effects: Effects, liquid: Liquid, at: THREE.Vector3, count: number, pace: number): void {
-  effects.several(count, (share) => effects.sparks.emit({ look: 'drop', at, velocity: around(share * FULL_TURN, pace * between(0.7, 1.2), between(1.6, 3)), color: pick(tints[liquid].drops), size: between(0.09, 0.15), span: 0.45, gravity: 9 }));
+export function splash(effects: Effects, drops: readonly string[], at: THREE.Vector3, count: number, pace: number): void {
+  effects.several(count, (share) => effects.sparks.emit({ look: 'drop', at, velocity: around(share * FULL_TURN, pace * between(0.7, 1.2), between(1.6, 3)), color: pick(drops), size: between(0.09, 0.15), span: 0.45, gravity: 9 }));
 }
 
 export const MANY = 14;

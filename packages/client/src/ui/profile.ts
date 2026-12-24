@@ -1,9 +1,10 @@
-import { CHALLENGE_EXPERIENCE, dragons, experienceToNext, GROWTH_PER_RANK, MAX_RANK } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, experienceToNext, GROWTH_PER_RANK, MAX_RANK } from '@ryujin/sim';
 import type { Progress } from '@ryujin/sim';
 import type { Outcome, Player } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { element, setText } from './dom.ts';
-import { explain } from './messages.ts';
+import { explain, explainOutcome } from './messages.ts';
+import { formatCount } from './summon-texts.ts';
 
 export type AccountScreen = 'home' | 'join' | 'recover' | 'code' | 'account';
 
@@ -92,7 +93,7 @@ export class Profile {
   }
 
   failOutcome(error: unknown): void {
-    setText(element('gains-text'), explain(error));
+    setText(element('gains-text'), explainOutcome(error));
   }
 
   hideOutcome(): void {
@@ -110,22 +111,8 @@ export class Profile {
     setText(element('player-name'), player.name);
     setText(element('player-rank'), `Niveau ${player.rank}`);
     setText(element('player-experience'), describeProgress(player));
-    setText(element('player-shards'), String(player.shards));
+    setText(element('player-shards'), formatCount(player.shards));
     element('player-bar').style.setProperty('--share', String(shareOf(player)));
-    element('roster').replaceChildren(
-      ...player.dragons.map((dragon) => {
-        const item = document.createElement('li');
-        const portrait = document.createElement('img');
-        portrait.src = `./portraits/${dragon.id}.webp`;
-        portrait.alt = '';
-        const name = document.createElement('b');
-        name.textContent = dragons[dragon.id].name;
-        const rank = document.createElement('span');
-        rank.textContent = `Niveau ${dragon.rank}`;
-        item.append(portrait, name, rank);
-        return item;
-      }),
-    );
   }
 
   private revealCode(recovery: string): void {

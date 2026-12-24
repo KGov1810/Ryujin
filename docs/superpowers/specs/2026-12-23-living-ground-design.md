@@ -21,7 +21,7 @@ Chaque dragon a sa propre idée, montrée dans un film Blender que l'utilisateur
 
 | Dragon | Attaque de base | Pouvoir | À régler dans le jeu |
 |---|---|---|---|
-| **Kurogane** | Étoile de fissures, pierres et étincelles | **Séisme :** grandes failles, dix rochers qui retombent, écran qui tremble | Déjà fait |
+| **Kurogane** | Étoile de fissures, pierres et étincelles | **Séisme :** grandes failles, écran qui tremble, puis les 4 à 10 rochers de la règle retombent sur leurs victimes | Déjà fait |
 | **Ishigaki** | Des colonnes de pierre sortent en ligne sur le chemin, comme des touches de piano | **Rempart :** une forteresse rectangulaire à quatre tours se construit pierre par pierre | Trous aux bords de terre cassée. Murs placés là où les ennemis s'arrêtent vraiment, l'avant plus bas |
 | **Wakaba** | Une graine germe, des ronces serrent la cible puis se fanent | **Jungle :** des lianes plongent dans le sol et ressortent en haie fleurie sur le chemin | La haie dure autant que les ronces de la règle |
 | **Hayate** | Une lame de vent couche l'herbe. La 5e en lance trois et repousse | **Cyclone :** de longues vagues de vent remontent le chemin et balaient les ennemis | Moins de rubans au-dessus du chemin. 120 touffes d'herbe au plus |

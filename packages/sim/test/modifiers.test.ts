@@ -31,8 +31,8 @@ function run(battle: Battle, ticks: number): Battle {
 describe('special cells', () => {
   it('adds one cell of range on high rocks, for attacks and powers', () => {
     const high = level({ highlands: [spot] });
-    expect(rangeOf(high, 'okibi', spot)).toBe(dragons.okibi.range + 1);
-    expect(rangeOf(high, 'okibi', fromOffset(2, 3))).toBe(dragons.okibi.range);
+    expect(rangeOf({ level: high, souls: {} }, 'okibi', spot)).toBe(dragons.okibi.range + 1);
+    expect(rangeOf({ level: high, souls: {} }, 'okibi', fromOffset(2, 3))).toBe(dragons.okibi.range);
     expect(powerRangeOf(high, 'okibi', spot)).toBe(dragons.okibi.power.range! + 1);
     expect(powerRangeOf(high, 'hibana', spot)).toBe(Infinity);
   });
@@ -44,16 +44,16 @@ describe('special cells', () => {
       while (battle.enemies.every((e) => e.health === e.maxHealth)) step(battle, []);
       return battle.enemies[0]!.maxHealth - battle.enemies[0]!.health;
     };
-    expect(hurt({})).toBe(3000);
-    expect(hurt({ circles: [spot] })).toBe(3750);
+    expect(hurt({})).toBe(dragons.hibana.damage * 100);
+    expect(hurt({ circles: [spot] })).toBe(dragons.hibana.damage * 125);
   });
 });
 
 describe('special rules', () => {
   it('shortens ranges in the fog, never below one cell', () => {
-    expect(rangeOf(level({ rule: 'fog' }), 'okibi', spot)).toBe(1);
-    expect(rangeOf(level({ rule: 'fog' }), 'hibana', spot)).toBe(2);
-    expect(rangeOf(level({ rule: 'fog', highlands: [spot] }), 'hibana', spot)).toBe(3);
+    expect(rangeOf({ level: level({ rule: 'fog' }), souls: {} }, 'okibi', spot)).toBe(1);
+    expect(rangeOf({ level: level({ rule: 'fog' }), souls: {} }, 'hibana', spot)).toBe(2);
+    expect(rangeOf({ level: level({ rule: 'fog', highlands: [spot] }), souls: {} }, 'hibana', spot)).toBe(3);
   });
 
   it('makes enemies a fifth faster on a forced march', () => {
@@ -62,8 +62,8 @@ describe('special rules', () => {
   });
 
   it('makes powers cheaper in a fury', () => {
-    expect(powerCostOf(level({ rule: 'fury' }), 'okibi')).toBe(7);
-    expect(powerCostOf(level({}), 'okibi')).toBe(10);
+    expect(powerCostOf({ level: level({ rule: 'fury' }), souls: {} }, 'okibi')).toBe(7);
+    expect(powerCostOf({ level: level({}), souls: {} }, 'okibi')).toBe(10);
   });
 
   it('splits walkers between two entrances', () => {

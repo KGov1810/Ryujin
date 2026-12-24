@@ -25,9 +25,9 @@ it('costs nothing to draw at rest', async () => {
   const { effects, drawn, wait } = await createEffects();
   wait(0.1);
   expect(drawn()).toBe(0);
-  effects.breathe(from, to);
-  effects.lob('water', from, to);
-  effects.strike('lightning', [from, to]);
+  effects.rage(from, [to]);
+  effects.debris('stone', to, 6, 1, 0.1);
+  effects.dust(to, 1, 6, '#e6d3b0');
   expect(drawn()).toBeGreaterThan(0);
   wait(2);
   expect(drawn()).toBe(0);
@@ -36,25 +36,15 @@ it('costs nothing to draw at rest', async () => {
 it('keeps a few draw calls however many attacks overlap', async () => {
   const { effects, drawn } = await createEffects();
   for (let i = 0; i < 40; i++) {
-    effects.breathe(from, to);
-    effects.lob('water', from, to);
-    effects.strike('lightning', [from, to, from]);
-    effects.blaze(from, 5, [to]);
-    effects.surge('water', from, 5, [to]);
-    effects.storm('lightning', [to]);
+    effects.rage(from, [to]);
+    effects.debris('stone', to, 6, 1, 0.1);
+    effects.dust(to, 1, 6, '#e6d3b0');
+    effects.puff(to, 2);
+    effects.land(to);
+    effects.alarm(to);
     effects.update(1 / 30);
   }
-  expect(drawn()).toBeLessThanOrEqual(6);
-});
-
-it('ends every power within two seconds', async () => {
-  const { effects, drawn, wait } = await createEffects();
-  const targets = Array.from({ length: 12 }, () => to);
-  effects.blaze(from, 5, targets);
-  effects.surge('water', from, 5, targets);
-  effects.storm('lightning', targets);
-  wait(2);
-  expect(drawn()).toBe(0);
+  expect(drawn()).toBeLessThanOrEqual(3);
 });
 
 it('reuses the oldest slot when a pool is full', async () => {
@@ -68,11 +58,11 @@ it('shows fewer sparks with reduced motion', async () => {
   const { Sparks } = await import('../src/scene/sparks.ts');
   const add = vi.spyOn(Sparks.prototype, 'add');
   const { effects } = await createEffects();
-  effects.breathe(from, to);
+  effects.dust(to, 1, 20, '#e6d3b0');
   const usual = add.mock.calls.length;
   add.mockClear();
   calm = true;
-  effects.breathe(from, to);
+  effects.dust(to, 1, 20, '#e6d3b0');
   expect(add.mock.calls.length).toBeGreaterThan(0);
   expect(add.mock.calls.length).toBeLessThan(usual / 2);
 });
@@ -88,4 +78,33 @@ it('drops gold seals for the energy an enemy gives, and none when it gives nothi
   emit.mockClear();
   effects.puff(to, 0);
   expect(looks()).not.toContain('seal');
+});
+
+it('gilds a doubled attack with a few golden sparks only', async () => {
+  const { Sparks } = await import('../src/scene/sparks.ts');
+  const emit = vi.spyOn(Sparks.prototype, 'emit');
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  effects.rage(from, Array.from({ length: 12 }, () => to));
+  expect(emit.mock.calls.length).toBeGreaterThan(0);
+  wait(0.3);
+  expect(drawn()).toBe(1);
+  expect(emit.mock.calls.length).toBeLessThan(50);
+  expect(new Set(emit.mock.calls.map(([{ look }]) => look))).toEqual(new Set(['sun', 'shard']));
+  wait(0.7);
+  expect(drawn()).toBe(0);
+});
+
+it('forgets the spells of a battle that was left', async () => {
+  const { effects, drawn, wait } = await createEffects();
+  wait(0.1);
+  effects.rage(from, Array.from({ length: 12 }, () => to));
+  wait(0.1);
+  expect(drawn()).toBeGreaterThan(0);
+  effects.clear();
+  expect(drawn()).toBe(0);
+  wait(0.5);
+  expect(drawn()).toBe(0);
+  effects.dust(to, 1, 6, '#e6d3b0');
+  expect(drawn()).toBeGreaterThan(0);
 });

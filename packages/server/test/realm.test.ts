@@ -1,70 +1,16 @@
-import { mkdirSync } from 'node:fs';
-import { careful, describeCard, hexDistance, levelOf, neighbors, recordPlan, replay, rewardOf, RULES, SANCTUARY, skilled, spiral, starterIds } from '@ryujin/sim';
-import type { Hex, Recording } from '@ryujin/sim';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createTestHarness } from 'wrangler';
-import type { Friend, Outcome, Player, Ticket, Welcome } from '../src/protocol.ts';
+import { describeCard, hexDistance, levelOf, neighbors, replay, rewardOf, RULES, SANCTUARY, spiral, starterIds } from '@ryujin/sim';
+import type { Hex } from '@ryujin/sim';
+import { describe, expect, it } from 'vitest';
+import type { Outcome, Player } from '../src/protocol.ts';
+import { call, callSlowly, finishBattle, FIRST, friends, INVITE, join, me, OLD_RULES, startBattle, startServer, winningRecording } from './harness.ts';
 
-const INVITE = 'dragons-du-soir-2026';
-const root = new URL('..', import.meta.url).pathname;
-const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE } }] });
-
-interface Answer<T> {
-  status: number;
-  body: T & { error?: string };
-  cookie: string;
-  setCookie: string;
-}
-
-interface Call {
-  method?: string;
-  body?: unknown;
-  cookie?: string;
-  headers?: Record<string, string>;
-}
-
-async function call<T = object>(path: string, { method = 'POST', body, cookie = '', headers = {} }: Call = {}): Promise<Answer<T>> {
-  const response = await server.fetch(path, {
-    method,
-    headers: { ...(method === 'POST' ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers },
-    ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body ?? {}) } : {}),
-  });
-  const setCookie = response.headers.get('set-cookie') ?? '';
-  const text = await response.text();
-  return { status: response.status, body: (text ? JSON.parse(text) : {}) as T & { error?: string }, cookie: setCookie.split(';')[0]!, setCookie };
-}
-
-const join = (name: string, invite = INVITE) => call<Welcome>('/api/join', { body: { name, invite } });
-const me = (cookie: string) => call<Player>('/api/me', { method: 'GET', cookie });
-const friends = (cookie: string) => call<Friend[]>('/api/friends', { method: 'GET', cookie });
-const FIRST: Hex = { q: 1, r: 0 };
-const startBattle = (cookie: string, hex: unknown = FIRST, rules: string = RULES) => call<Ticket>('/api/battles', { cookie, body: { rules, hex } });
-const finishBattle = (cookie: string, id: string, recording: unknown, rules: string = RULES) => call<Outcome>(`/api/battles/${id}/finish`, { cookie, body: { rules, recording } });
-
-function winningRecording({ seed, ranks, hex }: Ticket): Recording {
-  const level = levelOf(describeCard(hex));
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const plan = attempt === 0 ? careful(level, seed) : skilled(level, attempt);
-    const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks });
-    if (battle.status === 'won') return recording;
-  }
-  throw new Error(`No victory found on ${hex.q},${hex.r}`);
-}
-
-beforeAll(async () => {
-  mkdirSync(new URL('../../client/dist', import.meta.url), { recursive: true });
-  await server.listen();
-}, 60_000);
-
-beforeEach(() => server.reset(), 60_000);
-
-afterAll(() => server.close());
+startServer();
 
 describe('joining', () => {
   it('creates a player with three dragons and a protected session', async () => {
     const { status, body, cookie, setCookie } = await join('Kévin');
     expect(status).toBe(201);
-    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0 })), won: [] });
+    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0, fusions: 0, spares: 0 })), team: starterIds, won: [] });
     expect(body.recovery).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(setCookie).toContain(flag);
     expect(setCookie).toMatch(/^__Host-/);
@@ -148,6 +94,9 @@ describe('sessions', () => {
     ['POST', '/api/recovery-code'],
     ['POST', '/api/battles'],
     ['POST', '/api/battles/abc/finish'],
+    ['GET', '/api/summons'],
+    ['POST', '/api/summons'],
+    ['POST', '/api/fusions'],
   ])('%s %s needs a session', async (method, path) => {
     for (const cookie of ['', '__Host-ryujin=', '__Host-ryujin=forged']) {
       const { status, body } = await call(path, { method, cookie, body: { rules: RULES } });
@@ -164,6 +113,13 @@ describe('sessions', () => {
     expect((await call('/api/recover', { body: { code: body.recovery } })).status).toBe(403);
     expect((await join('Adieu')).status).toBe(201);
   });
+
+  it.each(['/api/battles', '/api/battles/abc/finish', '/api/summons', '/api/fusions'])('signs out a player erased while %s is being sent', async (path) => {
+    const { cookie } = await join('Adieu');
+    const request = { rules: RULES, hex: FIRST, team: starterIds, id: crypto.randomUUID(), count: 1, dragon: 'okibi', recording: [] };
+    const answer = await callSlowly(path, cookie, request, () => call('/api/me', { method: 'DELETE', cookie }));
+    expect(answer).toEqual({ status: 401, body: { error: 'signed-out' } });
+  });
 });
 
 describe('battles', () => {
@@ -179,7 +135,7 @@ describe('battles', () => {
     expect(first.status).toBe(200);
     expect(first.body).toMatchObject({ won: true, ...reward });
     expect(reward.experience).toBeGreaterThanOrEqual(33);
-    expect(first.body.player).toMatchObject({ rank: 1, experience: reward.experience, shards: 12, won: [[1, 0]], dragons: starterIds.map((id) => ({ id, rank: 1, experience: reward.experience })) });
+    expect(first.body.player).toMatchObject({ rank: 1, experience: reward.experience, shards: 12, won: [[1, 0]], dragons: starterIds.map((id) => ({ id, rank: 1, experience: reward.experience, fusions: 0, spares: 0 })) });
     const second = await finishBattle(cookie, ticket.id, recording);
     expect(second.body).toEqual(first.body);
     expect((await me(cookie)).body.shards).toBe(12);
@@ -285,10 +241,16 @@ describe('battles', () => {
 
   it('asks an outdated game to reload', async () => {
     const { cookie } = await join('Hana');
-    const { status, body } = await startBattle(cookie, FIRST, 'DEADBEEF');
+    const { status, body } = await startBattle(cookie, FIRST, { rules: OLD_RULES });
     expect([status, body.error]).toEqual([409, 'outdated']);
     const { body: ticket } = await startBattle(cookie);
-    expect((await finishBattle(cookie, ticket.id, [], 'DEADBEEF')).status).toBe(409);
+    expect((await finishBattle(cookie, ticket.id, [], OLD_RULES)).status).toBe(409);
+  });
+
+  it('asks an old game that sends no team to reload', async () => {
+    const { cookie } = await join('Hana');
+    const { status, body } = await call('/api/battles', { cookie, body: { rules: OLD_RULES, hex: FIRST } });
+    expect([status, body]).toEqual([409, { error: 'outdated' }]);
   });
 });
 
@@ -333,6 +295,12 @@ describe('requests', () => {
     expect((await call('/api/join', { body: 'null' })).status).toBe(400);
     expect((await call('/api/join', { headers: { 'content-type': 'text/plain' } })).status).toBe(415);
     expect((await call('/api/join', { body: { name: 'x'.repeat(300_000) } })).status).toBe(413);
+  });
+
+  it.each(['/api/summons', '/api/fusions'])('refuses a body far too long on %s', async (path) => {
+    const { cookie } = await join('Hana');
+    const { status, body } = await call(path, { cookie, body: { id: crypto.randomUUID(), count: 1, dragon: 'okibi', padding: 'x'.repeat(300_000) } });
+    expect([status, body]).toEqual([413, { error: 'request' }]);
   });
 
   it('answers unknown addresses without details', async () => {
