@@ -142,10 +142,11 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
   gap: 8px;
   min-width: 48px;
   height: 48px;
-  padding: 0 12px;
-  border: 1px solid rgb(255 216 74 / 0.45);
-  border-radius: 12px;
-  background: rgb(30 34 51 / 0.92);
+  padding: 0 12px 3px;
+  border: 1px solid transparent;
+  border-image: url('./icons/timber.svg') 24 24 29 fill / 14px 14px 18px;
+  border-radius: 8px;
+  background: #2d3252;
   color: #ffffff;
   font-size: 22px;
   font-weight: 600;
@@ -154,8 +155,7 @@ button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
 .chip.wide { flex: 1; }
 
-button.chip { transition: transform 120ms var(--press); }
-button.chip:active { transform: scale(0.93); }
+button.chip { transition: transform 120ms var(--press), filter 120ms var(--press); }
 
 #pause i {
   width: 14px;
@@ -181,7 +181,7 @@ button.chip:active { transform: scale(0.93); }
 
 .chip.wide { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 #wave:disabled { cursor: default; }
-#wave:not(:disabled) { background: var(--gold); color: var(--ink); }
+#wave:not(:disabled) { border-image-source: url('./icons/gilded.svg'); background: var(--gold); color: var(--ink); }
 
 .back { width: 13px; height: 13px; margin-left: 5px; border: solid #ffffff; border-width: 0 0 4px 4px; transform: rotate(45deg); }
 
@@ -215,7 +215,7 @@ button.chip:active { transform: scale(0.93); }
 #goals [data-state='met'] { background: #2f7d4c; }
 #goals [data-state='failed'] { background: rgb(30 34 51 / 0.6); color: #c3c9d6; text-decoration: line-through; }
 
-#map-friends { position: absolute; top: 56px; right: 0; height: 40px; border-color: #8fe6e0; background: rgb(27 111 120 / 0.94); font-size: 19px; }
+#map-friends { position: absolute; top: 56px; right: 0; height: 40px; color: #8fe6e0; font-size: 19px; }
 
 #friends {
   position: absolute;
@@ -628,7 +628,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   transition: transform 120ms var(--press), filter 120ms var(--press);
 }
 
-.button:active { transform: translateY(3px); filter: brightness(0.88); }
+:is(.button, button.chip):active { transform: translateY(3px); filter: brightness(0.88); }
 
 .button:is(.plain, .danger) { --corner: 20px; min-height: 52px; font-size: 21px; }
 .button.plain { border-image-source: url('./icons/stone.svg'); background: var(--stone); color: var(--ink); text-shadow: 0 1px 0 rgb(255 255 255 / 0.7); }
@@ -892,8 +892,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 @media (max-width: 350px) {
   #top { inset-inline: 8px; gap: 6px; }
   #map-name { font-size: 18px; }
-  #top .chip { min-width: 44px; padding: 0 9px; font-size: 20px; }
-  #top #wave { padding: 0 2px; font-size: 17px; }
+  #top .chip { min-width: 44px; padding: 0 9px 3px; font-size: 20px; }
+  #top #wave { padding: 0 2px 3px; font-size: 17px; }
   #toast { padding-inline: 10px; font-size: 17px; }
   #dock { gap: 8px; }
   .energy { width: 56px; }

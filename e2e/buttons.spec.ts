@@ -142,6 +142,25 @@ test('the keyboard outline stays', async ({ page }) => {
   expect(await styleOf(page, '#play')).toMatchObject({ outlineStyle: 'solid' });
 });
 
+test('the counters and small buttons are made of timber', async ({ page }) => {
+  await openHome(page);
+  for (const selector of ['#pause', '#speed', '#map-home']) expect({ selector, material: await materialOf(page, selector) }).toEqual({ selector, material: 'timber' });
+});
+
+test('the wave turns to gold only when it can be called', async ({ page }) => {
+  await openHome(page);
+  expect(await materialOf(page, '#wave')).toBe('timber');
+  await page.locator('#wave').evaluate((wave: HTMLButtonElement) => (wave.disabled = false));
+  expect(await materialOf(page, '#wave')).toBe('gilded');
+  expect(await styleOf(page, '#wave')).toMatchObject({ color: 'rgb(30, 34, 51)' });
+});
+
+test('the friends keep their turquoise', async ({ page }) => {
+  await openHome(page);
+  expect(await materialOf(page, '#map-friends')).toBe('timber');
+  expect(await styleOf(page, '#map-friends')).toMatchObject({ color: 'rgb(143, 230, 224)' });
+});
+
 test('the materials pass the security policy', async ({ page }) => {
   const blocked: string[] = [];
   page.on('console', (message) => {
@@ -161,7 +180,7 @@ for (const size of SIZES) {
     await page.evaluate(() => document.fonts.ready);
     for (const account of ['member', 'guest', 'offline']) {
       await page.locator('body').evaluate((body, state) => (body.dataset['account'] = state), account);
-      const { problems, measured } = await problemsOf(page, account === 'guest' ? '.button:not(#play)' : '.button');
+      const { problems, measured } = await problemsOf(page, account === 'guest' ? '.button:not(#play), .chip' : '.button, .chip');
       expect({ account, problems }).toEqual({ account, problems: [] });
       expect(measured).toBeGreaterThan(20);
     }
