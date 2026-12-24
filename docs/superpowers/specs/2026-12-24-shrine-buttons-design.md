@@ -1,6 +1,6 @@
 # Les boutons du sanctuaire
 
-**État : à valider.**
+**État : validé le 24 décembre 2026, pas encore construit.**
 
 ## Pourquoi
 
@@ -47,7 +47,7 @@ L'utilisateur a choisi la laque et l'or, sans cornes, parmi trois maquettes. Les
 
 ## Comment
 
-- Un dessin par matière, dans `packages/client/src/icons/` : laque rouge, pierre, laque brûlée, bois sombre et bois doré pour la vague. Environ 3 Ko chacun.
+- Un dessin par matière, dans `packages/client/src/icons/` : laque rouge, pierre, laque brûlée, bois sombre et bois doré pour la vague. Environ 2 Ko chacun.
 - `border-image` garde les quatre coins intacts et étire seulement le milieu. Les coins rétrécissent sur les petits boutons.
 - Les règles communes `.button` et `.chip` portent le nouveau style. Les écrans qui les redéfinissent (invocation, âmes) reprennent les mêmes dessins.
 - L'arrondi du bouton passe à 8 px, comme celui du dessin. L'effet du toucher lit cet arrondi et suit donc la nouvelle forme sans modification.
