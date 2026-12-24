@@ -3,7 +3,6 @@
   --stone: #d5dae1;
   --paper: #f4f6f8;
   --torii: #c8402f;
-  --torii-deep: #9c2c1f;
   --gold: #ffd84a;
   --cream: #ffe3c2;
   --mist: #bcd0cb;
@@ -613,34 +612,30 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 }
 
 .button {
+  --corner: 22px;
   width: min(100%, 320px);
   min-height: 60px;
   padding: 0 20px 3px;
-  border: var(--rim);
-  border-radius: 14px;
+  border: 2px solid transparent;
+  border-image: url('./icons/lacquer.svg') 24 24 29 fill / var(--corner) var(--corner) calc(var(--corner) + 5px);
+  border-image-outset: 0 0 5px;
+  border-radius: 8px;
   background: var(--torii);
-  box-shadow: 0 5px 0 var(--torii-deep);
   color: #ffffff;
   font-size: 27px;
   font-weight: 600;
-  transition: transform 120ms var(--press), box-shadow 120ms var(--press);
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.45);
+  transition: transform 120ms var(--press), filter 120ms var(--press);
 }
 
-.button:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--torii-deep); }
+.button:active { transform: translateY(3px); filter: brightness(0.88); }
 
-.button.plain {
-  min-height: 52px;
-  background: var(--stone);
-  box-shadow: 0 4px 0 #98a1ae;
-  color: var(--ink);
-  font-size: 21px;
-}
-
-.button.plain:active { transform: translateY(3px); box-shadow: 0 1px 0 #98a1ae; }
-.button:disabled { opacity: 0.6; }
-
-.button.danger { min-height: 52px; background: #6e2a2a; box-shadow: 0 4px 0 #4a1a1a; font-size: 21px; }
-.button.danger.is-armed { background: #ff5a4a; box-shadow: 0 4px 0 var(--torii-deep); color: var(--ink); }
+.button:is(.plain, .danger) { --corner: 20px; min-height: 52px; font-size: 21px; }
+.button.plain { border-image-source: url('./icons/stone.svg'); background: var(--stone); color: var(--ink); text-shadow: 0 1px 0 rgb(255 255 255 / 0.7); }
+.button.danger { border-image-source: url('./icons/charred.svg'); background: #6e2a2a; }
+.button.danger.is-armed { border-image-source: url('./icons/lacquer.svg'); background: var(--torii); }
+.button:disabled { filter: saturate(0.35) brightness(0.75); }
+.actions .button.button { --corner: 16px; }
 
 .link {
   min-height: 44px;
@@ -665,8 +660,9 @@ body[data-account='offline'] .for-visitor { display: none; }
 body[data-account='guest'] #play {
   min-height: 44px;
   border: 0;
+  border-image: none;
   background: none;
-  box-shadow: none;
+  text-shadow: none;
   font-size: 19px;
   font-weight: 400;
   color: #c3c9d6;
