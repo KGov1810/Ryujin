@@ -1,34 +1,11 @@
 import * as THREE from 'three';
-import type { CrystalElement } from '../crystals.ts';
 import { tints } from '../effects.ts';
 import type { Effects, Liquid } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import type { Road } from './spell.ts';
 
-export interface Circle {
-  count: number;
-  away: number;
-  height: number;
-  width: number;
-  lean: number;
-  span: number;
-}
-
 export const footOf = (at: THREE.Vector3): THREE.Vector3 => at.clone().setY(0);
 
-export function raise(effects: Effects, element: CrystalElement, center: THREE.Vector3, { count, away, height, width, lean, span }: Circle): void {
-  const start = Math.random();
-  for (let i = 0; i < count; i++) {
-    const angle = ((i + start + spread(0.15)) / count) * FULL_TURN;
-    const tall = height * between(0.85, 1.15);
-    const foot = center.clone().add(around(angle, away, -tall * 0.25));
-    effects.crystals.sprout(element, foot, foot.clone().add(around(angle, tall * lean, tall * 1.25)), width, span);
-  }
-}
-
-export const CALL = 0.1;
-export const TRAIL_ARRIVAL = 1.5;
-export const within = (center: THREE.Vector3, radius: number, rise: number): THREE.Vector3 => center.clone().add(around(between(0, FULL_TURN), radius * Math.sqrt(Math.random()), rise));
 export const sideOf = (from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 => new THREE.Vector3(from.z - to.z, 0, to.x - from.x).normalize();
 
 export function toss(effects: Effects, color: string, size: number, from: THREE.Vector3, to: THREE.Vector3, flight: number): void {
@@ -51,7 +28,7 @@ export function splinter(effects: Effects, at: THREE.Vector3, count: number, col
 }
 
 export const CHEST = 0.5;
-export const BULGE = 0.25;
+const BULGE = 0.25;
 export const above = (at: THREE.Vector3, height: number): THREE.Vector3 => at.clone().setY(at.y + height);
 
 export function cut(effects: Effects, element: 'moon' | 'shadow', at: THREE.Vector3, radius: number, turn: number, width: number, span: number): void {

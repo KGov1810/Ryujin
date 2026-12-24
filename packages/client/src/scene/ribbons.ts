@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Pool, noise, tone } from './pool.ts';
 
-const CAPACITY = 220;
+const CAPACITY = 320;
 const STEPS = 20;
 const paths = { trail: 0, orbit: 1, beam: 2, blade: 3 };
 const palettes = {
@@ -106,7 +106,7 @@ const fragmentShader = `
       return;
     }
     if (vState.y > 1.5) {
-      float halo = pow(1.0 - edge, 2.0) * (1.0 - t);
+      float halo = pow(max(0.0, 1.0 - edge), 2.0) * (1.0 - t);
       gl_FragColor = vec4(mix(vDeep, vBright, halo) * halo, halo * 0.35);
       return;
     }
