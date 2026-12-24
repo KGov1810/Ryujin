@@ -5,6 +5,7 @@ import { defineConfig, devices } from '@playwright/test';
 import { INVITATION } from './e2e/invitation.ts';
 
 const chromiumPath = process.env['CHROMIUM_PATH'];
+const port = process.env['E2E_PORT'] ?? '4173';
 const state = (process.env['E2E_STATE'] ??= mkdtempSync(join(tmpdir(), 'ryujin-')));
 
 export default defineConfig({
@@ -13,10 +14,10 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: process.env['CI'] ? 1 : 0,
   workers: 1,
-  use: { baseURL: 'http://localhost:4173', screenshot: 'only-on-failure' },
+  use: { baseURL: `http://localhost:${port}`, screenshot: 'only-on-failure' },
   webServer: {
-    command: `npm run dev -w packages/server -- --port 4173 --persist-to ${state} --var INVITE_CODE:${INVITATION}`,
-    url: 'http://localhost:4173',
+    command: `npm run dev -w packages/server -- --port ${port} --persist-to ${state} --var INVITE_CODE:${INVITATION}`,
+    url: `http://localhost:${port}`,
     reuseExistingServer: false,
   },
   projects: [

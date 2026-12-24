@@ -2,13 +2,14 @@ import * as THREE from 'three';
 import { rubble } from '../effects.ts';
 import type { Effects } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
+import { footOf } from './ground.ts';
 import type { Spell } from './spell.ts';
 
 const DUST = '#e6d3b0';
 const TREMOR = 0.8;
-const BOULDERS = 10;
-const BOULDER_GRAVITY = 19;
+const BOULDER_HEIGHT = 2.3;
 const BOULDER_REST = 0.45;
+const BESIDE = 0.4;
 const CLEARANCE = 0.8;
 const APART = 1.5;
 const TRIES = 24;
@@ -31,13 +32,20 @@ function clearing(center: THREE.Vector3, radius: number, angle: number, enemies:
   return best;
 }
 
-function boulder(effects: Effects, center: THREE.Vector3, end: THREE.Vector3): void {
-  const flight = between(0.76, 1.08);
+function besideVictims(rocks: readonly THREE.Vector3[]): THREE.Vector3[] {
+  return rocks.map((rock, i) => {
+    const isSecond = rocks.findIndex((other) => other.equals(rock)) < i;
+    return footOf(rock).add(new THREE.Vector3(isSecond ? -BESIDE : BESIDE, 0, 0));
+  });
+}
+
+function boulder(effects: Effects, center: THREE.Vector3, end: THREE.Vector3, flight: number): void {
+  const gravity = (8 * BOULDER_HEIGHT) / flight ** 2;
   const from = center.clone().lerp(end, 0.7);
-  const velocity = end.clone().sub(from).divideScalar(flight).setY((BOULDER_GRAVITY * flight) / 2);
+  const velocity = end.clone().sub(from).divideScalar(flight).setY((gravity * flight) / 2);
   const size = between(0.35, 0.6);
   effects.rings.mark('shade', end, { radius: size * 1.3, span: flight, ground: end.y });
-  effects.crystals.toss(pick(['stone', 'stone', 'rock']), from, velocity, size, flight + BOULDER_REST, BOULDER_GRAVITY);
+  effects.crystals.toss(pick(['stone', 'stone', 'rock']), from, velocity, size, flight + BOULDER_REST, gravity);
   effects.later(flight, () => {
     effects.rings.mark('crater', end, { radius: 0.9, span: 0.9, ground: end.y });
     effects.debris('stone', end, 4, 1.6, 0.1);
@@ -53,7 +61,7 @@ export const kurogane: Spell = {
     effects.debris('iron', center, 5, radius * 0.7, 0.1);
     effects.dust(center, radius * 0.7, 9, DUST);
   },
-  power: (effects, { center, radius, points }) => {
+  power: (effects, { center, radius, points, rocks, strays, fall }) => {
     effects.quake(center, radius, TREMOR);
     effects.rings.mark('rupture', center, { radius, span: 1.9, ground: center.y });
     graze(effects, center, radius * 0.6, 16, 0.2);
@@ -62,8 +70,9 @@ export const kurogane: Spell = {
     effects.dust(center, radius * 0.55, 16, DUST);
     effects.later(0.14, () => effects.dust(center, radius, 26, DUST));
     const start = between(0, FULL_TURN);
-    const ends: THREE.Vector3[] = [];
-    effects.several(BOULDERS, (share) => ends.push(clearing(center, radius, start + share * FULL_TURN, points, ends)));
-    for (const end of ends) boulder(effects, center, end);
+    const hits = besideVictims(rocks);
+    const ends = [...hits];
+    for (let i = 0; i < strays; i++) ends.push(clearing(center, radius, start + (i / strays) * FULL_TURN, points, ends));
+    ends.forEach((end, i) => boulder(effects, center, end, i < hits.length ? fall : fall * between(0.76, 1.08)));
   },
 };

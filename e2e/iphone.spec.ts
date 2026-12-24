@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { openMap, waitForGame } from './explorer.ts';
 
-const player = { name: 'Aperçu', rank: 2, experience: 109, shards: 60, dragons: ['okibi', 'shizuku', 'hibana'].map((id) => ({ id, rank: 2, experience: 109 })), won: [[0, 1]] };
+const player = { name: 'Aperçu', rank: 2, experience: 109, shards: 60, dragons: ['okibi', 'shizuku', 'hibana'].map((id) => ({ id, rank: 2, experience: 109, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], won: [[0, 1]] };
 
 interface Phone {
   height: number;

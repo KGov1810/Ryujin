@@ -32,6 +32,11 @@ export class Dimmer {
     this.dims.push({ level: Math.min(DARKEST, level), seconds, age: 0 });
   }
 
+  clear(): void {
+    this.dims = [];
+    this.apply();
+  }
+
   update(elapsed: number): void {
     if (this.dims.length === 0) return;
     for (const dim of this.dims) dim.age += elapsed;

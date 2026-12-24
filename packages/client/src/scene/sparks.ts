@@ -160,6 +160,18 @@ const fragmentShader = `
       alpha = smoothstep(1.0, 0.9, edge);
       color = mix(color * 0.72, mix(color, vec3(1.0), 0.45), smoothstep(-0.8, 0.8, vSpot.y));
       color = mix(vec3(0.62, 0.09, 0.05), color, smoothstep(0.3, 0.42, edge));
+    } else {
+      float edge = 0.0;
+      float light = 0.0;
+      for (int i = 0; i < 6; i++) {
+        float side = float(i);
+        float angle = side * 1.047 + sin(vState.z * 37.0 + side * 4.1) * 0.35;
+        vec2 facet = vec2(cos(angle), sin(angle));
+        float reach = dot(vSpot, facet) / (0.68 + 0.2 * sin(vState.z * 53.0 + side * 2.3));
+        if (reach > edge) { edge = reach; light = facet.y; }
+      }
+      alpha = smoothstep(1.0, 0.93, edge);
+      color *= edge < 0.5 ? 1.08 : 0.8 + 0.3 * light;
     }
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color * alpha, alpha * cover);

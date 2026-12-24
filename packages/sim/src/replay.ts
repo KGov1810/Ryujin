@@ -2,15 +2,17 @@ import { createBattle, MAX_TICKS, step } from './battle.ts';
 import type { Battle, Command, Ranks } from './battle.ts';
 import { dragonIds } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
+import type { Fusions } from './gacha.ts';
 import type { Hex } from './hex.ts';
 import type { Level } from './levels.ts';
+import type { Souls } from './souls.ts';
 
 const MAX_COMMANDS = 2000;
 
 export type Recording = { tick: number; command: Command }[];
 
-export function replay(level: Level, seed: number, ranks: Ranks, recording: Recording): Battle {
-  const battle = createBattle(level, seed, ranks);
+export function replay(level: Level, seed: number, ranks: Ranks, recording: Recording, fusions: Fusions = {}, souls: Souls = {}): Battle {
+  const battle = createBattle(level, seed, ranks, fusions, souls);
   let next = 0;
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
     const commands: Command[] = [];
@@ -24,7 +26,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
-function isDragonId(value: unknown): value is DragonId {
+export function isDragonId(value: unknown): value is DragonId {
   return dragonIds.some((id) => id === value);
 }
 

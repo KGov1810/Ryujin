@@ -84,15 +84,27 @@ describe('the world', () => {
 describe('effort', () => {
   it('starts gently, then follows the level of the player', () => {
     expect([1, 2, 3].map((difficulty) => effortOf(difficulty, 1))).toEqual(['easy', 'fair', 'fair']);
-    for (const rank of [5, 10, 30, 60]) expect(effortOf(rank, rank)).toBe('fair');
+    for (const rank of [5, 15, 25, 35, 60]) expect(effortOf(rank, rank)).toBe('fair');
   });
 
   it('makes levels count on both sides', () => {
-    for (const rank of [10, 30, 60]) {
+    for (const rank of [15, 25, 30, 60]) {
       expect(effortOf(rank - 4, rank)).toBe('easy');
-      expect(effortOf(rank + 4, rank)).toBe('hard');
+      expect(effortOf(rank + 3, rank)).toBe('hard');
       expect(effortOf(rank + 8, rank)).toBe('brutal');
     }
+  });
+
+  it('lets a new place in the team open maps further away', () => {
+    const order = ['easy', 'fair', 'hard', 'brutal'];
+    for (const rank of [10, 20, 30, 40, 50, 60]) expect(order.indexOf(effortOf(rank, rank))).toBeLessThan(order.indexOf(effortOf(rank, rank - 1)));
+    expect(effortOf(10, 10)).toBe('easy');
+  });
+
+  it('counts the dragons the player really owns', () => {
+    expect(effortOf(12, 12)).toBe('easy');
+    expect(effortOf(12, 12, 3)).toBe('hard');
+    expect(effortOf(30, 30, 4)).toBe('brutal');
   });
 
   it('never stops growing', () => {

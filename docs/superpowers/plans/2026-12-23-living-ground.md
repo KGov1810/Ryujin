@@ -179,7 +179,7 @@ Pour chaque dragon :
 
 ### Task 11: Vérification d'ensemble
 
-- [ ] Réunir les branches dans la copie d'essai, puis lancer `npm run build`, `npm test` et `npm run e2e`.
+- [x] Réunir les branches dans la copie d'essai, puis lancer `npm run build`, `npm test` et `npm run e2e`.
 - [ ] Mesurer avec 9 dragons sur PC, puis reconstruire la page de test pour l'iPhone de l'utilisateur.
 - [ ] Faire relire l'ensemble par un assistant neuf (Opus) et corriger ce qu'il trouve.
 - [ ] Demander l'accord de l'utilisateur avant tout commit, puis une branche par sujet.

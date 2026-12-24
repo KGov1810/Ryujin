@@ -1,9 +1,18 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import type { Ticket } from '@ryujin/server/protocol';
-import { describeCard, levelOf, recordPlan, skilled } from '@ryujin/sim';
+import type { FusionRequest, Outcome, Player, StartRequest, SummonRequest, Ticket } from '@ryujin/server/protocol';
+import { describeCard, isReachable, levelOf, recordPlan, RULES, skilled, spiral, teamOf } from '@ryujin/sim';
 import type { Card, Hex, Recording } from '@ryujin/sim';
 import { INVITATION } from './invitation.ts';
+
+type Request = StartRequest | SummonRequest | FusionRequest | { rules: string; recording: Recording };
+
+export async function ask<T>(page: Page, path: string, data?: Request): Promise<T> {
+  const url = new URL(`/api/${path}`, page.url());
+  const response = await (data ? page.request.post(url.href, { data, headers: { origin: url.origin } }) : page.request.get(url.href));
+  expect(response.ok(), `${path}: ${response.status()}`).toBe(true);
+  return (await response.json()) as T;
+}
 
 export async function createGame(page: Page, name: string): Promise<string> {
   await page.goto(`/?debug#invitation=${INVITATION}`);
@@ -34,10 +43,10 @@ export async function startCard(page: Page, button = 'Combattre'): Promise<{ tic
   return { ticket, card: describeCard(ticket.hex) };
 }
 
-function winningRecording(card: Card, { seed, ranks }: Ticket): Recording {
+function winningRecording(card: Card, { seed, ranks, fusions }: Ticket): Recording {
   const level = levelOf(card);
   for (let attempt = 1; attempt <= 200; attempt++) {
-    const { battle, recording } = recordPlan(level, seed, skilled(level, attempt), { powers: true, ranks });
+    const { battle, recording } = recordPlan(level, seed, skilled(level, attempt, teamOf(ranks)), { powers: true, ranks, fusions });
     if (battle.status === 'won') return recording;
   }
   throw new Error(`No victory found on ${level.id}`);
@@ -56,6 +65,24 @@ export async function winCard(page: Page): Promise<Card> {
   }, winningRecording(card, ticket));
   await expect(page.locator('#result-title')).toHaveText('Victoire');
   return card;
+}
+
+function nearestHex({ won }: Player): Hex {
+  const isWon = (hex: Hex): boolean => won.some(([q, r]) => q === hex.q && r === hex.r);
+  for (let place = 0; ; place++) if (isReachable(spiral(place), isWon)) return spiral(place);
+}
+
+export async function winAlone(page: Page, player: Player): Promise<Player> {
+  const ticket = await ask<Ticket>(page, 'battles', { rules: RULES, hex: nearestHex(player), team: player.team });
+  const outcome = await ask<Outcome>(page, `battles/${ticket.id}/finish`, { rules: RULES, recording: winningRecording(describeCard(ticket.hex), ticket) });
+  expect(outcome.won).toBe(true);
+  return outcome.player;
+}
+
+export async function saveShards(page: Page, amount: number): Promise<Player> {
+  let player = await ask<Player>(page, 'me');
+  while (player.shards < amount) player = await winAlone(page, player);
+  return player;
 }
 
 export async function tapPlace(page: Page, hex: Hex): Promise<void> {

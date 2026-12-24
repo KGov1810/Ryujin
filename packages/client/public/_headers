@@ -14,5 +14,8 @@
 /effects/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
 
+/souls/*
+  Cache-Control: public, max-age=3600, stale-while-revalidate=2592000
+
 /portraits/*
   Cache-Control: public, max-age=3600, stale-while-revalidate=2592000

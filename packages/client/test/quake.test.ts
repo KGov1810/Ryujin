@@ -19,13 +19,13 @@ beforeEach(() => {
 async function createRig() {
   const { CameraRig } = await import('../src/scene/camera.ts');
   const rig = new CameraRig(forestEdge);
-  rig.update(0);
-  const home = rig.camera.position.clone();
+  rig.fit(390, 844, { top: 0, bottom: 0 });
   const sway = (seconds: number): number => {
     let most = 0;
     for (let i = 0; i < Math.round(seconds / 0.01); i++) {
       rig.update(0.01);
-      most = Math.max(most, rig.camera.position.distanceTo(home));
+      const { view } = rig.camera;
+      if (view?.enabled) most = Math.max(most, Math.hypot(view.offsetX, view.offsetY));
     }
     return most;
   };
@@ -73,6 +73,14 @@ it('darkens both lights by a third at most, fading in and out, then gives them b
   expect(seen[0]!).toBeGreaterThan(2.1 * 0.9);
   expect(seen[90]!).toBeGreaterThan(seen[50]!);
   expect([lights[0].intensity, lights[1].intensity]).toEqual([1.3, 2.1]);
+});
+
+it('gives the light back at once when the battle restarts', async () => {
+  const { dimmer, lights, run } = await createLight();
+  dimmer.dim(0.3, 2);
+  run(0.5);
+  dimmer.clear();
+  expect([lights[0].intensity, lights[1].intensity, dimmer.light]).toEqual([1.3, 2.1, 1]);
 });
 
 it('keeps the darkest of two dims that cross, without adding them', async () => {
@@ -133,6 +141,15 @@ it('makes a walker hop once and land exactly back, a colossus half as high, neve
   expect(top[1]! / top[0]!).toBeCloseTo(0.5, 1);
   expect(top[2]).toBe(0);
   expect(kinds.map(placeOf)).toEqual(before);
+});
+
+it('forgets hops and reactions when the battle restarts', async () => {
+  const { crowd, placeOf, highest } = await createCrowd('soldier');
+  const before = placeOf('soldier');
+  crowd.quake(before, 2);
+  crowd.react(0, 'toss', before);
+  crowd.clear();
+  expect(highest('soldier', 60)).toBe(before.y);
 });
 
 it('leaves a walker out of reach on the ground, and all of them when animations are reduced', async () => {

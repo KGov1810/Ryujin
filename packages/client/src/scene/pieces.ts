@@ -195,6 +195,15 @@ export class Pieces {
     }
   }
 
+  clear(): void {
+    if (this.isWarmingUp) return;
+    this.object.visible = false;
+    for (const { mesh, starts, ends } of this.troops.values()) {
+      mesh.visible = false;
+      mesh.count = starts.length = ends.length = 0;
+    }
+  }
+
   private placeIn({ starts, ends }: Troop): number {
     const free = ends.findIndex((end) => end <= this.time.value);
     if (free >= 0) return free;
