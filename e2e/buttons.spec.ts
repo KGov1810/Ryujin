@@ -96,6 +96,32 @@ function problemsOf(page: Page, selector: string): Promise<{ problems: string[];
   }, [selector, longest] as const);
 }
 
+function reddenedShareOf(page: Page, selector: string): Promise<number> {
+  return page.locator(selector).evaluate((chip) => {
+    chip.classList.add('is-hit');
+    for (const animation of chip.getAnimations({ subtree: true })) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+  }).then(async () => {
+    const picture = (await page.locator(selector).screenshot()).toString('base64');
+    return page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${data}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const brush = canvas.getContext('2d')!;
+      brush.drawImage(image, 0, 0);
+      const { data: dots } = brush.getImageData(0, 0, image.width, image.height);
+      let red = 0;
+      for (let i = 0; i < dots.length; i += 4) if (Math.abs(dots[i]! - 255) < 8 && Math.abs(dots[i + 1]! - 90) < 10 && Math.abs(dots[i + 2]! - 74) < 10) red += 1;
+      return red / (image.width * image.height);
+    }, picture);
+  });
+}
+
 test('each kind of button wears its own material', async ({ page }) => {
   await openHome(page);
   expect(await materialOf(page, '#play')).toBe('lacquer');
@@ -125,12 +151,46 @@ test('an unavailable button fades but keeps its material', async ({ page }) => {
   expect(await materialOf(page, '#summon-ten')).toBe('lacquer');
 });
 
+test('pressing an unavailable button changes nothing', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Invoquer' }).click();
+  await expect(page.locator('#summon-ten')).toBeDisabled();
+  await page.locator('#summon-ten').hover();
+  await page.mouse.down();
+  const pressed = await page.locator('#summon-ten').evaluate(async (button) => {
+    await new Promise(requestAnimationFrame);
+    await Promise.all(button.getAnimations().map((animation) => animation.finished));
+    const { filter, transform } = getComputedStyle(button);
+    return { isPressed: button.matches(':active'), filter, transform };
+  });
+  expect(pressed).toEqual({ isPressed: true, filter: 'saturate(0.35) brightness(0.75)', transform: 'none' });
+});
+
 test('a pressed button sinks and darkens', async ({ page }) => {
   await openHome(page);
   await page.locator('#open-collection').hover();
   await page.mouse.down();
   await expect(page.locator('#open-collection')).toHaveCSS('filter', 'brightness(0.88)');
   await expect(page.locator('#open-collection')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 3)');
+});
+
+for (const [ceremony, phase, link] of [['#ceremony', 'climb', '#ceremony-next'], ['#hatching', 'sleep', '#hatching-next']] as const) {
+  test(`${link} is a plain link while the ceremony can be skipped`, async ({ page }) => {
+    await openHome(page);
+    expect(await materialOf(page, link)).toBe('stone');
+    await page.locator(ceremony).evaluate((dialog: HTMLElement, name) => (dialog.dataset['phase'] = name), phase);
+    expect(await styleOf(page, link)).toMatchObject({ borderImageSource: 'none', textShadow: 'none', backgroundColor: 'rgba(0, 0, 0, 0)' });
+  });
+}
+
+test('the lives turn red when one is lost', async ({ page }) => {
+  await openHome(page);
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('#home')!.hidden = true;
+    document.querySelector<HTMLElement>('#top')!.hidden = false;
+    document.querySelector('#lives')!.textContent = '19';
+  });
+  expect(await reddenedShareOf(page, '#top .chip:has(#lives)')).toBeGreaterThan(0.5);
 });
 
 test('the keyboard outline stays', async ({ page }) => {

@@ -177,7 +177,7 @@ body:has(#ceremony[open]) { background: #07080f; }
 #ceremony-haul [data-fate='new'] span { color: var(--gold); font-weight: 600; }
 
 [data-phase='climb'] #stage { translate: 0 var(--drop); }
-[data-phase='climb'] #ceremony-next { min-height: 48px; border-color: transparent; background: none; box-shadow: none; color: #c3c9d6; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+[data-phase='climb'] #ceremony-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 [data-phase='climb'] #stage .gate { animation: summon-gate-in 900ms ease-out backwards; }
 [data-phase='climb'] #stage .orb { animation: summon-orb-in 800ms ease-out backwards, summon-breathe 700ms ease-in-out 800ms infinite alternate; }
 [data-phase='climb'] #stage .glow { opacity: 1; transform: scale(var(--reach)); animation: summon-glow-up 650ms var(--press) var(--at) backwards; }

@@ -303,10 +303,15 @@ button.chip { transition: transform 120ms var(--press), filter 120ms var(--press
 #sheet:not([data-place='open']) .for-card { display: none; }
 #sheet .button { width: 100%; }
 
-.is-hit { animation: hit 320ms var(--press); }
+.is-hit { position: relative; isolation: isolate; animation: hit 320ms var(--press); }
+.is-hit::before { content: ''; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; background: #ff5a4a; opacity: 0; animation: redden 320ms var(--press); }
 
 @keyframes hit {
-  0% { background: #ff5a4a; transform: scale(1.14); }
+  0% { transform: scale(1.14); }
+}
+
+@keyframes redden {
+  0% { opacity: 1; }
 }
 
 .gem, .shard {
@@ -628,7 +633,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   transition: transform 120ms var(--press), filter 120ms var(--press);
 }
 
-:is(.button, button.chip):active { transform: translateY(3px); filter: brightness(0.88); }
+:is(.button, button.chip):not(:disabled):active { transform: translateY(3px); filter: brightness(0.88); }
 
 .button:is(.plain, .danger) { --corner: 20px; min-height: 52px; font-size: 21px; }
 .button.plain { border-image-source: url('./icons/stone.svg'); background: var(--stone); color: var(--ink); text-shadow: 0 1px 0 rgb(255 255 255 / 0.7); }
@@ -660,7 +665,6 @@ body[data-account='offline'] .for-visitor { display: none; }
 body[data-account='guest'] #play {
   min-height: 44px;
   border: 0;
-  border-image: none;
   background: none;
   text-shadow: none;
   font-size: 19px;
