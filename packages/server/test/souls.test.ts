@@ -225,12 +225,12 @@ describe('recycling', () => {
 describe('battles with souls', () => {
   it('lends the souls of the team only, and judges the battle with them', async () => {
     const { cookie } = await join('Hana');
-    const [ryujin] = [await giveOpened('ryujin'), await giveOpened('force', 'Hana', 'hibana')];
-    await wear(cookie, 'okibi', ryujin);
+    const [force] = [await giveOpened('force'), await giveOpened('ryujin', 'Hana', 'hibana')];
+    await wear(cookie, 'okibi', force);
     const { body: ticket } = await startBattle(cookie, FIRST, { team: ['okibi', 'shizuku'] });
-    expect(ticket.souls).toEqual({ okibi: 'ryujin' });
+    expect(ticket.souls).toEqual({ okibi: 'force' });
     await wear(cookie, 'okibi', null);
-    await recycle(cookie, ryujin);
+    await recycle(cookie, force);
     const level = levelOf(describeCard(FIRST));
     const recording = winningRecording(ticket, (candidate) => replay(level, ticket.seed, ticket.ranks, candidate, ticket.fusions).status !== 'won');
     expect((await finishBattle(cookie, ticket.id, recording)).body.won).toBe(true);
