@@ -62,7 +62,7 @@ body {
   background: var(--mist);
 }
 
-body[data-screen='map'] { --mist: #a3a8ad; }
+body[data-screen='map'] { --mist: #8a9198; }
 
 @media (display-mode: standalone), (display-mode: fullscreen) {
   html { height: 100vh; height: 100lvh; }
