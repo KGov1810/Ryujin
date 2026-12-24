@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { biomeOf } from './scene/biomes.ts';
 import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
-import { DragonView, prepareDragon } from './scene/dragons.ts';
+import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
@@ -65,6 +65,7 @@ export class Game {
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private unprepared: DragonId[] = [];
+  private unuploaded: DragonId[] = [];
   private isBusy = false;
   private pending = 0;
   private foreseen = { tick: -1, shots: new Map<DragonId, Shot>() };
@@ -106,7 +107,8 @@ export class Game {
   showMap(shown: boolean): void {
     this.map.object.visible = shown;
     this.arena.visible = !shown;
-    if (!shown) this.stage.refreshShadows();
+    if (shown) this.stage.settle();
+    else this.stage.refreshShadows();
     this.setFog();
   }
 
@@ -125,6 +127,7 @@ export class Game {
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
     this.unprepared = teamOf(ranks);
     this.isBusy = this.unprepared.length >= BUSY_TEAM;
+    this.unuploaded = [...this.unprepared];
     for (const id of this.unprepared) modelOf(id);
     this.crowd.remember(this.battle);
     this.clearAim();
@@ -268,6 +271,8 @@ export class Game {
     }
     const next = this.unprepared.pop();
     if (next) prepareDragon(next);
+    const uploaded = this.unuploaded.findIndex((id) => uploadDragon(id, this.stage.renderer));
+    if (uploaded >= 0) this.unuploaded.splice(uploaded, 1);
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
     if (!calm.matches) this.terrain.update(this.time);

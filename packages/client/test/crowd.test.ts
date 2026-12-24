@@ -272,3 +272,67 @@ it('gives each hunter its own step, and keeps the step within one cycle on a lon
     expect(phase).toBeLessThan(1);
   }
 });
+
+const FRAME = 1 / 60;
+
+it.each([
+  ['toss', 'char'],
+  ['char', 'toss'],
+  ['toss', 'shake'],
+  ['toss', 'pull'],
+] as const)('keeps a hunter rising and falling smoothly when a %s is followed by a %s', async (first, second) => {
+  const { crowd, next, placeOf } = await createWalk('soldier');
+  const height = (): number => placeOf(0).elements[13]!;
+  const ground = height();
+  const toward = new THREE.Vector3(3, 0, 3);
+  crowd.react(0, first, toward);
+  const heights = [ground];
+  for (let i = 0; i < 40; i++) {
+    if (i === 13) crowd.react(0, second, toward);
+    next(FRAME);
+    heights.push(height());
+  }
+  expect(Math.max(...heights) - ground).toBeGreaterThan(0.4);
+  heights.slice(1).forEach((value, i) => expect(Math.abs(value - heights[i]!)).toBeLessThan(0.15));
+  expect(heights.at(-1)).toBeCloseTo(ground);
+});
+
+it('colours a tossed hunter without stopping the toss', async () => {
+  const { crowd, meshes } = await createCrowd();
+  const battle = battleWith('soldier');
+  crowd.remember(battle);
+  const show = (): void => crowd.update(battle, 1, 0.15, 1, camera);
+  show();
+  const [body, color, matrix] = [meshes[0]!, new THREE.Color(), new THREE.Matrix4()];
+  body.getMatrixAt(0, matrix);
+  const ground = matrix.elements[13]!;
+  crowd.react(0, 'toss', new THREE.Vector3());
+  crowd.react(0, 'char', new THREE.Vector3());
+  show();
+  body.getColorAt(0, color);
+  body.getMatrixAt(0, matrix);
+  expect(color.r).toBeLessThan(0.5);
+  expect(matrix.elements[13]! - ground).toBeGreaterThan(0.4);
+});
+
+it('sends to the graphics card only the hunters in play', async () => {
+  const { show, meshes } = await createCrowd();
+  const battle = battleWith('soldier', 'soldier', 'soldier');
+  const buffersOf = (mesh: THREE.InstancedMesh): THREE.BufferAttribute[] => [mesh.instanceMatrix, mesh.instanceColor!, mesh.geometry.getAttribute('stride') as THREE.BufferAttribute, mesh.geometry.getAttribute('jolt') as THREE.BufferAttribute];
+  const [soldiers, others] = [meshes[0]!, meshes.slice(1, 8)];
+  const versions = (): number[] => others.flatMap(buffersOf).map(({ version }) => version);
+  const before = versions();
+  const sent = (): void => {
+    for (const buffer of buffersOf(soldiers)) expect(buffer.updateRanges).toEqual([{ start: 0, count: soldiers.count * buffer.itemSize }]);
+  };
+  show(battle);
+  sent();
+  battle.enemies.push({ ...battle.enemies[0]!, id: 9 });
+  show(battle);
+  expect(soldiers.count).toBe(4);
+  sent();
+  expect(versions()).toEqual(before);
+  battle.enemies = [];
+  show(battle);
+  expect(soldiers.count).toBe(0);
+});

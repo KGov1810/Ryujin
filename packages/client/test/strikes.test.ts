@@ -1,5 +1,5 @@
-import { createBattle, dragonIds, dragons, forestEdge, sameRank, step } from '@ryujin/sim';
-import type { Battle, DragonId, Hex } from '@ryujin/sim';
+import { createBattle, dragonIds, dragons, forestEdge, rangeOf, sameRank, step } from '@ryujin/sim';
+import type { Battle, DragonId, Hex, SoulId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { bend, Hold, poseOf, RELEASE, SETTLE, shotsAhead, Strike, strikeOf, styles, WINDUP } from '../src/scene/strikes.ts';
@@ -150,8 +150,8 @@ it.each(dragonIds)('%s stays above the ground and keeps its shape', async (id) =
   expect(distorted / edges).toBeLessThan(0.04);
 });
 
-function battleOf(id: DragonId): Battle {
-  const battle = createBattle(forestEdge, 3, sameRank([id], 1));
+function battleOf(id: DragonId, soul?: SoulId): Battle {
+  const battle = createBattle(forestEdge, 3, sameRank([id], 1), {}, soul ? { [id]: soul } : {});
   battle.energy = 1000;
   const cells: Iterable<string> = dragons[id].holds ? battle.road : battle.buildable;
   const hex = [...cells].map((key): Hex => {
@@ -178,6 +178,29 @@ it.each(['okibi', 'hayate', 'nichirin', 'suigin', 'kazan'] as const)('foresees t
     const forecast = forecasts.at(-ahead);
     const [at] = event.at;
     if (forecast?.tick === battle.tick && Math.hypot(forecast.at.x - at!.x, forecast.at.z - at!.z) < 400) foreseen += 1;
+  }
+  expect(shots).toBeGreaterThan(5);
+  expect(foreseen / shots).toBeGreaterThan(0.8);
+});
+
+it.each([['vivacity'], ['spyglass']] as const)('foresees the shots of a dragon wearing the %s soul', (soul) => {
+  const [battle, bare] = [battleOf('okibi', soul), battleOf('okibi')];
+  const rhythmAndRange = (worn: Battle): number[] => {
+    const shots: number[] = [];
+    while (shots.length < 6 && worn.status === 'running') if (step(worn, []).some(({ type }) => type === 'attack')) shots.push(worn.tick);
+    return [...shots, rangeOf(worn, 'okibi', worn.dragons[0]!.hex)];
+  };
+  expect(rhythmAndRange(structuredClone(battle))).not.toEqual(rhythmAndRange(bare));
+  const ahead = 3;
+  const forecasts: (Shot | undefined)[] = [];
+  let [shots, foreseen] = [0, 0];
+  while (battle.tick < 1500 && battle.status === 'running') {
+    forecasts.push(shotsAhead(battle, ahead).get('okibi'));
+    const event = step(battle, []).find(({ type }) => type === 'attack');
+    if (event?.type !== 'attack') continue;
+    shots += 1;
+    const forecast = forecasts.at(-ahead);
+    if (forecast?.tick === battle.tick && Math.hypot(forecast.at.x - event.at[0]!.x, forecast.at.z - event.at[0]!.z) < 400) foreseen += 1;
   }
   expect(shots).toBeGreaterThan(5);
   expect(foreseen / shots).toBeGreaterThan(0.8);

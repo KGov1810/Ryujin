@@ -49,7 +49,7 @@ const level = {
 const { ground, path, sky, sun, shade } = biomes.forest;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true });
 renderer.setSize(SIZE, SIZE, false);
 
 let seed = 1;

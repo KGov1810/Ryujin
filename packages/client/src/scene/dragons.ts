@@ -90,6 +90,12 @@ export function prepareDragon(id: DragonId): void {
   if (!readyModel(id)) bakedOf(id);
 }
 
+export function uploadDragon(id: DragonId, renderer: THREE.WebGLRenderer): boolean {
+  const model = readyModel(id);
+  if (model) for (const texture of [model.map, model.mask]) renderer.initTexture(texture);
+  return model !== null;
+}
+
 const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function shapeOf(id: DragonId, mouth: THREE.Vector3, geometries: readonly THREE.BufferGeometry[]): Shape {

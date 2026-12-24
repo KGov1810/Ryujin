@@ -69,7 +69,7 @@ export class Backdrop {
     renderer.getDrawingBufferSize(this.size);
     const isResting = this.view.equals(this.lastView);
     this.lastView.copy(this.view);
-    const isCurrent = !this.expired && this.view.equals(this.pictured) && this.picture?.width === this.size.x && this.picture.height === this.size.y;
+    const isCurrent = !this.expired && this.view.equals(this.pictured) && this.picture?.width === this.size.x && this.picture.height === this.size.y && (this.pictureLight === 1 || light < 1);
     if (!isCurrent && isResting) this.take(renderer, scene, camera, light);
     return isCurrent || isResting;
   }
