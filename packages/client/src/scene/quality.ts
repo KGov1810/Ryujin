@@ -5,6 +5,8 @@ const SETTLING_SECONDS = 2;
 const STEP = 0.35;
 const BLURRY = 1.3;
 const EASE = 0.85;
+const MARGIN = 1.25;
+const PROBES = 3;
 const PATIENCE = { first: 8, last: 120 };
 
 interface Look {
@@ -34,6 +36,8 @@ export class Quality {
   private settling = SETTLING_SECONDS;
   private suspected = false;
   private trial: Trial | undefined;
+  private probes: number[] | undefined;
+  private isAtBest = false;
   private eased = 0;
   private patience = PATIENCE.first;
   private sharpened = false;
@@ -50,12 +54,17 @@ export class Quality {
     return this.looks[this.level]!.still;
   }
 
+  get isProbing(): boolean {
+    return this.probes !== undefined;
+  }
+
   get framesPerSecond(): number {
     return Math.round(1 / this.averageFrame);
   }
 
   update(elapsed: number): boolean {
     if (elapsed > HIDDEN_TAB) return false;
+    if (this.probes) return this.probe(this.probes, elapsed);
     this.averageFrame += (elapsed - this.averageFrame) * (elapsed / SMOOTHING_SECONDS);
     if (this.settling > 0) {
       this.settling -= elapsed;
@@ -65,18 +74,36 @@ export class Quality {
     if (this.averageFrame <= this.tolerated) {
       this.suspected = false;
       this.trial = undefined;
+      this.isAtBest = false;
       return this.sharpen(elapsed);
     }
     this.eased = 0;
-    const isLast = this.level === this.looks.length - 1;
-    if (!this.trial && isLast) return false;
+    if (this.isAtBest) return false;
     if (!this.trial && !this.suspected) {
       this.suspected = true;
       this.settling = SETTLING_SECONDS;
       return false;
     }
+    if (!this.trial && this.tolerated === SLOW_FRAME) {
+      this.probes = [];
+      return false;
+    }
+    return this.lighten();
+  }
+
+  private probe(probes: number[], elapsed: number): boolean {
+    probes.push(elapsed);
+    if (probes.length < PROBES) return false;
+    this.probes = undefined;
+    const screen = Math.min(...probes);
+    if (screen <= SLOW_FRAME) return this.lighten();
+    this.tolerated = screen * MARGIN;
+    return false;
+  }
+
+  private lighten(): boolean {
     this.trial ??= { level: this.level, frame: this.averageFrame };
-    if (isLast) return this.conclude(this.trial);
+    if (this.level === this.looks.length - 1) return this.conclude(this.trial);
     if (this.sharpened) this.patience = Math.min(PATIENCE.last, this.patience * 2);
     this.sharpened = false;
     return this.change(this.level + 1);
@@ -92,8 +119,9 @@ export class Quality {
   private conclude(trial: Trial): boolean {
     this.trial = undefined;
     this.suspected = false;
-    if (this.averageFrame < trial.frame * 0.9) return false;
-    this.tolerated = this.averageFrame * 1.25;
+    this.isAtBest = trial.level === this.level || this.averageFrame < trial.frame * 0.9;
+    if (this.isAtBest) return false;
+    this.tolerated = this.averageFrame * MARGIN;
     return this.change(trial.level);
   }
 

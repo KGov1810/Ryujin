@@ -85,24 +85,27 @@ export class Stage {
   }
 
   render(camera: THREE.PerspectiveCamera, elapsed: number, isBusy = false): void {
-    this.follow(this.quality, elapsed);
+    const isHeld = this.follow(this.quality, elapsed);
     this.dimmer.update(elapsed);
+    if (isHeld) return;
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
     if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera, this.dimmer.light);
     else this.renderer.render(this.scene, camera);
   }
 
   renderAside(scene: THREE.Scene, camera: THREE.PerspectiveCamera, elapsed: number): void {
-    this.follow(this.asideQuality, elapsed);
+    if (this.follow(this.asideQuality, elapsed)) return;
     this.isStill = false;
     this.renderer.render(scene, camera);
   }
 
-  private follow(quality: Quality, elapsed: number): void {
+  private follow(quality: Quality, elapsed: number): boolean {
+    quality.update(elapsed);
+    const isHeld = quality.isProbing && !this.isBlank && this.current === quality;
     this.isBlank = false;
     this.current = quality;
-    quality.update(elapsed);
     if (this.renderer.getPixelRatio() !== quality.ratio) this.renderer.setPixelRatio(quality.ratio);
+    return isHeld;
   }
 
   get isLost(): boolean {

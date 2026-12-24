@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { Quality } from '../src/scene/quality.ts';
 
 const SECONDS = 30;
+const CAPPED = 1 / 30;
 
-function run(quality: Quality, frameAt: (quality: Quality) => number, seconds = SECONDS): void {
+function run(quality: Quality, frameAt: (quality: Quality) => number, seconds = SECONDS, screen = 1 / 60, onHeld: () => void = () => {}): void {
   for (let time = 0; time < seconds; ) {
-    const elapsed = frameAt(quality);
+    if (quality.isProbing) onHeld();
+    const elapsed = quality.isProbing ? screen : Math.max(screen, frameAt(quality));
     quality.update(elapsed);
     time += elapsed;
   }
@@ -87,17 +89,110 @@ describe('image quality', () => {
     expect(quality.isStill).toBe(true);
   });
 
-  it('gets sharp and alive again when the phone caps the frame rate to save battery', () => {
+  it('never touches the picture when the phone caps the frame rate to save battery', () => {
     const quality = new Quality(2);
-    run(quality, () => 1 / 30);
-    expect(looks(quality)).toEqual({ ratio: 2, isStill: false });
-    run(quality, () => 1 / 30, 120);
-    expect(looks(quality)).toEqual({ ratio: 2, isStill: false });
+    const seen = new Set<string>();
+    run(quality, (current) => {
+      seen.add(JSON.stringify(looks(current)));
+      return 1 / 60;
+    }, 120, CAPPED);
+    expect([...seen]).toEqual([JSON.stringify({ ratio: 2, isStill: false })]);
+    expect(quality.framesPerSecond).toBe(30);
+  });
+
+  it('holds the picture for three frames at most to recognise the battery saver', () => {
+    const quality = new Quality(2);
+    let held = 0;
+    for (let time = 0; time < 120; time += CAPPED) {
+      quality.update(CAPPED);
+      if (quality.isProbing) held += 1;
+    }
+    expect(held).toBe(3);
+  });
+
+  it('recognises the battery saver even when one frame comes early', () => {
+    const quality = new Quality(2);
+    let held = 0;
+    for (let time = 0; time < 30; time += CAPPED) {
+      quality.update(quality.isProbing ? [0.034, 0.029, 0.037][held++]! : CAPPED);
+      expect(looks(quality)).toEqual({ ratio: 2, isStill: false });
+    }
+    expect(held).toBe(3);
+  });
+
+  it('never holds the picture on a smooth phone', () => {
+    const quality = new Quality(2);
+    let held = 0;
+    for (let time = 0; time < 60; time += 1 / 55) {
+      quality.update(1 / 55);
+      if (quality.isProbing) held += 1;
+    }
+    expect(held).toBe(0);
+  });
+
+  it('still helps a phone that cannot keep up with the battery saver', () => {
+    const quality = new Quality(2);
+    run(quality, ({ isStill }) => (isStill ? CAPPED : 1 / 18), 10, CAPPED);
+    expect(looks(quality)).toEqual({ ratio: 2, isStill: true });
+    expect(quality.framesPerSecond).toBe(30);
+  });
+
+  it('gets sharp again under the battery saver once the crowd is gone', () => {
+    const quality = new Quality(2);
+    run(quality, ({ ratio }) => (ratio > 1.4 ? 1 / 18 : CAPPED), 14, CAPPED);
+    expect(quality.ratio).toBeLessThan(2);
+    run(quality, () => CAPPED, 60, CAPPED);
+    expect(quality.ratio).toBe(2);
+  });
+
+  it('gets sharp again when the battery saver starts on an already blurry picture', () => {
+    const quality = new Quality(2);
+    run(quality, ({ ratio }) => (ratio > 1.4 ? 1 / 30 : 1 / 60), 14);
+    expect(quality.ratio).toBe(1.3);
+    run(quality, () => 1 / 60, 60, CAPPED);
+    expect(quality.ratio).toBe(2);
+  });
+
+  it('holds the picture only once when the lightest look is still too slow', () => {
+    const quality = new Quality(2);
+    let held = 0;
+    run(quality, ({ ratio }) => 0.02 * ratio + 0.01, 120, 1 / 60, () => (held += 1));
+    expect(quality.ratio).toBe(1.3);
+    expect(held).toBe(3);
+  });
+
+  it('does not mistake a slow phone for a battery saver when a drawing ends late', () => {
+    const quality = new Quality(2);
+    let held = 0;
+    for (let time = 0; time < 10; ) {
+      const elapsed = quality.isProbing ? [0.06, 1 / 60, 1 / 60][held++]! : heavyScenery(quality);
+      quality.update(elapsed);
+      time += elapsed;
+    }
+    expect(held).toBe(3);
+    expect(looks(quality)).toEqual({ ratio: 2, isStill: true });
+  });
+
+  it('stays at the lightest look while a growing crowd slows it down', () => {
+    const quality = new Quality(2);
+    run(quality, heavyPixels, 14);
+    expect(quality.ratio).toBe(1.3);
+    run(quality, () => 0.036, 120);
+    expect(quality.ratio).toBe(1.3);
+  });
+
+  it('checks the screen again after a calm moment', () => {
+    const quality = new Quality(2);
+    run(quality, ({ ratio }) => 0.02 * ratio + 0.01);
+    expect(quality.ratio).toBe(1.3);
+    run(quality, () => 1 / 60, 4);
+    run(quality, () => 1 / 60, 60, CAPPED);
+    expect(quality.ratio).toBe(2);
   });
 
   it('still reacts after the battery saver is turned off', () => {
     const quality = new Quality(2);
-    run(quality, () => 1 / 30);
+    run(quality, () => 1 / 60, SECONDS, CAPPED);
     run(quality, () => 1 / 60);
     run(quality, heavyScenery);
     expect(quality.isStill).toBe(true);
