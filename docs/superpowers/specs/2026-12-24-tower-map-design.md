@@ -1,0 +1,126 @@
+# La carte des tours
+
+**État : à valider. Rien n'est construit.**
+
+## Pourquoi
+
+La carte du monde est une forêt en 3D, mais chaque niveau y est un rond avec un numéro. Elle se lit comme un menu. Le modèle est la carte de fin de jeu de Path of Exile 2 : un pays sombre et détaillé, qu'on dévoile peu à peu.
+
+**But :** donner envie d'explorer. Chaque niveau devient une tour qu'on voit, et chaque victoire fait reculer la brume.
+
+## Ce que voit le joueur
+
+La carte passe au crépuscule : forêt sombre, lanternes chaudes, brume éclairée par la lune. Des crêtes rocheuses sortent de la brume. La caméra regarde vers le bas, donc il n'y a ni horizon ni ciel. Les combats et l'accueil restent en plein jour.
+
+```
+   ░░░░░░░░░░░░░░░░░░░░░░░░░
+   ░░░▒░░░░░░▒▒░░░░░░▒░░░░░░    brume : rien n'est visible
+   ▒▒▓▒▒   ▒▓▒     ▒▓▓▒▒▒▒▒▒    silhouettes : les prochaines tours
+      ▲        ▲
+      █ (12)   █ (13)           tours à jouer, lanternes allumées
+        ╲     ╱
+         ▲···▲                  tours gagnées, reliées par un chemin
+          ╲ ╱
+           ⛩                    ton sanctuaire
+   ┌───────────────────────┐
+   │ fiche du niveau       │
+   └───────────────────────┘
+```
+
+### Les cinq tours
+
+| Niveau | Tour | Ce qui la distingue de loin |
+|---|---|---|
+| Horde | Tour de guet entourée de palissades | Large et basse, pieux tout autour |
+| Cavalcade | Tour-porte à cheval sur la route | Une grande arche ouverte |
+| Raid aérien | Tour élancée à plateformes ouvertes | Fine, balcons et perches |
+| Siège | Donjon de pierre | Trapu, gros murs, petit toit |
+| Tanière du Grand Veneur | Forteresse noire | Plus grande, bois de cerf et bannières rouges |
+
+Une tour gagne des étages avec la difficulté : 1 étage jusqu'à 4, 2 jusqu'à 11, 3 jusqu'à 24, 4 jusqu'à 44, puis 5. La forteresse garde toujours la même taille.
+
+### Les états
+
+| État | Tour | Autour |
+|---|---|---|
+| **À jouer** | Entière, lanternes allumées, plaque avec le numéro au pied | Clairière sombre, sans brume |
+| **Gagnée** | Feu doré au sommet, bannière du joueur, pas de plaque | Cerisiers et chemin pavé vers la tour voisine |
+| **Prochaine** | Silhouette dans la brume, la même pour tous les niveaux | Brume épaisse |
+| **Cachée** | Rien | Brume opaque |
+| **Choisie** | Cercle de lumière dorée au pied | Inchangé |
+
+La silhouette ne dit pas quel type d'ennemis attend, car la fiche écrit encore « Terre inconnue ». Comme aujourd'hui, seule la tanière d'un boss se reconnaît de loin et garde son numéro.
+
+### Tout lire d'un coup d'œil
+
+| Information | Aujourd'hui | Demain |
+|---|---|---|
+| Difficulté | Numéro dans le rond | Numéro sur la plaque, et nombre d'étages |
+| Type d'ennemis | Petit symbole | Forme de la tour, et le même symbole sur la plaque |
+| Facile ou dur pour toi | Couleur du bord | Même couleur, sur le bord de la plaque et les lanternes |
+| Règle spéciale | Rond violet | Plaque violette et flammes violettes |
+| Boss | Rond rouge | Forteresse et plaque rouge |
+
+La plaque reste face au joueur et passe devant les arbres et les tours.
+
+### La victoire
+
+De retour sur la carte, la tour gagnée s'allume, puis la brume recule et découvre les suivantes. Cela dure environ 1,5 seconde et ne bloque rien : on peut toucher la carte pendant ce temps.
+
+## Ce qui ne change pas
+
+- Les règles, la difficulté, les gains, le monde commun à tous et la progression enregistrée : `packages/sim` et `packages/server` ne sont pas touchés.
+- La fiche du niveau, ses textes et ses boutons.
+- Les gestes : glisser, zoomer, toucher.
+- Les drapeaux des amis, qui passent simplement au-dessus des toits.
+
+**Ce serait raté si** on ne savait plus en un coup d'œil quel niveau jouer, si les tours se cachaient entre elles, si l'écran était trop sombre en plein jour, ou si le téléphone ramait.
+
+## Les approches
+
+| Approche | Pour | Contre |
+|---|---|---|
+| **1. Modèles Blender affichés en 3D (choisie)** | Détails et vrai relief, la brume entoure les tours | Plusieurs tours à la fois : chacune doit rester simple |
+| 2. Formes simples écrites en code | Rien à télécharger, le plus rapide à faire | Aspect proche de la carte actuelle |
+| 3. Images Blender posées sur la carte | Le plus fin et le plus léger à afficher | Tours figées, floues de près, une image par état |
+
+L'utilisateur a aussi choisi une tour pour chaque niveau. L'autre idée, quelques tours rares qui dissipent une grande zone de brume, changeait la façon d'explorer.
+
+Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles.
+
+## Comment
+
+- **Tours empilables :** chaque tour est faite d'un pied, d'un étage répété et d'un toit. L'ombre douce et la lumière des lanternes sont peintes d'avance dans Blender, comme pour le sanctuaire d'invocation.
+- **Une seule série par forme :** les tours identiques sont dessinées ensemble.
+- **Hauteur limitée :** une tour ne couvre jamais la plaque de celle de derrière.
+- **Toucher :** toucher le toit choisit cette tour, pas la case située derrière.
+- **Bande du haut sur iPhone :** elle prend la couleur de la brume du soir sur la carte, et garde celle du jour ailleurs.
+- **Chargement :** les modèles arrivent à l'ouverture de la carte. En attendant, ou s'ils ne viennent pas, les plaques sont là et la carte se joue normalement.
+- **Mouvements réduits :** la brume est immobile, et une tour gagnée est allumée tout de suite.
+
+## Limites
+
+- **Poids :** 800 Ko au maximum pour les cinq tours. Le démarrage du jeu ne change pas.
+- **Fluidité :** 55 images par seconde ou plus sur iPhone, en faisant glisser une carte de 60 niveaux gagnés, au zoom le plus large.
+- **Lecture :** contraste d'au moins 4,5 pour 1 sur les plaques. Le numéro se lit à 320 px de large, au zoom le plus large.
+
+## Hors sujet
+
+- Les tours à plusieurs de l'étape 7. Elles auront leur propre forme, et ces cinq-là ne leur sont pas réservées.
+- Les quatre autres biomes et les événements du jour.
+- Le son.
+
+## Validation
+
+1. **Images Blender à valider avant d'écrire du code :** la carte au format iPhone, et une planche des cinq tours avec leurs états.
+2. **Plan de construction** à valider.
+3. **Essai sur iPhone** avec les tours les plus lourdes, avant de finir le reste.
+4. **Captures du jeu** à valider : départ, partie avancée, boss, victoire, en 320 × 568, 393 × 852 et 852 × 393.
+5. Les tests actuels de la carte (`e2e/map.spec.ts`) passent sans être modifiés. Dans `e2e/iphone.spec.ts`, seule la couleur attendue en haut de la carte change. De nouveaux tests vérifient les états, le toucher du toit, la carte sans modèles, les mouvements réduits et la bande du haut.
+6. La suite complète, une seule fois, à la fin.
+
+Le travail se fait sur sa propre branche, `feat/tower-map`, à partir de `main`. Elle ne dépend pas des nouveaux boutons.
+
+## Laissé au constructeur
+
+Les couleurs exactes du crépuscule, le nombre de crêtes, l'épaisseur de la brume et la forme des bannières. Les images Blender les montreront.
