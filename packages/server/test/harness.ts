@@ -1,0 +1,89 @@
+import { mkdirSync } from 'node:fs';
+import { careful, describeCard, levelOf, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
+import type { Hex, Recording } from '@ryujin/sim';
+import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
+import { createTestHarness } from 'wrangler';
+import type { Friend, Outcome, Player, Ticket, Welcome } from '../src/protocol.ts';
+
+export const INVITE = 'dragons-du-soir-2026';
+export const FIRST: Hex = { q: 1, r: 0 };
+export const OLD_RULES = 'DEADBEEF';
+const REALM = { name: 'ryujin' };
+const root = new URL('..', import.meta.url).pathname;
+const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE } }] });
+
+type Cell = string | number | null;
+
+interface Answer<T> {
+  status: number;
+  body: T & { error?: string };
+  cookie: string;
+  setCookie: string;
+}
+
+interface Call {
+  method?: string;
+  body?: unknown;
+  cookie?: string;
+  headers?: Record<string, string>;
+}
+
+export function startServer(): void {
+  vi.setConfig({ testTimeout: 30_000 });
+  beforeAll(async () => {
+    mkdirSync(new URL('../../client/dist', import.meta.url), { recursive: true });
+    await server.listen();
+  }, 60_000);
+  beforeEach(() => server.reset(), 60_000);
+  afterAll(() => server.close());
+}
+
+export async function call<T = object>(path: string, { method = 'POST', body, cookie = '', headers = {} }: Call = {}): Promise<Answer<T>> {
+  const response = await server.fetch(path, {
+    method,
+    headers: { ...(method === 'POST' ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers },
+    ...(method === 'POST' ? { body: typeof body === 'string' ? body : JSON.stringify(body ?? {}) } : {}),
+  });
+  const setCookie = response.headers.get('set-cookie') ?? '';
+  const text = await response.text();
+  return { status: response.status, body: (text ? JSON.parse(text) : {}) as T & { error?: string }, cookie: setCookie.split(';')[0]!, setCookie };
+}
+
+export async function callSlowly(path: string, cookie: string, body: unknown, meanwhile: () => Promise<unknown>): Promise<{ status: number; body: unknown }> {
+  async function* send(): AsyncGenerator<Uint8Array> {
+    const bytes = new TextEncoder().encode(JSON.stringify(body));
+    yield bytes.slice(0, 1);
+    await meanwhile();
+    yield bytes.slice(1);
+  }
+  const response = await server.fetch(path, { method: 'POST', headers: { 'content-type': 'application/json', cookie }, body: send(), duplex: 'half' });
+  return { status: response.status, body: await response.json() };
+}
+
+export const join = (name: string, invite = INVITE) => call<Welcome>('/api/join', { body: { name, invite } });
+export const me = (cookie: string) => call<Player>('/api/me', { method: 'GET', cookie });
+export const friends = (cookie: string) => call<Friend[]>('/api/friends', { method: 'GET', cookie });
+export const startBattle = (cookie: string, hex: unknown = FIRST, { team = starterIds, rules = RULES }: { team?: unknown; rules?: string } = {}) => call<Ticket>('/api/battles', { cookie, body: { rules, hex, team } });
+export const finishBattle = (cookie: string, id: string, recording: unknown, rules: string = RULES) => call<Outcome>(`/api/battles/${id}/finish`, { cookie, body: { rules, recording } });
+
+export function winningRecording({ seed, ranks, fusions, hex }: Ticket, isGood: (recording: Recording) => boolean = () => true): Recording {
+  const level = levelOf(describeCard(hex));
+  for (let attempt = 0; attempt < 200; attempt++) {
+    const plan = attempt === 0 ? careful(level, seed, teamOf(ranks)) : skilled(level, attempt, teamOf(ranks));
+    const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks, fusions });
+    if (battle.status === 'won' && isGood(recording)) return recording;
+  }
+  throw new Error(`No victory found on ${hex.q},${hex.r}`);
+}
+
+export async function win(cookie: string, hex: Hex = FIRST, team: unknown = starterIds): Promise<Outcome> {
+  const { body: ticket } = await startBattle(cookie, hex, { team });
+  return (await finishBattle(cookie, ticket.id, winningRecording(ticket))).body;
+}
+
+export async function query<T extends Record<string, Cell>>(sql: string, ...values: Cell[]): Promise<T[]> {
+  const storage = await server.getWorker().getDurableObjectStorage('Realm', REALM);
+  return storage.exec<T>(sql, ...values);
+}
+
+export const restartRealm = (): Promise<void> => server.getWorker().evictDurableObject('Realm', REALM);

@@ -193,6 +193,83 @@ describe('kurogane', () => {
   });
 });
 
+describe('the quake of kurogane', () => {
+  const { power } = dragons.kurogane;
+  const rockfall = power.rocks!;
+
+  const quake = (count: number, seed = 0) => {
+    const battle = field(['bearer', count, 4]);
+    battle.fingerprint += seed;
+    wait(battle, 1, put('kurogane', beside(6)));
+    while (battle.enemies.length < count) step(battle, []);
+    for (const enemy of battle.enemies) enemy.progress = 5000 + enemy.id * 100;
+    battle.dragons[0]!.cooldown = 10_000;
+    const cast = wait(battle, 1, unleash('kurogane')).find((event) => event.type === 'power')!;
+    const shaken = battle.enemies.map(lostBy);
+    const early = wait(battle, rockfall.delay - 1).filter((event) => event.type === 'impact');
+    return { battle, cast, shaken, early, impacts: step(battle, []).filter((event) => event.type === 'impact') };
+  };
+
+  it('shakes everyone at once, then drops the rocks one second later', () => {
+    const { battle, cast, shaken, early, impacts } = quake(5);
+    expect(shaken).toEqual(Array(5).fill(power.damage * HEALTH_UNIT));
+    expect(battle.enemies.every((enemy) => enemy.stunTicks > 0)).toBe(true);
+    expect(early).toEqual([]);
+    expect(impacts).toHaveLength(1);
+    const received = battle.enemies.map((enemy) => cast.rocks.filter((rock) => rock.enemy === enemy.id).length);
+    expect(battle.enemies.map((enemy, i) => lostBy(enemy) - shaken[i]!)).toEqual(received.map((rocks) => rocks * rockfall.damage * HEALTH_UNIT));
+  });
+
+  it('drops four to ten rocks, never more than two on the same enemy', () => {
+    const casts = Array.from({ length: 60 }, (_, seed) => quake(8, seed * 97).cast);
+    const counts = casts.map(({ rocks, strays }) => rocks.length + strays);
+    expect(Math.min(...counts)).toBe(rockfall.least);
+    expect(Math.max(...counts)).toBe(rockfall.most);
+    for (const { rocks, targets } of casts) for (const target of targets) expect(rocks.filter(({ enemy }) => enemy === target).length).toBeLessThanOrEqual(rockfall.perEnemy);
+  });
+
+  it('lets the spare rocks fall beside a lonely enemy', () => {
+    const { battle, cast } = quake(1);
+    expect(cast.rocks).toHaveLength(rockfall.perEnemy);
+    expect(cast.strays).toBeGreaterThanOrEqual(rockfall.least - rockfall.perEnemy);
+    expect(lostBy(battle.enemies[0]!)).toBe((power.damage + rockfall.perEnemy * rockfall.damage) * HEALTH_UNIT);
+  });
+
+  it('aims at the enemies that survive the shake', () => {
+    const battle = field(['bearer', 6, 4]);
+    wait(battle, 1, put('kurogane', beside(6)));
+    while (battle.enemies.length < 6) step(battle, []);
+    battle.dragons[0]!.cooldown = 10_000;
+    for (const enemy of battle.enemies) enemy.progress = 5000 + enemy.id * 100;
+    const [first, ...others] = battle.enemies;
+    for (const enemy of others) enemy.health = 1;
+    const cast = wait(battle, 1, unleash('kurogane')).find((event) => event.type === 'power')!;
+    expect(cast.targets).toHaveLength(6);
+    expect(cast.rocks.map(({ enemy }) => enemy)).toEqual([first!.id, first!.id]);
+  });
+
+  it('wastes the rocks of an enemy that died before they land', () => {
+    const battle = field(['soldier', 2, 80]);
+    wait(battle, 1, put('kurogane', beside(6)));
+    const enemy = advanceTo(battle, 5000);
+    battle.dragons[0]!.cooldown = 10_000;
+    wait(battle, 2, unleash('kurogane'));
+    enemy.health = 0;
+    const impact = wait(battle, rockfall.delay).find((event) => event.type === 'impact');
+    expect(impact).toMatchObject({ targets: [] });
+  });
+
+  it('still drops the rocks after Kurogane has left', () => {
+    const battle = field(['colossus', 1]);
+    wait(battle, 1, put('kurogane', beside(6)));
+    const enemy = advanceTo(battle, 5000);
+    battle.dragons[0]!.cooldown = 10_000;
+    const before = enemy.health;
+    wait(battle, rockfall.delay + 1, unleash('kurogane'), { type: 'retreat', dragon: 'kurogane' });
+    expect(before - enemy.health).toBe((power.damage + rockfall.perEnemy * rockfall.damage) * HEALTH_UNIT);
+  });
+});
+
 describe('tsukikage', () => {
   const attacks = (friends: DragonId[], power = false): number => {
     const battle = field(['colossus', 6, 40]);

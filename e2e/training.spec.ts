@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { dragonIds, dragons, roadCells, sameRank, trainingLevel } from '@ryujin/sim';
-import type { DragonId, Hex, ThreatId } from '@ryujin/sim';
+import { buildableCells, dragonIds, dragons, hexDistance, roadCells, sameRank, soulIds, souls, trainingLevel } from '@ryujin/sim';
+import type { DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
+import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { waitForGame } from './explorer.ts';
 
-const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], won: [] };
+const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
 const NAME_MARGIN = 2;
@@ -19,12 +20,42 @@ async function openTraining(page: Page): Promise<void> {
 }
 
 const recruit = (page: Page, name: string) => page.locator('#drill-dragons').getByRole('button', { name });
+const wearer = (page: Page, name: string) => page.locator('#drill-souls').getByRole('button', { name });
+const soulRow = (page: Page, soul: SoulId) => page.locator('#soul-shelves').getByRole('button', { name: souls[soul].name });
+const picker = (page: Page) => page.getByRole('dialog');
 
-async function begin(page: Page): Promise<Hex[]> {
+async function giveSoul(page: Page, name: string, soul: SoulId): Promise<void> {
+  await wearer(page, name).click();
+  await soulRow(page, soul).click();
+  await expect(picker(page)).toBeHidden();
+}
+
+async function expectToFit(page: Page, targets: Locator): Promise<void> {
+  const { width } = page.viewportSize()!;
+  for (const target of await targets.filter({ visible: true }).all()) {
+    await target.scrollIntoViewIfNeeded();
+    const box = (await target.boundingBox())!;
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(MIN_TAP);
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    const [across, down] = await target.evaluate((button) => {
+      const range = document.createRange();
+      range.selectNodeContents(button.querySelector('span')!);
+      const [text, frame] = [range.getBoundingClientRect(), button.getBoundingClientRect()];
+      return [frame.right - text.right, Math.min(text.top - frame.top, frame.bottom - text.bottom)];
+    });
+    expect(across).toBeGreaterThanOrEqual(NAME_MARGIN);
+    expect(down).toBeGreaterThanOrEqual(0);
+  }
+}
+
+const overflowOf = (page: Page, selector: string): Promise<number> => page.locator(selector).evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);
+
+async function begin(page: Page): Promise<Level> {
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
   const [, threat, difficulty, place] = (await page.evaluate(() => window.ryujin!.game.battle.level.id)).split(':');
-  return roadCells(trainingLevel(threat as ThreatId, Number(difficulty), Number(place)));
+  return trainingLevel(threat as ThreatId, Number(difficulty), Number(place));
 }
 
 async function dragTo(page: Page, dragon: DragonId, hex: Hex): Promise<void> {
@@ -89,7 +120,7 @@ test('Ishigaki stands on the road, the others beside it', async ({ page }) => {
   await openTraining(page);
   await recruit(page, 'Ishigaki').click();
   await expect(page.locator('#drill-note')).toContainText('Se pose sur le chemin');
-  const road = await begin(page);
+  const road = roadCells(await begin(page));
   const middle = road[Math.trunc(road.length / 2)]!;
   await dragTo(page, 'okibi', middle);
   await expect(page.locator('#toast')).toHaveText('Pose Okibi sur une case d’herbe libre.');
@@ -140,3 +171,117 @@ test('training asks for at least one dragon and earns nothing', async ({ page })
   await expect(page.locator('#training')).toBeVisible();
   expect(results).toBe(0);
 });
+
+test('a soul follows its dragon into battle and is kept', async ({ page }) => {
+  await openTraining(page);
+  await expect(page.locator('#drill-worn')).toHaveText('0 sur 3');
+  await expect(wearer(page, 'Okibi')).toHaveAccessibleName('Okibi, aucune âme');
+  await wearer(page, 'Okibi').click();
+  await expect(picker(page)).toHaveAccessibleName('Okibi');
+  await expect(page.locator('#soul-none')).toBeDisabled();
+  await expect(page.locator('#soul-shelves').getByRole('button')).toHaveCount(soulIds.length);
+  await soulRow(page, 'fury').click();
+  await expect(picker(page)).toBeHidden();
+  await giveSoul(page, 'Hibana', 'ryujin');
+  await expect(wearer(page, 'Okibi')).toHaveAccessibleName('Okibi, âme Fureur');
+  await expect(page.locator('#drill-worn')).toHaveText('2 sur 3');
+
+  const level = await begin(page);
+  expect(await page.evaluate(() => window.ryujin!.game.battle.souls)).toEqual({ okibi: 'fury', hibana: 'ryujin' });
+  const card = page.locator('[data-dragon=okibi]');
+  await expect(card.locator('.soul-badge')).toBeVisible();
+  await expect(card.locator('.soul-badge')).toHaveAttribute('data-soul', 'fury');
+  await expect(card).toHaveAccessibleName('Okibi, coûte 3 d’énergie, âme Fureur');
+  await expect(page.locator('[data-dragon=shizuku] .soul-badge')).toBeHidden();
+  const road = roadCells(level);
+  const middle = road[Math.trunc(road.length / 2)]!;
+  const spot = buildableCells(level).toSorted((a, b) => hexDistance(a, middle) - hexDistance(b, middle))[0]!;
+  await dragTo(page, 'okibi', spot);
+  await expect(card).toHaveClass(/is-placed/);
+  const { x, y } = await page.evaluate((cell) => window.ryujin!.game.screenOf(cell), spot);
+  await page.mouse.click(x, y);
+  await expect(page.locator('#details-name')).toHaveText('Okibi, niveau 7');
+  await expect(page.locator('#details-soul')).toHaveText(`Âme Fureur\u00a0: ${effectOf('fury')}`);
+
+  await page.reload();
+  await waitForGame(page);
+  await page.getByRole('button', { name: 'Entraînement', exact: true }).click();
+  await expect(wearer(page, 'Okibi')).toHaveAccessibleName('Okibi, âme Fureur');
+  await wearer(page, 'Okibi').click();
+  await expect(soulRow(page, 'fury')).toHaveAttribute('aria-pressed', 'true');
+  await expect(soulRow(page, 'fury')).toBeInViewport();
+  await page.locator('#soul-none').click();
+  await expect(wearer(page, 'Okibi')).toHaveAccessibleName('Okibi, aucune âme');
+});
+
+test('a soul that would do nothing cannot be chosen, and says why', async ({ page }) => {
+  await openTraining(page);
+  for (const name of ['Kurogane', 'Kurayami']) await recruit(page, name).click();
+  await wearer(page, 'Kurayami').click();
+  await expect(soulRow(page, 'spyglass')).toBeDisabled();
+  await expect(soulRow(page, 'spyglass')).toContainText('Kurayami voit déjà toute la carte.');
+  await expect(soulRow(page, 'piercing')).toBeEnabled();
+  await expect(soulRow(page, 'wisdom')).toContainText('Sans effet à l’entraînement.');
+  await picker(page).getByRole('button', { name: 'Retour' }).click();
+  await expect(picker(page)).toBeHidden();
+  await wearer(page, 'Kurogane').click();
+  await expect(soulRow(page, 'piercing')).toBeDisabled();
+  await expect(soulRow(page, 'piercing')).toContainText('Kurogane traverse déjà les boucliers.');
+  await expect(soulRow(page, 'spyglass')).toBeEnabled();
+  await page.touchscreen.tap(200, 8);
+  await expect(picker(page)).toBeHidden();
+  await expect(page.locator('#drill-worn')).toHaveText('0 sur 5');
+});
+
+test('one soul goes to the whole team, and leaves with its dragon', async ({ page }) => {
+  await openTraining(page);
+  await recruit(page, 'Kurayami').click();
+  await giveSoul(page, 'Kurayami', 'force');
+  await giveSoul(page, 'Toute l’équipe', 'spyglass');
+  await expect(page.locator('#drill-worn')).toHaveText('4 sur 4');
+  await expect(wearer(page, 'Hibana')).toHaveAccessibleName('Hibana, âme Longue-vue');
+  await expect(wearer(page, 'Kurayami')).toHaveAccessibleName('Kurayami, âme Force');
+  await recruit(page, 'Hibana').click();
+  await expect(wearer(page, 'Hibana')).toBeHidden();
+  await recruit(page, 'Hibana').click();
+  await expect(wearer(page, 'Hibana')).toHaveAccessibleName('Hibana, aucune âme');
+  await wearer(page, 'Toute l’équipe').click();
+  await page.locator('#soul-none').click();
+  await expect(page.locator('#drill-worn')).toHaveText('0 sur 4');
+});
+
+for (const [width, height] of [[320, 568], [393, 852]] as const) {
+  test(`nine souls fit a screen of ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openTraining(page);
+    for (const name of newcomers) await recruit(page, name).click();
+    await giveSoul(page, 'Toute l’équipe', 'slayer');
+    await expect(page.locator('#drill-worn')).toHaveText('9 sur 9');
+    await expectToFit(page, page.locator('.wearer'));
+    expect(await overflowOf(page, '#training')).toBe(0);
+    await wearer(page, 'Dokunuma').click();
+    await expect.poll(async () => (await picker(page).boundingBox())!.y + (await picker(page).boundingBox())!.height).toBe(height);
+    await expectToFit(page, page.locator('.soul'));
+    expect(await overflowOf(page, '#soul-shelves')).toBe(0);
+    for (const button of await page.locator('#soul-picker footer button').all()) {
+      const box = (await button.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(MIN_TAP);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+    await picker(page).getByRole('button', { name: 'Retour' }).click();
+
+    await begin(page);
+    const hidden = await page.locator('#tray .card').evaluateAll((cards) => cards.flatMap((card) => {
+      const badge = card.querySelector('.soul-badge')!.getBoundingClientRect();
+      card.querySelector('.card-timer')!.textContent = '88';
+      return ['.card-cost', '.card-timer', '.card-name'].filter((part) => {
+        const range = document.createRange();
+        range.selectNodeContents(card.querySelector(part)!);
+        const text = range.getBoundingClientRect();
+        return badge.width === 0 || (text.right > badge.left && text.left < badge.right && text.bottom > badge.top && text.top < badge.bottom);
+      });
+    }));
+    expect(hidden).toEqual([]);
+    expect(await overflowOf(page, 'html')).toBe(0);
+  });
+}

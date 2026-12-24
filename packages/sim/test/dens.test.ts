@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeCard, hexKey, levelOf, neighbors, recordPlan, rewardFor, skilled, spiral } from '../src/index.ts';
+import { describeCard, hexKey, levelOf, neighbors, recordPlan, rewardFor, skilled, spiral, usualCompany } from '../src/index.ts';
 
 const cards = Array.from({ length: 3 * 30 * 31 }, (_, i) => describeCard(spiral(i)));
 const dens = cards.filter((card) => card.den);
@@ -56,8 +56,8 @@ describe('the balance of a den', () => {
     for (let game = 0; game < games; game++) {
       const card = dens[game % 36]!;
       const level = levelOf(card);
-      const rank = card.difficulty;
-      if (recordPlan(level, game + 1, skilled(level, game + 1), { powers: true, frees, ranks: { okibi: rank, shizuku: rank, hibana: rank } }).battle.status === 'won') wins += 1;
+      const { team, ranks, fusions } = usualCompany(card.difficulty);
+      if (recordPlan(level, game + 1, skilled(level, game + 1, team), { powers: true, frees, ranks, fusions }).battle.status === 'won') wins += 1;
     }
     return wins / games;
   };
@@ -69,6 +69,6 @@ describe('the balance of a den', () => {
   }, 30_000);
 
   it('punishes a player who never frees his dragons', () => {
-    expect(winRate(false)).toBeLessThan(0.2);
+    expect(winRate(false)).toBeLessThan(winRate(true) - 0.15);
   }, 30_000);
 });

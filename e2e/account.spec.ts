@@ -49,7 +49,7 @@ test('a victory survives a network cut', async ({ page, context }, { retry }) =>
 test('the game reconnects by itself when the server answers again', async ({ page }) => {
   await page.route('**/api/me', (route) => route.abort());
   await page.goto('/');
-  await expect(page.getByText('Le serveur ne répond pas')).toBeVisible();
+  await expect(page.getByText('Le serveur ne répond pas. Tu peux jouer')).toBeVisible();
   await page.unroute('**/api/me');
   await expect(page.getByRole('button', { name: 'Créer ma partie' })).toBeVisible({ timeout: 30_000 });
 });

@@ -1,6 +1,8 @@
 export const MAX_RANK = 60;
 
-const STARTING_TEAM = 3;
+const RANK_GAP = 3;
+
+export const STARTING_TEAM = 3;
 const RANKS_PER_SLOT = 10;
 const STRENGTH_UNIT = 10_000;
 
@@ -32,6 +34,10 @@ export function gainExperience(progress: Progress, amount: number, cap = MAX_RAN
   }
   if (rank === MAX_RANK) return { rank, experience: 0 };
   return { rank, experience: Math.min(experience, experienceToNext(rank) - 1) };
+}
+
+export function lowestRank(rank: number): number {
+  return Math.max(1, rank - RANK_GAP);
 }
 
 export function teamSize(rank: number): number {

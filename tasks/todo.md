@@ -1,31 +1,20 @@
-# Étape 3 : les 20 dragons et le gacha
+# Étape 4 : les âmes de dragon
 
-## Livraison 1 : 8 dragons à essayer
+## Livraison 1 : essayer les 15 âmes
 
-- [x] Tâche 1 : moteur prêt pour 20 dragons et une équipe, combats actuels inchangés
-- [x] Tâche 2 : Ishigaki, Wakaba et Hayate, un test par capacité et par pouvoir
-- [x] Tâche 3 : Tsurara, Dokunuma, Kurogane, Tsukikage et Sango, force visée atteinte
-- [x] Tâche 4 : affichage de ces 8 dragons
-- [x] Tâche 5 : entraînement, barre de 9 cartes et sortie avant le premier dragon
+- [x] Tâche 1 : moteur prêt pour les âmes et les 5 communes, combats sans âme inchangés
+- [x] Tâche 2 : les 4 peu communes et les 3 rares, un test par effet
+- [x] Tâche 3 : les 2 épiques et Ryujin, avec les 20 dragons
+- [x] Tâche 4 : force réglée, une âme rare vaut plus qu'une âme commune
+- [x] Tâche 5 : choix des âmes à l'entraînement, symbole pendant le combat
 
-**Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e -- training`
+**Vérification :** `npm test`, `npm run balance:souls`, `npm run e2e -- training`
 
-- [x] Point de contrôle : les 8 dragons essayés sur téléphone, chaque capacité reconnue, 30 images par seconde avec 9 dragons
+- [ ] Point de contrôle : les 15 âmes essayées sur téléphone
 
-## Livraison 2 : 9 dragons rares
+## Livraison 2 : gagner, ouvrir, équiper
 
-- [x] Tâche 6 : Kazan, Inazuma, Shikkoku et Kodama
-- [x] Tâche 7 : Suigin, Ryūsei et Gaikotsu
-- [x] Tâche 8 : Nichirin et Kurayami, force visée atteinte pour les 9
-- [x] Tâche 9 : affichage de ces 9 dragons
-- [x] Correction après essai : combats à 9 dragons fluides et nets
-- [ ] Point de contrôle : les 9 dragons essayés sur téléphone
-
-## Livraison 3 : le gacha
-
-- [ ] Tâche 10 : tirages et fusions sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
-- [ ] Tâche 11 : écran et animation d'invocation
-- [ ] Tâche 12 : collection et fusions
-- [ ] Tâche 13 : équipe sur la carte du monde
-- [ ] Tâche 14 : réglage de la difficulté avec les équipes et les fusions
-- [ ] Point de contrôle : invoqué, fusionné et gagné avec un nouveau dragon
+- [ ] Tâche 6 : gain, ouverture et recyclage sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
+- [ ] Tâche 7 : écran des âmes et ouverture, sans perte si le réseau coupe
+- [ ] Tâche 8 : équiper une âme et la voir dans l'équipe
+- [ ] Point de contrôle : une âme ouverte, équipée, et une carte gagnée avec elle

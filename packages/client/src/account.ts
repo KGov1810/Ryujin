@@ -1,16 +1,21 @@
 import { RULES } from '@ryujin/sim';
-import type { Hex, Recording } from '@ryujin/sim';
-import type { ErrorCode, FinishRequest, Friend, JoinRequest, Outcome, Player, StartRequest, Ticket, Welcome } from '@ryujin/server/protocol';
+import type { DragonId, Hex, Recording } from '@ryujin/sim';
+import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Outcome, Player, StartRequest, Summoning, SummonRequest, Ticket, Welcome } from '@ryujin/server/protocol';
 
 const PENDING_KEY = 'ryujin.pending';
+const SUMMON_KEY = 'ryujin.summon';
 const MAX_PENDING = 20;
 const PATIENCE = 12_000;
-const RECONNECTION_DELAY = 6000;
+export const RECONNECTION_DELAY = 6000;
 
 export type Status = 'loading' | 'guest' | 'member' | 'offline';
 
 interface PendingResult extends FinishRequest {
   id: string;
+}
+
+interface PendingSummon extends SummonRequest {
+  owner: string;
 }
 
 export class ServerError extends Error {
@@ -57,15 +62,36 @@ function writePending(results: PendingResult[]): void {
   }
 }
 
+function readSummon(): PendingSummon | null {
+  try {
+    const { id, count, owner } = JSON.parse(localStorage.getItem(SUMMON_KEY) ?? '{}') as Partial<PendingSummon>;
+    return typeof id === 'string' && Number.isInteger(count) && typeof owner === 'string' ? { id, count: count!, owner } : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSummon(request: PendingSummon | null): void {
+  try {
+    if (request) localStorage.setItem(SUMMON_KEY, JSON.stringify(request));
+    else localStorage.removeItem(SUMMON_KEY);
+  } catch {
+    console.warn('The pending summon could not be stored');
+  }
+}
+
 export class Account {
   status: Status = 'loading';
   player: Player | null = null;
   private readonly changed: () => void;
+  private readonly dropped: (error: ServerError) => void;
   private flushing: Promise<void> | null = null;
   private reconnection = 0;
+  private keptSummon: PendingSummon | null = null;
 
-  constructor(changed: () => void) {
+  constructor(changed: () => void, dropped: (error: ServerError) => void) {
     this.changed = changed;
+    this.dropped = dropped;
   }
 
   async load(): Promise<void> {
@@ -96,6 +122,7 @@ export class Account {
   async erase(): Promise<void> {
     await call('DELETE', 'me');
     writePending([]);
+    this.keepSummon(null);
     this.player = null;
     this.status = 'guest';
     this.changed();
@@ -109,8 +136,38 @@ export class Account {
     }
   }
 
-  startBattle(hex: Hex): Promise<Ticket> {
-    const request: StartRequest = { rules: RULES, hex };
+  get pendingSummon(): SummonRequest | null {
+    const kept = this.keptSummon ?? readSummon();
+    return kept && kept.owner === this.player?.name ? { id: kept.id, count: kept.count } : null;
+  }
+
+  async summon(request: SummonRequest): Promise<Summoning> {
+    if (this.player) this.keepSummon({ ...request, owner: this.player.name });
+    try {
+      const summoning = await call<Summoning>('POST', 'summons', request);
+      this.welcome(summoning.player);
+      return summoning;
+    } catch (error) {
+      if (error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code)) this.keepSummon(null);
+      throw error;
+    }
+  }
+
+  confirmSummon(): void {
+    this.keepSummon(null);
+  }
+
+  chronicle(): Promise<Chronicle> {
+    return call<Chronicle>('GET', 'summons');
+  }
+
+  async fuse(dragon: DragonId): Promise<void> {
+    const request: FusionRequest = { dragon };
+    this.welcome(await call<Player>('POST', 'fusions', request));
+  }
+
+  startBattle(hex: Hex, team: DragonId[]): Promise<Ticket> {
+    const request: StartRequest = { rules: RULES, hex, team };
     return call<Ticket>('POST', 'battles', request);
   }
 
@@ -138,6 +195,7 @@ export class Account {
         await this.send(result);
       } catch (error) {
         if (error instanceof ServerError && error.code === 'offline') return;
+        if (error instanceof ServerError && error.code === 'outdated') this.dropped(error);
       }
     }
   }
@@ -152,6 +210,11 @@ export class Account {
       if (error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code)) this.forget(result.id);
       throw error;
     }
+  }
+
+  private keepSummon(request: PendingSummon | null): void {
+    this.keptSummon = request;
+    writeSummon(request);
   }
 
   private forget(id: string): void {

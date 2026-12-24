@@ -1,8 +1,10 @@
-import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enemies, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, TICKS_PER_SECOND } from '@ryujin/sim';
-import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck } from '@ryujin/sim';
-import { abilities, cellsText, elements, groundOf, powerTexts } from './bestiary.ts';
+import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enemies, fusionsOf, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, souls, TICKS_PER_SECOND } from '@ryujin/sim';
+import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck, Souls } from '@ryujin/sim';
+import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
+import { effectOf } from './soul-texts.ts';
+import { showSoul } from './souls.ts';
 
 const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
   powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
@@ -56,9 +58,10 @@ export class Hud {
     element('retreat').addEventListener('click', () => this.inspected && actions.retreat(this.inspected));
   }
 
-  prepare(card: Card | null, team: readonly DragonId[]): void {
+  prepare(card: Card | null, team: readonly DragonId[], worn: Souls): void {
     this.card = card;
     this.field(team);
+    for (const [id, button] of this.cards) showSoul(button.querySelector<HTMLElement>('.soul-badge')!, worn[id]);
     element('goals').hidden = !card;
     element('goal-rule').hidden = !card?.rule;
     if (card?.rule) setText(element('goal-rule'), ruleTexts[card.rule].name);
@@ -81,7 +84,7 @@ export class Hud {
       const placed = dragon !== undefined;
       const held = placed && dragon.held > 0;
       const { name, cost, power } = dragons[id];
-      const price = placed ? powerCostOf(battle.level, id) : cost;
+      const price = placed ? powerCostOf(battle, id) : cost;
       const recharge = placed ? battle.recharge[id] : 0;
       card.classList.toggle('is-placed', placed);
       card.classList.toggle('is-held', held);
@@ -91,7 +94,9 @@ export class Hud {
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
       setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : name);
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
-      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie` : `${name}, coûte ${price} d’énergie`);
+      const soul = battle.souls[id];
+      const worn = soul ? `, âme ${souls[soul].name}` : '';
+      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
     }
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }
@@ -106,13 +111,18 @@ export class Hud {
     const placed = this.battle?.dragons.find((d) => d.id === dragon);
     if (!dragon || !this.battle || !placed) return;
     this.details.dataset['element'] = elements[dragon];
-    const { level, ranks } = this.battle;
+    const { level, ranks, fusions } = this.battle;
     const { name, power } = dragons[dragon];
     const place = this.bonusAt(placed.hex);
-    setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}`);
-    setText(element('details-text'), `${abilities[dragon]} Portée : ${cellsText(rangeOf(level, dragon, placed.hex))}. ${place}`.trim());
+    const fused = fusions[dragon] ?? 0;
+    const soul = this.battle.souls[dragon];
+    setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}${fused > 0 ? `, ${counted(fused, 'fusion')}` : ''}`);
+    setText(element('details-text'), `${abilityOf(dragon, fusionsOf(this.battle, dragon))} Portée : ${cellsText(rangeOf(this.battle, dragon, placed.hex))}. ${place}`.trim());
+    element('details-soul').hidden = !soul;
+    showSoul(element('details-badge'), soul);
+    setText(element('details-effect'), soul ? `Âme ${souls[soul].name}\u00a0: ${effectOf(soul)}` : '');
     setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[dragon](powerRangeOf(level, dragon, placed.hex))}`);
-    setText(element('unleash'), `${power.name} (${powerCostOf(level, dragon)})`);
+    setText(element('unleash'), `${power.name} (${powerCostOf(this.battle, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
   }
 
@@ -162,7 +172,7 @@ export class Hud {
     card.className = 'card';
     card.dataset['dragon'] = id;
     card.dataset['element'] = elements[id];
-    card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span>`;
+    card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span><i class="soul-badge"></i>`;
     return card;
   }
 

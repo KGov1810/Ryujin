@@ -1,5 +1,5 @@
-import { dragons } from '@ryujin/sim';
-import type { DragonId, Rarity } from '@ryujin/sim';
+import { CELL_LENGTH, dragons, fusedDragon, TICKS_PER_SECOND } from '@ryujin/sim';
+import type { DragonDefinition, DragonId, Rarity } from '@ryujin/sim';
 import type { Element } from './rouse.ts';
 
 export const elements: Readonly<Record<DragonId, Element>> = {
@@ -33,30 +33,38 @@ export const rarityTexts: Readonly<Record<Rarity, string>> = {
   legendary: 'légendaire',
 };
 
-export const abilities: Readonly<Record<DragonId, string>> = {
-  okibi: 'Souffle un cône de feu qui touche plusieurs ennemis et les brûle 3 secondes.',
-  shizuku: 'Ses bulles ralentissent la cible de 25 % pendant 2 secondes.',
-  hibana: 'Son éclair rebondit sur un deuxième ennemi proche.',
-  ishigaki: 'Se pose sur le chemin, arrête 2 ennemis et frappe tous ceux qui l’entourent. Un colosse compte pour 2.',
-  wakaba: 'Fait pousser des ronces qui blessent les ennemis au sol pendant 3 secondes.',
-  hayate: 'Frappe vite et loin. Une attaque sur 5 repousse la cible d’une case.',
-  tsurara: 'Une attaque sur 4 gèle la cible pendant 1 seconde.',
-  dokunuma: 'Éclabousse un groupe d’un poison de 4 secondes, qui se cumule 5 fois.',
-  kurogane: 'Frappe tout autour de lui, traverse les boucliers et étourdit une demi-seconde.',
-  tsukikage: 'Les dragons à sa portée attaquent 15 % plus vite.',
-  sango: 'Son jet traverse tous les ennemis alignés.',
-  kazan: 'Crache une boule de magma. Toutes les 12 secondes, une éruption jaillit sous tous les ennemis à sa portée.',
-  inazuma: 'Son éclair saute sur 5 ennemis, avec 15 % de dégâts en moins à chaque saut.',
-  shikkoku: 'Achève l’ennemi qu’il frappe s’il lui reste moins de 12 % de vie, sauf le boss.',
-  kodama: 'Chaque ennemi vaincu à sa portée donne 1 énergie de plus, s’il en donnait déjà.',
-  suigin: 'Ses 3 têtes attaquent 3 ennemis à la fois.',
-  ryusei: 'Fait tomber 5 météores sur le plus gros groupe à sa portée.',
-  gaikotsu: 'Relève un ennemi vaincu à sa portée : pendant 6 secondes, il remonte le chemin et blesse les autres. Pas les colosses ni le boss.',
-  nichirin: 'Son rayon gagne 10 % de dégâts par seconde sur la même cible, jusqu’à les doubler.',
-  kurayami: 'Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de 3 cases, sauf le boss.',
+export const counted = (count: number, noun: string): string => `${String(count).replace('.', ',')} ${noun}${count >= 2 ? 's' : ''}`;
+
+export const cellsText = (cells: number): string => (cells === Infinity ? 'toute la carte' : counted(cells, 'case'));
+
+export const secondsText = (ticks: number): string => counted(ticks / TICKS_PER_SECOND, 'seconde');
+
+const pushText = (push: number): string => (push === CELL_LENGTH ? 'd’une case' : `de ${cellsText(push / CELL_LENGTH)}`);
+
+const abilities: Readonly<Record<DragonId, (definition: DragonDefinition) => string>> = {
+  okibi: () => 'Souffle un cône de feu qui touche plusieurs ennemis et les brûle 3 secondes.',
+  shizuku: ({ slow }) => `Ses bulles ralentissent la cible de ${slow!.percent} % pendant 2 secondes.`,
+  hibana: () => 'Son éclair rebondit sur un deuxième ennemi proche.',
+  ishigaki: ({ holds }) => `Se pose sur le chemin, arrête ${holds} ennemis et frappe tous ceux qui l’entourent. Un colosse compte pour 2.`,
+  wakaba: () => 'Fait pousser des ronces qui blessent les ennemis au sol pendant 3 secondes.',
+  hayate: ({ rhythm }) => `Frappe vite et loin. Une attaque sur 5 repousse la cible ${pushText(rhythm!.push!)}.`,
+  tsurara: ({ rhythm }) => `Une attaque sur 4 gèle la cible pendant ${secondsText(rhythm!.stun!)}.`,
+  dokunuma: () => 'Éclabousse un groupe d’un poison de 4 secondes, qui se cumule 5 fois.',
+  kurogane: () => 'Frappe tout autour de lui, traverse les boucliers et étourdit une demi-seconde.',
+  tsukikage: ({ aura }) => `Les dragons à sa portée attaquent ${aura} % plus vite.`,
+  sango: () => 'Son jet traverse tous les ennemis alignés.',
+  kazan: () => 'Crache une boule de magma. Toutes les 12 secondes, une éruption jaillit sous tous les ennemis à sa portée.',
+  inazuma: () => 'Son éclair saute sur 5 ennemis, avec 15 % de dégâts en moins à chaque saut.',
+  shikkoku: ({ executes }) => `Achève l’ennemi qu’il frappe s’il lui reste moins de ${executes} % de vie, sauf le boss.`,
+  kodama: ({ harvest }) => `Chaque ennemi vaincu à sa portée donne ${counted(harvest!, 'énergie')} de plus, s’il en donnait déjà.`,
+  suigin: () => 'Ses 3 têtes attaquent 3 ennemis à la fois.',
+  ryusei: () => 'Fait tomber 5 météores sur le plus gros groupe à sa portée.',
+  gaikotsu: ({ haunting }) => `Relève un ennemi vaincu à sa portée : pendant ${secondsText(haunting!.ticks)}, il remonte le chemin et blesse les autres. Pas les colosses ni le boss.`,
+  nichirin: () => 'Son rayon gagne 10 % de dégâts par seconde sur la même cible, jusqu’à les doubler.',
+  kurayami: ({ rhythm }) => `Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de ${cellsText(rhythm!.push! / CELL_LENGTH)}, sauf le boss.`,
 };
 
-export const cellsText = (cells: number): string => (cells === Infinity ? 'toute la carte' : `${cells} case${cells > 1 ? 's' : ''}`);
+export const abilityOf = (dragon: DragonId, fusions = 0): string => abilities[dragon](fusedDragon(dragon, fusions));
 
 export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> = {
   okibi: (range) => `Embrase tous les ennemis à ${cellsText(range)} ou moins.`,
@@ -67,7 +75,7 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   hayate: (range) => `Repousse de 3 cases les ennemis à ${cellsText(range)} ou moins.`,
   tsurara: (range) => `Gèle les ennemis à ${cellsText(range)} ou moins pendant 3 secondes.`,
   dokunuma: (range) => `Empoisonne à fond les ennemis à ${cellsText(range)} ou moins pendant 8 secondes.`,
-  kurogane: (range) => `Blesse et étourdit 1,5 seconde les ennemis à ${cellsText(range)} ou moins.`,
+  kurogane: (range) => `Blesse et étourdit 1,5 seconde les ennemis à ${cellsText(range)} ou moins, puis 4 à 10 rochers leur retombent dessus.`,
   tsukikage: () => 'Tous tes dragons attaquent 2 fois plus vite pendant 6 secondes.',
   sango: () => 'Une vague remonte tout le chemin et frappe les ennemis au sol.',
   kazan: (range) => `Recouvre de lave le chemin à ${cellsText(range)} ou moins pendant 8 secondes.`,

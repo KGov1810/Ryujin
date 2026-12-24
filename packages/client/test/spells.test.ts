@@ -37,7 +37,7 @@ describe.each(dragonIds)('%s', (id) => {
 
   it('shows its power for 2.5 seconds at most', async () => {
     const { effects, spells, drawn, wait } = await createStage();
-    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, place: points[0], dragons: points, road });
+    spells.powers[id](effects, { center: new THREE.Vector3(), radius: 6, points, rocks: points, strays: 2, fall: 1, place: points[0], dragons: points, road });
     wait(0.1);
     expect(drawn()).toBeGreaterThan(0);
     wait(2.5);

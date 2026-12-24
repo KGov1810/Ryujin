@@ -1,9 +1,10 @@
-import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, SANCTUARY } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, SANCTUARY, STARTING_TEAM, teamSize } from '@ryujin/sim';
 import type { Card, Hex } from '@ryujin/sim';
 import type { Friend, Player } from '@ryujin/server/protocol';
 import type { WorldMap } from '../scene/worldmap.ts';
-import { challengeTexts, denText, effortTexts, ruleTexts, threatTexts } from './cards.ts';
+import { challengeTexts, denText, effortTexts, noticeOf, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
+import { formatCount } from './summon-texts.ts';
 
 const TAP_DISTANCE = 10;
 
@@ -12,6 +13,7 @@ export class Atlas {
   private readonly fingers = new Map<number, { x: number; y: number }>();
   private card: Card | null = null;
   private rank = 1;
+  private team = STARTING_TEAM;
   private travelled = 0;
   private player: Player | null = null;
 
@@ -26,12 +28,17 @@ export class Atlas {
     canvas.addEventListener('wheel', (event) => this.isShown() && this.map.zoomBy(event.deltaY > 0 ? 0.92 : 1.08), { passive: true });
   }
 
+  get chosen(): Card | null {
+    return this.card;
+  }
+
   private update(player: Player): void {
     this.player = player;
     this.rank = player.rank;
+    this.team = Math.min(player.dragons.length, teamSize(player.rank));
     setText(element('map-name'), `${player.name}, niveau ${player.rank}`);
-    setText(element('map-shards'), String(player.shards));
-    this.map.explore(player.won, player.rank);
+    setText(element('map-shards'), formatCount(player.shards));
+    this.map.explore(player.won, player.rank, this.team);
   }
 
   refresh(player: Player): void {
@@ -112,10 +119,10 @@ export class Atlas {
   }
 
   private describeCard(card: Card): void {
-    const { difficulty, threat, rule, challenge, den } = card;
-    const effort = effortOf(difficulty, this.rank);
+    const { difficulty, rule, challenge } = card;
+    const effort = effortOf(difficulty, this.rank, this.team);
     const reward = rewardFor(card, false);
-    const { name, advice } = den ? denText : { name: `${threatTexts[threat].name} en forêt`, advice: threatTexts[threat].advice };
+    const { name, advice } = noticeOf(card);
     this.describe(name, effort === 'brutal' ? `${advice} Gagne d’abord des niveaux sur des cartes plus proches.` : advice);
     element('sheet-level').dataset['effort'] = effort;
     setText(element('sheet-level'), `Difficulté ${difficulty} : ${effortTexts[effort]}`);

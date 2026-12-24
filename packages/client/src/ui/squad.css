@@ -1,0 +1,168 @@
+#open-squad {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-bottom: 12px;
+  padding: 5px 7px 6px 12px;
+  border: 2px solid #5b647d;
+  border-radius: 12px;
+  background: #2a3046;
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  text-align: left;
+  transition: transform 120ms var(--press);
+}
+
+#sheet { max-height: calc(100% - var(--safe-top) - var(--safe-bottom) - 24px); overflow-y: auto; overscroll-behavior: contain; }
+#explore { position: sticky; bottom: 0; }
+#open-squad:active { transform: scale(0.98); }
+#open-squad b { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+
+#open-squad b::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  margin-top: 3px;
+  border: solid var(--gold);
+  border-width: 3px 3px 0 0;
+  transform: rotate(45deg);
+}
+
+#squad-places { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, var(--place)); gap: 4px; --place: 36px; }
+
+#squad-places i {
+  aspect-ratio: 1;
+  border: 2px dashed #7d87a3;
+  border-radius: 9px;
+  overflow: hidden;
+}
+
+#squad-places [data-element] { border: 2px solid var(--glow); background: var(--deep); }
+#squad-places img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+#squad {
+  --shade: rgb(30 34 51 / 0.92);
+  gap: 0;
+  padding: 0;
+  background: var(--shade);
+  text-align: left;
+  overflow: hidden;
+}
+
+#edge:not([hidden]) ~ #squad { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), var(--shade) calc(var(--safe-top) + 90px)); }
+
+#squad-page {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  margin: var(--safe-top) 0 0;
+  padding: 16px max(20px, 50% - 220px) 14px;
+  -webkit-mask-image: linear-gradient(transparent, #000 16px);
+  mask-image: linear-gradient(transparent, #000 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+#squad h2 { font-size: min(15vw, 60px); text-align: center; }
+#squad .choice { margin: 0; }
+#squad-advice, #squad-rule, #squad-next, #squad-note, #squad-alert { font-size: 17px; line-height: 1.25; }
+#squad-level { white-space: nowrap; }
+#squad-next { color: #c3c9d6; }
+#squad-next:empty, #squad-alert:empty { display: none; }
+
+.threat { margin: 12px 0 16px; padding: 9px 13px 12px; border-radius: 12px; background: #2a3046; }
+#squad-advice { margin-top: 2px; }
+#squad-rule { margin-top: 8px; padding: 5px 10px 7px; border-radius: 9px; background: #4a3372; }
+#squad-rule b { font-weight: 600; color: var(--cream); }
+
+#squad-dragons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#squad-dragons:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+
+#squad .recruit { position: relative; font-size: 14px; scroll-margin: 12px; }
+#squad .recruit img { filter: grayscale(0.45) brightness(0.72); }
+#squad .recruit[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--glow); }
+#squad .recruit[aria-pressed='true'] img { filter: none; }
+#squad-dragons:has(> :nth-child(13)) .recruit { font-size: 13px; }
+#squad .recruit b { margin-top: 2px; font-weight: 600; }
+
+#squad .recruit[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  background: url('../icons/check.svg');
+}
+
+.fusions {
+  position: relative;
+  width: calc(var(--fusions) * 11px);
+  height: 11px;
+  margin-top: -9px;
+  background: url('../icons/fusion.svg') 0 0 / 11px repeat-x;
+}
+
+#squad footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 11px max(20px, 50% - 220px) calc(var(--safe-bottom) + 22px);
+  border-top: 1px solid #4a5269;
+  background: var(--ink);
+}
+
+#squad-note, #squad-alert { width: 100%; }
+#squad-note { min-height: 5em; }
+#squad-alert { color: var(--gold); font-weight: 600; text-wrap: balance; }
+
+@media (max-width: 380px) {
+  #squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+@media (max-height: 700px) {
+  #sheet { padding: 10px 14px 17px; }
+  #sheet h2 { font-size: 26px; }
+  #sheet-level { margin-top: 4px; font-size: 16px; }
+  #sheet-note { margin-top: 4px; font-size: 16px; line-height: 1.2; }
+  #sheet dl { gap: 4px; margin: 7px 0 9px; font-size: 16px; line-height: 1.2; }
+  #sheet dl > div { grid-template-columns: 48px 1fr; }
+  #sheet #sheet-rule { padding: 4px 9px 6px; }
+  #sheet-rule :is(dt, dd) { display: inline; }
+  #sheet-rule dt { margin-right: 5px; }
+  #sheet .button { min-height: 50px; }
+  #open-squad { min-height: 46px; margin-bottom: 9px; font-size: 18px; }
+  #squad-places { --place: 32px; }
+  #squad h2 { font-size: 44px; }
+  .threat { margin-block: 8px 10px; padding-block: 6px 9px; }
+  #squad-advice, #squad-rule, #squad-next, #squad-note, #squad-alert { font-size: 16px; line-height: 1.2; }
+  #squad footer { padding-block: 8px calc(var(--safe-bottom) + 15px); }
+  #squad-done { min-height: 48px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #sheet { padding: 7px 14px 15px; }
+  #sheet h2 { font-size: 24px; }
+  #sheet-level { margin-top: 3px; padding-block: 0 2px; font-size: 15px; }
+  #sheet-note, #sheet dl { font-size: 15px; }
+  #sheet-note { margin-top: 3px; }
+  #sheet dl { gap: 3px; margin: 4px 0 6px; }
+  #sheet .button { min-height: 46px; }
+  #open-squad { min-height: 44px; margin-bottom: 7px; padding-block: 4px 5px; }
+  #squad { display: grid; align-items: stretch; grid-template: minmax(0, 1fr) auto / minmax(260px, 40%) minmax(0, 1fr); }
+  #squad-page { display: contents; }
+  #squad header { grid-area: 1 / 1; padding: 10px 14px 0 max(16px, env(safe-area-inset-left)); overflow-y: auto; overscroll-behavior: contain; }
+  #squad-roster { grid-area: 1 / 2 / 3; padding: 14px max(16px, env(safe-area-inset-right)) 14px 2px; overflow-y: auto; overscroll-behavior: contain; }
+  #squad footer { grid-area: 2 / 1; padding: 8px 14px 16px max(16px, env(safe-area-inset-left)); border: 0; background: none; }
+  #squad h2 { font-size: 40px; text-align: left; }
+  #squad-dragons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+}
