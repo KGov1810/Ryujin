@@ -1,6 +1,6 @@
 # La carte des tours
 
-**État : principe validé le 24 décembre 2026, images Blender à valider. Rien n'est construit.**
+**État : principe validé le 24 décembre 2026, images Blender validées le même jour. Le plan de construction est à valider. Rien n'est construit.**
 
 ## Pourquoi
 
@@ -91,11 +91,13 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 ## Comment
 
 - **Tours empilables :** chaque tour est faite d'un pied, d'un étage répété et d'un toit. L'ombre douce et la lumière des lanternes sont peintes d'avance dans Blender, comme pour le sanctuaire d'invocation.
+- **Tours penchées :** elles penchent un peu vers l'arrière, pour que leurs murs se voient d'en haut.
+- **Lumière à part :** la carte calcule elle-même son crépuscule et sa brume. Les combats ne changent pas, et aucun fichier réservé n'est touché.
 - **Une seule série par forme :** les tours identiques sont dessinées ensemble.
 - **Hauteur limitée :** une tour ne couvre jamais la plaque de celle de derrière.
 - **Toucher :** toucher le toit choisit cette tour, pas la case située derrière.
 - **Bande du haut sur iPhone :** elle prend le gris de la brume sur la carte, et garde celle du jour ailleurs.
-- **Fichiers réservés :** `game.ts`, `main.ts`, `scene/stage.ts` et `ui/summon-scenery.ts` ne sont pas modifiés tant que Kévin n'a pas sorti le dessin 3D de la page. Le plan dira ce qui peut commencer avant.
+- **Fichiers réservés :** `game.ts`, `main.ts`, `scene/stage.ts` et `ui/summon-scenery.ts` ne sont pas modifiés tant que Kévin n'a pas sorti le dessin 3D de la page. La carte se construit sans eux.
 - **Chargement :** les modèles arrivent à l'ouverture de la carte. En attendant, ou s'ils ne viennent pas, les plaques sont là et la carte se joue normalement.
 - **Mouvements réduits :** la brume est immobile, et une tour gagnée est allumée tout de suite.
 
@@ -113,7 +115,7 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 
 ## Validation
 
-1. **Images Blender à valider avant d'écrire du code :** la carte au format iPhone, et une planche des cinq tours avec leurs états.
+1. **Images Blender à valider avant d'écrire du code :** la carte au format iPhone, et une planche des cinq tours avec leurs états. Validées le 24 décembre 2026.
 2. **Plan de construction** à valider.
 3. **Essai sur iPhone** avec les tours les plus lourdes, avant de finir le reste.
 4. **Captures du jeu** à valider : départ, partie avancée, boss, victoire, en 320 × 568, 393 × 852 et 852 × 393.
