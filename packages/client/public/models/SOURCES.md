@@ -5,7 +5,7 @@ All models except Kodama were generated with Meshy (meshy.ai) on 2026-12-22 and 
 | Model | Meshy download |
 |---|---|
 | Okibi | `Meshy_AI_Solarflare_Dragon_20261222_texture.glb` |
-| Shizuku | `Meshy_AI_Moonlit_Celestial_Dragon_20261222_texture.glb` |
+| Shizuku | `Meshy_AI_Moonlit_Celestial_Dragon_20261222_texture.glb`, reworked in Blender (see below) |
 | Hibana | `Meshy_AI_Celestial_Prism_Dragon_20261222_texture.glb` |
 | Ishigaki | `Meshy_AI_StoneDragonBeast3D_20261223_image-to-3d-texture.glb` |
 | Wakaba | `Meshy_AI_young_leaf_dragon_3d_20261223_image-to-3d-texture.glb` |
@@ -30,6 +30,8 @@ All models except Kodama were generated with Meshy (meshy.ai) on 2026-12-22 and 
 | Shield bearer (`bearer`) | `Meshy_AI_Samurai_Warrior_with_Shield_20261222_image-to-3d-texture.glb` |
 | Healer (`healer`) | `Meshy_AI_Green_Robe_Mage_20261222_image-to-3d-texture.glb` |
 | Colossus (`colossus`) | `Meshy_AI_Armored_Ogre_Warrior_20261222_image-to-3d-texture.glb` |
+
+Shizuku's Meshy model was reworked in Blender, on a script written for this project, into a coiled body without legs, then converted with the same script.
 
 Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
 

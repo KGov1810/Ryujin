@@ -42,12 +42,11 @@ const mouths: Record<DragonId, THREE.Vector3> = {
 interface Sculpture {
   mouth: THREE.Vector3;
   light: Light;
-  slender?: true;
 }
 
 const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   okibi: { mouth: new THREE.Vector3(-0.1, 1.95, 1), light: { stars: '#ffeec9', edge: '#ffc48a' } },
-  shizuku: { mouth: new THREE.Vector3(0, 1.92, 1.08), light: { stars: '#dff6ff', edge: '#8fd8ff' }, slender: true },
+  shizuku: { mouth: new THREE.Vector3(0.04, 1.67, 1.27), light: { stars: '#dff6ff', edge: '#8fd8ff' } },
   hibana: { mouth: new THREE.Vector3(0.2, 1.9, 1.3), light: { stars: '#cfe9ff', edge: '#5fd0ff' } },
   ishigaki: { mouth: new THREE.Vector3(0, 1.2, 1.65), light: { stars: '#ffe6b0', edge: '#c9b98a' } },
   wakaba: { mouth: new THREE.Vector3(0.15, 1.6, 0.68), light: { stars: '#f4ffc9', edge: '#c8f08a' } },
@@ -68,9 +67,6 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   kurayami: { mouth: new THREE.Vector3(0, 2, 0.61), light: { stars: '#f0d8ff', edge: '#a050ff' } },
 };
 
-const SIDE_LEAN = 0.3;
-const SLENDER_TILT = -0.75;
-const SLENDER_FORWARD = 0.7;
 const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);
 const cache = new Map<DragonId, BakedModel>();
 
@@ -103,12 +99,6 @@ function shapeOf(id: DragonId, mouth: THREE.Vector3, geometries: readonly THREE.
 
 const angleTo = (wanted: number, now: number): number => Math.atan2(Math.sin(wanted - now), Math.cos(wanted - now));
 
-function sideways(heading: number): number {
-  const side = Math.sin(heading) < 0 ? -1 : 1;
-  const lean = Math.atan2(Math.cos(heading), Math.abs(Math.sin(heading)));
-  return side * (Math.PI / 2 - THREE.MathUtils.clamp(lean, -SIDE_LEAN, SIDE_LEAN));
-}
-
 export class DragonView {
   readonly id: DragonId;
   readonly object = new THREE.Group();
@@ -122,8 +112,6 @@ export class DragonView {
   private readonly bends: Bends;
   private strikes: Strikes;
   private readonly heading = new Spring();
-  private readonly bearing = new Spring();
-  private wanted = 0;
   private target = 0;
   private fury = 0;
   private landing = LANDING;
@@ -145,9 +133,7 @@ export class DragonView {
       this.bends = bendsOf(this.shape);
       this.addBaked(baked);
     }
-    this.heading.value = this.wanted = this.limit(0);
     this.body.rotation.order = 'YXZ';
-    if (this.sculpture?.slender) this.stand.rotation.x = SLENDER_TILT;
     this.stand.add(this.body);
     this.shadow = new THREE.Mesh(shadowShape, new THREE.MeshBasicMaterial({ color: '#2f3d22', transparent: true, opacity: 0.32, depthWrite: false }));
     this.shadow.position.y = 0.04;
@@ -176,10 +162,8 @@ export class DragonView {
     if (this.sky || !readyModel(this.id)) return this;
     const next = new DragonView(this.id);
     next.object.position.copy(this.object.position);
-    next.wanted = next.limit(this.wanted);
-    next.heading.value = next.limit(this.heading.value);
+    next.heading.value = this.heading.value;
     next.target = this.target;
-    next.bearing.value = this.bearing.value;
     next.strikes = this.strikes;
     next.fury = this.fury;
     next.landing = this.landing;
@@ -209,11 +193,6 @@ export class DragonView {
 
   face(point: THREE.Vector3): void {
     this.target = Math.atan2(point.x - this.object.position.x, point.z - this.object.position.z);
-    this.wanted = this.limit(this.target);
-  }
-
-  private limit(heading: number): number {
-    return this.sculpture?.slender ? sideways(heading) : heading;
   }
 
   aim(point: THREE.Vector3 | null, delay = 0): void {
@@ -233,17 +212,16 @@ export class DragonView {
 
   mouth(): THREE.Vector3 {
     const { isFiring } = this.strikes[0];
-    const pose = isFiring ? this.take([1, 1, 1], this.wanted, this.target) : this.take(this.stances(), this.heading.value, this.bearing.value);
+    const pose = isFiring ? this.take([1, 1, 1], this.target) : this.take(this.stances(), this.heading.value);
     this.object.updateMatrixWorld(true);
     const mouth = this.body.localToWorld(bend(this.shape.mouth.clone(), this.shape, pose, [pose.neck, pose.neck, pose.neck]));
-    if (isFiring) this.take(this.stances(), this.heading.value, this.bearing.value);
+    if (isFiring) this.take(this.stances(), this.heading.value);
     return mouth;
   }
 
   update(elapsed: number, time: number): void {
     const rate = this.strikes[0].isAtRest ? IDLE_TURN : QUICK_TURN;
-    this.heading.follow(angleTo(this.wanted, this.heading.value), rate, elapsed);
-    this.bearing.follow(angleTo(this.target, this.bearing.value), rate, elapsed);
+    this.heading.follow(angleTo(this.target, this.heading.value), rate, elapsed);
     this.landing = Math.max(0, this.landing - elapsed);
     this.fury = Math.max(0, this.fury - elapsed);
     for (const strike of this.strikes) strike.advance(elapsed);
@@ -252,7 +230,7 @@ export class DragonView {
       if (!still.matches) this.sky.time.value = time + this.rhythm;
     }
     this.breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
-    this.take(this.stances(), this.heading.value, this.bearing.value);
+    this.take(this.stances(), this.heading.value);
   }
 
   private get rage(): number {
@@ -264,7 +242,7 @@ export class DragonView {
     return [middle.value, left.value, right.value];
   }
 
-  private take(stances: Necks, heading: number, bearing: number): Pose {
+  private take(stances: Necks, heading: number): Pose {
     const { rage } = this;
     const { gesture } = styles[this.id];
     const whole = poseOf(gesture, stances[0], rage);
@@ -273,12 +251,12 @@ export class DragonView {
     setBends(this.bends, pose, [pose.neck, neckAt(stances[1]), neckAt(stances[2])]);
     const fall = (this.landing / LANDING) ** 2;
     const lift = fall * 5 + pose.lift;
-    this.stand.position.set(Math.sin(bearing) * pose.lunge, lift, Math.cos(bearing) * pose.lunge + (this.sculpture?.slender ? SLENDER_FORWARD : 0));
+    this.stand.position.set(Math.sin(heading) * pose.lunge, lift, Math.cos(heading) * pose.lunge);
     this.body.rotation.set(pose.pitch, heading, pose.roll);
     const swell = 1 + rage * 0.35;
     const width = (1 - this.breath + pose.squash * 0.5) * swell;
     this.body.scale.set(width, (1 + this.breath - pose.squash) * swell, width);
-    this.shadow.position.set(this.stand.position.x, 0.04, Math.cos(bearing) * pose.lunge);
+    this.shadow.position.set(this.stand.position.x, 0.04, Math.cos(heading) * pose.lunge);
     this.shadow.scale.setScalar(1 - Math.min(0.6, fall * 0.6 + pose.lift * 0.23));
     return pose;
   }

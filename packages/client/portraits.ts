@@ -12,7 +12,7 @@ declare global {
 const SIZE = 384;
 const poses: Record<DragonId, { look: [number, number]; from: [number, number, number]; aim: [number, number, number]; span: number }> = {
   okibi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.1, 0], span: 1.7 },
-  shizuku: { look: [-1, 0.1], from: [0, 0.9, 1], aim: [0.4, -0.2, 0], span: 1.6 },
+  shizuku: { look: [-1, 1.1], from: [0.1, 0.22, 1], aim: [0.3, -0.08, 0], span: 1.85 },
   hibana: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.2, 0], span: 1.75 },
   ishigaki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.32, 0.15, 0], span: 1.4 },
   wakaba: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.2, 0.22, 0], span: 1.5 },

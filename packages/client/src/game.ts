@@ -290,7 +290,7 @@ export class Game {
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
-    this.crowd.land = this.zones.land = this.effects.streams.land = terrain.height;
+    this.crowd.land = this.zones.land = this.effects.spreads.land = this.effects.streams.land = terrain.height;
     this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
   }

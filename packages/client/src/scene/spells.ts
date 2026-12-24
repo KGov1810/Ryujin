@@ -14,6 +14,7 @@ import { nichirin } from './casts/nichirin.ts';
 import { ryusei } from './casts/ryusei.ts';
 import { sango } from './casts/sango.ts';
 import { shikkoku } from './casts/shikkoku.ts';
+import { shizuku } from './casts/shizuku.ts';
 import { suigin } from './casts/suigin.ts';
 import { tsukikage } from './casts/tsukikage.ts';
 import { tsurara } from './casts/tsurara.ts';
@@ -25,11 +26,6 @@ export type { Cast, Shot } from './casts/spell.ts';
 const okibi: Spell = {
   attack: (effects, { from, points }) => effects.breathe(from, points[0]),
   power: (effects, { center, radius, points }) => effects.blaze(center, radius, points),
-};
-
-const shizuku: Spell = {
-  attack: (effects, { from, points }) => effects.lob('water', from, points[0]),
-  power: (effects, { center, radius, points }) => effects.surge('water', center, radius, points),
 };
 
 const spells: Readonly<Record<DragonId, Spell>> = {

@@ -10,6 +10,7 @@ import type { RibbonElement } from './ribbons.ts';
 import { Rings } from './rings.ts';
 import type { RingElement } from './rings.ts';
 import { Sparks } from './sparks.ts';
+import { Spreads } from './spreads.ts';
 import { Streams } from './streams.ts';
 import { Waves } from './wave.ts';
 
@@ -66,10 +67,11 @@ export class Effects {
   readonly ribbons = new Ribbons();
   readonly crystals = new Crystals();
   readonly sparks = new Sparks();
+  readonly spreads = new Spreads();
   readonly streams = new Streams();
   readonly waves = new Waves();
   readonly pieces = new Pieces();
-  private readonly pools = [this.rings, this.streams, this.ribbons, this.crystals, this.sparks, this.pieces, this.waves];
+  private readonly pools = [this.rings, this.spreads, this.streams, this.ribbons, this.crystals, this.sparks, this.pieces, this.waves];
   private readonly delayed: Delayed[] = [];
   onQuake: (at: THREE.Vector3, reach: number, seconds: number) => void = () => undefined;
   onPieces: (geometries: ReadonlyMap<string, THREE.BufferGeometry>) => void = () => undefined;

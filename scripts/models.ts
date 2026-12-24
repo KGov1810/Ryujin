@@ -59,7 +59,7 @@ interface Shape {
 
 const shapes: Record<string, Shape> = {
   okibi: { height: 2.7, turn: 0, depth: 1, detail: dragon },
-  shizuku: { height: 2.6, turn: Math.PI / 2, depth: 1.8, detail: dragon },
+  shizuku: { height: 2.6, turn: 0, depth: 1, detail: dragon },
   hibana: { height: 2.8, turn: 0, depth: 1, detail: dragon },
   ishigaki: { height: 1.9, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.4, 1.35], radius: 0.45 }, tone: [1.2, 1.2, 1.25], marks: { stars: [], glow: [{ hue: [25, 45], saturation: [0.6, 0.8], value: [0.8, 0.95], strength: 1 }] } },
   wakaba: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0.1, 1.8, 0.4], radius: 0.45 }, marks: { stars: [], glow: [] } },
