@@ -22,6 +22,8 @@ export const sculptedIds = [
   'nichirin', 'kurayami',
 ] as const satisfies readonly DragonId[];
 
+export const homeDragon = 'okibi' satisfies DragonId;
+
 const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
 const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
 const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames]);
@@ -71,6 +73,15 @@ export function readyModel(name: DragonId): Model | null;
 export function readyModel(name: ModelName): HunterModel | null;
 export function readyModel(name: ModelName): HunterModel | null {
   return ready.get(name) ?? null;
+}
+
+export function releaseDragonModels(team: readonly DragonId[]): void {
+  const kept: ReadonlySet<ModelName> = new Set([...team, homeDragon]);
+  for (const [name, { geometry, map, mask }] of ready) {
+    if (!sculpted.has(name) || kept.has(name)) continue;
+    for (const part of [geometry, map, mask]) part?.dispose();
+    ready.delete(name);
+  }
 }
 
 if (document.readyState === 'complete') firstNames.forEach(download);
