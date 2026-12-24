@@ -63,6 +63,11 @@ export const heightOf = (stand: Stand, rises: Rises): number => levelsOf(stand, 
 
 const footOf = (hex: Hex): THREE.Vector3 => hexToWorld(hex).add(new THREE.Vector3(0, 0, -SET_BACK));
 
+export function topOf(stand: Stand, rises: Rises): THREE.Vector3 {
+  const height = heightOf(stand, rises);
+  return footOf(stand.hex).add(new THREE.Vector3(0, height, -LEAN * height));
+}
+
 export function piecesOf(stand: Stand, rises: Rises): Piece[] {
   const { levels, top } = levelsOf(stand, rises);
   const { glow } = stand;

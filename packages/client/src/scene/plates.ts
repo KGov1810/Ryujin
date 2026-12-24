@@ -1,0 +1,146 @@
+import type { Card, Effort, ThreatId } from '@ryujin/sim';
+import type { Friend } from '@ryujin/server/protocol';
+import * as THREE from 'three';
+
+export interface PlateLook {
+  fill: string;
+  ink: string;
+  border: string;
+  opacity: number;
+}
+
+const FLAG = { width: 256, height: 88 };
+const PLATE = { height: 104, border: 7, corner: 24, units: 0.32, least: 20, most: 34 };
+const VIEW = 2 * Math.tan(Math.PI / 10);
+export const flagHeight = 38;
+export const FLAG_RATIO = FLAG.width / FLAG.height;
+export const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
+const plates = new Map<string, THREE.SpriteMaterial>();
+const flags = new Map<string, THREE.SpriteMaterial>();
+
+const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
+  horde: (pen) => {
+    for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
+      pen.beginPath();
+      pen.arc(x, y, 7.5, 0, Math.PI * 2);
+      pen.fill();
+    }
+  },
+  stampede: (pen) => {
+    pen.lineWidth = 7;
+    for (const x of [-11, 5]) {
+      pen.beginPath();
+      pen.moveTo(x, -13);
+      pen.lineTo(x + 10, 0);
+      pen.lineTo(x, 13);
+      pen.stroke();
+    }
+  },
+  raid: (pen) => {
+    pen.beginPath();
+    pen.moveTo(0, -15);
+    pen.lineTo(20, 12);
+    pen.lineTo(0, 4);
+    pen.lineTo(-20, 12);
+    pen.fill();
+  },
+  siege: (pen) => {
+    pen.beginPath();
+    pen.moveTo(-14, -14);
+    pen.lineTo(14, -14);
+    pen.lineTo(14, 3);
+    pen.quadraticCurveTo(12, 14, 0, 19);
+    pen.quadraticCurveTo(-12, 14, -14, 3);
+    pen.fill();
+  },
+};
+
+function antlers(pen: CanvasRenderingContext2D): void {
+  pen.lineWidth = 6;
+  pen.lineCap = 'round';
+  for (const side of [-1, 1]) {
+    pen.beginPath();
+    pen.moveTo(side * 4, 8);
+    pen.quadraticCurveTo(side * 20, 4, side * 19, -17);
+    pen.moveTo(side * 14, -1);
+    pen.lineTo(side * 6, -13);
+    pen.stroke();
+  }
+  pen.beginPath();
+  pen.moveTo(-7, 4);
+  pen.lineTo(7, 4);
+  pen.lineTo(0, 20);
+  pen.fill();
+}
+
+function pictureOf(canvas: HTMLCanvasElement, opacity = 1): THREE.SpriteMaterial {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false, sizeAttenuation: false, opacity });
+}
+
+export function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
+  const key = `${rank}:${name}`;
+  const known = flags.get(key);
+  if (known) return known;
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas, { width: FLAG.width, height: FLAG.height });
+  const pen = canvas.getContext('2d')!;
+  pen.beginPath();
+  pen.roundRect(4, 4, FLAG.width - 8, 58, 14);
+  pen.moveTo(FLAG.width / 2 - 13, 61);
+  pen.lineTo(FLAG.width / 2, 84);
+  pen.lineTo(FLAG.width / 2 + 13, 61);
+  pen.fillStyle = '#1b6f78';
+  pen.fill();
+  pen.lineWidth = 4;
+  pen.strokeStyle = '#8fe6e0';
+  pen.stroke();
+  pen.fillStyle = '#ffffff';
+  pen.font = '600 34px Grenze, serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(name, FLAG.width / 2, 33, FLAG.width - 34);
+  const material = pictureOf(canvas);
+  flags.set(key, material);
+  return material;
+}
+
+export function plateLook({ rule, den }: Card, effort: Effort, isReachable: boolean): PlateLook {
+  return { fill: den ? '#7a1420' : rule ? '#4a2d7a' : '#1e2233', ink: '#ffffff', border: rings[effort], opacity: isReachable ? 1 : 0.72 };
+}
+
+export const plateHeight = (distance: number, screenHeight: number): number => THREE.MathUtils.clamp((PLATE.units * screenHeight) / (VIEW * distance), PLATE.least, PLATE.most);
+
+export const plateRatio = ({ difficulty }: Card): number => (difficulty > 99 ? 2.3 : 1.9);
+
+export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE.SpriteMaterial {
+  const { difficulty, threat, rule, den } = card;
+  const key = `${difficulty}:${den ? 'den' : threat}:${effort}:${rule !== null}:${isReachable}`;
+  const known = plates.get(key);
+  if (known) return known;
+  const { fill, ink, border, opacity } = plateLook(card, effort, isReachable);
+  const { height } = PLATE;
+  const width = Math.round(height * plateRatio(card));
+  const canvas = document.createElement('canvas');
+  Object.assign(canvas, { width, height });
+  const pen = canvas.getContext('2d')!;
+  pen.beginPath();
+  pen.roundRect(PLATE.border / 2, PLATE.border / 2, width - PLATE.border, height - PLATE.border, PLATE.corner);
+  pen.fillStyle = fill;
+  pen.fill();
+  pen.lineWidth = PLATE.border;
+  pen.strokeStyle = border;
+  pen.stroke();
+  pen.fillStyle = pen.strokeStyle = ink;
+  pen.font = '600 84px Grenze, serif';
+  pen.textAlign = 'center';
+  pen.textBaseline = 'middle';
+  pen.fillText(String(difficulty), (width - height * 0.72) / 2, height * 0.53);
+  pen.translate(width - height * 0.5, height / 2);
+  pen.scale(1.3, 1.3);
+  (den ? antlers : glyphs[threat])(pen);
+  const material = pictureOf(canvas, opacity);
+  plates.set(key, material);
+  return material;
+}

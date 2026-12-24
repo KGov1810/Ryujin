@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
 import type { Marks } from './ground.ts';
@@ -237,4 +238,13 @@ export function duskSkirt(): THREE.Mesh {
   skirt.frustumCulled = false;
   skirt.renderOrder = LAST.skirt;
   return skirt;
+}
+
+export function choiceRing(): THREE.Mesh {
+  const rings = [[0.575, 0.612], [0.642, 0.664]].map(([inner, outer]) => new THREE.RingGeometry(inner, outer, 72, 1));
+  const ring = new THREE.Mesh(mergeGeometries(rings).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, depthWrite: false, fog: false }));
+  for (const flat of rings) flat.dispose();
+  ring.visible = false;
+  ring.renderOrder = 2;
+  return ring;
 }

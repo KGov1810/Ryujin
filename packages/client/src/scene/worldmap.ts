@@ -1,82 +1,44 @@
 import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
-import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
+import type { Card, Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
 import { buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
-import { duskGround, duskProps, duskSkirt, duskTowers, LAST } from './dusk.ts';
+import { choiceRing, duskGround, duskProps, duskSkirt, duskTowers, LAST } from './dusk.ts';
 import type { Veil } from './dusk.ts';
 import { distanceToLine } from './ground.ts';
 import type { Marks } from './ground.ts';
-import { HexHighlight } from './highlight.ts';
 import { Lands } from './lands.ts';
 import type { Place } from './lands.ts';
 import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
-import { floorsOf, TowerKit } from './towers.ts';
+import { FLAG_RATIO, flagHeight, flagOf, plateHeight, plateOf, plateRatio, rings } from './plates.ts';
+import { floorsOf, topOf, towerAt, TowerKit } from './towers.ts';
 import type { Stand } from './towers.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
 const VIEW_RADIUS = 10;
 const BREADTH = { perAspect: 11.2, margin: 4.8 };
-const BADGE_RADIUS = 9;
+const PLATE = { radius: 9, before: 0.45, height: 0.05, anchor: 0.7, order: 8, finger: 5 };
+const FLAG = { above: 0.15, alone: 0.7, order: 9 };
 const TILT = 0.84;
 const EDGE = 48;
 const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
 const KNOWN_REACH = 5.2;
-const FLAG = { width: 256, height: 88, pixels: 38 };
 const treesAt: Record<Place, number> = { home: 0, won: 5, open: 6, far: 6, hidden: 0 };
-const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const WON_GLOW = '#ffb648';
 const RULE_GLOW = '#a45cff';
+const RING_HEIGHT = 0.08;
 const GLOW = { height: 0.06, before: 0.5 };
 const FRONT = { depth: 0.18, width: 0.45 };
 const PATH_ROOM = 0.2;
 const FAR_JUMP = 4;
+const ROCK_TINT = new THREE.Color('#5d6377');
 const cards = new Map<string, Card>();
-const badges = new Map<string, THREE.SpriteMaterial>();
-const flags = new Map<string, THREE.SpriteMaterial>();
-
-const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
-  horde: (pen) => {
-    for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
-      pen.beginPath();
-      pen.arc(x, y, 7.5, 0, Math.PI * 2);
-      pen.fill();
-    }
-  },
-  stampede: (pen) => {
-    pen.lineWidth = 7;
-    for (const x of [-11, 5]) {
-      pen.beginPath();
-      pen.moveTo(x, -13);
-      pen.lineTo(x + 10, 0);
-      pen.lineTo(x, 13);
-      pen.stroke();
-    }
-  },
-  raid: (pen) => {
-    pen.beginPath();
-    pen.moveTo(0, -15);
-    pen.lineTo(20, 12);
-    pen.lineTo(0, 4);
-    pen.lineTo(-20, 12);
-    pen.fill();
-  },
-  siege: (pen) => {
-    pen.beginPath();
-    pen.moveTo(-14, -14);
-    pen.lineTo(14, -14);
-    pen.lineTo(14, 3);
-    pen.quadraticCurveTo(12, 14, 0, 19);
-    pen.quadraticCurveTo(-12, 14, -14, 3);
-    pen.fill();
-  },
-};
 
 function cardOf(hex: Hex): Card {
   const key = hexKey(hex);
@@ -87,88 +49,10 @@ function cardOf(hex: Hex): Card {
 
 const hasRocks = ({ q, r }: Hex): boolean => (q * 5 + r * 3) % 7 === 0;
 
-function disc(pen: CanvasRenderingContext2D, x: number, y: number, radius: number, fill: string, stroke: string, width: number): void {
-  pen.beginPath();
-  pen.arc(x, y, radius, 0, Math.PI * 2);
-  pen.fillStyle = fill;
-  pen.fill();
-  pen.lineWidth = width;
-  pen.strokeStyle = stroke;
-  pen.stroke();
-}
-
-function antlers(pen: CanvasRenderingContext2D): void {
-  pen.lineWidth = 6;
-  pen.lineCap = 'round';
-  for (const side of [-1, 1]) {
-    pen.beginPath();
-    pen.moveTo(side * 4, 8);
-    pen.quadraticCurveTo(side * 20, 4, side * 19, -17);
-    pen.moveTo(side * 14, -1);
-    pen.lineTo(side * 6, -13);
-    pen.stroke();
-  }
-  pen.beginPath();
-  pen.moveTo(-7, 4);
-  pen.lineTo(7, 4);
-  pen.lineTo(0, 20);
-  pen.fill();
-}
-
-function pictureOf(canvas: HTMLCanvasElement, opacity = 1): THREE.SpriteMaterial {
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, opacity });
-}
-
-function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
-  const key = `${rank}:${name}`;
-  const known = flags.get(key);
-  if (known) return known;
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: FLAG.width, height: FLAG.height });
-  const pen = canvas.getContext('2d')!;
-  pen.beginPath();
-  pen.roundRect(4, 4, FLAG.width - 8, 58, 14);
-  pen.moveTo(FLAG.width / 2 - 13, 61);
-  pen.lineTo(FLAG.width / 2, 84);
-  pen.lineTo(FLAG.width / 2 + 13, 61);
-  pen.fillStyle = '#1b6f78';
-  pen.fill();
-  pen.lineWidth = 4;
-  pen.strokeStyle = '#8fe6e0';
-  pen.stroke();
-  pen.fillStyle = '#ffffff';
-  pen.font = '600 34px Grenze, serif';
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText(name, FLAG.width / 2, 33, FLAG.width - 34);
-  const material = pictureOf(canvas);
-  material.sizeAttenuation = false;
-  flags.set(key, material);
-  return material;
-}
-
-function badgeOf({ difficulty, threat, rule, den }: Card, effort: Effort, reachable: boolean): THREE.SpriteMaterial {
-  const key = `${difficulty}:${den ? 'den' : threat}:${effort}:${rule !== null}:${reachable}`;
-  const known = badges.get(key);
-  if (known) return known;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 176;
-  const pen = canvas.getContext('2d')!;
-  disc(pen, 80, 80, 60, den ? '#8c1f2a' : rule ? '#5a3a86' : '#1e2233', rings[effort], 11);
-  pen.fillStyle = '#ffffff';
-  pen.font = `600 ${difficulty > 99 ? 52 : 74}px Grenze, serif`;
-  pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText(String(difficulty), 80, 82);
-  disc(pen, 136, 134, 33, '#f4f6f8', rings[effort], 7);
-  pen.fillStyle = pen.strokeStyle = '#1e2233';
-  pen.translate(136, 134);
-  (den ? antlers : glyphs[threat])(pen);
-  const material = pictureOf(canvas, reachable ? 1 : 0.72);
-  badges.set(key, material);
-  return material;
+interface Plate {
+  hex: Hex;
+  sprite: THREE.Sprite;
+  ratio: number;
 }
 
 export class WorldMap {
@@ -178,7 +62,9 @@ export class WorldMap {
   private readonly tiles = new THREE.Group();
   private readonly flags = new THREE.Group();
   private friends: readonly Friend[] = [];
-  private readonly cursor = new HexHighlight('#ffd84a', 0.55, 0.96, 0.1);
+  private readonly choice = choiceRing();
+  private plates: readonly Plate[] = [];
+  private stands: readonly Stand[] = [];
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly raycaster = new THREE.Raycaster();
   private readonly target = new THREE.Vector3();
@@ -203,7 +89,7 @@ export class WorldMap {
 
   constructor(biome: Biome) {
     this.biome = biome;
-    this.object.add(this.skirt, this.tiles, this.cursor.object, this.flags);
+    this.object.add(this.skirt, this.tiles, this.choice, this.flags);
     this.object.visible = false;
   }
 
@@ -251,6 +137,10 @@ export class WorldMap {
 
   welcome(friends: readonly Friend[]): void {
     this.friends = friends.filter(({ hex }) => hex !== null);
+    this.raiseFlags();
+  }
+
+  private raiseFlags(): void {
     this.flags.clear();
     const crowd = new Map<string, number>();
     for (const friend of this.friends) {
@@ -258,17 +148,22 @@ export class WorldMap {
       const floor = crowd.get(hexKey(hex)) ?? 0;
       crowd.set(hexKey(hex), floor + 1);
       const flag = new THREE.Sprite(flagOf(friend));
-      flag.position.copy(hexToWorld(hex, 0.7));
+      const stand = this.kit && this.standOf(hex, this.placeAt(hex));
+      flag.position.copy(stand ? topOf(stand, this.kit!.rises) : hexToWorld(hex, FLAG.alone));
+      if (stand) flag.position.y += FLAG.above;
       flag.center.set(0.5, -0.12 - floor * 0.72);
-      flag.renderOrder = 9;
+      flag.renderOrder = FLAG.order;
       this.flags.add(flag);
     }
-    this.scaleFlags();
+    this.scaleSigns();
   }
 
-  private scaleFlags(): void {
-    const height = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * FLAG.pixels) / this.size.height;
-    for (const flag of this.flags.children) flag.scale.set((height * FLAG.width) / FLAG.height, height, 1);
+  private scaleSigns(): void {
+    const pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.size.height;
+    const flag = pixel * flagHeight;
+    for (const { scale } of this.flags.children) scale.set(flag * FLAG_RATIO, flag, 1);
+    const plate = pixel * plateHeight(this.distance, this.size.height);
+    for (const { sprite, ratio } of this.plates) sprite.scale.set(plate * ratio, plate, 1);
   }
 
   openPlaces(): Hex[] {
@@ -279,7 +174,8 @@ export class WorldMap {
 
   select(hex: Hex | null): void {
     this.selected = hex;
-    this.cursor.show(hex ? [hex] : []);
+    this.choice.visible = hex !== null;
+    if (hex) this.choice.position.copy(hexToWorld(hex, RING_HEIGHT));
   }
 
   glideTo(hex: Hex, instantly = false): void {
@@ -295,7 +191,7 @@ export class WorldMap {
     this.margin = right / width;
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
-    this.scaleFlags();
+    this.scaleSigns();
     if (this.breadth > 0 && this.neededBreadth() > this.breadth) this.rebuild();
   }
 
@@ -312,13 +208,30 @@ export class WorldMap {
 
   zoomBy(factor: number): void {
     this.distance = THREE.MathUtils.clamp(this.distance / factor, MIN_DISTANCE, MAX_DISTANCE);
+    this.scaleSigns();
   }
 
   hexAt(clientX: number, clientY: number): Hex | null {
     const pointer = new THREE.Vector2((clientX / this.size.width) * 2 - 1, 1 - (clientY / this.size.height) * 2);
     this.raycaster.setFromCamera(pointer, this.camera);
-    const point = this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
+    const { ray } = this.raycaster;
+    const signed = this.plateAt(clientX, clientY) ?? (this.kit && towerAt(ray, this.stands, this.kit.rises));
+    if (signed) return signed.hex;
+    const point = ray.intersectPlane(this.ground, new THREE.Vector3());
     return point && worldToHex(point.x, point.z);
+  }
+
+  private plateAt(clientX: number, clientY: number): Plate | null {
+    const height = plateHeight(this.distance, this.size.height);
+    let nearest: { plate: Plate; depth: number } | null = null;
+    for (const plate of this.plates) {
+      const at = plate.sprite.position.clone().project(this.camera);
+      const x = ((at.x + 1) / 2) * this.size.width;
+      const y = ((1 - at.y) / 2) * this.size.height + height * (PLATE.anchor - 0.5);
+      if (Math.abs(clientX - x) > (height * plate.ratio) / 2 + PLATE.finger || Math.abs(clientY - y) > height / 2 + PLATE.finger) continue;
+      if (!nearest || at.z < nearest.depth) nearest = { plate, depth: at.z };
+    }
+    return nearest?.plate ?? null;
   }
 
   screenOf(hex: Hex): { x: number; y: number } {
@@ -342,7 +255,7 @@ export class WorldMap {
     this.camera.position.set(middle, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
     this.camera.lookAt(middle, 0, focus);
     this.camera.updateMatrixWorld();
-    (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(time * 4) * 0.2;
+    (this.choice.material as THREE.MeshBasicMaterial).opacity = still ? 1 : 0.85 + Math.sin(time * 4) * 0.15;
     if (this.building) {
       if (this.building.next().done) this.building = null;
       return;
@@ -419,18 +332,23 @@ export class WorldMap {
     const tiles: THREE.Object3D[] = [ground, ...this.plant(cells, veil), this.shine(stands, marks)];
     yield;
     if (this.kit) tiles.push(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
+    const plates: Plate[] = [];
     for (const { hex, kind } of cells) {
-      if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
+      if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > PLATE.radius) continue;
       const card = cardOf(hex);
       if (kind === 'far' && !card.den) continue;
-      const badge = new THREE.Sprite(badgeOf(card, effortOf(card.difficulty, this.rank, this.team), kind === 'open'));
-      badge.position.copy(hexToWorld(hex, 0.1)).setZ(hexToWorld(hex).z + 0.62);
-      badge.scale.setScalar(0.8);
-      badge.renderOrder = 8;
-      tiles.push(badge);
+      const sprite = new THREE.Sprite(plateOf(card, effortOf(card.difficulty, this.rank, this.team), kind === 'open'));
+      sprite.name = `plate ${hexKey(hex)}`;
+      sprite.position.copy(hexToWorld(hex, PLATE.height)).z += PLATE.before;
+      sprite.center.set(0.5, PLATE.anchor);
+      sprite.renderOrder = PLATE.order;
+      plates.push({ hex, sprite, ratio: plateRatio(card) });
     }
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
-    this.replaceTiles(tiles);
+    this.replaceTiles([...tiles, ...plates.map(({ sprite }) => sprite)]);
+    this.stands = stands;
+    this.plates = plates;
+    this.raiseFlags();
     this.select(this.selected);
   }
 
@@ -470,7 +388,7 @@ export class WorldMap {
       if (kind === 'hidden') {
         for (let i = 0; i < 3; i++) {
           const beside = new THREE.Vector3((random() - 0.5) * 1.2, 0, (random() - 0.5) * 0.8);
-          put(biome.rocks()[0]!.geometry, { at: at.clone().add(beside), scale: 0.8 + random() * 0.4, turn: random() * 6.28, stretch: 1.9 + random() * 0.7 }, 0);
+          put(biome.rocks()[0]!.geometry, { at: at.clone().add(beside), scale: 0.8 + random() * 0.4, turn: random() * 6.28, stretch: 1.3 + random() * 0.5, tint: ROCK_TINT }, 0);
         }
         continue;
       }

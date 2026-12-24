@@ -170,3 +170,61 @@ test('moving the map compiles no shader again and never leaves it bare', async (
   });
   expect(links).toEqual({ moved: true, compiled: 0, isBare: false });
 });
+
+const east: Won = [[1, 0], [2, 0], [3, 0], [4, 0]];
+const tall = { q: 5, r: 0 };
+
+const spotOf = (page: Page, hex: Hex, [x, y, z]: [number, number, number]): Promise<{ x: number; y: number; under: string }> =>
+  page.evaluate(({ cell, shift }) => {
+    const { map } = window.ryujin!.game;
+    map.glideTo(cell, true);
+    map.update(0, 0);
+    const point = map.camera.position.clone().set((cell.q + cell.r / 2) * 1.732 + shift[0]!, shift[1]!, cell.r * 1.5 + shift[2]!);
+    const eye = map.camera.position;
+    const along = eye.y / (eye.y - point.y);
+    const ground = { x: eye.x + (point.x - eye.x) * along, z: eye.z + (point.z - eye.z) * along };
+    const r = Math.round(ground.z / 1.5);
+    const under = `${Math.round(ground.x / 1.732 - r / 2)},${r}`;
+    point.project(map.camera);
+    return { x: ((point.x + 1) / 2) * window.innerWidth, y: ((1 - point.y) / 2) * window.innerHeight, under };
+  }, { cell: hex, shift: [x, y, z] });
+
+async function openEast(page: Page): Promise<void> {
+  await openHome(page, playerWith(east));
+  await openMap(page);
+  await towersReady(page);
+}
+
+test('a tap on a roof chooses that tower, not the place behind', async ({ page }) => {
+  await openEast(page);
+  const { x, y, under } = await spotOf(page, tall, [0, 1.05, -0.2]);
+  expect(under).not.toBe('5,0');
+  expect(await page.evaluate(([left, top]) => window.ryujin!.game.map.hexAt(left!, top!), [x, y])).toEqual(tall);
+  await tapPlace(page, SANCTUARY);
+  await expect(page.locator('#sheet-title')).toHaveText('Ton sanctuaire');
+  const roof = await spotOf(page, tall, [0, 1.05, -0.2]);
+  await page.locator('#scene').click({ position: roof });
+  await expect(page.locator('#sheet-level')).toContainText('Difficulté 5');
+});
+
+test('a tap on a plate chooses its tower, even over the roof in front', async ({ page }) => {
+  await openEast(page);
+  const found = await page.evaluate((cell) => {
+    const { map } = window.ryujin!.game;
+    map.glideTo(cell, true);
+    map.update(0, 0);
+    const plate = map.object.getObjectByName(`plate ${cell.q},${cell.r}`)!;
+    const at = plate.getWorldPosition(map.camera.position.clone()).project(map.camera);
+    const [x, y] = [((at.x + 1) / 2) * window.innerWidth, ((1 - at.y) / 2) * window.innerHeight];
+    return [-20, 0, 20].map((shift) => map.hexAt(x + shift, y));
+  }, tall);
+  expect(found).toEqual([tall, tall, tall]);
+});
+
+test('a tap on the ground still chooses its place', async ({ page }) => {
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  const { x, y } = await spotOf(page, { q: 1, r: 0 }, [0, 0, 0.92]);
+  expect(await page.evaluate(([left, top]) => window.ryujin!.game.map.hexAt(left!, top!), [x, y])).toEqual({ q: 1, r: 0 });
+});
