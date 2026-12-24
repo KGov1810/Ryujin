@@ -23,7 +23,7 @@ export class Scenery {
   private loading: Promise<void> | null = null;
   private shrine: Shrine | null = null;
   private isShown = false;
-  private drawn: Moment['phase'] | null = null;
+  private drawn = '';
   private rested = 0;
   private previous = 0;
   private time = 0;
@@ -51,7 +51,7 @@ export class Scenery {
     const elapsed = (now - this.previous) / 1000;
     this.previous = now;
     this.time += Math.min(elapsed, LONGEST_FRAME) * (moment?.phase === 'calling' ? CALLING_HURRY : 1);
-    if (!stage.isBlank && this.isSettled(moment)) return true;
+    if (!stage.isBlank && !isPlaying && this.isCovered) return true;
     this.draw(this.shrine, moment && isPlaying ? moment : { phase: 'rest', time: now - this.rested }, elapsed);
     return true;
   }
@@ -70,22 +70,24 @@ export class Scenery {
     if (isShown === this.isShown) return;
     this.isShown = isShown;
     this.rested = now;
-    this.drawn = null;
+    this.drawn = '';
     document.body.classList.toggle('has-sanctuary', isShown);
   }
 
-  private isSettled(moment: Moment | null): boolean {
-    if (moment?.phase === 'haul') return this.drawn === 'haul';
-    return !this.summon.hidesTheScene && this.sheet.getBoundingClientRect().top <= 0;
+  private get isCovered(): boolean {
+    return this.sheet.getBoundingClientRect().top <= 0;
   }
 
   private draw(shrine: Shrine, moment: Moment, elapsed: number): void {
     const { stage } = this.game;
+    const picture = [shotAt(moment, calm.matches), this.wide(), this.front(), calm.matches || moment.phase === 'haul' ? 0 : this.time] as const;
+    const drawn = JSON.stringify(picture);
+    if (!stage.isBlank && drawn === this.drawn) return;
     const { clientWidth, clientHeight } = stage.renderer.domElement;
     shrine.resize(clientWidth, clientHeight);
-    shrine.update(shotAt(moment, calm.matches), this.wide(), this.front(), calm.matches || moment.phase === 'haul' ? 0 : this.time);
+    shrine.update(...picture);
     stage.renderAside(shrine.scene, shrine.camera, elapsed);
-    this.drawn = moment.phase;
+    this.drawn = drawn;
   }
 
   private wide(): Target {

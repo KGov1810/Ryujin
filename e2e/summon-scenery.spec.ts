@@ -27,6 +27,20 @@ const goHome = (page: Page) => page.locator('#summon').getByRole('button', { nam
 const next = (page: Page, label: string) => ceremony(page).getByRole('button', { name: label, exact: true }).click();
 const pictures = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.renderer.info.render.frame);
 
+async function isStill(page: Page): Promise<boolean> {
+  await page.waitForTimeout(300);
+  const before = await pictures(page);
+  await page.waitForTimeout(500);
+  return (await pictures(page)) === before;
+}
+
+async function redrawsOnce(page: Page, change: () => Promise<unknown>): Promise<void> {
+  const before = await pictures(page);
+  await change();
+  await expect.poll(() => pictures(page)).toBeGreaterThan(before);
+  expect(await isStill(page)).toBe(true);
+}
+
 async function openSanctuary(page: Page): Promise<void> {
   await open(page);
   await expect(body(page)).toHaveClass(/has-sanctuary/);
@@ -179,29 +193,45 @@ test('nothing is drawn again behind the rates nor behind the ten dragons', async
   await page.setViewportSize(iphone);
   await visit(page, ten);
   await openSanctuary(page);
-  const isStill = async (): Promise<boolean> => {
-    await page.waitForTimeout(300);
-    const before = await pictures(page);
-    await page.waitForTimeout(500);
-    return (await pictures(page)) === before;
-  };
-  expect(await isStill()).toBe(false);
+  expect(await isStill(page)).toBe(false);
   await page.locator('#summon').evaluate((panel) => (panel.scrollTop = panel.scrollHeight));
-  expect(await isStill()).toBe(true);
+  expect(await isStill(page)).toBe(true);
   await page.locator('#summon').evaluate((panel) => (panel.scrollTop = 0));
-  expect(await isStill()).toBe(false);
+  expect(await isStill(page)).toBe(false);
 
   await page.locator('#summon-ten').click();
   await expect(ceremony(page)).toBeVisible();
   await next(page, 'Tout passer');
   await expect(ceremony(page)).toHaveAttribute('data-phase', 'haul');
-  expect(await isStill()).toBe(true);
+  expect(await isStill(page)).toBe(true);
   const drawn = await pictures(page);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => pictures(page)).toBeGreaterThan(drawn);
-  expect(await isStill()).toBe(true);
+  expect(await isStill(page)).toBe(true);
   await next(page, 'C’est bon');
-  expect(await isStill()).toBe(false);
+  expect(await isStill(page)).toBe(false);
+});
+
+test('reduced motion draws the sanctuary again only when its picture changes', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize(iphone);
+  await visit(page, [drawOf('okibi'), drawOf('nichirin')]);
+  await openSanctuary(page);
+  expect(await isStill(page)).toBe(true);
+  await redrawsOnce(page, () => page.locator('#summon .gateway').evaluate((gateway) => (gateway.style.marginTop = '20px')));
+  await redrawsOnce(page, () => page.setViewportSize({ width: 844, height: 390 }));
+
+  await redrawsOnce(page, () => page.locator('#summon-ten').click());
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.okibi.name);
+  await redrawsOnce(page, () => next(page, 'Continuer'));
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.nichirin.name);
+  await redrawsOnce(page, () => next(page, 'Continuer'));
+  await redrawsOnce(page, () => next(page, 'C’est bon'));
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  expect(await isStill(page)).toBe(false);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect(await isStill(page)).toBe(true);
 });
 
 test('a lost graphics context brings the drawn gate back until it returns, but never during the animation', async ({ page }) => {
