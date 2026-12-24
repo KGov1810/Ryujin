@@ -1,6 +1,6 @@
 # Les boutons du sanctuaire
 
-**État : validé le 24 décembre 2026, pas encore construit.**
+**État : construit et vérifié le 24 décembre 2026.**
 
 ## Pourquoi
 
@@ -59,6 +59,13 @@ L'utilisateur a choisi la laque et l'or, sans cornes, parmi trois maquettes. Les
 - Aucun texte coupé ni posé sur une ferrure, surtout « Entraînement », « Retrouver ma partie » et les deux boutons d'invocation.
 - Contraste du texte d'au moins 4,5 pour 1 sur les boutons actifs.
 - Les tests existants passent, une seule fois, sur la branche finale.
+
+### Résultats
+
+- 15 écrans regardés à chacune des 3 tailles : aucun texte coupé, aucun bouton qui déborde.
+- Contraste mesuré : 5,0 au plus bas sur les boutons actifs, 4,9 sur les boutons indisponibles.
+- Toute la suite passe : 1 706 tests unitaires et 147 tests dans le navigateur.
+- Les 13 tests des boutons passent aussi dans WebKit, le moteur de l'iPhone. Reste à regarder sur un vrai iPhone.
 
 ## Laissé au constructeur
 
