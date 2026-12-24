@@ -1,6 +1,6 @@
 # La carte des tours
 
-**État : à valider. Rien n'est construit.**
+**État : principe validé le 24 décembre 2026, images Blender à valider. Rien n'est construit.**
 
 ## Pourquoi
 
@@ -10,7 +10,7 @@ La carte du monde est une forêt en 3D, mais chaque niveau y est un rond avec un
 
 ## Ce que voit le joueur
 
-La carte passe au crépuscule : forêt sombre, lanternes chaudes, brume éclairée par la lune. Des crêtes rocheuses sortent de la brume. La caméra regarde vers le bas, donc il n'y a ni horizon ni ciel. Les combats et l'accueil restent en plein jour.
+La carte passe au crépuscule : forêt sombre et lanternes chaudes. La brume est gris-blanc et un peu transparente, à la demande de l’utilisateur. Des crêtes rocheuses sortent de la brume. La caméra regarde vers le bas, donc il n'y a ni horizon ni ciel. Elle est un peu moins plongeante qu'aujourd'hui (48° au lieu de 58°) : sinon, on ne voyait que les toits. Les combats et l'accueil restent en plein jour.
 
 ```
    ░░░░░░░░░░░░░░░░░░░░░░░░░
@@ -31,10 +31,10 @@ La carte passe au crépuscule : forêt sombre, lanternes chaudes, brume éclair�
 
 | Niveau | Tour | Ce qui la distingue de loin |
 |---|---|---|
-| Horde | Tour de guet entourée de palissades | Large et basse, pieux tout autour |
-| Cavalcade | Tour-porte à cheval sur la route | Une grande arche ouverte |
-| Raid aérien | Tour élancée à plateformes ouvertes | Fine, balcons et perches |
-| Siège | Donjon de pierre | Trapu, gros murs, petit toit |
+| Horde | Tour de guet entourée de palissades | Toit de chaume, large et basse, pieux tout autour |
+| Cavalcade | Tour-porte à cheval sur la route | Toit rouge, grande arche ouverte |
+| Raid aérien | Tour élancée à plateformes ouvertes | Toit turquoise, fine, balcons et perches |
+| Siège | Donjon de pierre | Toit gris, murs clairs sur un gros socle de pierre |
 | Tanière du Grand Veneur | Forteresse noire | Plus grande, bois de cerf et bannières rouges |
 
 Une tour gagne des étages avec la difficulté : 1 étage jusqu'à 4, 2 jusqu'à 11, 3 jusqu'à 24, 4 jusqu'à 44, puis 5. La forteresse garde toujours la même taille.
@@ -46,7 +46,7 @@ Une tour gagne des étages avec la difficulté : 1 étage jusqu'à 4, 2 jusqu'à
 | **À jouer** | Entière, lanternes allumées, plaque avec le numéro au pied | Clairière sombre, sans brume |
 | **Gagnée** | Feu doré au sommet, bannière du joueur, pas de plaque | Cerisiers et chemin pavé vers la tour voisine |
 | **Prochaine** | Silhouette dans la brume, la même pour tous les niveaux | Brume épaisse |
-| **Cachée** | Rien | Brume opaque |
+| **Cachée** | Rien | Brume dense, qui ne laisse voir que le sol |
 | **Choisie** | Cercle de lumière dorée au pied | Inchangé |
 
 La silhouette ne dit pas quel type d'ennemis attend, car la fiche écrit encore « Terre inconnue ». Comme aujourd'hui, seule la tanière d'un boss se reconnaît de loin et garde son numéro.
@@ -94,7 +94,8 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 - **Une seule série par forme :** les tours identiques sont dessinées ensemble.
 - **Hauteur limitée :** une tour ne couvre jamais la plaque de celle de derrière.
 - **Toucher :** toucher le toit choisit cette tour, pas la case située derrière.
-- **Bande du haut sur iPhone :** elle prend la couleur de la brume du soir sur la carte, et garde celle du jour ailleurs.
+- **Bande du haut sur iPhone :** elle prend le gris de la brume sur la carte, et garde celle du jour ailleurs.
+- **Fichiers réservés :** `game.ts`, `main.ts`, `scene/stage.ts` et `ui/summon-scenery.ts` ne sont pas modifiés tant que Kévin n'a pas sorti le dessin 3D de la page. Le plan dira ce qui peut commencer avant.
 - **Chargement :** les modèles arrivent à l'ouverture de la carte. En attendant, ou s'ils ne viennent pas, les plaques sont là et la carte se joue normalement.
 - **Mouvements réduits :** la brume est immobile, et une tour gagnée est allumée tout de suite.
 
