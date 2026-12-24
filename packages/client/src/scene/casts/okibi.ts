@@ -33,6 +33,7 @@ const TIP = 0.12;
 const LANE = 1.5;
 const TAPER = 2.6;
 const SLIVER = 2;
+const HALF_STROKE = 0.54;
 const BROAD = 0.35;
 const FLAMES = 34;
 const HEIGHTS = [0.6, 1.1, 0.75, 1.3, 0.9];
@@ -137,7 +138,8 @@ function spotsAlong(path: THREE.Vector3[], widthAt: (at: THREE.Vector3, share: n
 function laneSpots({ center, radius, road }: Cast): Spot[] {
   return roadPath(road, center, radius * ZONE).filter((run) => run.length > SLIVER).flatMap((run) => {
     const ends = [run[0]!, run[run.length - 1]!];
-    return spotsAlong(run.map(footOf), (at) => THREE.MathUtils.lerp(TIP, LANE, Math.min(1, ...ends.map((end) => gap(at, end) / TAPER))));
+    const room = (at: THREE.Vector3): number => Math.max(TIP, (radius * ZONE - gap(at, center)) / HALF_STROKE);
+    return spotsAlong(run.map(footOf), (at) => Math.min(room(at), THREE.MathUtils.lerp(TIP, LANE, Math.min(1, ...ends.map((end) => gap(at, end) / TAPER)))));
   });
 }
 
