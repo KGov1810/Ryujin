@@ -61,7 +61,7 @@
 #hatching-board b { align-self: end; font-size: 19px; font-weight: 600; line-height: 1; }
 #hatching-board span { font-size: 16px; line-height: 1.1; color: var(--tone); }
 
-[data-phase='sleep'] #hatching-next { min-height: 48px; border-color: transparent; background: none; box-shadow: none; color: #c3c9d6; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+[data-phase='sleep'] #hatching-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 [data-phase='sleep'] #hatching-halves { animation: hatching-breathe 1100ms ease-in-out infinite alternate; }
 [data-phase='sleep'] #hatching-lights img { animation: hatching-light 520ms var(--press) var(--at) backwards; }
 
