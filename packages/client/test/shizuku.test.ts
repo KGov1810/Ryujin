@@ -10,6 +10,7 @@ beforeEach(() => {
   vi.stubGlobal('window', { matchMedia: () => ({ get matches() { return calm; } }) });
 });
 
+const HALF_STROKE = 0.54;
 const REPEAT = 0.4;
 const flat = ({ x, z }: THREE.Vector3): number[] => [x, z];
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -44,15 +45,19 @@ describe('the drop', () => {
 });
 
 describe('the flood', () => {
-  it('covers the road in reach, and at most two thirds of the zone', async () => {
+  it.each([4.33, 6.06, 7.79, 9.53])('covers the road and nearly the whole of a zone of %f, without spilling over', async (radius) => {
     const { effects, powers, play, cover } = await openWater();
-    const cast = castAt([new THREE.Vector3(1, 0, 2)], { radius: 7 });
+    const cast = castAt([new THREE.Vector3(1, 0, 2)], { radius });
     powers.shizuku(effects, cast);
     play(1);
     expect(cover).toHaveBeenCalledOnce();
     const wet = cover.mock.calls[0]![1].map(flat);
-    for (const { at } of cast.road.filter((cell) => gap(cell.at, cast.center) < 4)) expect(wet).toContainEqual(flat(at));
-    for (const at of cover.mock.calls[0]![1]) expect(gap(at, cast.center)).toBeLessThan(cast.radius * 0.67);
+    for (const { at } of cast.road.filter((cell) => gap(cell.at, cast.center) < radius * 0.85)) expect(wet).toContainEqual(flat(at));
+    const [, cells, { width, reach }] = cover.mock.calls[0]!;
+    const farthest = Math.max(...cells.map((at, i) => gap(at, cast.center) + (width as readonly number[])[i]! * HALF_STROKE));
+    expect(farthest / radius).toBeGreaterThan(0.92);
+    expect(farthest / radius).toBeLessThan(0.98);
+    expect(farthest / reach).toBeCloseTo(0.7, 1);
   });
 
   it('is gone at 2.5 s and leaves the ground dry at 4 s', async () => {

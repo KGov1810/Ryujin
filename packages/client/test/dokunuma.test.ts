@@ -78,16 +78,27 @@ it.each([['a straight road', roadAt(2)], ['two stretches', detour], ['no road', 
   wait(2);
   const spots = streams.flatMap(({ path }) => path);
   const across = (axis: 'x' | 'z'): number => Math.max(...spots.map((at) => at[axis])) - Math.min(...spots.map((at) => at[axis]));
-  expect(across('x')).toBeGreaterThan(6.5);
-  expect(across('x')).toBeLessThan(8.5);
-  expect(across('z')).toBeGreaterThan(4);
-  expect(across('z')).toBeLessThan(6.5);
+  expect(across('x') / cast.radius).toBeGreaterThan(1.6);
+  expect(across('x') / cast.radius).toBeLessThan(1.95);
+  expect(across('z') / cast.radius).toBeGreaterThan(1);
+  expect(across('z') / cast.radius).toBeLessThan(1.6);
   expect(streams).toHaveLength(17);
   expect(streams.filter(({ path }) => flat(path[0]!, cast.center) < 0.2)).toHaveLength(4);
   for (const { look, style, time } of streams) {
     expect(look).toBe('mud');
     expect(time + style.span).toBeLessThanOrEqual(2.5);
   }
+});
+
+it.each([4.33, 6.06, 7.79, 9.53].flatMap((radius) => [1, 2, 3].map((away) => [radius, away] as const)))('fills nearly the whole of a zone of %f, with the road %i away', async (radius, away) => {
+  const { powers, effects, streams, pieces, wait } = await watch();
+  const center = new THREE.Vector3();
+  powers.dokunuma(effects, castAt([], { radius, road: roadAt(away) }));
+  wait(2);
+  const farthest = Math.max(...streams.flatMap(({ path }) => path.map((at) => flat(at, center))));
+  expect(farthest / radius).toBeGreaterThan(0.92);
+  expect(farthest / radius).toBeLessThan(0.98);
+  for (const { at } of pieces) expect(flat(at, center)).toBeLessThan(radius);
 });
 
 it.each([2, -2])('lays its trunk on the road %i away and its branches in the grass', async (away) => {
@@ -112,7 +123,7 @@ it('pops mushrooms and bubbles one after another', async () => {
   }
   expect(caps).toHaveLength(23);
   expect(caps.filter(({ time }) => time < 1).length).toBeGreaterThanOrEqual(15);
-  for (const { style } of caps) expect(style.size).toBeLessThan(1.2);
+  for (const { style } of caps) expect(style.size).toBeLessThan(1.35);
   for (const { at, style, time } of pieces) {
     expect(at.y).toBeLessThanOrEqual(0);
     expect(time + style.span).toBeLessThanOrEqual(2.5);

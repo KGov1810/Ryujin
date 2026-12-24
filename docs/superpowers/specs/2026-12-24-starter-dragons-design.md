@@ -25,7 +25,7 @@ La version sans pattes, choisie le 2026-12-23, remplace l'actuelle : corps enrou
 ## Deux règles à préciser
 
 - **Durée :** le spectacle tient en 2,5 s, comme pour les autres. Seule la trace au sol reste plus longtemps, sans rien cacher : le sol mouillé de Shizuku sèche pendant les 4 s où les ennemis sont ralentis, et les braises d'Okibi s'éteignent pendant les 4 s de brûlure.
-- **Taille :** le dessin occupe 60 à 65 % de la zone touchée. L'eau et le feu suivent les cases du chemin et ses virages.
+- **Taille :** le dessin occupe environ 95 % de la zone touchée, quelle que soit la portée, sans en déborder. L'eau et le feu suivent les cases du chemin et ses virages.
 
 ## Approches
 

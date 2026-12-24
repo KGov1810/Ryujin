@@ -51,8 +51,21 @@ it('draws a snowflake of six frost branches from the dragon, with side twigs', a
   expect(run.mock.calls.every(([look]) => look === 'frost')).toBe(true);
   const lengths = branches.map(([, path]) => Math.round(path.at(-1)!.length() * 10));
   expect(new Set(lengths).size).toBeGreaterThan(1);
-  expect(Math.max(...lengths) / 10).toBeLessThan(cast.radius * 0.7);
   expect(burst).not.toHaveBeenCalled();
+});
+
+it.each([4.33, 6.06, 7.79, 9.53])('frosts nearly the whole of a zone of %f, without spilling over', async (radius) => {
+  const { effects, play, powers, run } = await recorded();
+  const sprout = vi.spyOn(effects.crystals, 'sprout');
+  powers.tsurara(effects, castAt([], { radius }));
+  play(2.5);
+  const away = ({ x, z }: THREE.Vector3): number => Math.hypot(x, z);
+  const frost = Math.max(...run.mock.calls.flatMap(([, path]) => path.map(away)));
+  expect(frost / radius).toBeGreaterThan(0.92);
+  expect(frost / radius).toBeLessThan(0.98);
+  const spikes = sprout.mock.calls.map(([, , tip]) => away(tip) / radius);
+  expect(Math.max(...spikes)).toBeGreaterThan(0.8);
+  expect(Math.max(...spikes)).toBeLessThan(0.98);
 });
 
 it.each([[3, 3], [30, 20]])('closes a block around each of %i enemies', async (enemies, blocks) => {

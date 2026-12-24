@@ -17,7 +17,8 @@ const BIG_BUBBLE = 0.6;
 
 const SPLAT_STROKES = [[[0.1, 0.92], [2.9, 0.66]], [[0.75, 0.6], [3.7, 0.9]], [[1.5, 0.85], [4.4, 0.58]], [[2.15, 0.62], [5.1, 0.88]], [[5.75, 0.7]]] as const;
 
-const SIZE = 0.66;
+const ZONE = 0.94;
+const DRAWN = 0.66;
 const THICKNESS = 0.88;
 const SLAM = 0.1;
 const HEAD = 0.3;
@@ -30,6 +31,7 @@ const BUBBLES = 22;
 const CROWDING = 1.3;
 const SPLATTED = 11;
 const END = 2.45;
+const FITTINGS = 5;
 
 interface Course {
   leaves?: readonly [parent: number, share: number];
@@ -53,14 +55,19 @@ const DELTA: readonly Course[] = [
   { leaves: [8, 0.4], grow: 0.32, end: 2.2, width: [0.42, 0.32], path: [[2.65, -3.1], [1.95, -3.65], [1.95, -4.35]] },
   { leaves: [1, 0.74], grow: 0.42, end: 2.3, width: [0.68, 0.4], path: [[3.9, -2.05], [4, -1.1], [4.95, -0.6], [4.9, 0.35]] },
   { leaves: [10, 0.4], grow: 0.3, end: 2.2, width: [0.42, 0.3], path: [[4.15, -0.95], [3.45, -0.4], [3.5, 0.25]] },
-  { wait: 0.07, grow: 0.6, end: 2.3, width: [0.72, 0.4], path: [[0.15, 0.1], [0.95, 0.5], [1.35, 1.35], [2.3, 1.75], [2.75, 2.6]] },
-  { leaves: [12, 0.5], grow: 0.3, end: 2.2, width: [0.42, 0.28], path: [[1.5, 1.45], [1.2, 2.1], [1.4, 2.8]] },
-  { wait: 0.11, grow: 0.5, end: 2.28, width: [0.68, 0.36], path: [[-0.1, 0.1], [-1.05, 0.3], [-1.6, 1.05], [-1.45, 1.95]] },
+  { wait: 0.07, grow: 0.6, end: 2.3, width: [0.72, 0.4], path: [[0.15, 0.1], [1.2, 0.75], [1.75, 2], [3, 2.7], [3.6, 4.1]] },
+  { leaves: [12, 0.5], grow: 0.3, end: 2.2, width: [0.42, 0.28], path: [[1.95, 2.15], [1.5, 3.15], [1.8, 4.3]] },
+  { wait: 0.11, grow: 0.5, end: 2.28, width: [0.68, 0.36], path: [[-0.1, 0.1], [-1.45, 0.6], [-2.3, 1.85], [-2.05, 3.4]] },
   { leaves: [0, 0.84], grow: 0.32, end: 2.2, width: [0.48, 0.32], path: [[-4.6, -2.1], [-5.2, -2.85], [-5.1, -3.6]] },
   { leaves: [1, 0.85], grow: 0.32, end: 2.2, width: [0.48, 0.32], path: [[4.75, -1.95], [5.2, -2.8], [5, -3.6]] },
 ];
 
 const CAPS_AT = [[3, 0.97, 0, 0.74], [4, 0.97, 0, 0.84], [5, 0.95, 0.05, 0.66], [6, 0.97, 0, 1.15], [7, 0.95, 0, 0.8], [8, 0.97, 0, 0.8], [9, 0.95, 0, 0.66], [10, 0.97, 0, 1.1], [11, 0.95, 0, 0.75], [12, 0.97, 0, 1.1], [13, 0.95, 0, 0.8], [14, 0.96, 0, 1], [15, 0.95, 0, 0.72], [16, 0.95, 0, 0.72], [4, 0.42, 0.32, 0.62], [8, 0.42, 0.34, 0.66], [6, 0.4, -0.3, 0.6], [12, 0.5, 0.32, 0.6], [4, 0.8, -0.26, 0.5], [8, 0.8, 0.26, 0.5], [6, 0.82, 0.24, 0.5], [12, 0.82, 0.25, 0.5], [10, 0.8, -0.24, 0.5]] as const;
+
+interface Layout {
+  size: number;
+  place: (along: number, back: number) => THREE.Vector3;
+}
 
 interface Laid {
   path: THREE.Vector3[];
@@ -99,7 +106,7 @@ function mushroom(effects: Effects, at: THREE.Vector3, size: number, start: numb
   });
 }
 
-function layOut({ center, radius, road }: Cast): (along: number, back: number) => THREE.Vector3 {
+function layOut({ center, radius, road }: Cast): Layout {
   const home = footOf(center);
   const closest = roadPath(road, center, radius).flatMap((run) => run.slice(1).map((to, i) => {
     const [from, end] = [footOf(run[i]!), footOf(to)];
@@ -107,27 +114,35 @@ function layOut({ center, radius, road }: Cast): (along: number, back: number) =
   })).sort((a, b) => a.at.distanceTo(home) - b.at.distanceTo(home))[0];
   const ahead = closest?.ahead ?? new THREE.Vector3(1, 0, 0);
   const back = new THREE.Vector3(ahead.z, 0, -ahead.x);
-  const gap = closest ? home.clone().sub(closest.at).dot(back) : ROAD_AWAY * SIZE;
+  const gap = closest ? home.clone().sub(closest.at).dot(back) : 0;
   if (gap < 0) back.negate();
-  const shift = THREE.MathUtils.clamp(Math.abs(gap), NEAREST, FARTHEST) - ROAD_AWAY * SIZE;
-  return (along, away) => home.clone().addScaledVector(ahead, along * SIZE).addScaledVector(back, away * SIZE - shift * THREE.MathUtils.clamp(-away / ROAD_AWAY, 0, 1));
+  const placeAt = (size: number): Layout['place'] => {
+    const shift = closest ? THREE.MathUtils.clamp(Math.abs(gap), NEAREST, FARTHEST) - ROAD_AWAY * size : 0;
+    return (along, away) => home.clone().addScaledVector(ahead, along * size).addScaledVector(back, away * size - shift * THREE.MathUtils.clamp(-away / ROAD_AWAY, 0, 1));
+  };
+  const spots = DELTA.flatMap(({ path }) => path);
+  let size = DRAWN;
+  for (let i = 0; i < FITTINGS; i++) size *= (radius * ZONE) / Math.max(...spots.map((spot) => placeAt(size)(...spot).distanceTo(home)));
+  return { size, place: placeAt(size) };
 }
 
 function flood(effects: Effects, laid: Laid[], cast: Cast): void {
-  const place = layOut(cast);
+  const { size: scale, place } = layOut(cast);
+  const thickness = THICKNESS * (scale / DRAWN);
+  const growth = Math.sqrt(scale / DRAWN);
   const home = footOf(cast.center);
   const starts: number[] = [];
   const reached = (stream: number, share: number): number => starts[stream]! + DELTA[stream]!.grow * arrival(share);
   for (const { leaves, wait = 0, grow, end, width: [width, tip], path } of DELTA) {
     const start = leaves ? reached(...leaves) : SLAM + wait;
     starts.push(start);
-    pour(effects, laid, path.map(([along, back]) => place(along, back)), width * THICKNESS, tip * THICKNESS, start, grow, end);
+    pour(effects, laid, path.map(([along, back]) => place(along, back)), width * thickness, tip * thickness, start, grow, end);
   }
   CAPS_AT.forEach(([stream, share, side, size], i) => {
     const { path } = laid[stream]!;
     const { at, bearing } = walk(path, lengthOf(path) * share);
-    at.add(around(bearing + FULL_TURN / 4, side * SIZE, 0));
-    mushroom(effects, at, size * (at.distanceTo(home) < CROWDING ? 0.6 : 0.95), reached(stream, Math.min(share, 0.93)) + 0.07 * (i % 5), CAPS[i % CAPS.length]!);
+    at.add(around(bearing + FULL_TURN / 4, side * scale, 0));
+    mushroom(effects, at, size * growth * (at.distanceTo(home) < CROWDING ? 0.6 : 0.95), reached(stream, Math.min(share, 0.93)) + 0.07 * (i % 5), CAPS[i % CAPS.length]!);
   });
 }
 

@@ -19,18 +19,20 @@ const SCAR = [[0, 0.36, 0.95], [0, 0.52, 1.25], [-0.17, 0.68, 1.15], [0.17, 0.68
 const SHORTEST = 2.6;
 const BEYOND = 0.75;
 
-const SIZE = 0.6;
 const TAIL = new THREE.Vector3(0.98, 1.6, -0.1);
 const TOUCH: Hold = [0.15, -1.35];
 const IN_FRONT = 1.2;
 const IGNITION = 0.3;
-const FIRE = { reach: 5.6, grow: 1.7, hold: 0.35, ebb: 1.2, fade: 1.6 };
-const FRONT = (0.62 * FIRE.grow) / FIRE.reach;
-const ZONE = 0.62;
+const REACH = 9.33;
+const FIRE = { grow: 1.7, hold: 0.35, ebb: 1.2, fade: 1.6 };
+const FRONT = (0.62 * FIRE.grow) / REACH;
+const ZONE = 0.94;
+const DRAWN = 0.6;
 const PACE = 0.7;
 const TIP = 0.12;
 const LANE = 1.5;
 const TAPER = 2.6;
+const SLIVER = 2;
 const BROAD = 0.35;
 const FLAMES = 34;
 const HEIGHTS = [0.6, 1.1, 0.75, 1.3, 0.9];
@@ -57,6 +59,8 @@ const CLAWS: readonly Claw[] = [
   { path: [[2, -2.3], [3.8, -3.1], [5.8, -3.4]], root: 1.15 },
 ];
 
+const FARTHEST = Math.max(...CLAWS.flatMap(({ path }) => path.map((spot) => Math.hypot(...spot))));
+
 interface Spot {
   at: THREE.Vector3;
   width: number;
@@ -75,14 +79,14 @@ function lash(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, side: 1 
   effects.ribbons.blade('fire', middle, { radius, tilt: side > 0 ? pitch : Math.PI - pitch, turn }, width, span);
 }
 
-function lick(effects: Effects, foot: THREE.Vector3, height: number, span: number): void {
+function lick(effects: Effects, foot: THREE.Vector3, height: number, span: number, split = TALL): void {
   const side = pick([1, -1]);
   const tongue = (away: number, tall: number, bend: number, long: number): void => {
     const radius = tall * 0.75;
     effects.ribbons.blade('fire', foot.clone().add(new THREE.Vector3(away, radius * SUNK, 0)), { radius, tilt: QUARTER, turn: QUARTER + bend * between(0.3, 0.7) }, tall * 0.2, long);
   };
   tongue(0, height, side, span);
-  if (height > TALL) tongue(-side * height * 0.24, height * 0.6, -side, span * 0.8);
+  if (height > split) tongue(-side * height * 0.24, height * 0.6, -side, span * 0.8);
   effects.later(span * 0.45, () => effects.sparks.emit({ look: 'flame', at: above(foot, height * 0.4), velocity: new THREE.Vector3(0.2, height * 1.1, -0.1), size: height * 0.25, span: span * 0.68 }));
 }
 
@@ -106,14 +110,14 @@ const NEIGHBOUR = 1.9;
 
 const nextOf = (road: Road, cell: Road[number]): Road[number] | undefined => road.find((other) => Math.round(cell.order - other.order) === 1 && gap(cell.at, other.at) < NEIGHBOUR);
 
-function layOut({ center, road }: Cast): Place {
+function layOut({ center, road }: Cast, size: number): Place {
   const home = footOf(center);
   const cost = ({ at }: Road[number]): number => gap(at, home) + (at.z < home.z ? IN_FRONT : 0);
   const near = road.filter((cell) => nextOf(road, cell)).toSorted((a, b) => cost(a) - cost(b))[0];
   const along = near ? footOf(nextOf(road, near)!.at).sub(footOf(near.at)).normalize() : new THREE.Vector3(1, 0, 0);
   const back = new THREE.Vector3(along.z, 0, -along.x);
   if (near && footOf(near.at).sub(home).dot(back) > 0) back.negate();
-  return (forward, behind) => home.clone().addScaledVector(along, forward * SIZE).addScaledVector(back, behind * SIZE);
+  return (forward, behind) => home.clone().addScaledVector(along, forward * size).addScaledVector(back, behind * size);
 }
 
 function spotsAlong(path: THREE.Vector3[], widthAt: (at: THREE.Vector3, share: number) => number): Spot[] {
@@ -131,7 +135,7 @@ function spotsAlong(path: THREE.Vector3[], widthAt: (at: THREE.Vector3, share: n
 }
 
 function laneSpots({ center, radius, road }: Cast): Spot[] {
-  return roadPath(road, center, radius * ZONE).flatMap((run) => {
+  return roadPath(road, center, radius * ZONE).filter((run) => run.length > SLIVER).flatMap((run) => {
     const ends = [run[0]!, run[run.length - 1]!];
     return spotsAlong(run.map(footOf), (at) => THREE.MathUtils.lerp(TIP, LANE, Math.min(1, ...ends.map((end) => gap(at, end) / TAPER))));
   });
@@ -150,16 +154,17 @@ function flare(effects: Effects, tail: THREE.Vector3, touch: THREE.Vector3): voi
   effects.several(7, (share) => effects.later(IGNITION - 0.16 + share * 0.14, () => effects.sparks.emit({ look: 'flame', at: tail, velocity: touch.clone().sub(tail).multiplyScalar(4), size: between(0.2, 0.3), span: 0.25 })));
 }
 
-function wildfire(effects: Effects, touch: THREE.Vector3, spots: readonly Spot[], enemiesAt: (seconds: number) => THREE.Vector3[]): void {
+function wildfire(effects: Effects, touch: THREE.Vector3, spots: readonly Spot[], size: number, enemiesAt: (seconds: number) => THREE.Vector3[]): void {
+  const growth = Math.sqrt(size / DRAWN);
   effects.several(Math.min(FLAMES, spots.length), (share) => {
     const i = Math.min(spots.length - 1, Math.floor(share * spots.length + between(0, spots.length / FLAMES)));
     const { at, width } = spots[i]!;
     const foot = at.clone().add(new THREE.Vector3(spread(width * 0.35), 0, spread(width * 0.35)));
-    const start = IGNITION + gap(touch, foot) * FRONT + between(0, 0.12);
+    const start = IGNITION + (gap(touch, foot) / size) * FRONT + between(0, 0.12);
     const hides = enemiesAt(start + 0.2).some((enemy) => foot.z > enemy.z - 0.1 && foot.z - enemy.z < 1 && Math.abs(foot.x - enemy.x) < 0.8);
-    const height = pick(HEIGHTS) * between(0.85, 1.15) * (hides ? 0.45 : 1);
+    const height = pick(HEIGHTS) * between(0.85, 1.15) * (hides ? 0.45 : growth);
     effects.later(start, () => {
-      lick(effects, foot, height, between(0.46, 0.62));
+      lick(effects, foot, height, between(0.46, 0.62), TALL * growth);
     });
   });
 }
@@ -190,22 +195,23 @@ export const okibi: Spell = {
   },
   power: (effects, cast) => {
     const { center, radius, points, walks } = cast;
-    const place = layOut(cast);
+    const size = (radius * ZONE) / FARTHEST;
+    const place = layOut(cast, size);
     const home = footOf(center);
     const touch = place(...TOUCH);
-    const spots = [{ at: home, width: 1.4 }, ...laneSpots(cast), ...CLAWS.flatMap(({ path, root }) => spotsAlong(path.map((spot) => place(...spot)), (_, share) => THREE.MathUtils.lerp(root * SIZE, TIP, share)))];
+    const spots = [{ at: home, width: 1.4 * (size / DRAWN) }, ...laneSpots(cast), ...CLAWS.flatMap(({ path, root }) => spotsAlong(path.map((spot) => place(...spot)), (_, share) => THREE.MathUtils.lerp(root * size, TIP, share)))];
     const broad = spots.filter(({ width }) => width > BROAD);
     const heading = points[0] ? Math.atan2(points[0].x - center.x, points[0].z - center.z) : 0;
     flare(effects, TAIL.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading).add(center), touch);
     effects.later(IGNITION, () => {
-      effects.spreads.cover('scorch', spots.map(({ at }) => at), { ...FIRE, from: touch, width: spots.map(({ width }) => width) });
+      effects.spreads.cover('scorch', spots.map(({ at }) => at), { ...FIRE, reach: REACH * size, from: touch, width: spots.map(({ width }) => width) });
       effects.quake(center, radius * ZONE, 0.35);
     });
-    wildfire(effects, touch, broad, (seconds) => walks.map((walk) => walk(seconds)));
+    wildfire(effects, touch, broad, size, (seconds) => walks.map((walk) => walk(seconds)));
     effects.several(50, (share) => effects.later(IGNITION + 0.1 + share * 1.2, () => ember(effects, above(pick(broad).at, 0.2))));
     effects.several(16, (share) => effects.later(0.95 + share * 0.7, () => smoke(effects, pick(broad).at, between(0.45, 0.65), 0.8)));
     points.slice(0, BURNING).forEach((point, i) => {
-      const start = IGNITION + gap(touch, point) * FRONT;
+      const start = IGNITION + (gap(touch, point) / size) * FRONT;
       const moments = Array.from({ length: Math.floor((OUT - 0.38 - start) / 0.17) }, (_, i) => start + i * 0.17);
       burn(effects, walks[i]!, moments);
     });

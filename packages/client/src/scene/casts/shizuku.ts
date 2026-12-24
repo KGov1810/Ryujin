@@ -21,10 +21,13 @@ const SLANT = new THREE.Vector3(0.34, 1, 0.1);
 const SKY = 5.5;
 const FALL = 13;
 const FLOODED = { grow: 0.85, hold: 0.45, ebb: 0.78, fade: 2.28 };
-const REACH = 0.62;
+const REACH = 0.95;
+const FRONT = 1.4;
+const HALF_STROKE = 0.54;
+const NARROWEST = 0.5;
 const ROAD_WIDTH = 2;
 const BANKS = [{ away: 1.5, width: 2.2 }, { away: 1.25, width: 1.7 }, { away: 1.6, width: 2 }];
-const LONE = [[0.5, 0.9, 1], [2.5, 0.94, 0.85], [4.3, 0.88, 1.1]] as const;
+const LONE = [[0.5, 1, 1.5], [2.5, 0.98, 1.3], [4.3, 0.96, 1.7]] as const;
 const ASIDE = 1.5;
 const MOST = 10;
 
@@ -52,21 +55,22 @@ function bedOf({ center, radius, road, points }: Cast): Bed {
   const home = footOf(center);
   const reach = radius * REACH;
   const bed: Bed = { cells: [], width: [] };
+  const room = (at: THREE.Vector3): number => (reach - gap(at, home)) / HALF_STROKE;
   const lay = (at: THREE.Vector3, width: number): void => {
     bed.cells.push(footOf(at));
     bed.width.push(width);
   };
   let bays = 0;
-  for (const run of roadPath(road, center, reach)) run.forEach((cell, i) => {
-    lay(cell, ROAD_WIDTH);
+  for (const run of roadPath(road, center, reach - NARROWEST * HALF_STROKE)) run.forEach((cell, i) => {
+    lay(cell, Math.min(ROAD_WIDTH, room(cell)));
     if (i % 3 !== 1) return;
     const [before, after] = [run[i - 1]!, run[i + 1] ?? cell];
     const { away, width } = BANKS[bays % BANKS.length]!;
     const side = new THREE.Vector3(before.z - after.z, 0, after.x - before.x).setLength(bays++ % 2 === 0 ? away : -away);
     const bay = cell.clone().add(side);
-    if (gap(bay, home) < reach) lay(bay, width);
+    if (room(bay) > NARROWEST) lay(bay, Math.min(width, room(bay)));
   });
-  if (bed.cells.length > 0) for (const [bearing, share, width] of LONE) lay(home.clone().add(around(bearing, reach * share, 0)), width);
+  if (bed.cells.length > 0) for (const [bearing, share, width] of LONE) lay(home.clone().add(around(bearing, reach * share - width * HALF_STROKE, 0)), width);
   for (const at of points.slice(0, MOST)) if (bed.cells.every((cell) => gap(cell, at) > ASIDE)) lay(at, 1.3);
   if (bed.cells.length === 0) lay(home, ROAD_WIDTH);
   return bed;
@@ -84,8 +88,11 @@ function call(effects: Effects, center: THREE.Vector3): void {
   }
 }
 
-function rain(effects: Effects, { cells }: Bed): void {
-  const over = (): THREE.Vector3 => pick(cells).clone().add(around(between(0, FULL_TURN), between(0, 1.6), 0));
+function rain(effects: Effects, { cells, width }: Bed): void {
+  const over = (): THREE.Vector3 => {
+    const i = Math.trunc(Math.random() * cells.length);
+    return cells[i]!.clone().add(around(between(0, FULL_TURN), between(0, width[i]! * 0.7), 0));
+  };
   const during = (share: number): number => RAINING - 0.05 + share * (LAST_DROP - RAINING);
   effects.several(96, (share) => effects.later(during(share), () => {
     const foot = over();
@@ -124,6 +131,6 @@ export const shizuku: Spell = {
     effects.dim(DUSK, 2.1);
     rain(effects, bed);
     wade(effects, cast.points);
-    effects.later(RAINING, () => effects.spreads.cover('water', bed.cells, { from: footOf(cast.center), reach: cast.radius, width: bed.width, ...FLOODED }));
+    effects.later(RAINING, () => effects.spreads.cover('water', bed.cells, { from: footOf(cast.center), reach: cast.radius * FRONT, width: bed.width, ...FLOODED }));
   },
 };

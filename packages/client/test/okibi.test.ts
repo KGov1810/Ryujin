@@ -12,6 +12,7 @@ beforeEach(() => {
 });
 
 const FRAME = 1 / 30;
+const HALF_STROKE = 0.54;
 const HALF_CONE = Math.PI / 6;
 const FILM_FLAMES = 107;
 const TRACE_END = 4;
@@ -24,13 +25,13 @@ const winding: Cast['road'] = [...roadAt(ROAD_LINE).slice(0, 15), ...[3.7, 5.4, 
 async function watch(run: (stage: Awaited<ReturnType<typeof openStage>>) => void) {
   const stage = await openStage();
   const { effects, play } = stage;
-  const covers: { cells: THREE.Vector3[]; widths: number[]; from: THREE.Vector3; start: number; end: number; grown: number }[] = [];
+  const covers: { cells: THREE.Vector3[]; widths: number[]; from: THREE.Vector3; reach: number; start: number; end: number; grown: number }[] = [];
   const flames: { at: THREE.Vector3; height: number; start: number; end: number }[] = [];
   const sparks: { look: string; at: THREE.Vector3; start: number; end: number }[] = [];
   let now = 0;
-  vi.spyOn(effects.spreads, 'cover').mockImplementation((look, cells, { from, width, grow, hold, fade }) => {
+  vi.spyOn(effects.spreads, 'cover').mockImplementation((look, cells, { from, reach, width, grow, hold, fade }) => {
     expect(look).toBe('scorch');
-    covers.push({ cells: cells.map((cell) => cell.clone()), widths: [width].flat(), from: from.clone(), start: now, end: now + grow + hold + fade, grown: now + grow });
+    covers.push({ cells: cells.map((cell) => cell.clone()), widths: [width].flat(), from: from.clone(), reach, start: now, end: now + grow + hold + fade, grown: now + grow });
   });
   vi.spyOn(effects.ribbons, 'blade').mockImplementation((element, at, { radius, tilt }, _, span) => {
     expect(element).toBe('fire');
@@ -73,15 +74,15 @@ describe('Souffle ardent', () => {
 });
 
 describe.each(Object.entries({ straight: castAt(marchers), winding: castAt(marchers, { road: winding }), 'without enemies': castAt([]), 'without a road': castAt(crowdOf(5), { road: [] }) }))('Brasier on a %s road', (_, cast) => {
-  it('starts at the dragon and burns the road around it, on 60 to 70 % of its zone', async () => {
+  it('starts at the dragon and burns the road around it, up to the edge of its zone', async () => {
     const { covers } = await power(cast);
     expect(covers).toHaveLength(1);
     const [{ cells, from }] = covers as [(typeof covers)[number]];
     expect(gap(from, cast.center)).toBeLessThan(1.6);
-    for (const { at } of cast.road.filter((cell) => gap(cell.at, cast.center) < cast.radius * 0.55)) expect(Math.min(...cells.map((cell) => gap(cell, at)))).toBeLessThan(0.5);
+    for (const { at } of cast.road.filter((cell) => gap(cell.at, cast.center) < cast.radius * 0.8)) expect(Math.min(...cells.map((cell) => gap(cell, at)))).toBeLessThan(0.5);
     const farthest = Math.max(...cells.map((cell) => gap(cell, cast.center)));
-    expect(farthest).toBeGreaterThan(cast.radius * 0.55);
-    expect(farthest).toBeLessThan(cast.radius * 0.7);
+    expect(farthest).toBeGreaterThan(cast.radius * 0.9);
+    expect(farthest).toBeLessThan(cast.radius * 0.97);
   });
 
   it('draws claws, never a disc', async () => {
@@ -115,6 +116,16 @@ describe.each(Object.entries({ straight: castAt(marchers), winding: castAt(march
     expect(covers[0]!.end).toBeGreaterThan(3.5);
     expect(covers[0]!.end).toBeLessThanOrEqual(TRACE_END);
   });
+});
+
+it.each([4.33, 6.06, 7.79, 9.53])('burns nearly the whole of a zone of %f in the same time, without spilling over', async (radius) => {
+  const { covers, flames } = await power(castAt([], { radius }));
+  const { cells, widths, from, reach } = covers[0]!;
+  const farthest = Math.max(...cells.map((cell, i) => cell.length() + widths[i]! * HALF_STROKE));
+  expect(farthest / radius).toBeGreaterThan(0.92);
+  expect(farthest / radius).toBeLessThan(0.98);
+  expect(Math.max(...cells.map((cell) => gap(cell, from))) / reach).toBeCloseTo(0.67, 1);
+  for (const { at } of flames) expect(gap(at, new THREE.Vector3())).toBeLessThan(radius);
 });
 
 it('keeps its tall flames off the enemies', async () => {
