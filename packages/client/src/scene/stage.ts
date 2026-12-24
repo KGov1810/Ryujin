@@ -15,6 +15,8 @@ export class Stage {
   private readonly dimmer = new Dimmer([this.shade, this.sun]);
   isStill = false;
   private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
+  private readonly asideQuality = new Quality(this.quality.ratio);
+  private current = this.quality;
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
@@ -80,11 +82,24 @@ export class Stage {
   }
 
   render(camera: THREE.PerspectiveCamera, elapsed: number, isBusy = false): void {
-    if (this.quality.update(elapsed) && this.renderer.getPixelRatio() !== this.quality.ratio) this.renderer.setPixelRatio(this.quality.ratio);
+    this.follow(this.quality, elapsed);
     this.dimmer.update(elapsed);
     this.isStill = (isBusy || this.quality.isStill) && camera.layers.isEnabled(SCENERY);
     if (this.isStill) this.backdrop.render(this.renderer, this.scene, camera, this.dimmer.light);
     else this.renderer.render(this.scene, camera);
+  }
+
+  // Another scene in place of the terrain, with its own sharpness: a slow summon must not freeze the scenery of the battles.
+  renderAside(scene: THREE.Scene, camera: THREE.PerspectiveCamera, elapsed: number): void {
+    this.follow(this.asideQuality, elapsed);
+    this.isStill = false;
+    this.renderer.render(scene, camera);
+  }
+
+  private follow(quality: Quality, elapsed: number): void {
+    this.current = quality;
+    quality.update(elapsed);
+    if (this.renderer.getPixelRatio() !== quality.ratio) this.renderer.setPixelRatio(quality.ratio);
   }
 
   get isLost(): boolean {
@@ -92,10 +107,10 @@ export class Stage {
   }
 
   get framesPerSecond(): number {
-    return this.quality.framesPerSecond;
+    return this.current.framesPerSecond;
   }
 
   get sharpness(): number {
-    return this.quality.ratio;
+    return this.current.ratio;
   }
 }
