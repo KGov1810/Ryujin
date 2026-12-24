@@ -229,3 +229,32 @@ test('a tap on the ground still chooses its place', async ({ page }) => {
   const { x, y } = await spotOf(page, { q: 1, r: 0 }, [0, 0, 0.92]);
   expect(await page.evaluate(([left, top]) => window.ryujin!.game.map.hexAt(left!, top!), [x, y])).toEqual({ q: 1, r: 0 });
 });
+
+const win = (page: Page, won: Won): Promise<void> => page.evaluate((places) => window.ryujin!.game.map.explore(places, 6, 1), won);
+const shareOf = (page: Page): Promise<number> => page.evaluate(() => (window.ryujin!.game.map as unknown as { unveil: { share: { value: number } } }).unveil.share.value);
+
+test('draws the mist back after a victory, while the map stays in use', async ({ page }) => {
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  const gained = { q: -0.565, r: 1.533 };
+  const home = { q: -0.3, r: 0.6 };
+  const before = await colorAt(page, gained);
+  await win(page, [[0, 1]]);
+  expect(await shareOf(page)).toBeLessThan(0.3);
+  expect(Math.abs(lightness(await colorAt(page, gained)) - lightness(before))).toBeLessThan(0.12);
+  expect(lightness(await colorAt(page, home))).toBeLessThan(0.35);
+  await page.evaluate(() => window.ryujin!.game.map.glideTo({ q: 4, r: 0 }, true));
+  await page.evaluate(() => window.ryujin!.game.map.glideTo({ q: 0, r: 0 }, true));
+  expect(lightness(await colorAt(page, home))).toBeLessThan(0.35);
+  await tapPlace(page, { q: 1, r: 0 });
+  await expect(page.locator('#sheet-title')).toHaveText('Cavalcade en forêt');
+  await expect.poll(() => shareOf(page), { timeout: 20_000 }).toBe(1);
+  expect(lightness(await colorAt(page, gained))).toBeLessThan(lightness(before) - 0.1);
+  expect(lightness(await colorAt(page, home))).toBeLessThan(0.35);
+});
+
+test('nothing moves back when the map opens on past victories', async ({ page }) => {
+  await openEast(page);
+  expect(await shareOf(page)).toBe(1);
+});

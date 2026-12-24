@@ -189,7 +189,11 @@ function moodOf(veil: Veil, isOnCorners = false): Mood {
   };
 }
 
-export const duskGround = (biome: Biome, veil: Veil): THREE.Material => groundMaterial({ ...biome, ...evening, ground: [...evening.ground] as [string, string] }, veil.marks, GROUND_ZOOM, moodOf(veil));
+export function duskGround(biome: Biome, veil: Veil): THREE.Material {
+  const material = groundMaterial({ ...biome, ...evening, ground: [...evening.ground] as [string, string] }, veil.marks, GROUND_ZOOM, moodOf(veil));
+  material.addEventListener('dispose', () => veil.past.texture.dispose());
+  return material;
+}
 
 export const duskProps = (veil: Veil): THREE.Material[] => propMaterials(veil.marks, moodOf(veil, true));
 

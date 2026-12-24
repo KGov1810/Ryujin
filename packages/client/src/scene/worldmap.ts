@@ -18,6 +18,7 @@ import { FLAG_RATIO, flagHeight, flagOf, plateHeight, plateOf, plateRatio, rings
 import { floorsOf, topOf, towerAt, TowerKit } from './towers.ts';
 import type { Stand } from './towers.ts';
 import { hexToWorld, worldToHex } from './units.ts';
+import { gainedSince, Unveil } from './unveil.ts';
 
 const VIEW_RADIUS = 10;
 const BREADTH = { perAspect: 11.2, margin: 4.8 };
@@ -47,12 +48,33 @@ function cardOf(hex: Hex): Card {
   return card;
 }
 
+const isOpenWith = (won: ReadonlySet<string>, hex: Hex): boolean => isReachable(hex, (cell) => won.has(hexKey(cell)));
+
+const survey = (won: ReadonlySet<string>): Lands =>
+  new Lands((hex) => {
+    if (sameHex(hex, SANCTUARY)) return 'home';
+    if (won.has(hexKey(hex))) return 'won';
+    if (isOpenWith(won, hex)) return 'open';
+    return neighbors(hex).some((near) => isOpenWith(won, near)) ? 'far' : 'hidden';
+  });
+
 const hasRocks = ({ q, r }: Hex): boolean => (q * 5 + r * 3) % 7 === 0;
 
 interface Plate {
   hex: Hex;
   sprite: THREE.Sprite;
   ratio: number;
+  isNew: boolean;
+}
+
+interface Glows {
+  mesh: THREE.InstancedMesh;
+  fresh: readonly { at: number; color: THREE.Color }[];
+}
+
+interface Flames {
+  mesh: THREE.InstancedMesh;
+  lit: readonly { at: number; full: THREE.Matrix4 }[];
 }
 
 export class WorldMap {
@@ -76,8 +98,13 @@ export class WorldMap {
   private lift = 0;
   private wantedLift = 0;
   private margin = 0;
-  private won = new Set<string>();
-  private lands = this.survey();
+  private won: ReadonlySet<string> | null = null;
+  private lands = survey(new Set());
+  private past: Lands | null = null;
+  private gained: ReadonlySet<string> = new Set();
+  private flames: Flames | null = null;
+  private glows: Glows | null = null;
+  private readonly unveil = new Unveil();
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
   private kit: TowerKit | null = null;
@@ -101,24 +128,17 @@ export class WorldMap {
     return this.lands.placeAt(hex);
   }
 
-  private survey(): Lands {
-    return new Lands((hex) => this.placeOf(hex));
-  }
-
-  private placeOf(hex: Hex): Place {
-    if (sameHex(hex, SANCTUARY)) return 'home';
-    if (this.won.has(hexKey(hex))) return 'won';
-    if (this.isOpen(hex)) return 'open';
-    return neighbors(hex).some((near) => this.isOpen(near)) ? 'far' : 'hidden';
-  }
-
   explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
     this.rank = rank;
     this.team = team;
     const known = new Set(won.map(([q, r]) => hexKey({ q, r })));
-    if (known.size !== this.won.size || [...known].some((key) => !this.won.has(key))) {
+    if (!this.won || known.size !== this.won.size || [...known].some((key) => !this.won!.has(key))) {
+      const gained = gainedSince(this.won, known);
+      this.past = gained.length > 0 ? this.lands : null;
+      this.gained = new Set(gained);
+      if (this.past) this.unveil.start();
       this.won = known;
-      this.lands = this.survey();
+      this.lands = survey(known);
     }
     this.rebuild();
     if (!this.kit) void this.raiseTowers();
@@ -167,8 +187,8 @@ export class WorldMap {
   }
 
   openPlaces(): Hex[] {
-    const known = [SANCTUARY, ...[...this.won].map((key) => key.split(',').map(Number)).map(([q, r]) => ({ q: q!, r: r! }))];
-    const open = new Map(known.flatMap(neighbors).filter((hex) => this.isOpen(hex)).map((hex) => [hexKey(hex), hex]));
+    const known = [SANCTUARY, ...this.wonPlaces()];
+    const open = new Map(known.flatMap(neighbors).filter((hex) => this.placeAt(hex) === 'open').map((hex) => [hexKey(hex), hex]));
     return [...open.values()];
   }
 
@@ -256,6 +276,7 @@ export class WorldMap {
     this.camera.lookAt(middle, 0, focus);
     this.camera.updateMatrixWorld();
     (this.choice.material as THREE.MeshBasicMaterial).opacity = still ? 1 : 0.85 + Math.sin(time * 4) * 0.15;
+    if (this.past) this.drawBack(elapsed, still);
     if (this.building) {
       if (this.building.next().done) this.building = null;
       return;
@@ -268,6 +289,39 @@ export class WorldMap {
     else this.building = this.build();
   }
 
+  private drawBack(elapsed: number, still: boolean): void {
+    this.unveil.update(elapsed, still);
+    this.showGains();
+    if (!this.unveil.isOver) return;
+    this.past = null;
+    this.gained = new Set();
+    this.building = this.build();
+  }
+
+  private showGains(): void {
+    const { fire, share } = this.unveil;
+    for (const { sprite, isNew } of this.plates) sprite.visible = !isNew || share.value > 0.5;
+    for (const { at, color } of this.glows?.fresh ?? []) this.glows!.mesh.setColorAt(at, color.clone().multiplyScalar(share.value ** 2));
+    if (this.glows?.mesh.instanceColor) this.glows.mesh.instanceColor.needsUpdate = this.glows.fresh.length > 0;
+    if (!this.flames) return;
+    const { mesh, lit } = this.flames;
+    const size = Math.max(fire, 0.001);
+    for (const { at, full } of lit) mesh.setMatrixAt(at, full.clone().scale(new THREE.Vector3(size, size, size)));
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
+  private flamesOf(tiles: readonly THREE.Object3D[], stands: readonly Stand[]): Flames | null {
+    const mesh = tiles.find(({ name }) => name === 'fire') as THREE.InstancedMesh | undefined;
+    if (!mesh || this.gained.size === 0) return null;
+    const lit = stands.filter(({ isWon }) => isWon).flatMap(({ hex }, at) => {
+      if (!this.gained.has(hexKey(hex))) return [];
+      const full = new THREE.Matrix4();
+      mesh.getMatrixAt(at, full);
+      return [{ at, full }];
+    });
+    return { mesh, lit };
+  }
+
   private standOf(hex: Hex, kind: Place): Stand | null {
     if (kind === 'home' || kind === 'hidden') return null;
     const { difficulty, threat, rule, den } = cardOf(hex);
@@ -277,17 +331,17 @@ export class WorldMap {
     return { hex, tower: den ? 'den' : threat, floors: floorsOf(difficulty), glow, isWon, hasRule: kind === 'open' && rule !== null };
   }
 
-  private isOpen(hex: Hex): boolean {
-    return isReachable(hex, (cell) => this.won.has(hexKey(cell)));
-  }
-
   private distanceToKnown(point: THREE.Vector3): number {
     let nearest = point.distanceTo(hexToWorld(SANCTUARY));
-    for (const key of this.won) {
-      const [q, r] = key.split(',').map(Number);
-      nearest = Math.min(nearest, point.distanceTo(hexToWorld({ q: q!, r: r! })));
-    }
+    for (const hex of this.wonPlaces()) nearest = Math.min(nearest, point.distanceTo(hexToWorld(hex)));
     return nearest;
+  }
+
+  private wonPlaces(): Hex[] {
+    return [...(this.won ?? [])].map((key) => {
+      const [q, r] = key.split(',').map(Number);
+      return { q: q!, r: r! };
+    });
   }
 
   private clearOutdated(): void {
@@ -322,14 +376,17 @@ export class WorldMap {
     }
     const marks = this.lands.marksAround(this.center, VIEW_RADIUS);
     yield;
-    const veil: Veil = { marks, past: marks, share: { value: 1 } };
+    const { past } = this;
+    const veil: Veil = past ? { marks, past: past.marksAround(this.center, VIEW_RADIUS), share: this.unveil.share } : { marks, past: marks, share: { value: 1 } };
     const { x, z, width, depth } = marks.area;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), duskGround(this.biome, veil));
     ground.position.set(x + width / 2, 0, z + depth / 2);
     ground.renderOrder = LAST.ground;
     ground.onAfterRender = () => (this.isDrawn = true);
     const stands = cells.flatMap(({ hex, kind }) => this.standOf(hex, kind) ?? []);
-    const tiles: THREE.Object3D[] = [ground, ...this.plant(cells, veil), this.shine(stands, marks)];
+    const tiles: THREE.Object3D[] = [ground, ...this.plant(cells, veil)];
+    const glows = this.shine(stands, marks, (hex) => past !== null && past.placeAt(hex) !== 'open');
+    tiles.push(glows.mesh);
     yield;
     if (this.kit) tiles.push(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
     const plates: Plate[] = [];
@@ -342,28 +399,37 @@ export class WorldMap {
       sprite.position.copy(hexToWorld(hex, PLATE.height)).z += PLATE.before;
       sprite.center.set(0.5, PLATE.anchor);
       sprite.renderOrder = PLATE.order;
-      plates.push({ hex, sprite, ratio: plateRatio(card) });
+      plates.push({ hex, sprite, ratio: plateRatio(card), isNew: past !== null && past.placeAt(hex) !== kind });
     }
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
     this.replaceTiles([...tiles, ...plates.map(({ sprite }) => sprite)]);
     this.stands = stands;
     this.plates = plates;
+    this.flames = this.flamesOf(tiles, stands);
+    this.glows = glows;
+    this.showGains();
     this.raiseFlags();
     this.select(this.selected);
   }
 
-  private shine(stands: readonly Stand[], marks: Marks): THREE.InstancedMesh {
+  private shine(stands: readonly Stand[], marks: Marks, isFresh: (hex: Hex) => boolean): Glows {
     const home = { at: hexToWorld(SANCTUARY, GLOW.height).add(new THREE.Vector3(0, 0, 0.2)), radius: 1.1, color: this.biome.crafts.flame };
     const halos: Halo[] = hexDistance(SANCTUARY, this.center) > VIEW_RADIUS ? [] : [home];
-    for (const { hex, glow, hasRule } of stands) {
+    const fresh: Glows['fresh'][number][] = [];
+    const add = (halo: Halo, isNew: boolean): void => {
+      if (isNew) fresh.push({ at: halos.length, color: new THREE.Color(halo.color) });
+      halos.push(halo);
+    };
+    for (const { hex, glow, isWon, hasRule } of stands) {
       const { x, z } = hexToWorld(hex);
       marks.shadow(x, z, 0.85, 0.45);
       if (!glow) continue;
       const at = new THREE.Vector3(x, GLOW.height, z + GLOW.before);
-      halos.push({ at, radius: 0.85, color: glow });
-      if (hasRule) halos.push({ at, radius: 0.7, color: RULE_GLOW });
+      const isNew = !isWon && isFresh(hex);
+      add({ at, radius: 0.85, color: glow }, isNew);
+      if (hasRule) add({ at, radius: 0.7, color: RULE_GLOW }, isNew);
     }
-    return Object.assign(halosOf(halos), { frustumCulled: false });
+    return { mesh: Object.assign(halosOf(halos), { frustumCulled: false }), fresh };
   }
 
   private plant(cells: readonly { hex: Hex; kind: Place }[], veil: Veil): THREE.Object3D[] {
