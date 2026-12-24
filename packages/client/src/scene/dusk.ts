@@ -1,0 +1,207 @@
+import * as THREE from 'three';
+import { seeded } from '../models/parts.ts';
+import type { Biome } from './biomes.ts';
+import type { Marks } from './ground.ts';
+import { breeze, declared, groundMaterial, placeInWorld, propMaterials } from './materials.ts';
+import type { Mood, Shader } from './materials.ts';
+
+export interface Veil {
+  marks: Marks;
+  past: Marks;
+  share: { value: number };
+}
+
+const PUFFS = 256;
+const PUFF_SPAN = 14;
+const GROUND_ZOOM = 1.9;
+const SKIRT = { size: 160, depth: 0.05 };
+const evening = { ground: ['#24503a', '#4c7a40'], wild: '#1b3a2e', bloom: '#5c7a56', path: '#a9a29c', rock: '#59627d' } satisfies Partial<Biome>;
+
+const smooth = (from: number, to: number, value: number): number => THREE.MathUtils.smoothstep(value, from, to);
+
+function wovenNoise(random: () => number): (x: number, y: number, period: number, octaves: number) => number {
+  const table = Float32Array.from({ length: 65536 }, random);
+  const value = (x: number, y: number, period: number): number => {
+    const [i, j] = [Math.floor(x), Math.floor(y)];
+    const [u, v] = [smooth(0, 1, x - i), smooth(0, 1, y - j)];
+    const wrap = (n: number): number => ((n % period) + period) % period;
+    const at = (a: number, b: number): number => table[((wrap(a) * 37 + period * 7) & 255) * 256 + ((wrap(b) * 59 + period * 13) & 255)]!;
+    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
+  };
+  return (x, y, period, octaves) => {
+    let [sum, weight, share, scale] = [0, 0, 0.5, period];
+    for (let n = 0; n < octaves; n++) {
+      sum += share * value(x * scale, y * scale, scale);
+      weight += share;
+      share /= 2;
+      scale *= 2;
+    }
+    return sum / weight;
+  };
+}
+
+function cloudHeads(random: () => number): (x: number, y: number, period: number) => number {
+  const cells = Float32Array.from({ length: 64 * 64 * 3 }, random);
+  return (x, y, period) => {
+    const [px, py] = [x * period, y * period];
+    const [i, j] = [Math.floor(px), Math.floor(py)];
+    const wrap = (n: number): number => (((n % period) + period) % period) & 63;
+    let best = 0;
+    for (let a = i - 1; a <= i + 1; a++) {
+      for (let b = j - 1; b <= j + 1; b++) {
+        const cell = (wrap(a) * 64 + wrap(b)) * 3;
+        const radius = 0.62 + 0.5 * cells[cell + 2]!;
+        const away = Math.hypot(px - a - cells[cell]!, py - b - cells[cell + 1]!) / radius;
+        if (away < 1) best = Math.max(best, radius * Math.sqrt(1 - away * away));
+      }
+    }
+    return best;
+  };
+}
+
+export function drawPuffs(): { size: number; data: Uint8Array<ArrayBuffer> } {
+  const random = seeded(48);
+  const cloud = wovenNoise(random);
+  const heads = cloudHeads(random);
+  const heights = new Float32Array(PUFFS * PUFFS);
+  for (let row = 0; row < PUFFS; row++) {
+    for (let column = 0; column < PUFFS; column++) {
+      const [u, v] = [column / PUFFS, row / PUFFS];
+      const [x, y] = [u + (cloud(u, v, 16, 4) - 0.5) * 0.049, v + (cloud(v + 0.37, u + 0.11, 16, 4) - 0.5) * 0.049];
+      heights[row * PUFFS + column] = 0.34 * cloud(u, v, 5, 3) + 0.34 * heads(x, y, 12) + 0.17 * heads(x, y, 28) + 0.1 * heads(x, y, 62) + 0.16 * cloud(u, v, 40, 3);
+    }
+  }
+  const data = new Uint8Array(PUFFS * PUFFS * 4);
+  const at = (row: number, column: number): number => heights[((row + PUFFS) % PUFFS) * PUFFS + ((column + PUFFS) % PUFFS)]!;
+  for (let row = 0; row < PUFFS; row++) {
+    for (let column = 0; column < PUFFS; column++) {
+      const height = at(row, column);
+      const slope = (at(row, column + 2) - height) * -0.7 + (at(row - 2, column) - height) * 0.75;
+      const light = 0.44 + (height - 0.56) * 1.3 + slope * 2.1;
+      data.set([height, light, 0, 1].map((value) => Math.round(THREE.MathUtils.clamp(value, 0, 1) * 255)), (row * PUFFS + column) * 4);
+    }
+  }
+  return { size: PUFFS, data };
+}
+
+let puffs: THREE.DataTexture | undefined;
+
+function puffsTexture(): THREE.DataTexture {
+  if (puffs) return puffs;
+  const { size, data } = drawPuffs();
+  puffs = new THREE.DataTexture(data, size, size);
+  puffs.wrapS = puffs.wrapT = THREE.RepeatWrapping;
+  puffs.magFilter = THREE.LinearFilter;
+  puffs.minFilter = THREE.LinearMipmapLinearFilter;
+  puffs.generateMipmaps = true;
+  puffs.needsUpdate = true;
+  return puffs;
+}
+
+const mistDeclared = `
+  uniform sampler2D uPuffs;
+  vec3 underMist(vec3 color, vec3 at, vec2 above, float near, float far) {
+    float cover = max(near * 0.85, far);
+    vec2 wide = texture2D(uPuffs, above / ${PUFF_SPAN.toFixed(1)} + uTime * vec2(0.0045, 0.0016)).rg;
+    vec2 fine = texture2D(uPuffs, vec2(above.x * 0.8 + above.y * 0.6, above.y * 0.8 - above.x * 0.6) / 6.1 - uTime * vec2(0.0032, -0.0041)).rg;
+    vec2 puff = wide * 0.72 + fine * 0.28;
+    float height = 0.56 + (puff.x - 0.5) * 1.15;
+    float light = clamp(0.5 + (puff.y - 0.42) * 1.25, 0.0, 1.0);
+    float tall = smoothstep(0.08, 1.44, at.y);
+    float veil = smoothstep(0.05, 1.12, cover + (height - 0.56) * 0.9 * smoothstep(0.02, 0.5, cover)) * 0.84;
+    veil = clamp(veil - tall * (0.42 * (1.0 - smoothstep(0.8, 1.0, cover)) + 0.16), 0.0, 1.0) * (0.8 + 0.2 * smoothstep(0.35, 0.75, height));
+    vec3 grey = vec3(dot(color, vec3(0.3, 0.59, 0.11))) * vec3(0.97, 1.0, 1.02);
+    vec3 cloud = light < 0.5 ? mix(vec3(0.459, 0.482, 0.514), vec3(0.690, 0.710, 0.729), light * 2.0) : mix(vec3(0.690, 0.710, 0.729), vec3(0.933, 0.937, 0.937), light * 2.0 - 1.0);
+    return mix(mix(color, grey, clamp(veil * 1.5, 0.0, 1.0) * 0.85), cloud, veil);
+  }
+`;
+
+const seenAbove = `
+  vec3 toEye = cameraPosition - vWorld;
+  vec2 above = vWorld.xz + toEye.xz * max(0.0, 0.6 - vWorld.y) / max(toEye.y, 0.001);
+`;
+
+const laidMist = `
+  #include <dithering_fragment>
+  ${seenAbove}
+  vec2 aboveMarks = (above - uArea.xy) / uArea.zw;
+  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, mistAt(vMarks), mistAt(aboveMarks));
+`;
+
+const marksDeclared = `
+  uniform sampler2D uPast;
+  uniform float uShare;
+  float mistAt(vec2 at) { return mix(texture2D(uPast, at).a, texture2D(uMarks, at).a, uShare); }
+`;
+
+const moonlight = `
+  vec3 facing = inverseTransformDirection(normal, viewMatrix);
+  float moon = max(0.0, dot(facing, vec3(-0.578, 0.671, 0.466)));
+  float ember = max(0.0, dot(facing, vec3(0.810, 0.456, 0.354)));
+  reflectedLight.directDiffuse = diffuseColor.rgb * (vec3(0.17, 0.21, 0.36) * (0.62 + 0.38 * facing.y) + vec3(0.76, 0.86, 1.02) * moon + vec3(0.24, 0.15, 0.10) * ember);
+`;
+
+function moodOf(veil: Veil): Mood {
+  return {
+    name: 'dusk',
+    adapt: (shader) => {
+      Object.assign(shader.uniforms, { uPast: { value: veil.past.texture }, uShare: veil.share, uPuffs: { value: puffsTexture() } });
+      shader.fragmentShader = shader.fragmentShader
+        .replace('void main() {', `${marksDeclared}${mistDeclared}\nvoid main() {`)
+        .replace('#include <lights_fragment_begin>', moonlight)
+        .replace('#include <lights_fragment_maps>', '')
+        .replace('#include <lights_fragment_end>', '')
+        .replace('#include <dithering_fragment>', laidMist);
+    },
+  };
+}
+
+export const duskGround = (biome: Biome, veil: Veil): THREE.Material => groundMaterial({ ...biome, ...evening, ground: [...evening.ground] as [string, string] }, veil.marks, GROUND_ZOOM, moodOf(veil));
+
+export const duskProps = (veil: Veil): THREE.Material[] => propMaterials(veil.marks, moodOf(veil));
+
+const towerColor = `
+  vec3 lamp = texture2D(uLight, vMapUv).rgb;
+  float lit = step(0.004, max(vColor.r, max(vColor.g, vColor.b)));
+  vec3 asleep = vec3(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11))) * vec3(0.5, 0.55, 0.68) * (1.0 - 0.8 * max(lamp.r, lamp.g));
+  vec3 awake = mix(diffuseColor.rgb * (1.15 + 0.5 * lamp.r), vColor.rgb * 1.1 + 0.06, smoothstep(0.3, 0.7, lamp.g)) + vColor.rgb * lamp.b * lamp.b * 0.8;
+  diffuseColor.rgb = mix(asleep, awake, lit);
+`;
+
+export function duskTowers(veil: Veil, color: THREE.Texture, light: THREE.Texture): THREE.Material {
+  const material = new THREE.MeshBasicMaterial({ map: color, fog: false });
+  const { x, z, width, depth } = veil.marks.area;
+  const mood = moodOf(veil);
+  material.onBeforeCompile = (shader: Shader) => {
+    Object.assign(shader.uniforms, { uMarks: { value: veil.marks.texture }, uArea: { value: new THREE.Vector4(x, z, width, depth) }, uTime: breeze, uLight: { value: light } });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${declared}`).replace('#include <project_vertex>', `#include <project_vertex>\n${placeInWorld}`);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>\n${declared}\nuniform sampler2D uLight;`).replace('#include <color_fragment>', towerColor);
+    mood.adapt(shader);
+  };
+  material.customProgramCacheKey = () => `towers-${mood.name}`;
+  return material;
+}
+
+export function duskSkirt(): THREE.Mesh {
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: breeze, uPuffs: { value: puffsTexture() } },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+        gl_Position = projectionMatrix * viewMatrix * vec4(vWorld, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uTime;
+      varying vec3 vWorld;
+      ${mistDeclared}
+      void main() {
+        ${seenAbove}
+        gl_FragColor = vec4(underMist(vec3(0.07, 0.15, 0.12), vWorld, above, 1.0, 1.0), 1.0);
+      }`,
+  });
+  const skirt = new THREE.Mesh(new THREE.PlaneGeometry(SKIRT.size, SKIRT.size).rotateX(-Math.PI / 2), material);
+  skirt.position.y = -SKIRT.depth;
+  skirt.frustumCulled = false;
+  return skirt;
+}

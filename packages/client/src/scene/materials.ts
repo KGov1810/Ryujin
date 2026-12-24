@@ -168,7 +168,7 @@ const detail = kept(drawDetail);
 export const softLight = kept(() => drawGlow(false));
 export const wisp = kept(() => drawGlow(true));
 
-const placeInWorld = `
+export const placeInWorld = `
   vec4 spot = vec4(transformed, 1.0);
   #ifdef USE_INSTANCING
     spot = instanceMatrix * spot;
@@ -186,7 +186,7 @@ const veilFrom = (mist: string): string => `
   #endif
 `;
 
-const declared = `
+export const declared = `
   uniform sampler2D uMarks;
   uniform sampler2D uDetail;
   uniform vec4 uArea;
@@ -195,7 +195,14 @@ const declared = `
   varying vec2 vMarks;
 `;
 
-type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
+export type Shader = Parameters<THREE.Material['onBeforeCompile']>[0];
+
+export interface Mood {
+  name: string;
+  adapt(shader: Shader): void;
+}
+
+const keyOf = (name: string, mood?: Mood): string => (mood ? `${name}-${mood.name}` : name);
 
 function placeUnderMist(shader: Shader, marks: Marks, mist = 'texture2D(uMarks, vMarks).a'): void {
   const { x, z, width, depth } = marks.area;
@@ -225,8 +232,8 @@ const groundColor = `
 
 const freeWith = (material: THREE.Material, marks: Marks): void => material.addEventListener('dispose', () => marks.texture.dispose());
 
-export function groundMaterial(biome: Biome, marks: Marks, zoom = 1): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial();
+export function groundMaterial(biome: Biome, marks: Marks, zoom = 1, mood?: Mood): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ fog: !mood });
   const tint = (value: string): { value: THREE.Color } => ({ value: new THREE.Color(value) });
   material.onBeforeCompile = (shader) => {
     placeUnderMist(shader, marks, 'marks.a');
@@ -235,8 +242,9 @@ export function groundMaterial(biome: Biome, marks: Marks, zoom = 1): THREE.Mesh
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vUpright;\nuniform float uZoom;\nuniform vec3 uGround, uGroundLight, uWild, uBloom, uPath, uRock;')
       .replace('#include <color_fragment>', groundColor);
+    mood?.adapt(shader);
   };
-  material.customProgramCacheKey = () => 'ground';
+  material.customProgramCacheKey = () => keyOf('ground', mood);
   freeWith(material, marks);
   return material;
 }
@@ -248,29 +256,30 @@ const swaying = `
   #endif
 `;
 
-function propMaterial(marks: Marks, name: string, parameters: THREE.MeshLambertMaterialParameters, adapt: (shader: Shader) => void): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, ...parameters });
+function propMaterial(marks: Marks, name: string, parameters: THREE.MeshLambertMaterialParameters, mood: Mood | undefined, adapt: (shader: Shader) => void): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, fog: !mood, ...parameters });
   material.onBeforeCompile = (shader) => {
     placeUnderMist(shader, marks);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 trait;');
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.84 + 0.32 * texture2D(uDetail, (vWorld.xz + vWorld.y * 0.7) * 0.6).b;');
     adapt(shader);
+    mood?.adapt(shader);
   };
-  material.customProgramCacheKey = () => name;
+  material.customProgramCacheKey = () => keyOf(name, mood);
   freeWith(material, marks);
   return material;
 }
 
-export function propMaterials(marks: Marks): THREE.MeshLambertMaterial[] {
+export function propMaterials(marks: Marks, mood?: Mood): THREE.MeshLambertMaterial[] {
   const materials: THREE.MeshLambertMaterial[] = [];
-  materials[SOLID] = propMaterial(marks, 'solid', {}, (shader) => {
+  materials[SOLID] = propMaterial(marks, 'solid', {}, mood, (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGlow;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGlow = trait.x;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vGlow;')
       .replace('#include <opaque_fragment>', 'outgoingLight = mix(outgoingLight, diffuseColor.rgb * 1.15, vGlow);\n#include <opaque_fragment>');
   });
   const opaque = { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor } as const;
-  materials[FOLIAGE] = propMaterial(marks, 'foliage', { map: leaves(), alphaTest: 0.5, alphaToCoverage: true, ...opaque }, (shader) => {
+  materials[FOLIAGE] = propMaterial(marks, 'foliage', { map: leaves(), alphaTest: 0.5, alphaToCoverage: true, ...opaque }, mood, (shader) => {
     shader.vertexShader = shader.vertexShader.replace('#include <begin_vertex>', swaying);
   });
   return materials;
