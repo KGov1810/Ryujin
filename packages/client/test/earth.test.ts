@@ -52,11 +52,11 @@ it.each([[false, 1], [true, 1], [false, 0.5]])('drops each rock on its victim, a
   for (; now < 2; now += 1 / 30) play(1 / 60);
   expect(falls).toHaveLength(7);
   const gapTo = (at: THREE.Vector3, point: THREE.Vector3): number => Math.hypot(at.x - point.x, at.z - point.z);
-  const hits = falls.filter(([at]) => crowd.some((point) => gapTo(at, point) < 0.6));
-  expect(hits.filter(([at]) => gapTo(at, crowd[0]!) < 0.6)).toHaveLength(2);
-  expect(hits.filter(([at]) => gapTo(at, crowd[3]!) < 0.6)).toHaveLength(1);
+  const hits = falls.filter(([at]) => crowd.some((point) => gapTo(at, point) < 0.72));
+  expect(hits.filter(([at]) => gapTo(at, crowd[0]!) < 0.72)).toHaveLength(2);
+  expect(hits.filter(([at]) => gapTo(at, crowd[3]!) < 0.72)).toHaveLength(1);
   expect(hits).toHaveLength(3);
-  expect(hits[0]![0].distanceTo(hits[1]![0])).toBeGreaterThan(0.6);
+  expect(hits[0]![0].distanceTo(hits[1]![0])).toBeGreaterThan(1.2);
   for (const [at, time] of hits) {
     expect(at.y).toBe(0);
     expect(Math.abs(time - fall)).toBeLessThanOrEqual(0.05);
