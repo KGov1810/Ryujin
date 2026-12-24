@@ -59,7 +59,7 @@ const starField = `
 export function celestial({ map, mask }: Model, light: Light, bends: Bends): Celestial {
   const time = { value: 0 };
   const fury = { value: 0 };
-  const material = new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide });
+  const material = new THREE.MeshLambertMaterial({ map });
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uMask: { value: mask }, uTime: time, uFury: fury, uStars: { value: new THREE.Color(light.stars) }, uEdge: { value: new THREE.Color(light.edge) } });
     shader.vertexShader = shader.vertexShader

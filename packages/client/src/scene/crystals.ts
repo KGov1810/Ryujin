@@ -14,7 +14,6 @@ const palettes = {
   rock: ['#3b3f47', '#8b9099'],
   coral: ['#e2583c', '#ffa684'],
   bone: ['#8a7c5c', '#f1e8cf'],
-  thorn: ['#3f7a1e', '#b5e05a'],
   obsidian: ['#120a0c', '#43201a'],
   gem: ['#0a4f94', '#1fc4bd'],
   arc: ['#18cfe6', '#5a7dff'],
@@ -23,7 +22,7 @@ const palettes = {
 
 export type CrystalElement = keyof typeof palettes;
 
-const dull: ReadonlySet<CrystalElement> = new Set(['stone', 'rock', 'iron', 'coral', 'bone', 'thorn', 'obsidian']);
+const dull: ReadonlySet<CrystalElement> = new Set(['stone', 'rock', 'iron', 'coral', 'bone', 'obsidian']);
 const gems: ReadonlySet<CrystalElement> = new Set(['gem', 'arc', 'prism']);
 const DULL = 2;
 const THROWN = 4;

@@ -80,8 +80,8 @@ function crackle(effects: Effects, at: THREE.Vector3, count: number): void {
 
 /** A branching burn: white-gold where the bolt lands, then cooling to soot. */
 function burn(effects: Effects, at: THREE.Vector3, radius: number, soot = 0): void {
-  if (soot > 0) effects.rings.burst('stone', footOf(at), radius * 1.1, soot, 0, 'roots');
-  effects.rings.burst('storm', footOf(at), radius, 0.6, 0, 'roots');
+  if (soot > 0) effects.rings.burst('stone', footOf(at), radius * 1.1, soot);
+  effects.rings.burst('storm', footOf(at), radius, 0.6);
 }
 
 function glow(effects: Effects, at: THREE.Vector3, size: number, span: number): void {

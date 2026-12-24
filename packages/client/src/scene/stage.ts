@@ -22,7 +22,11 @@ export class Stage {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false;
-    canvas.addEventListener('webglcontextrestored', () => this.refreshShadows());
+    this.speedUpFlat();
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.speedUpFlat();
+      this.refreshShadows();
+    });
     this.scene.background = this.sky;
     this.scene.fog = this.fog;
     const { sun } = this;
@@ -35,6 +39,12 @@ export class Stage {
     Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 45 });
     for (const light of [this.shade, sun]) light.layers.enable(SCENERY);
     this.scene.add(this.shade, sun, sun.target, this.backdrop.object);
+  }
+
+  /** Safari is slow to find the last corner of each triangle; the values that need it are the same at every corner. */
+  private speedUpFlat(): void {
+    const vertex = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
+    vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);
   }
 
   applyBiome({ sky, mist, sun, shade }: Biome): void {

@@ -39,8 +39,6 @@ const BOLTS = 10;
 const BEAT = 0.3;
 const FLOOR = 0.2;
 const NEIGHBOUR = 1.9;
-// cells a common soldier walks in a second
-const MARCH = 0.8;
 
 // a gem that leans towards the camera is seen from its tip, as a ball: they lean sideways and a little away
 const leaning = (side: number, lean: number, height: number): THREE.Vector3 => new THREE.Vector3(side * lean, 1, -Math.abs(lean) * between(0.15, 0.6)).multiplyScalar(height);
@@ -114,20 +112,6 @@ function ricochet(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, hop:
 
 const nextOf = (road: Road, cell: Road[number]): Road[number] | undefined => road.find((other) => Math.round(cell.order - other.order) === 1 && gap(cell.at, other.at) < NEIGHBOUR);
 
-/** Where an enemy will be, if it keeps walking along the road. */
-function ahead(road: Road, at: THREE.Vector3, seconds: number): THREE.Vector3 {
-  const place = at.clone();
-  let cell = road.toSorted((a, b) => gap(a.at, at) - gap(b.at, at))[0];
-  if (!cell || gap(cell.at, at) > NEIGHBOUR) return place;
-  for (let left = MARCH * seconds; left > 0; left--) {
-    const next = nextOf(road, cell);
-    if (!next) break;
-    place.addScaledVector(footOf(next.at).sub(footOf(cell.at)), Math.min(1, left));
-    cell = next;
-  }
-  return place;
-}
-
 interface Spear {
   foot: THREE.Vector3;
   tip: THREE.Vector3;
@@ -136,10 +120,10 @@ interface Spear {
 }
 
 /** Finds each crystal a free spot beside its enemy, clear of the road, the dragons and the other crystals. */
-function plant({ points, place, center, dragons, road }: Cast): Spear[] {
+function plant({ points, walks, place, center, dragons, road }: Cast): Spear[] {
   const aims = points.length > 0 ? points.slice(0, MOST) : [place];
   const count = Math.max(FEWEST, aims.length);
-  const walked = aims.map((aim) => ahead(road, aim, SLAM / 2));
+  const walked = aims.map((aim, i) => walks[i]?.(SLAM / 2) ?? aim);
   const lane = road.flatMap((cell) => {
     const next = nextOf(road, cell);
     return next ? [0, 0.25, 0.5, 0.75].map((share) => cell.at.clone().lerp(next.at, share)) : [cell.at];
@@ -226,7 +210,7 @@ export const hibana: Spell = {
     else effects.later(i * BOUNCE, () => ricochet(effects, start, to, i));
   }),
   power: (effects, cast) => {
-    const { center, points, road } = cast;
+    const { center, walks } = cast;
     const spears = plant(cast);
     const web = webOf(spears);
     const middle = middleOf(spears.length > 0 ? spears.map(({ foot }) => foot) : [center]);
@@ -237,7 +221,7 @@ export const hibana: Spell = {
     weave(effects, web);
     spears.forEach((spear, i) => {
       const hit = (at: number, height: number): void => effects.later(at, () => {
-        const enemy = points.map((point) => ahead(road, point, at)).toSorted((a, b) => gap(a, spear.foot) - gap(b, spear.foot))[0];
+        const enemy = walks.map((walk) => walk(at)).toSorted((a, b) => gap(a, spear.foot) - gap(b, spear.foot))[0];
         if (enemy) strike(effects, spear, above(enemy, height), i);
       });
       hit(spear.land, CHEST);

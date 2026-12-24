@@ -17,12 +17,13 @@ export interface Trace {
 
 export const roadAt = (z: number): Cast['road'] => Array.from({ length: 28 }, (_, order) => ({ at: new THREE.Vector3(order - 14, -0.12, z), order }));
 
-export const shotAt = (points: Shot['points'], change: Partial<Shot> = {}): Shot => ({ road: roadAt(2), from: new THREE.Vector3(0, 2, 0), center: new THREE.Vector3(), radius: 2.6, points, special: false, heat: 0, ...change });
+export const shotAt = (points: Shot['points'], change: Partial<Shot> = {}): Shot => ({ road: roadAt(2), from: new THREE.Vector3(0, 2, 0), center: new THREE.Vector3(), radius: 2.6, points, walks: points.map((at) => () => at.clone()), special: false, heat: 0, ...change });
 
 export const castAt = (points: THREE.Vector3[], change: Partial<Cast> = {}): Cast => ({
   center: new THREE.Vector3(),
   radius: 6,
   points,
+  walks: points.map((at) => () => at.clone()),
   rocks: [],
   strays: 0,
   fall: 1,
@@ -41,9 +42,11 @@ export async function openStage() {
   const { Crystals } = await import('../src/scene/crystals.ts');
   const { Sparks } = await import('../src/scene/sparks.ts');
   const { Streams } = await import('../src/scene/streams.ts');
-  const { Pieces } = await import('../src/scene/pieces.ts');
+  const { Pieces, pieceShapes } = await import('../src/scene/pieces.ts');
+  const { Spreads } = await import('../src/scene/spreads.ts');
   const { attacks, powers } = await import('../src/scene/spells.ts');
   const effects = new Effects();
+  effects.pieces.fill(new Map(pieceShapes.map((shape) => [shape, new THREE.BoxGeometry()])));
   const play = (seconds: number): void => {
     for (let t = 0; t < seconds; t += FRAME) effects.update(FRAME);
   };
@@ -67,7 +70,7 @@ export async function openStage() {
     play(seconds);
     const { burst, mark, emit, link, sprout, toss } = spies;
     const result: Trace = {
-      rings: [...burst.mock.calls.map(([element, , , , , look]) => look ?? Rings.lookOf(element)), ...mark.mock.calls.map(([kind]) => `mark:${kind}`)],
+      rings: [...burst.mock.calls.map(([element]) => element), ...mark.mock.calls.map(([kind]) => `mark:${kind}`)],
       sparks: emit.mock.calls.map(([{ look }]) => look),
       ribbons: (['trail', 'orbit', 'beam', 'blade'] as const).flatMap((path) => spies[path].mock.calls.map(() => path)),
       crystals: [...[...link.mock.calls, ...sprout.mock.calls].map(([element]) => element), ...toss.mock.calls.map(([element]) => `toss:${element}`)],
@@ -82,7 +85,7 @@ export async function openStage() {
     effects,
     play,
     trace,
-    pools: { rings: Rings, sparks: Sparks, ribbons: Ribbons, crystals: Crystals, streams: Streams },
+    pools: { rings: Rings, sparks: Sparks, ribbons: Ribbons, crystals: Crystals, streams: Streams, spreads: Spreads },
     attackOf: (id: DragonId, shot: Shot) => trace((stage) => attacks[id](stage, shot)),
     powerOf: (id: DragonId, cast: Cast) => trace((stage) => powers[id](stage, cast)),
     attacks,

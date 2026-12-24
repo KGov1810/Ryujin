@@ -18,7 +18,7 @@ const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x
 const onRoad = (...places: number[]): THREE.Vector3[] => places.map((x, i) => new THREE.Vector3(x, 0, ROAD_LINE + (i % 3) * 0.25 - 0.25));
 
 const scenes: Record<string, Cast> = {
-  'spread over the map': castAt(onRoad(-13, -9, -8.4, -3, 0, 1.5, 7, 13)),
+  'spread over the map': castAt(onRoad(-10, -8, -7.4, -3, 0, 1.5, 7, 10)),
   'clumped together': castAt(onRoad(0, 0.3, 0.5, 0.8, 1, 1.2, 1.5, 1.7)),
   'in a file': castAt(onRoad(-6.5, -4.7, -2.5, -0.8, 1.1, 3, 4.6, 5.9)),
   'only one': castAt(onRoad(2)),

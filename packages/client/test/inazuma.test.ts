@@ -19,7 +19,7 @@ it('bounces a gold bolt that burns a branching mark under each enemy', async () 
   expect(Math.max(...link.mock.calls.map(([, , , width]) => width))).toBeGreaterThanOrEqual(0.18);
   for (const [, , , , span] of link.mock.calls) expect(span).toBeGreaterThanOrEqual(0.35);
   play(0.3);
-  expect(burst.mock.calls.filter(([element, , , , , look]) => element === 'storm' && look === 'roots')).toHaveLength(5);
+  expect(burst.mock.calls.filter(([element]) => element === 'storm')).toHaveLength(5);
   expect(link.mock.calls.map(([element]) => element)).toContain('storm');
   expect(quake).not.toHaveBeenCalled();
 });

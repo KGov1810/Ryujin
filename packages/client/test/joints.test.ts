@@ -8,7 +8,7 @@ import type { Rig } from '../src/scene/joints.ts';
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
-const { rigs, joint } = await import('../src/scene/joints.ts');
+const { rigs, joint, weigh } = await import('../src/scene/joints.ts');
 const { gaits } = await import('../src/scene/hunters.ts');
 
 type Walker = Exclude<EnemyKind, 'glider'>;
@@ -61,12 +61,21 @@ function nearest(shape: string, at: At): number {
 
 const all = [...walkers.map((kind) => `built ${kind}`), ...sculpted.map((kind) => `sculpted ${kind}`)];
 
+const rigOf = (shape: string): Rig => {
+  const [source, kind] = shape.split(' ') as ['built' | 'sculpted', Walker];
+  return rigs[kind][source]!;
+};
+
 it.each(all)('%s: every weight stays between 0 and 1', (shape) => {
-  for (const name of names) {
-    const { array, itemSize, count } = shapes.get(shape)!.getAttribute(name);
-    expect([itemSize, count]).toEqual([4, shapes.get(shape)!.getAttribute('position').count]);
-    expect(array).toBeInstanceOf(Uint8Array);
+  const position = shapes.get(shape)!.getAttribute('position');
+  const rig = rigOf(shape);
+  const outside: number[] = [];
+  for (let i = 0; i < position.count; i++) {
+    const weights = weigh(new THREE.Vector3().fromBufferAttribute(position, i), rig);
+    expect(weights).toHaveLength(12);
+    outside.push(...weights.filter((weight) => !(weight >= 0 && weight <= 1)));
   }
+  expect(outside).toEqual([]);
 });
 
 const RIGHT = [1, 0, 1, 1];
@@ -141,17 +150,19 @@ const footed = all.filter((shape) => shape !== 'built healer');
 
 it.each(footed)('%s: each foot follows its own leg entirely', (shape) => {
   const position = shapes.get(shape)!.getAttribute('position');
-  let [left, right] = [0, 0];
+  let planted = 0;
   for (let i = 0; i < position.count; i++) {
     const { legs, arms } = weightsAt(shape, i);
     if (position.getY(i) > 0.02 || arms[2]! > 0) continue;
     expect([[1, 0], [0, 1]]).toContainEqual(legs.slice(0, 2));
     expect(legs[2]).toBe(1);
-    if (legs[0] === 1) left += 1;
-    else right += 1;
+    planted += 1;
   }
-  expect(left).toBeGreaterThan(0);
-  expect(right + (shape === 'sculpted runner' || shape === 'sculpted swarm' ? 1 : 0)).toBeGreaterThan(0);
+  expect(planted).toBeGreaterThan(0);
+  rigOf(shape).legs.forEach(({ toe }, leg) => {
+    const { legs } = weightsAt(shape, nearest(shape, [...toe]));
+    expect(legs.slice(0, 3), `leg ${leg}`).toEqual(leg % 2 === 0 ? [1, 0, 1] : [0, 1, 1]);
+  });
 });
 
 describe.each(walkers)('%s', (kind) => {

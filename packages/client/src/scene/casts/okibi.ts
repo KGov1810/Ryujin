@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import { above, footOf, QUARTER, roadPath } from './ground.ts';
-import type { Cast, Road, Spell } from './spell.ts';
+import type { Cast, Road, Spell, Walk } from './spell.ts';
 
 const EMBERS = ['#ffc23a', '#ff8a1e', '#ff5a12'];
 const SMOKE = '#54453c';
@@ -104,7 +104,7 @@ function smoke(effects: Effects, at: THREE.Vector3, size: number, span: number):
 }
 
 /** Little flames that ride on an enemy while he walks away. */
-function burn(effects: Effects, walkerAt: (seconds: number) => THREE.Vector3, moments: readonly number[]): void {
+function burn(effects: Effects, walkerAt: Walk, moments: readonly number[]): void {
   for (const moment of moments) effects.later(moment, () => {
     const at = walkerAt(moment);
     const velocity = walkerAt(moment + 0.3).sub(at).divideScalar(0.3).setY(0.55);
@@ -113,36 +113,8 @@ function burn(effects: Effects, walkerAt: (seconds: number) => THREE.Vector3, mo
 }
 
 const NEIGHBOUR = 1.9;
-// cells a common soldier walks in a second
-const MARCH = 0.8;
 
 const nextOf = (road: Road, cell: Road[number]): Road[number] | undefined => road.find((other) => Math.round(cell.order - other.order) === 1 && gap(cell.at, other.at) < NEIGHBOUR);
-
-type Walk = (at: THREE.Vector3, seconds: number) => THREE.Vector3;
-
-/** Where an enemy will be, if it keeps walking along the road. */
-function walkOf(road: Road): Walk {
-  const stretches = road.flatMap((cell) => {
-    const next = nextOf(road, cell);
-    return next ? [new THREE.Line3(footOf(cell.at), footOf(next.at))] : [];
-  });
-  return (at, seconds) => {
-    const foot = footOf(at);
-    const away = (line: THREE.Line3): number => line.closestPointToPoint(foot, true, new THREE.Vector3()).distanceTo(foot);
-    const start = stretches.toSorted((a, b) => away(a) - away(b))[0];
-    if (!start || away(start) > NEIGHBOUR) return at.clone();
-    const offset = at.clone().sub(start.closestPointToPoint(foot, true, new THREE.Vector3()));
-    let line: THREE.Line3 = start;
-    let gone = start.closestPointToPointParameter(foot, true) + MARCH * seconds;
-    for (; gone > 1; gone--) {
-      const { end } = line;
-      const following = stretches.find((other) => other.start.equals(end));
-      if (!following) break;
-      line = following;
-    }
-    return line.at(Math.min(1, gone), new THREE.Vector3()).add(offset);
-  };
-}
 
 /** Lays the film on the map: its road lies along the stretch nearest to the dragon. */
 function layOut({ center, road }: Cast): Place {
@@ -207,7 +179,7 @@ function wildfire(effects: Effects, touch: THREE.Vector3, spots: readonly Spot[]
 }
 
 export const okibi: Spell = {
-  attack: (effects, { from, center, points, road }) => {
+  attack: (effects, { from, center, points, walks }) => {
     const home = footOf(center);
     const reach = footOf(points[0]).sub(home);
     const aim = Math.atan2(reach.z, reach.x);
@@ -228,30 +200,28 @@ export const okibi: Spell = {
     AFTER.forEach(([bearing, share, height], i) => effects.later(0.2 + 0.03 * i, () => lick(effects, on(bearing, share), height, 0.55)));
     effects.several(8, (share) => effects.later(share * 0.4, () => ember(effects, on(spread(0.42), between(0.4, 1), 0.2))));
     effects.several(3, (share) => effects.later(0.45 + share * 0.2, () => smoke(effects, on(spread(0.3), between(0.5, 0.9)), 0.42, 0.6)));
-    const walk = walkOf(road);
-    for (const point of points.slice(0, 4)) burn(effects, (seconds) => walk(above(point, -0.4), seconds), [0.25, 0.5, 0.75]);
+    for (const walk of walks.slice(0, 4)) burn(effects, (seconds) => above(walk(seconds), -0.4), [0.25, 0.5, 0.75]);
   },
   power: (effects, cast) => {
-    const { center, radius, points, road } = cast;
+    const { center, radius, points, walks } = cast;
     const place = layOut(cast);
     const home = footOf(center);
     const touch = place(...TOUCH);
     const spots = [{ at: home, width: 1.4 }, ...laneSpots(cast), ...CLAWS.flatMap(({ path, root }) => spotsAlong(path.map((spot) => place(...spot)), (_, share) => THREE.MathUtils.lerp(root * SIZE, TIP, share)))];
     const broad = spots.filter(({ width }) => width > BROAD);
     const heading = points[0] ? Math.atan2(points[0].x - center.x, points[0].z - center.z) : 0;
-    const walk = walkOf(road);
     flare(effects, TAIL.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), heading).add(center), touch);
     effects.later(IGNITION, () => {
       effects.spreads.cover('scorch', spots.map(({ at }) => at), { ...FIRE, from: touch, width: spots.map(({ width }) => width) });
       effects.quake(center, radius * ZONE, 0.35);
     });
-    wildfire(effects, touch, broad, (seconds) => points.map((point) => walk(point, seconds)));
+    wildfire(effects, touch, broad, (seconds) => walks.map((walk) => walk(seconds)));
     effects.several(50, (share) => effects.later(IGNITION + 0.1 + share * 1.2, () => ember(effects, above(pick(broad).at, 0.2))));
     effects.several(16, (share) => effects.later(0.95 + share * 0.7, () => smoke(effects, pick(broad).at, between(0.45, 0.65), 0.8)));
-    points.slice(0, BURNING).forEach((point) => {
+    points.slice(0, BURNING).forEach((point, i) => {
       const start = IGNITION + gap(touch, point) * FRONT;
       const moments = Array.from({ length: Math.floor((OUT - 0.38 - start) / 0.17) }, (_, i) => start + i * 0.17);
-      burn(effects, (seconds) => walk(point, seconds), moments);
+      burn(effects, walks[i]!, moments);
     });
   },
 };

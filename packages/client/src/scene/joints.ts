@@ -446,7 +446,7 @@ function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, so
 
 const closest = <T,>(items: readonly T[], away: (item: T) => number): T => items.reduce((best, item) => (away(item) < away(best) ? item : best));
 
-function weigh(spot: THREE.Vector3, rig: Rig): number[] {
+export function weigh(spot: THREE.Vector3, rig: Rig): number[] {
   const { part } = closest(rig.volumes, ({ away }) => away(spot));
   const [kind, side] = part.split(' ') as [string, Side | undefined];
   const quadruped = rig.legs.length > 2;

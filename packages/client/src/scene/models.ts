@@ -64,6 +64,8 @@ export function modelOf(name: ModelName): HunterModel | null {
   return readyModel(name);
 }
 
+export function readyModel(name: DragonId): Model | null;
+export function readyModel(name: ModelName): HunterModel | null;
 export function readyModel(name: ModelName): HunterModel | null {
   return ready.get(name) ?? null;
 }

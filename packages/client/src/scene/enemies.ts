@@ -169,6 +169,7 @@ const DRAG = 0.4;
 const STRETCH = 0.5;
 const SHUDDER = 0.1;
 const SINK = 0.12;
+const MOVES: ReadonlySet<Reaction> = new Set(['toss', 'shake', 'pull']);
 
 interface Act {
   reaction: Reaction;
@@ -205,7 +206,8 @@ export class EnemyCrowd {
   private readonly singed = new Set<number>();
   private readonly poses = new Map<number, Pose>();
   private readonly slides = new Map<number, { offset: number; left: number }>();
-  private readonly acts = new Map<number, Act>();
+  private readonly moves = new Map<number, Act>();
+  private readonly tints = new Map<number, Act>();
   private readonly hops = new Map<number, number>();
   private readonly places = new Map<number, THREE.Vector3>();
   land: (x: number, z: number) => number = () => GROUND;
@@ -234,7 +236,7 @@ export class EnemyCrowd {
   }
 
   clear(): void {
-    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.acts, this.hops, this.places]) kept.clear();
+    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places]) kept.clear();
   }
 
   remember(battle: Battle): void {
@@ -282,8 +284,11 @@ export class EnemyCrowd {
 
   react(id: number, reaction: Reaction, toward: THREE.Vector3): void {
     if (!this.previous.has(id) && !this.poses.has(id)) return;
-    if (this.acts.get(id)?.reaction === reaction) return;
-    this.acts.set(id, { reaction, age: 0, toward: toward.clone() });
+    const isMove = MOVES.has(reaction);
+    const acts = isMove ? this.moves : this.tints;
+    const running = acts.get(id)?.reaction;
+    if (running === reaction || (isMove && running)) return;
+    acts.set(id, { reaction, age: 0, toward: toward.clone() });
     if (reaction === 'smoulder') this.singed.add(id);
     const pose = this.poses.get(id);
     if (reaction === 'freeze' && pose && !isCalm()) pose.struck = Infinity;
@@ -297,12 +302,12 @@ export class EnemyCrowd {
     }
   }
 
-  private actOf(id: number, elapsed: number): Act | undefined {
-    const act = this.acts.get(id);
+  private actOf(acts: Map<number, Act>, id: number, elapsed: number): Act | undefined {
+    const act = acts.get(id);
     if (!act) return undefined;
     act.age += elapsed;
     if (act.age < LASTS[act.reaction]) return act;
-    this.acts.delete(id);
+    acts.delete(id);
     return undefined;
   }
 
@@ -316,7 +321,7 @@ export class EnemyCrowd {
   }
 
   private forget(alive: ReadonlySet<number>): void {
-    for (const map of [this.acts, this.hops, this.places]) for (const id of map.keys()) if (!alive.has(id)) map.delete(id);
+    for (const map of [this.moves, this.tints, this.hops, this.places]) for (const id of map.keys()) if (!alive.has(id)) map.delete(id);
   }
 
   heightOf(id: number): number {
@@ -385,8 +390,10 @@ export class EnemyCrowd {
       at.x += direction.z * side * 0.55;
       at.z -= direction.x * side * 0.55;
       const altitude = this.altitudeOf(enemy);
-      const act = this.actOf(enemy.id, elapsed);
-      const moving = calm ? undefined : act;
+      const move = this.actOf(this.moves, enemy.id, elapsed);
+      const tint = this.actOf(this.tints, enemy.id, elapsed);
+      const moving = calm ? undefined : move;
+      const tinted = calm ? undefined : tint;
       const wave = moving ? Math.sin((Math.PI * moving.age) / LASTS[moving.reaction]) : 0;
       let lift = this.hopOf(enemy.id, elapsed);
       let stretch = 0;
@@ -394,7 +401,7 @@ export class EnemyCrowd {
       if (altitude === 0) this.places.set(enemy.id, at.clone());
       if (moving?.reaction === 'toss' && altitude === 0) lift = Math.max(lift, wave * TOSS);
       if (widths[enemy.kind]) lift /= 2;
-      if (moving?.reaction === 'sicken') at.y -= SINK * envelopeOf(moving);
+      if (tinted?.reaction === 'sicken') at.y -= SINK * envelopeOf(tinted);
       if (moving?.reaction === 'shake') {
         const shudder = Math.sin(moving.age * 55) * SHUDDER * (1 - moving.age / LASTS.shake);
         at.x += direction.z * shudder;
@@ -421,9 +428,9 @@ export class EnemyCrowd {
       }
       body.setMatrixAt(slot, matrix.setPosition(at.x, at.y + hop + lift, at.z));
       const length = lengthOf(enemy.id);
-      const { struck, daze, halt, gust } = this.poseOf(enemy, enemy.progress === before, moving?.reaction === 'freeze', elapsed, time);
+      const { struck, daze, halt, gust } = this.poseOf(enemy, enemy.progress === before, tinted?.reaction === 'freeze', elapsed, time);
       let step = calm ? 0 : wrap(progress / (cycles[enemy.kind] * length) + enemy.id * 0.381, 1);
-      if (moving?.reaction === 'freeze') step = moving.stride ??= step;
+      if (tinted?.reaction === 'freeze') step = tinted.stride ??= step;
       body.geometry.getAttribute('stride').setXY(slot, step, length);
       if (calm) body.geometry.getAttribute('jolt').setXYZW(slot, 0, 0, 1, 0);
       else body.geometry.getAttribute('jolt').setXYZW(slot, jerkOf(struck), daze, halt, gust);
@@ -438,11 +445,11 @@ export class EnemyCrowd {
       else if (enemy.poisonTicks > 0) color.setRGB(0.75, 1.7 + pulse * 0.3, 0.45);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
       else color.setRGB(1, 1, 1);
-      if (act && flash <= 0 && enemy.stunTicks === 0) {
-        if (act.reaction === 'freeze') color.copy(FROZEN);
-        if (act.reaction === 'char' || act.reaction === 'smoulder') color.lerp(CHARRED, envelopeOf(act));
-        if (act.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(act));
-        if (act.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(act));
+      if (tint && flash <= 0 && enemy.stunTicks === 0) {
+        if (tint.reaction === 'freeze') color.copy(FROZEN);
+        if (tint.reaction === 'char' || tint.reaction === 'smoulder') color.lerp(CHARRED, envelopeOf(tint));
+        if (tint.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(tint));
+        if (tint.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(tint));
       }
       body.setColorAt(slot, color);
       if (flash > 0) this.flashes.set(enemy.id, flash - elapsed);
@@ -479,8 +486,9 @@ export class EnemyCrowd {
     this.settle(elapsed);
     this.request(counts);
     for (const kind of kinds) {
-      this.commit(this.bodies[kind], counts[kind]);
-      for (const name of ['stride', 'jolt']) this.bodies[kind].geometry.getAttribute(name).needsUpdate = true;
+      const body = this.bodies[kind];
+      this.commit(body, counts[kind]);
+      if (counts[kind] > 0) for (const name of ['stride', 'jolt']) this.send(body.geometry.getAttribute(name) as THREE.BufferAttribute, counts[kind]);
     }
     this.commit(this.shadows, battle.enemies.length);
     this.commit(this.auras, auras);
@@ -490,7 +498,14 @@ export class EnemyCrowd {
 
   private commit(instances: THREE.InstancedMesh, count: number): void {
     instances.count = count;
-    instances.instanceMatrix.needsUpdate = true;
-    if (instances.instanceColor) instances.instanceColor.needsUpdate = true;
+    if (count === 0) return;
+    this.send(instances.instanceMatrix, count);
+    if (instances.instanceColor) this.send(instances.instanceColor, count);
+  }
+
+  private send(attribute: THREE.BufferAttribute, count: number): void {
+    attribute.clearUpdateRanges();
+    attribute.addUpdateRange(0, count * attribute.itemSize);
+    attribute.needsUpdate = true;
   }
 }

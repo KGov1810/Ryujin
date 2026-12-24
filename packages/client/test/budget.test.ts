@@ -63,7 +63,7 @@ it('never cuts an effect short with twenty dragons', async () => {
     const mine = ends.get(this) ?? [];
     ends.set(this, mine);
     const capacity = this.object.geometry.getAttribute('aLife').count;
-    if ((mine[mine.length - capacity] ?? 0) > now) cut.add(nameOf(this));
+    if (mine.filter((end) => end > now).length >= capacity) cut.add(nameOf(this));
     mine.push(now + span);
     add.call(this, span, values);
   });
@@ -113,14 +113,22 @@ it.each(['ryusei', 'kurayami'] as const)('%s strikes where its victims fell, not
   for (const [, at] of burst.mock.calls) expect([at.x, at.z]).toEqual([3, 2]);
 });
 
-it('never cuts a power short when nine dragons cast together', async () => {
+it.each([
+  [['sango', 'inazuma', 'nichirin', 'tsurara', 'dokunuma', 'kodama', 'ryusei', 'kurayami', 'ishigaki']],
+  [['okibi', 'shizuku', 'hibana', 'sango', 'inazuma', 'nichirin', 'tsurara', 'kodama', 'ryusei']],
+] as const)('never cuts a power short when nine dragons cast together: %s', async (team) => {
   const { effects, powers } = await openStage();
   const { Pool } = await import('../src/scene/pool.ts');
-  const add = vi.spyOn(Pool.prototype, 'add');
-  for (const id of ['sango', 'inazuma', 'nichirin', 'tsurara', 'dokunuma', 'kodama', 'ryusei', 'kurayami', 'ishigaki'] as const) powers[id](effects, castAt(crowdOf(20)));
-  for (let time = 0; time < 1.4; time += 1 / 30) effects.update(1 / 30);
-  for (const pool of [effects.rings, effects.crystals, effects.ribbons, effects.sparks, effects.streams]) {
-    const added = add.mock.contexts.filter((context) => context === pool).length;
-    expect(added, pool.constructor.name).toBeLessThanOrEqual(pool.object.geometry.getAttribute('aLife').count);
-  }
+  const add = Pool.prototype.add;
+  const ends = new Map<object, number[]>();
+  let time = 0;
+  vi.spyOn(Pool.prototype, 'add').mockImplementation(function (this: InstanceType<typeof Pool>, span, values) {
+    const living = (ends.get(this) ?? []).filter((end) => end > time);
+    expect(living.length, this.constructor.name).toBeLessThan(this.object.geometry.getAttribute('aLife').count);
+    ends.set(this, [...living, time + span]);
+    add.call(this, span, values);
+  });
+  for (const id of team) powers[id](effects, castAt(crowdOf(20)));
+  for (; time < 2.5; time += 1 / 30) effects.update(1 / 30);
+  for (const pool of [effects.rings, effects.crystals, effects.ribbons, effects.sparks]) expect(ends.has(pool), pool.constructor.name).toBe(true);
 });

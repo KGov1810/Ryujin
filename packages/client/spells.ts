@@ -49,7 +49,7 @@ const level = {
 const { ground, path, sky, sun, shade } = biomes.forest;
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true });
 renderer.setSize(SIZE, SIZE, false);
 
 let seed = 1;
@@ -157,6 +157,7 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
       center: center.clone(),
       radius: ((power.range ?? 0) + 0.5) * CELL,
       points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ? [] : bolts,
+      walks: bolts.map((at) => () => at.clone()),
       rocks: power.rocks ? soldiers.slice(0, 4).flatMap((at) => [at.clone(), at.clone()]).slice(0, 6) : [],
       strays: power.rocks ? 2 : 0,
       fall: (power.rocks?.delay ?? 0) / 20,
@@ -166,14 +167,14 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
     });
   } else {
     view.attack(first!);
-    attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: (Math.min(dragons[id].range, 8) + 0.5) * CELL, points: [first!, ...others], special: act === 'special', heat: HEAT, road });
+    attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: (Math.min(dragons[id].range, 8) + 0.5) * CELL, points: [first!, ...others], walks: [first!, ...others].map((at) => () => at.clone()), special: act === 'special', heat: HEAT, road });
   }
   let time = 0;
   let next = cooldown / 20;
   stops.forEach((moment, index) => {
     for (; time < moment - FRAME / 2; time += FRAME) {
       if (dragons[id].beam && act === 'attack' && time >= next) {
-        attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: 9.5, points: [first!], special: false, heat: HEAT, road });
+        attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: 9.5, points: [first!], walks: [() => first!.clone()], special: false, heat: HEAT, road });
         next += cooldown / 20;
       }
       view.update(FRAME, time);

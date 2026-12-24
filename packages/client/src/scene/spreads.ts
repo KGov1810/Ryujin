@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 import { Pool, noise } from './pool.ts';
 
-const CAPACITY = 256;
+const CAPACITY = 512;
 const STEPS = 12;
 const NEIGHBOURS = 8;
 const EPSILON = 0.01;

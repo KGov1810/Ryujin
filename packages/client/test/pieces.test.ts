@@ -89,6 +89,12 @@ it('casts one shadow drawing per shape, as many as there are pieces', async () =
   expect([others.length, shadow!.count, shadow!.geometry === mesh.geometry, shadow!.instanceMatrix === mesh.instanceMatrix]).toEqual([0, 3, true, true]);
 });
 
+it('spares the drawing of a shadow nobody would see', async () => {
+  const { pieces, meshOf } = await openPieces();
+  pieces.show('leaf', here, { size: 1, span: 1 });
+  expect(meshOf('leaf').children).toHaveLength(0);
+});
+
 it('gives the place of a finished piece to the next one', async () => {
   const { pieces, meshOf } = await openPieces();
   pieces.show('star', here, { size: 1, span: 0.2 });

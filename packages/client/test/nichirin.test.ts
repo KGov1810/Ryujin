@@ -73,15 +73,15 @@ it('sends its rays from the mouth of its last attack', async () => {
   for (const [, from] of beam.mock.calls) expect(from.distanceTo(MOUTH)).toBeLessThan(0.01);
 });
 
-it('follows an enemy who walks along the road', async () => {
+it('follows an enemy wherever he walks', async () => {
   const { effects, play, powers, beam } = await watch();
   const walker = new THREE.Vector3(3, 0.4, 2);
-  powers.nichirin(effects, castAt([walker]));
+  powers.nichirin(effects, castAt([walker], { walks: [(seconds) => walker.clone().setX(walker.x - 1.6 * seconds)] }));
   play(1.5);
   const reached = beam.mock.calls.map(([, , to]) => to);
   const steps = reached.map((to) => flat(to, walker));
   expect(steps).toEqual(steps.toSorted((a, b) => a - b));
-  expect(steps.at(-1)).toBeCloseTo(1.06, 1);
+  expect(steps.at(-1)).toBeCloseTo(1.6 * 1.32, 1);
   for (const to of reached) expect(to.x).toBeLessThan(walker.x);
 });
 

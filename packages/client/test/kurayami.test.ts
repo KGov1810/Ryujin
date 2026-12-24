@@ -73,7 +73,7 @@ it('tears the road open lengthwise where the enemies meet, then shuts', async ()
   expect(Math.abs(widest.path[0]!.z - widest.path.at(-1)!.z)).toBeLessThan(1);
   const last = streams.toSorted((a, b) => b.time + b.style.span - a.time - a.style.span)[0]!;
   expect(last.style.width).toBeLessThan(widest.style.width / 3);
-  expect(burst.mock.calls.every(([, , , , , look]) => !['swirl', 'eclipse'].includes(look ?? ''))).toBe(true);
+  expect(burst.mock.calls.every(([element]) => element === 'dust')).toBe(true);
 });
 
 it('raises torn lips along both shores, folded outwards, gone before the tear is shut', async () => {
