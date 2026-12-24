@@ -3,6 +3,7 @@ import type { DragonId } from '@ryujin/sim';
 import { dokunuma } from './casts/dokunuma.ts';
 import { gaikotsu } from './casts/gaikotsu.ts';
 import { hayate } from './casts/hayate.ts';
+import { hibana } from './casts/hibana.ts';
 import { inazuma } from './casts/inazuma.ts';
 import { ishigaki } from './casts/ishigaki.ts';
 import { kazan } from './casts/kazan.ts';
@@ -29,11 +30,6 @@ const okibi: Spell = {
 const shizuku: Spell = {
   attack: (effects, { from, points }) => effects.lob('water', from, points[0]),
   power: (effects, { center, radius, points }) => effects.surge('water', center, radius, points),
-};
-
-const hibana: Spell = {
-  attack: (effects, { from, points }) => effects.strike('lightning', [from, ...points]),
-  power: (effects, { points }) => effects.storm('lightning', points),
 };
 
 const spells: Readonly<Record<DragonId, Spell>> = {

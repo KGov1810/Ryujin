@@ -157,7 +157,8 @@ const GUST = 20 * Math.PI;
 const CHARRED = new THREE.Color(0.16, 0.12, 0.1);
 const SICKLY = new THREE.Color(0.8, 1.9, 0.7);
 const ROTTEN = new THREE.Color(1.5, 0.6, 2);
-const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6 };
+const CRYSTAL = new THREE.Color(0.45, 2.5, 2.35);
+const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9 };
 const TOSS = 0.5;
 const HOP = 0.35;
 const HOP_HEIGHT = 0.35;
@@ -430,6 +431,7 @@ export class EnemyCrowd {
       if (act && flash <= 0 && enemy.stunTicks === 0) {
         if (act.reaction === 'freeze') color.copy(FROZEN);
         if (act.reaction === 'char') color.lerp(CHARRED, envelopeOf(act));
+        if (act.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(act));
         if (act.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(act));
       }
       body.setColorAt(slot, color);

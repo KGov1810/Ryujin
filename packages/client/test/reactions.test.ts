@@ -18,7 +18,7 @@ beforeEach(() => {
   models.readyModel.mockReturnValue(null);
 });
 
-const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull'];
+const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull', 'crystal'];
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
@@ -56,6 +56,7 @@ async function createCrowd(kind: EnemyKind = 'soldier') {
 
 it('gives each dragon of the spec its reactions, and leaves the quake of Kurogane to the ground', () => {
   expect(reactions).toEqual({
+    hibana: { attack: 'crystal', power: 'crystal' },
     tsurara: { attack: 'freeze', power: 'freeze' },
     dokunuma: { attack: 'sicken', power: 'sicken' },
     nichirin: { attack: 'char', power: 'char' },
@@ -106,6 +107,18 @@ it('holds the walk of a frozen hunter', async () => {
   expect(stride()).toBe(held);
   for (let i = 0; i < 20; i++) show(40);
   expect(stride()).not.toBe(held);
+});
+
+it('turns a hunter to turquoise crystal without stopping its walk', async () => {
+  const { show, stride, color, react } = await createCrowd();
+  show(40);
+  react('crystal');
+  for (let i = 0; i < 3; i++) show(40);
+  const before = stride();
+  show(40);
+  expect(stride()).not.toBe(before);
+  const [red, green, blue] = color();
+  expect(Math.min(green!, blue!)).toBeGreaterThan(red! * 3);
 });
 
 it('stretches a hunter towards the point that pulls it, and sinks a sick one', async () => {
