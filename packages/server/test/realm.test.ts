@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import type { Outcome, Player } from '../src/protocol.ts';
 import { call, callSlowly, finishBattle, FIRST, friends, INVITE, join, me, OLD_RULES, startBattle, startServer, winningRecording } from './harness.ts';
 
+const LONGEST_BODY = 256_000;
+
 startServer();
 
 describe('joining', () => {
@@ -294,12 +296,12 @@ describe('requests', () => {
     expect((await call('/api/join', { body: '{oops' })).status).toBe(400);
     expect((await call('/api/join', { body: 'null' })).status).toBe(400);
     expect((await call('/api/join', { headers: { 'content-type': 'text/plain' } })).status).toBe(415);
-    expect((await call('/api/join', { body: { name: 'x'.repeat(300_000) } })).status).toBe(413);
+    expect((await call('/api/join', { body: { name: 'x'.repeat(LONGEST_BODY) } })).status).toBe(413);
   });
 
   it.each(['/api/summons', '/api/fusions'])('refuses a body far too long on %s', async (path) => {
     const { cookie } = await join('Hana');
-    const { status, body } = await call(path, { cookie, body: { id: crypto.randomUUID(), count: 1, dragon: 'okibi', padding: 'x'.repeat(300_000) } });
+    const { status, body } = await call(path, { cookie, body: { id: crypto.randomUUID(), count: 1, dragon: 'okibi', padding: 'x'.repeat(LONGEST_BODY) } });
     expect([status, body]).toEqual([413, { error: 'request' }]);
   });
 

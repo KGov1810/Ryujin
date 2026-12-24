@@ -49,7 +49,6 @@ async function readText({ body }: Request): Promise<string> {
 
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
   if (!request.headers.get('content-type')?.startsWith('application/json')) throw new Refusal(415, 'request');
-  if (Number(request.headers.get('content-length') ?? 0) > MAX_BODY) throw new Refusal(413, 'request');
   const text = await readText(request);
   try {
     const body: unknown = JSON.parse(text);

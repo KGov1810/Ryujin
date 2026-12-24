@@ -37,6 +37,7 @@ const AWAYS = [1.15, 1.45, 1.8, 2.2, 2.7];
 const LONGEST = 3.7;
 const BOLTS = 10;
 const BEAT = 0.3;
+const KINKS = 18;
 const FLOOR = 0.2;
 const NEIGHBOUR = 1.9;
 
@@ -186,9 +187,10 @@ function strike(effects: Effects, spear: Spear, target: THREE.Vector3, hue: numb
 }
 
 function weave(effects: Effects, web: readonly [Spear, Spear][]): void {
+  const most = Math.min(5, Math.floor(KINKS / web.length));
   const hold = ({ foot }: Spear): THREE.Vector3 => foot.clone().add(around(between(0, FULL_TURN), 0.1, FLOOR));
   web.forEach(([a, b], i) => {
-    const thread = (width: number, span: number): void => bolt(effects, hold(a), hold(b), { width, span, hue: i });
+    const thread = (width: number, span: number): void => bolt(effects, hold(a), hold(b), { width, span, hue: i, most });
     const born = Math.max(a.land, b.land) + 0.04;
     const last = SLAM - 0.12;
     if (isCalm()) return effects.later(born, () => thread(0.06, SLAM - born));

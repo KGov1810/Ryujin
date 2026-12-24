@@ -101,7 +101,7 @@ function snowflake(effects: Effects, center: THREE.Vector3, radius: number, enem
     for (const along of SPIKES) {
       effects.later(GROW * along, () => {
         const foot = center.clone().add(around(angle, length * along, 0));
-        if (enemies.some((enemy) => gap(enemy, foot) < CLEARANCE)) return;
+        if (enemies.some((enemy) => gap(enemy, foot) < CLEARANCE * Math.max(1, scale))) return;
         const height = (0.4 + along * 0.6) * scale;
         const life = span - GROW * along - between(0, 0.15);
         spike(effects, foot, angle, height * between(0.85, 1.15), (0.15 + along * 0.05) * scale, life);

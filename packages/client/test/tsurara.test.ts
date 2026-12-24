@@ -68,6 +68,16 @@ it.each([4.33, 6.06, 7.79, 9.53])('frosts nearly the whole of a zone of %f, with
   expect(Math.max(...spikes)).toBeLessThan(0.98);
 });
 
+it.each([4.33, 6.06, 7.79, 9.53])('grows no spike over an enemy in a zone of %f', async (radius) => {
+  const { effects, play, powers } = await recorded();
+  const sprout = vi.spyOn(effects.crystals, 'sprout');
+  const enemies = Array.from({ length: 24 }, (_, i) => new THREE.Vector3(((i % 6) - 2.5) * radius * 0.3, 0.4, (Math.floor(i / 6) - 1.5) * radius * 0.35));
+  powers.tsurara(effects, castAt(enemies, { radius }));
+  play(2.5);
+  expect(sprout).toHaveBeenCalled();
+  for (const [, , tip] of sprout.mock.calls) for (const enemy of enemies) expect(Math.hypot(tip.x - enemy.x, tip.z - enemy.z)).toBeGreaterThan(0.4);
+});
+
 it.each([[3, 3], [30, 20]])('closes a block around each of %i enemies', async (enemies, blocks) => {
   const { effects, play, powers, show } = await recorded();
   powers.tsurara(effects, castAt(crowdOf(enemies)));

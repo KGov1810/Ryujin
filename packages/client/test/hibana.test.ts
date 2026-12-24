@@ -12,6 +12,7 @@ beforeEach(() => {
 });
 
 const TALL = 1;
+const BURIED = 0.3;
 const FRAME = 1 / 30;
 const ROAD_LINE = 2;
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -38,10 +39,12 @@ async function watch(act: 'attack' | 'power', scene: Cast | Parameters<typeof sh
   const gems: { foot: THREE.Vector3; tip: THREE.Vector3; start: number; end: number; fall: number }[] = [];
   const shards: { at: THREE.Vector3; start: number; end: number }[] = [];
   let now = 0;
+  let joint: THREE.Vector3 | null = null;
   vi.spyOn(effects.crystals, 'link').mockImplementation((_, from, to, __, span) => {
     const last = bolts.at(-1);
-    if (last && last.start === now && last.to.distanceTo(from) < 0.001) last.to = to.clone();
+    if (last && last.start === now && from === joint) last.to = to.clone();
     else bolts.push({ from: from.clone(), to: to.clone(), start: now, end: now + span });
+    joint = to;
   });
   vi.spyOn(effects.crystals, 'sprout').mockImplementation((_, from, to, __, span, fall = 0) => void gems.push({ foot: from.clone(), tip: to.clone(), start: now, end: now + span, fall }));
   vi.spyOn(effects.crystals, 'toss').mockImplementation((_, at, __, ___, span) => void shards.push({ at: at.clone(), start: now, end: now + span }));
@@ -92,7 +95,8 @@ describe.each(Object.entries(scenes))('Orage on enemies %s', (name, cast) => {
       if (name !== 'around the dragon') expect(Math.abs(foot.z - ROAD_LINE)).toBeGreaterThan(0.9);
       expect(Math.min(...cast.points.map((enemy) => gap(foot, enemy)))).toBeLessThan(4);
     }
-    big.forEach((one, i) => big.slice(i + 1).forEach((other) => expect(gap(one.foot, other.foot)).toBeGreaterThan(0.9)));
+    const stands = big.map(({ foot, tip }) => foot.clone().addScaledVector(tip.clone().sub(foot).normalize(), BURIED));
+    stands.forEach((one, i) => stands.slice(i + 1).forEach((other) => expect(gap(one, other)).toBeGreaterThan(1.19)));
   });
 
   it('never draws a bolt longer than 4, nor more than 10 at once', async () => {
@@ -109,6 +113,12 @@ describe.each(Object.entries(scenes))('Orage on enemies %s', (name, cast) => {
     expect(Math.max(...ends) - Math.min(...ends)).toBeLessThan(0.4);
     for (const { end } of [...gems, ...shards, ...bolts]) expect(end).toBeLessThanOrEqual(2.5);
   });
+});
+
+it('stays under 200 crystals whatever its luck', async () => {
+  const { powerOf } = await openStage();
+  const counts = Array.from({ length: 300 }, () => powerOf('hibana', castAt(crowdOf(40))).crystals.length);
+  expect(Math.max(...counts)).toBeLessThanOrEqual(200);
 });
 
 it('drops the crystals from the sky one after the other', async () => {
