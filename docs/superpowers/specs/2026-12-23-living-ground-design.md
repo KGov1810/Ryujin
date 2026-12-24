@@ -81,3 +81,15 @@ Les volants ne sont jamais soulevés. Les plus gros le sont moitié moins. Un en
 - Chaque sort du jeu, mis à côté de son film, se reconnaît au premier regard.
 - Les ennemis restent visibles pendant tous les pouvoirs.
 - `npm run build`, `npm test` et `npm run e2e` passent, et le jeu reste fluide avec 9 dragons sur PC puis sur iPhone.
+
+## Fluidité mesurée
+
+Sur l'iPhone, le 24 décembre 2026 : 45 secondes de combat avec 9 dragons (Kazan, Inazuma, Shikkoku, Kodama, Suigin, Ryūsei, Gaikotsu, Nichirin, Kurayami), un pouvoir toutes les 2 secondes. Netteté ×2 sans baisse pendant toutes les mesures.
+
+| Version | Images par seconde | Images de plus de 25 ms |
+|---|---|---|
+| `main` (`ab65da4`), trois passages | 59,6, 59,9 et 59,9 | 0,2 %, 0 % et 0 % |
+| Avant allègement (`05fc830`), deux passages | 52,1 et 50,1 | 0,5 % et 2,2 % |
+| Après allègement (`c509d14`), deux passages | 57,9 et 57,3 | 0,1 % et 0,1 % |
+
+L'allègement : seuls les effets vivants sont dessinés, l'intérieur des dragons sculptés et le vide autour des coulées ne le sont plus, et seuls les ennemis présents sont envoyés à la carte graphique.
