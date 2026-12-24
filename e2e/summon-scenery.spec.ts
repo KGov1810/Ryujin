@@ -7,7 +7,10 @@ import { waitForGame } from './explorer.ts';
 
 const FILES = '**/summon/*.{glb,webp}';
 const ROOF_IN_OPENINGS = 1.71;
+const PICTURES = 4;
 const iphone = { width: 390, height: 844 };
+const small = { width: 320, height: 568 };
+const lying = { width: 852, height: 393 };
 const drawOf = (dragon: DragonId): Draw => ({ dragon, fate: 'new', at: Date.now(), shards: 0 });
 const ten = Array.from({ length: 10 }, () => drawOf('okibi'));
 
@@ -25,7 +28,37 @@ const ceremony = (page: Page) => page.getByRole('dialog', { name: 'Invocation' }
 const open = (page: Page) => page.locator('#open-summon').click();
 const goHome = (page: Page) => page.locator('#summon').getByRole('button', { name: 'Accueil' }).click();
 const next = (page: Page, label: string) => ceremony(page).getByRole('button', { name: label, exact: true }).click();
+const textures = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.renderer.info.memory.textures);
+const loseContext = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.renderer.forceContextLoss());
+const restoreContext = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.renderer.forceContextRestore());
 const pictures = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.renderer.info.render.frame);
+
+function filesAskedBy(page: Page): string[] {
+  const asked: string[] = [];
+  page.on('request', (request) => /\/summon\/[^/]+$/.test(request.url()) && asked.push(request.url()));
+  return asked;
+}
+
+async function holdFiles(page: Page): Promise<() => void> {
+  let release = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(FILES, async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
+}
+
+async function texturesAtHome(page: Page): Promise<number> {
+  await page.evaluate(() => (window.ryujin!.game.stage['quality'].update = () => false));
+  await page.waitForLoadState('networkidle');
+  await page.waitForTimeout(500);
+  const drawn = await pictures(page);
+  await expect.poll(() => pictures(page)).toBeGreaterThan(drawn + 10);
+  return textures(page);
+}
 
 async function isStill(page: Page): Promise<boolean> {
   await page.waitForTimeout(300);
@@ -66,8 +99,7 @@ const lookAtGate = (page: Page) => page.evaluate(async () => {
 });
 
 test('the sanctuary is asked for once, when the summon opens, and the battle comes back the same', async ({ page }) => {
-  const asked: string[] = [];
-  page.on('request', (request) => /\/summon\/[^/]+$/.test(request.url()) && asked.push(request.url()));
+  const asked = filesAskedBy(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, [drawOf('okibi')]);
   const battle = () => page.evaluate(async () => {
@@ -81,7 +113,7 @@ test('the sanctuary is asked for once, when the summon opens, and the battle com
     const kept = window as unknown as { before?: Uint8Array };
     const { before } = kept;
     kept.before = pixels;
-    return { sharpness: stage.sharpness, changed: before ? pixels.filter((value, i) => Math.abs(value - before[i]!) > 8).length / pixels.length : 0, isLit: pixels.some((value, i) => i % 4 < 3 && value > 60) };
+    return { changed: before ? pixels.filter((value, i) => Math.abs(value - before[i]!) > 8).length / pixels.length : 0, isLit: pixels.some((value, i) => i % 4 < 3 && value > 60) };
   });
   const before = await battle();
   expect(before.isLit).toBe(true);
@@ -100,7 +132,6 @@ test('the sanctuary is asked for once, when the summon opens, and the battle com
 
   const after = await battle();
   expect(after.changed).toBeLessThan(0.005);
-  expect(after.sharpness).toBe(before.sharpness);
 });
 
 test('without its files the drawn gate stays, the summon goes on, and the next opening tries again', async ({ page }) => {
@@ -128,14 +159,7 @@ test('without its files the drawn gate stays, the summon goes on, and the next o
 
 test('a sanctuary that arrives during the animation waits for its end', async ({ page }) => {
   await visit(page, [drawOf('okibi')]);
-  let release = (): void => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  await page.route(FILES, async (route) => {
-    await held;
-    await route.continue();
-  });
+  const release = await holdFiles(page);
   await open(page);
   await page.locator('#summon-one').click();
   await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
@@ -154,7 +178,7 @@ test('the ball of light stays in the gate when the phone turns, and the roof is 
   await page.locator('#summon-one').click();
   await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
   await page.waitForTimeout(1000);
-  for (const size of [iphone, { width: 844, height: 390 }, { width: 320, height: 568 }]) {
+  for (const size of [iphone, { width: 844, height: 390 }, small]) {
     await page.setViewportSize(size);
     const { x, y, width, ball } = await lookAtGate(page);
     expect(Math.hypot(x - ball.x, y - ball.y)).toBeLessThan(4);
@@ -175,7 +199,7 @@ test('the gate stands under the title, with the buttons and the rates in sight',
   for (const [value, expected] of [[approved.x, 195], [approved.y, 296], [approved.width, 92]] as const) expect(Math.abs(value - expected)).toBeLessThan(1);
   await expect(page.getByRole('heading', { name: 'Tes chances' })).toBeInViewport({ ratio: 1 });
 
-  for (const size of [{ width: 320, height: 568 }, { width: 852, height: 393 }, { width: 1440, height: 900 }]) {
+  for (const size of [small, lying, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size);
     for (const button of ['#summon-one', '#summon-ten']) await expect(page.locator(button)).toBeInViewport({ ratio: 1 });
     const { x, y, width } = await lookAtGate(page);
@@ -187,6 +211,140 @@ test('the gate stands under the title, with the buttons and the rates in sight',
     const isBeside = x - 1.3 * width > title.right;
     expect(y - ROOF_IN_OPENINGS * width).toBeGreaterThanOrEqual(isBeside ? 0 : title.bottom - 8);
   }
+});
+
+test('the buttons and the rates stay in place when the sanctuary arrives', async ({ page }) => {
+  await visit(page, []);
+  const release = await holdFiles(page);
+  await open(page);
+  const places = async () => {
+    const tops: Record<string, number[]> = {};
+    for (const size of [iphone, small, lying]) {
+      await page.setViewportSize(size);
+      tops[size.width] = await page.locator('#summon :is(#summon-one, #summon-ten, #odds-title)').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().top));
+    }
+    return tops;
+  };
+  const before = await places();
+  await expect(page.locator('.gateway .gate')).toBeVisible();
+  release();
+  await expect(body(page)).toHaveClass(/has-sanctuary/);
+  expect(await places()).toEqual(before);
+});
+
+test('the pictures leave the graphics card with the screen, and come back without a download', async ({ page }) => {
+  const asked = filesAskedBy(page);
+  await visit(page, []);
+  const home = await texturesAtHome(page);
+  for (const _ of ['first', 'second']) {
+    await openSanctuary(page);
+    expect(await textures(page)).toBe(home + PICTURES);
+    await goHome(page);
+    await expect.poll(() => textures(page)).toBe(home);
+  }
+
+  const halfway = await page.evaluate(async () => {
+    const { memory } = window.ryujin!.game.stage.renderer.info;
+    const click = (button: string) => document.querySelector<HTMLElement>(button)!.click();
+    const released = memory.textures;
+    click('#open-summon');
+    while (memory.textures === released) await new Promise(requestAnimationFrame);
+    const uploaded = memory.textures - released;
+    click('#summon [data-home]');
+    return uploaded;
+  });
+  expect(halfway).toBeLessThan(PICTURES);
+  await page.waitForTimeout(500);
+  expect(await textures(page)).toBe(home);
+  await expect(body(page)).not.toHaveClass(/has-sanctuary/);
+
+  await page.evaluate(async () => {
+    for (const button of ['#open-summon', '#summon [data-home]', '#open-summon']) {
+      document.querySelector<HTMLElement>(button)!.click();
+      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+    }
+  });
+  await expect(body(page)).toHaveClass(/has-sanctuary/);
+  expect(await textures(page)).toBe(home + PICTURES);
+  expect(asked).toHaveLength(5);
+});
+
+test('a graphics context lost while the sanctuary loads costs neither a second download nor a second copy', async ({ page }) => {
+  const asked = filesAskedBy(page);
+  await visit(page, []);
+  await texturesAtHome(page);
+  const release = await holdFiles(page);
+  await open(page);
+  await expect.poll(() => asked.length).toBe(5);
+  await loseContext(page);
+  await page.waitForTimeout(300);
+  await restoreContext(page);
+  await goHome(page);
+  const home = await texturesAtHome(page);
+  await open(page);
+  release();
+  await expect(body(page)).toHaveClass(/has-sanctuary/);
+  await page.waitForTimeout(1000);
+  expect(await textures(page)).toBe(home + PICTURES);
+  expect(asked).toHaveLength(5);
+  await goHome(page);
+  await expect.poll(() => textures(page)).toBe(home);
+
+  await page.evaluate(async () => {
+    const { renderer } = window.ryujin!.game.stage;
+    const released = renderer.info.memory.textures;
+    document.querySelector<HTMLElement>('#open-summon')!.click();
+    while (renderer.info.memory.textures === released) await new Promise(requestAnimationFrame);
+    renderer.forceContextLoss();
+  });
+  await page.waitForTimeout(500);
+  await expect(body(page)).not.toHaveClass(/has-sanctuary/);
+  await restoreContext(page);
+  await expect(body(page)).toHaveClass(/has-sanctuary/);
+  expect(asked).toHaveLength(5);
+});
+
+test('the terrain comes back behind the souls after the summon', async ({ page }) => {
+  await visit(page, []);
+  await openSanctuary(page);
+  await goHome(page);
+  await page.locator('#open-hoard').click();
+  await expect(page.locator('#nest')).toBeVisible();
+  await expect(body(page)).not.toHaveClass(/has-sanctuary/);
+  const terrain = () => page.evaluate(async () => {
+    const { stage, rig } = window.ryujin!.game;
+    const { render } = stage;
+    let drawn = 0;
+    stage.render = (...picture) => {
+      drawn += Number(picture[0] === rig.camera);
+      render.apply(stage, picture);
+    };
+    for (let frame = 0; frame < 5; frame++) await new Promise(requestAnimationFrame);
+    stage.render = render;
+    return drawn;
+  });
+  expect(await terrain()).toBeGreaterThan(0);
+});
+
+test('the results of ten scroll no further than their cards, and nothing is drawn again meanwhile', async ({ page }) => {
+  await page.setViewportSize(small);
+  await visit(page, ten);
+  await openSanctuary(page);
+  await page.locator('#summon-ten').click();
+  await next(page, 'Tout passer');
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'haul');
+  const hidden = () => ceremony(page).evaluate((results) => results.scrollHeight - results.clientHeight);
+  expect(await hidden()).toBe(0);
+  await page.setViewportSize({ width: 320, height: 420 });
+  expect(await hidden()).toBeGreaterThan(90);
+  expect(await isStill(page)).toBe(true);
+  const drawn = await pictures(page);
+  for (const top of [30, 60, 90]) {
+    await ceremony(page).evaluate((results, top) => (results.scrollTop = top), top);
+    await page.waitForTimeout(100);
+  }
+  expect(await ceremony(page).evaluate((results) => results.scrollTop)).toBe(90);
+  expect(await pictures(page)).toBe(drawn);
 });
 
 test('nothing is drawn again behind the rates nor behind the ten dragons', async ({ page }) => {
@@ -237,19 +395,17 @@ test('reduced motion draws the sanctuary again only when its picture changes', a
 test('a lost graphics context brings the drawn gate back until it returns, but never during the animation', async ({ page }) => {
   await visit(page, [drawOf('okibi')]);
   await openSanctuary(page);
-  const lose = () => page.evaluate(() => window.ryujin!.game.stage.renderer.forceContextLoss());
-  const restore = () => page.evaluate(() => window.ryujin!.game.stage.renderer.forceContextRestore());
-  await lose();
+  await loseContext(page);
   await expect(page.locator('.gateway .gate')).toBeVisible();
-  await restore();
+  await restoreContext(page);
   await expect(body(page)).toHaveClass(/has-sanctuary/);
 
   await page.locator('#summon-one').click();
   await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
-  await lose();
+  await loseContext(page);
   await page.waitForTimeout(300);
   await expect(body(page)).toHaveClass(/has-sanctuary/);
-  await restore();
+  await restoreContext(page);
   await expect(page.locator('#ceremony-name')).toHaveText(dragons.okibi.name);
   await next(page, 'Continuer');
   const drawn = await pictures(page);

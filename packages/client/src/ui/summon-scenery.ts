@@ -12,6 +12,10 @@ const LONGEST_FRAME = 0.05;
 const CALLING_HURRY = 3;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
+interface Visit {
+  isReady: boolean;
+}
+
 export class Scenery {
   private readonly game: Game;
   private readonly summon: Summon;
@@ -19,9 +23,11 @@ export class Scenery {
   private readonly gateway = this.panel.querySelector<HTMLElement>('.gateway')!;
   private readonly sheet = this.panel.querySelector<HTMLElement>('.ledgers')!;
   private readonly stand = element('stage');
+  private readonly results = element('ceremony');
   private readonly ball = this.stand.querySelector<HTMLElement>('.orb')!;
   private loading: Promise<void> | null = null;
   private shrine: Shrine | null = null;
+  private visit: Visit | null = null;
   private isShown = false;
   private drawn = '';
   private rested = 0;
@@ -31,7 +37,6 @@ export class Scenery {
   constructor(game: Game, summon: Summon) {
     this.game = game;
     this.summon = summon;
-    game.stage.renderer.domElement.addEventListener('webglcontextlost', () => this.forgetHungLoading());
   }
 
   open(): void {
@@ -44,7 +49,11 @@ export class Scenery {
   frame(now: number): boolean {
     const { stage } = this.game;
     const isPlaying = this.summon.hidesTheScene;
-    if (!isPlaying) this.show(this.shrine !== null && !this.panel.hidden && !stage.isLost, now);
+    if (!isPlaying) {
+      if (this.panel.hidden || stage.isLost) this.leave();
+      else this.enter();
+      this.show(this.visit?.isReady ?? false, now);
+    }
     if (!this.shrine || !this.isShown) return false;
     if (isPlaying) this.rested = now;
     const { moment } = this.summon;
@@ -56,14 +65,21 @@ export class Scenery {
     return true;
   }
 
-  private forgetHungLoading(): void {
-    if (!this.shrine) this.loading = null;
+  private async load(): Promise<void> {
+    this.shrine = await Shrine.load();
   }
 
-  private async load(): Promise<void> {
-    const shrine = await Shrine.load();
-    await shrine.prepare(this.game.stage.renderer);
-    this.shrine = shrine;
+  private enter(): void {
+    if (!this.shrine || this.visit) return;
+    const visit: Visit = { isReady: false };
+    this.visit = visit;
+    this.shrine.prepare(this.game.stage.renderer, () => this.visit === visit).then((isReady) => (visit.isReady = isReady), console.warn);
+  }
+
+  private leave(): void {
+    if (!this.visit) return;
+    this.visit = null;
+    if (!this.game.stage.isLost) this.shrine?.release();
   }
 
   private show(isShown: boolean, now: number): void {
@@ -97,6 +113,6 @@ export class Scenery {
 
   private front(): Target {
     const { x, y } = this.stand.getBoundingClientRect();
-    return { x, y, width: this.ball.offsetWidth * BALL_ROOM };
+    return { x, y: y + this.results.scrollTop, width: this.ball.offsetWidth * BALL_ROOM };
   }
 }

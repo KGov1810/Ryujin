@@ -259,12 +259,18 @@ export class Shrine {
     this.scene.add(object, back, front);
   }
 
-  async prepare(renderer: THREE.WebGLRenderer): Promise<void> {
+  async prepare(renderer: THREE.WebGLRenderer, isWanted: () => boolean): Promise<boolean> {
     await renderer.compileAsync(this.scene, this.camera);
     for (const texture of this.textures) {
       await nextFrame();
+      if (!isWanted()) return false;
       renderer.initTexture(texture);
     }
+    return true;
+  }
+
+  release(): void {
+    for (const texture of this.textures) texture.dispose();
   }
 
   resize(width: number, height: number): void {
