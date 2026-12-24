@@ -166,6 +166,30 @@ describe('the sanctuary on screen', () => {
     expect(shrine.camera.position.z).toBe(-4);
   });
 
+  it('shows no colour before the first light, nor the colour of the dragon before after a skip', async () => {
+    const shrine = await open();
+    const lights = (): Record<string, number> => {
+      const found: Record<string, number> = {};
+      shrine.scene.traverse((node) => {
+        if (!(node instanceof THREE.Mesh) || !(node.material instanceof THREE.ShaderMaterial)) return;
+        const { uGate, uGlow, uTint } = node.material.uniforms;
+        if (uGate) found['gate'] = Math.max(...(uGate.value as THREE.Color).toArray());
+        if (uGlow) found['glow'] = uGlow.value as number;
+        if (uTint) found['tint'] = uTint.value as number;
+      });
+      return found;
+    };
+    const dark = { gate: 0, glow: 0, tint: 0 };
+    const start = shotAt({ phase: 'climb', time: 0, rarity: 'legendary', isFirst: false }, false);
+    expect(start).toMatchObject({ from: null, to: null, light: 1 });
+    shrine.update(start, wide, front, 0);
+    expect(lights()).toEqual(dark);
+    shrine.update({ ...start, from: 'rare', to: 'epic', blend: 0.5, tint: 1 }, wide, front, 0);
+    for (const light of Object.values(lights())) expect(light).toBeGreaterThan(0);
+    shrine.update({ ...start, tint: 1 }, wide, front, 0);
+    expect(lights()).toEqual(dark);
+  });
+
   it('survives a gate that is not laid out yet', async () => {
     const shrine = await open();
     const nowhere = { x: 0, y: 0, width: 0 };
