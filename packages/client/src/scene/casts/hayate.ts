@@ -4,7 +4,6 @@ import { around, between, FULL_TURN, pick, spread } from './chance.ts';
 import { footOf, roadPath, splinter } from './ground.ts';
 import type { Cast, Road, Shot, Spell } from './spell.ts';
 
-// lengths of the film, scaled to the map: x runs along the march, d is the distance from the middle of the road
 const SIZE = 0.6;
 const GROUND = -0.1;
 const WHITE = '#ffffff';
@@ -42,7 +41,6 @@ const CLEAR_OF_ROAD = 1.05;
 const MARKED = 7;
 const DRAWN = { along: 4, across: 2.4 };
 
-// lane, front, start, end, height, width; the road is about 1.4 on each side of 0
 const BANDS = [
   [2.1, 6.8, 0.2, 1.45, 0.5, 0.95], [-2, 6.4, 0.26, 1.5, 0.4, 0.95], [3.1, 5.6, 0.36, 1.6, 0.6, 0.75], [-3.1, 4.6, 0.46, 1.75, 0.55, 0.8],
   [0.2, 5.4, 0.5, 1.6, 0.25, 0.6], [2, 1.6, 0.62, 1.95, 0.45, 0.9], [-1.9, 0.6, 0.7, 2.05, 0.4, 1], [3, -0.2, 0.8, 2.1, 0.6, 0.75],
@@ -54,7 +52,6 @@ type Place = (x: number, d: number, height?: number) => THREE.Vector3;
 const headingOf = (ahead: THREE.Vector3): number => Math.atan2(-ahead.z, ahead.x);
 const isGrass = (road: Road, spot: THREE.Vector3): boolean => road.every(({ at }) => Math.hypot(at.x - spot.x, at.z - spot.z) > CLEAR_OF_ROAD);
 
-/** The road of the film lies on the stretch of road closest to the dragon. */
 function layOut({ center, radius, road }: Cast): { place: Place; ahead: THREE.Vector3; spot: THREE.Vector3 } {
   const home = footOf(center);
   const closest = roadPath(road, center, radius).flatMap((run) => run.slice(1).map((to, i) => {
@@ -79,7 +76,6 @@ function tuft(effects: Effects, at: THREE.Vector3, turn: number, height: number,
   show(rest, end, upright, 0.25, 0.3, WHITE);
 }
 
-/** A razor-thin sickle lying flat, its bulge towards where it flies; drawn from both horns at once to stay whole. */
 function crescent(effects: Effects, at: THREE.Vector3, turn: number, size: number, span: number): void {
   for (const tilt of [0, Math.PI]) effects.ribbons.blade('wind', at, { radius: size, tilt, turn }, size * 0.15, span);
 }
@@ -98,7 +94,6 @@ function puffs(effects: Effects, at: (share: number) => THREE.Vector3, ahead: TH
   });
 }
 
-/** Sickles of pressed air, one behind the other, ride a gust through the target and whip the grass down. */
 function blade(effects: Effects, { center, points: [target], road, special }: Shot): void {
   const start = footOf(center).lerp(footOf(target), 0.15).setY(BLADE_HEIGHT);
   const aim = footOf(target).sub(footOf(start));
@@ -138,7 +133,6 @@ function blade(effects: Effects, { center, points: [target], road, special }: Sh
   });
 }
 
-/** One long torn band of air running back along the road, with its white lip and a loose thread beside it. */
 function wave(effects: Effects, place: Place, [lane, front, start, end, height, width]: (typeof BANDS)[number], seed: number): void {
   const back = Math.max(LAST, front - LENGTH);
   const run = (from: number, to: number, side: number, wide: number, tip: number, count: number, late: number): void => {
@@ -176,7 +170,6 @@ function sweep(effects: Effects, place: Place, ahead: THREE.Vector3): void {
   }));
 }
 
-/** Enemies swept outside the drawing still get their gust. */
 function buffet(effects: Effects, { points }: Cast, spot: THREE.Vector3, ahead: THREE.Vector3): void {
   const outside = points.map(footOf).filter((at) => {
     const reach = at.clone().sub(spot);

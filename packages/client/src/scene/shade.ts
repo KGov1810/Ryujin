@@ -3,7 +3,6 @@ import * as THREE from 'three';
 const DARKNESS = 0.3;
 const ORDER = 2.5;
 
-/** What every flat shadow shares: the stencil darkens each pixel once, however many shadows fall on it. */
 export const shadeLook = {
   transparent: true,
   depthWrite: false,
@@ -14,7 +13,6 @@ export const shadeLook = {
   stencilZPass: THREE.ReplaceStencilOp,
 } as const satisfies THREE.MaterialParameters;
 
-/** Lays a point of a shape on the ground, along the light of the sun; nudged towards the camera so that uneven ground does not swallow it. */
 export const shadeShader = `
   vec4 shaded(vec3 at, float ground) {
     float high = max(0.0, at.y - ground);
@@ -32,7 +30,6 @@ export function shadeMaterial(vertexShader: string, uniforms: Record<string, THR
   return new THREE.ShaderMaterial({ ...shadeLook, uniforms, vertexShader: shadeShader + vertexShader, fragmentShader: shadeFragment });
 }
 
-/** Adds the shadow of all the copies of a mesh, in one more drawing. */
 export function castFrom(mesh: THREE.InstancedMesh, material: THREE.Material): void {
   const shadow = new THREE.InstancedMesh(mesh.geometry, material, 0);
   shadow.instanceMatrix = mesh.instanceMatrix;

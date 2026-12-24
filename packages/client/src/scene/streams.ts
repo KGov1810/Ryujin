@@ -164,7 +164,6 @@ const fragmentShader = `
     float body = full * cap;
     edge = min(edge, w * ${EXTENT.toFixed(2)} + ${MARGIN.toFixed(2)} - abs(vSpot.y)) + lack * 1.5;
     float pixel = length(vec2(dFdx(vSpot.y), dFdy(vSpot.y))) + 0.001;
-    // past its shadow there is nothing to draw: only the moon and the pools of mercury go further
     if (edge < -0.2 - (pointed ? 0.45 * w : 0.0) && (look < 7.5 || look > 8.5)) discard;
     float x = d / max(0.001, body);
     float solid = smoothstep(0.0, pixel * 1.5, edge);
@@ -297,7 +296,6 @@ const fragmentShader = `
       alpha = solid * gone;
       shade *= 0.5 * gone;
     } else if (look < 8.5) {
-      // a wide mercury is a whole round pool that beats; with a negative ragged it is the moon, eaten into a crescent, or when narrow the shadow of a soldier cut in two
       vec2 ground = ahead * (s - vPace.x * 0.5) + vSide * vSpot.y;
       vec2 spot = vec2((s - vPace.x * 0.5) / (vPace.x * 0.38), vSpot.y / w);
       float far = length(spot);
@@ -384,7 +382,6 @@ const fragmentShader = `
       alpha = smoothstep(0.0, 0.06, edge) * mix(0.72, 0.94, heat) * glow;
       shade = 0.0;
     } else {
-      // wide sand follows a wave, which uncovers it, then the sea takes it back the same way; a narrow one is a trickle; the sign of ragged is the side where the wave comes last
       float still = max(step(w, 0.8), vCalm);
       vec2 spot = vec2(s, d);
       float lobes = noise(vec2(d * 1.4, seed * 50.0)) + 0.4 * noise(vec2(d * 4.0, seed * 70.0));

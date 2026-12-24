@@ -126,7 +126,6 @@ interface Sprig {
   ends: number;
 }
 
-/** Where the road goes at this point: the hedge lines both of its sides. */
 function headingAt({ path, detour }: Level, at: THREE.Vector3): number {
   const steps = [path, detour ?? []].flatMap((route) => route.slice(1).map((hex, i) => [hexToWorld(route[i]!), hexToWorld(hex)] as const));
   const away = ([from, to]: (typeof steps)[number]): number => new THREE.Line3(from, to).closestPointToPoint(at, true, new THREE.Vector3()).distanceTo(at);

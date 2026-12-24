@@ -6,12 +6,9 @@ const CAPACITY = 512;
 const STEPS = 12;
 const NEIGHBOURS = 8;
 const EPSILON = 0.01;
-/** How far the pull of a cell goes, in widths: its shore lies at about two thirds of it. */
 const PULL = 0.75;
-/** Share of `grow` the front takes to reach the last cell; each spot fills up during the rest. */
 const TRAVEL = 0.62;
 const EBB = 0.35;
-/** Turns the strength of the pull into a distance to the shore, in widths. */
 const SHORE = 0.52;
 const FINEST = 2.6;
 const NATURAL_WIDTH = 2.4;
@@ -25,17 +22,12 @@ const looks = ['water', 'scorch'] as const;
 export type SpreadLook = (typeof looks)[number];
 
 export interface SpreadStyle {
-  /** Where the water or the fire comes from. */
   from: THREE.Vector3;
-  /** Distance from `from` that the front has crossed when `grow` ends. */
   reach: number;
-  /** How wide the ground is covered around each cell: one number, or one per cell. */
   width: number | readonly number[];
   grow: number;
   hold: number;
-  /** Seconds, counted from the end of `hold`, for the water to withdraw or the embers to go out. */
   ebb?: number;
-  /** Seconds, counted from the end of `hold`, for the damp ground or the ash to be gone. */
   fade: number;
 }
 
@@ -143,7 +135,6 @@ const fragmentShader = `
     return vec4(color, body * max(0.62 + 0.24 * smoothstep(0.0, 0.5, level), white * 0.96));
   }
 
-  // distance to the middle of the plate, to the next one, its luck
   vec3 nearest(vec3 best, vec2 p, vec2 cell) {
     float luck = scatter(cell);
     float far = length(p - cell - 0.5 - (vec2(luck, scatter(cell + 17.0)) - 0.5) * 0.62);
@@ -245,7 +236,6 @@ const fragmentShader = `
       vec2 way = away / max(0.001, far);
       float claw = noise(way * 3.5 * scale + p * 0.16 + 40.0);
       float outer = smoothstep(0.25, 0.9, far * vFrom.z / ${TRAVEL.toFixed(2)});
-      // a thin claw keeps the outline it was given: the noise would cut it into beads
       float rough = smoothstep(0.1, 0.9, girth);
       field += ((claw - 0.5 - 0.12 * outer) * (0.6 + 1.7 * outer) * rough + (mid - 0.5) * 0.5 * rough + (small - 0.5) * (0.2 + 0.35 * rough)) * room - 0.4;
       float age = (vClock.x / vFrom.w - late + ((claw - 0.8) * 0.4 + (mid - 0.5) * 0.22 + (small - 0.5) * 0.12) * min(1.0, far)) * vFrom.w + calm * 9.0;
@@ -254,7 +244,6 @@ const fragmentShader = `
     }
     if (result.a < 0.015) discard;
     gl_FragColor = vec4(result.rgb * result.a, result.a);
-    // where two covers meet, the strongest shows alone: nearer by a hair, measured from the land and not from the coarse patch
     float nearer = 0.05 + 0.06 * key + 1.1 * (ground - vGround) - 0.0001 * vRank;
     gl_FragDepth = gl_FragCoord.z - 0.5 * nearer * gl_FragCoord.w * gl_FragCoord.w;
   }
@@ -285,7 +274,6 @@ export class Spreads extends Pool {
     this.relief.needsUpdate = true;
   }
 
-  /** Covers the ground around the cells with one uneven shape that grows from `from`, stays, then goes away little by little. */
   cover(look: SpreadLook, cells: readonly THREE.Vector3[], { from, reach, width, grow, hold, fade, ebb = fade * EBB }: SpreadStyle): void {
     const spots: [number, number, number][] = [];
     cells.forEach((at, i) => {

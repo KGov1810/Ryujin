@@ -89,7 +89,6 @@ export class Pool {
     return geometry.instanceCount < this.ends.length ? geometry.instanceCount : this.ends.indexOf(Math.min(...this.ends));
   }
 
-  /** Closes the gaps left by what is over, so that the graphics card only draws what lives; the newest stays on top. */
   private tighten(): void {
     const { geometry } = this.object;
     const fields = Object.values(geometry.attributes).filter((attribute) => attribute instanceof THREE.InstancedBufferAttribute);

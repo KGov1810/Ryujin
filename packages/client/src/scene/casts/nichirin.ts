@@ -37,7 +37,6 @@ function lick(effects: Effects, at: THREE.Vector3, count: number, size: number):
   effects.several(count, () => effects.sparks.emit({ look: 'flame', at: footOf(at).add(around(between(0, FULL_TURN), 0.45, at.y * 0.3)), velocity: new THREE.Vector3(spread(0.5), between(0.6, 1.5), 0.2), size: size * between(0.8, 1.2), span: between(0.3, 0.45) }));
 }
 
-/** The sun climbs out of the ground behind the dragon and stays whole above it. */
 function sunrise(effects: Effects, center: THREE.Vector3): void {
   const seat = footOf(center).add(SUN_SEAT);
   const heart = above(seat, SUN * 0.42);
@@ -80,7 +79,6 @@ function ignite(effects: Effects, center: THREE.Vector3, prey: Walk, start: numb
   if (rank < SMOKING) effects.later(FLASH + 0.3 + (rank % 5) * 0.05, () => effects.several(1, () => effects.sparks.emit({ look: 'smoke', at: above(target, 0.4), velocity: new THREE.Vector3(spread(0.3), 0.9, 0), color: SMOKE, size: 0.5, span: 0.6 })));
 }
 
-// he never stops attacking, so his last attack tells where his mouth is
 const mouths = new WeakMap<Effects, THREE.Vector3>();
 
 function mouthOf(effects: Effects, { center }: Cast, targets: readonly THREE.Vector3[]): THREE.Vector3 {

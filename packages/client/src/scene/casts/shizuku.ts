@@ -9,7 +9,6 @@ const BEADS = ['#d9f7ff', '#6fd3f2', '#2f9be0'];
 const RAIN = ['#e6f8ff', '#bfe8ff', '#9ad6fb'];
 
 const FLIGHT = 0.18;
-// ahead, aside, width: the puddle runs on along the flight of the drop
 const PUDDLE = [[0, 0, 0.92], [0.46, 0.08, 0.76], [0.92, -0.08, 0.48], [0.1, 0.42, 0.36], [1.3, 0.16, 0.24]] as const;
 const SPLASHED = { reach: 1.4, grow: 0.12, hold: 0.08, ebb: 0.2, fade: 0.5 };
 const CROWN = [[-0.95, 0.75], [-0.45, 1.15], [0, 1.4], [0.5, 1.1], [1, 0.7], [2.7, 0.5]] as const;
@@ -24,9 +23,7 @@ const FALL = 13;
 const FLOODED = { grow: 0.85, hold: 0.45, ebb: 0.78, fade: 2.28 };
 const REACH = 0.62;
 const ROAD_WIDTH = 2;
-// one cell of the road in three overflows into the grass, on one side then on the other
 const BANKS = [{ away: 1.5, width: 2.2 }, { away: 1.25, width: 1.7 }, { away: 1.6, width: 2 }];
-// bearing, distance in reaches, width
 const LONE = [[0.5, 0.9, 1], [2.5, 0.94, 0.85], [4.3, 0.88, 1.1]] as const;
 const ASIDE = 1.5;
 const MOST = 10;
@@ -51,7 +48,6 @@ interface Bed {
   width: number[];
 }
 
-/** Where the water lies: the road in reach, bays in the grass, a few lone puddles, and the feet of the enemies left aside. */
 function bedOf({ center, radius, road, points }: Cast): Bed {
   const home = footOf(center);
   const reach = radius * REACH;
@@ -76,7 +72,6 @@ function bedOf({ center, radius, road, points }: Cast): Bed {
   return bed;
 }
 
-/** Four lashes of water leave the ground, wind up around the dragon and go to fetch the rain. */
 function call(effects: Effects, center: THREE.Vector3): void {
   const home = footOf(center);
   for (let i = 0; i < 4; i++) {
@@ -108,7 +103,6 @@ function rain(effects: Effects, { cells }: Bed): void {
   }));
 }
 
-/** The stream splits on each enemy, and water runs off its hat. */
 function wade(effects: Effects, points: readonly THREE.Vector3[]): void {
   points.slice(0, MOST).forEach((point, i) => {
     const foot = footOf(point);

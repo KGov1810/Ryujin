@@ -16,11 +16,9 @@ const STEP = 0.09;
 const SKY = new THREE.Vector3(-3.3, 5.4, -1.6);
 const STREAKS = 2;
 const STAR = 1;
-// colour of the planted star as it cools, and until when
 const COOLING = [['#ffe9b4', 0.78], ['#c9b4c4', 0.98], ['#8d84a6', 1.45]] as const;
 const OVERLAP = 0.04;
 
-// the radius the power really hits
 const AREA = 2.6;
 const DARK = 0.3;
 const NIGHT = 2.2;
@@ -37,7 +35,6 @@ const FAR = 5;
 const HEIGHT = 3.9;
 const SPREAD = 5;
 const HOPS = 3;
-// each streak of the tail: how far to the side, how long, its colour
 const TAILS = [[0, 3.2, 'lightning'], [-0.42, 1.9, 'coral'], [0.42, 1.9, 'storm'], [-0.22, 2.7, 'ice'], [0.22, 2.7, 'lightning']] as const;
 const COMET = 1.05;
 const CORE = '#4a3f70';
@@ -86,7 +83,6 @@ function plant(effects: Effects, point: THREE.Vector3, i: number): void {
   });
 }
 
-/** The furrow crosses the road at a slant and comes from the top of the screen, as in the film. */
 function courseOf(road: Cast['road'], center: THREE.Vector3): THREE.Vector3 {
   const closest = roadPath(road, center, SPREAD).flatMap((run) => run.slice(1).map((to, i) => ({ middle: run[i]!.clone().lerp(to, 0.5), ahead: footOf(to).sub(footOf(run[i]!)).normalize() }))).sort((a, b) => a.middle.distanceTo(center) - b.middle.distanceTo(center))[0];
   const ahead = closest?.ahead ?? new THREE.Vector3(1, 0, 0);
@@ -94,7 +90,6 @@ function courseOf(road: Cast['road'], center: THREE.Vector3): THREE.Vector3 {
   return courses.sort((a, b) => b.dot(COURSE) - a.dot(COURSE))[0]!;
 }
 
-/** From the tail of the furrow, 0, to the point of impact, 1: it wanders a little. */
 function furrow(impact: THREE.Vector3, course: THREE.Vector3): Place {
   const across = new THREE.Vector3(-course.z, 0, course.x);
   return (along, side = 0) => {
@@ -113,7 +108,6 @@ function shove(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, size: n
   effects.crystals.toss(pick(SOIL), from.clone().setY(height), velocity, size, span, gravity);
 }
 
-/** The ground torn open: earth piles up on both banks and in front of the comet. */
 function plough(effects: Effects, place: Place, impact: THREE.Vector3, course: THREE.Vector3): void {
   const path = [0, 0.18, 0.36, 0.54, 0.72, 0.88].map((along) => place(along)).concat(impact.clone().addScaledVector(course, NOSE));
   effects.later(TOUCH, () => effects.streams.run('gouge', path, { width: 1, tip: 2, span: END - TOUCH, grow: HIT - TOUCH, fade: 0.3, ragged: 0.6 }));
@@ -136,7 +130,6 @@ function plough(effects: Effects, place: Place, impact: THREE.Vector3, course: T
   }));
 }
 
-/** A dark boulder with glowing cracks: crossed blocks fill a crystal of which only the edges shine. */
 function boulder(effects: Effects, at: THREE.Vector3, size: number, turn: number, style: Pick<PieceStyle, 'span' | 'rise' | 'fall' | 'from'>): void {
   for (const shift of [0, 0.8]) effects.pieces.show('block', at.clone().setY(at.y + size * 0.1), { ...style, size: new THREE.Vector3(size * 0.8, size * 0.8, size * 0.74), tint: CORE, turn: turn + shift });
   effects.pieces.show('icecube', at, { ...style, size, tint: CRACKS, turn });
@@ -174,7 +167,6 @@ function comet(effects: Effects, place: Place, course: THREE.Vector3): void {
   });
 }
 
-/** What the impact throws ahead: rays of light on the ground and shards of star that stay planted. */
 function shatter(effects: Effects, center: THREE.Vector3, impact: THREE.Vector3, course: THREE.Vector3): void {
   const thrown = (angle: number, reach: number): THREE.Vector3 => {
     const at = impact.clone().addScaledVector(course.clone().applyAxisAngle(THREE.Object3D.DEFAULT_UP, angle), reach);

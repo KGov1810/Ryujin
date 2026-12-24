@@ -18,7 +18,6 @@ const SHELL = 5;
 const TRAIL = 4;
 const HARDENED = 1.3;
 const SLABS = 10;
-// bearing and length of each arm; one stroke through the middle draws two of them
 const SPLASH = [[[0.1, 1.1], [2.75, 0.74]], [[0.95, 0.7], [3.75, 1.02]], [[1.75, 0.96], [4.55, 0.76]], [[5.35, 1.05]]] as const;
 const GOLDEN_ANGLE = 2.4;
 
@@ -46,7 +45,6 @@ interface River {
   path: readonly (readonly [along: number, back: number])[];
 }
 
-// the dragon is at 0, 0 and the road runs along -2; crater and foot are bearings around the volcano
 const RIVERS: readonly River[] = [
   { crater: -2.75, foot: -2.7, width: 0.84, path: [[-2.7, 1.1], [-3, -0.4], [-2.95, -1.5], [-3.6, -2]] },
   { crater: -0.35, foot: -0.42, width: 0.84, path: [[2.8, 1], [3.15, -0.4], [3, -1.5], [3.7, -1.95]] },
@@ -58,7 +56,6 @@ type Place = (along: number, back: number) => THREE.Vector3;
 
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** Where a thrown piece is, as in scene/pieces.ts. */
 function flown(from: THREE.Vector3, to: THREE.Vector3, share: number): THREE.Vector3 {
   const left = 1 - share * (0.4 + 0.6 * share);
   const lift = Math.max(0, 0.3 * gap(from, to) - 0.5 * Math.abs(from.y - to.y));
@@ -125,7 +122,6 @@ function erupt(effects: Effects, target: THREE.Vector3, crowd: number, rank: num
   for (let i = 0; i < share(16, 5); i++) slab(effects, ground.clone().add(around(rank + i * GOLDEN_ANGLE, between(0.35, 0.75), GROUND)), between(0.14, 0.22), between(0.85, 1.05));
 }
 
-/** Where the drawing goes: its road lies on the nearest stretch, one that leaves the volcano behind the dragon when there is a choice. */
 function layOut({ center, radius, road }: Cast): Place {
   const home = footOf(center);
   const cost = ({ at }: { at: THREE.Vector3 }): number => at.distanceTo(home) + (at.z < home.z ? IN_FRONT : 0);
@@ -141,7 +137,6 @@ function layOut({ center, radius, road }: Cast): Place {
   return (along, behind) => home.clone().addScaledVector(ahead, along * SIZE).addScaledVector(back, behind * SIZE - shift * THREE.MathUtils.clamp(-behind / ROAD_AWAY, 0, 1));
 }
 
-/** Turns what lies behind the dragon around it, so that the volcano spares the other dragons and the road. */
 function swing(place: Place, { center, dragons, road }: Cast): Place {
   const turned = (turn: number): Place => (along, back) => {
     const angle = turn * THREE.MathUtils.clamp((back + 0.5) / 2, 0, 1);
@@ -156,7 +151,6 @@ function swing(place: Place, { center, dragons, road }: Cast): Place {
   return turned([...TURNS].sort((a, b) => cost(a) - cost(b))[0]!);
 }
 
-/** The height of the side of the volcano, as sculpted in scripts/pieces.py. */
 function slopeAt(away: number): number {
   const wide = Math.max(0, (away * SIZE) / CONE.wide - 0.23) / 0.68;
   return 0.95 * CONE.tall * Math.max(0, 1 - wide ** (1 / 1.6));
@@ -187,7 +181,6 @@ function river(effects: Effects, place: Place, { crater, foot, width, path }: Ri
   return ground;
 }
 
-/** What floats on the rivers and what rises from them. */
 function simmer(effects: Effects, rivers: readonly THREE.Vector3[][]): void {
   const curves = rivers.map((path) => new THREE.CatmullRomCurve3(path));
   for (let i = 0; i < RAFTS; i++) {

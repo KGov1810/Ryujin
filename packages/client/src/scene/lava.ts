@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { tone } from './pool.ts';
 
-/** Half the drawn square, in radii: wide enough for the band that joins two cells across a slanted stretch. */
 export const SPILL = 1.5;
 export const STATE = 'aState';
 export const LINKS = 'aLinks';
@@ -64,7 +63,6 @@ const fragmentShader = `
     return mix(mix(scatter(cell), scatter(cell + vec2(1.0, 0.0)), f.x), mix(scatter(cell + vec2(0.0, 1.0)), scatter(cell + 1.0), f.x), f.y);
   }
 
-  // distance to the middle of the plate, to the next one, its luck, how much its side faces the sun
   vec4 plate(vec2 p) {
     vec4 best = vec4(9.0);
     for (int i = 0; i < 9; i++) {
@@ -130,7 +128,6 @@ const fragmentShader = `
   }
 `;
 
-/** The matter of the lava that stays on the road: neighbouring patches read the same place of the world, so their seams do not show. */
 export function lavaMaterial(): THREE.ShaderMaterial {
   const colors = { uRim: '#4a0d05', uDeep: '#d8330a', uWarm: '#ff8014', uBright: '#ffc83c' };
   return new THREE.ShaderMaterial({
@@ -153,7 +150,6 @@ export function lavaShape(capacity: number): THREE.BufferGeometry {
 
 const CUTS = 7;
 
-/** A dark lump of hardened lava, flat enough to float. */
 export function clinkerShape(): THREE.BufferGeometry {
   const lump = new THREE.IcosahedronGeometry(1, 1);
   const position = lump.getAttribute('position');

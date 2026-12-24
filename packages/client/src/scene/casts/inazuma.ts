@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
+import { isCalm } from '../motion.ts';
 import { around, between, FULL_TURN, middleOf, pick, spread } from './chance.ts';
 import { footOf, SIGHT, splinter } from './ground.ts';
 import type { Cast, Spell } from './spell.ts';
@@ -18,6 +19,7 @@ const HOP_LENGTH = 0.6;
 const HOP_SWAY = 0.4;
 
 const STRIKES = 20;
+const CALM_STRIKES = 3;
 const FIRST = 0.35;
 const BUILD = 1.05;
 const QUICKENING = 0.62;
@@ -25,7 +27,6 @@ const FINAL = 1.65;
 const COOLED = 2.4;
 const STRIKE_SPAN = 0.32;
 const FINAL_SPAN = 0.5;
-// the camera leans, so a bolt that comes from far behind its target looks taller
 const SKY = new THREE.Vector3(0, 3.4, -2.8);
 const BANK = { width: 6.6, away: -2.4, height: 3.1 };
 const TREMOR = 0.3;
@@ -43,7 +44,6 @@ interface Bolt {
   heart?: boolean;
 }
 
-/** A zigzag of thick faceted gold shards, forking at its first bends. */
 function bolt(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, { width, steps, sway, span, halo = true, heart = false }: Bolt, forks: number): void {
   const side = to.clone().sub(from).cross(SIGHT).normalize();
   let hand = pick([-1, 1]);
@@ -68,7 +68,6 @@ function bolt(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, { width,
   }
 }
 
-/** Small arcs crawling around an enemy. */
 function crackle(effects: Effects, at: THREE.Vector3, count: number): void {
   effects.several(count, () => {
     const angle = between(0, FULL_TURN);
@@ -78,7 +77,6 @@ function crackle(effects: Effects, at: THREE.Vector3, count: number): void {
   });
 }
 
-/** A branching burn: white-gold where the bolt lands, then cooling to soot. */
 function burn(effects: Effects, at: THREE.Vector3, radius: number, soot = 0): void {
   if (soot > 0) effects.rings.burst('stone', footOf(at), radius * 1.1, soot);
   effects.rings.burst('storm', footOf(at), radius, 0.6);
@@ -106,7 +104,6 @@ function chain(effects: Effects, from: THREE.Vector3, points: readonly THREE.Vec
   points.forEach((end, i) => (i === 0 ? hop(end, i) : effects.later(i * HOP, () => hop(end, i))));
 }
 
-/** A ragged storm bank rolls in behind the dragon: dark on top, paler below. */
 function overcast(effects: Effects, center: THREE.Vector3): void {
   effects.several(32, (share) => {
     const across = (share * 13 + spread(0.03)) % 1;
@@ -128,7 +125,6 @@ function levitate(effects: Effects, center: THREE.Vector3, points: readonly THRE
   }));
 }
 
-/** The cloud lights up where a bolt leaves it. */
 function kindle(effects: Effects, top: THREE.Vector3, size: number): void {
   effects.several(2, (share) => effects.sparks.emit({ look: 'dust', at: top.clone().setY(top.y + 0.1 - share * 0.2), color: pick(share > 0 ? LIT : CLOUDS), size: size * (share > 0 ? 1 : 1.3), span: share > 0 ? 0.3 : 0.7 }));
 }
@@ -166,9 +162,10 @@ export const inazuma: Spell = {
     effects.dim(DUSK, DUSK_SPAN);
     levitate(effects, center, points);
     for (const at of points) effects.later(0.3, () => crackle(effects, at, 2));
-    for (let i = 0; i < STRIKES; i++) {
+    const strikes = isCalm() ? CALM_STRIKES : STRIKES;
+    for (let i = 0; i < strikes; i++) {
       const aimed = points.length > 0 ? footOf(points[i % points.length]!).add(around(between(0, FULL_TURN), between(0, 0.3), 0)) : footOf(center).add(around(between(0, FULL_TURN), between(1, CROWD * 2), 0));
-      const start = FIRST + BUILD * (i / (STRIKES - 1)) ** QUICKENING;
+      const start = FIRST + BUILD * (i / (strikes - 1)) ** QUICKENING;
       const isSooty = i < Math.min(SOOTED, Math.max(1, points.length));
       effects.later(start, () => strike(effects, aimed, i % 3 === 0 ? between(0.22, 0.26) : between(0.11, 0.17), isSooty ? COOLED - start - 0.1 : 0));
     }

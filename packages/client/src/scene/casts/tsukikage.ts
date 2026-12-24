@@ -26,7 +26,6 @@ const CRESCENT = 0.95;
 
 const headingOf = (from: THREE.Vector3, to: THREE.Vector3): number => Math.atan2(to.z - from.z, to.x - from.x);
 
-/** The small moon over each dragon, as long as the eclipse hastens them. */
 export function crescentAt(foot: THREE.Vector3, age: number, left: number): { at: THREE.Vector3; size: number } {
   const come = THREE.MathUtils.clamp((age - LANDED) / 0.25, 0, 1);
   const bob = isCalm() ? 0 : 0.06 * Math.sin(age * 5 + foot.x);
@@ -41,7 +40,6 @@ function fly(effects: Effects, from: THREE.Vector3, target: THREE.Vector3): void
   effects.several(14, (share) => effects.later(FLIGHT * share, () => effects.sparks.emit({ look: 'shard', at: from.clone().lerp(at, share).add(new THREE.Vector3(spread(0.4), 0, spread(0.4))), velocity: new THREE.Vector3(spread(0.4), 0.2, spread(0.4)), color: pick(SILVER), size: between(0.05, 0.09), span: 0.45, gravity: 4 })));
 }
 
-/** The shadow of the target falls behind it, split in two. */
 function sever(effects: Effects, from: THREE.Vector3, target: THREE.Vector3): void {
   const heading = headingOf(from, target);
   const side = around(heading + 1.35, 1.3, 0);
@@ -52,7 +50,6 @@ function sever(effects: Effects, from: THREE.Vector3, target: THREE.Vector3): vo
   effects.later(0.34, () => glint(effects, 7, ['#4a3fa0', '#2c2468', ...SILVER], middle, 1.2, 0.08));
 }
 
-/** Which way the belly of the moon looks: the nearest road, but always more towards the player. */
 function bellyOf({ center, road }: Cast): THREE.Vector3 {
   const home = footOf(center);
   const nearest = roadPath(road, center, 4).flat().map(footOf).sort((a, b) => a.distanceTo(home) - b.distanceTo(home))[0];
@@ -80,7 +77,6 @@ function eclipse(effects: Effects, cast: Cast): void {
   }));
 }
 
-/** Straight shafts of moonlight fall on a dragon and bring down his small crescent. */
 function bless(effects: Effects, dragon: THREE.Vector3): void {
   const foot = footOf(dragon).setY(dragon.y + 0.1);
   SHAFTS.forEach(([shift, width], i) => effects.later(i * 0.08, () => {

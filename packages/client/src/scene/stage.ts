@@ -41,7 +41,6 @@ export class Stage {
     this.scene.add(this.shade, sun, sun.target, this.backdrop.object);
   }
 
-  /** Safari is slow to find the last corner of each triangle; the values that need it are the same at every corner. */
   private speedUpFlat(): void {
     const vertex = this.renderer.getContext().getExtension('WEBGL_provoking_vertex') as { FIRST_VERTEX_CONVENTION_WEBGL: number; provokingVertexWEBGL(mode: number): void } | null;
     vertex?.provokingVertexWEBGL(vertex.FIRST_VERTEX_CONVENTION_WEBGL);

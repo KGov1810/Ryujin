@@ -1,11 +1,3 @@
-"""Models the small 3D pieces of the dragon spells in Blender and packs them into one file for the game.
-
-blender --background --factory-startup --python scripts/pieces.py
-
-One mesh per piece, named after it, standing on its origin and facing the viewer (-y here, +z in the game).
-Standing pieces are 1 high, lying ones 1 wide, blocks and tiles fill a cube of 1.
-Colours are kept on the corners: alpha is the opacity of glass, _GLOW tells how much a corner ignores the light.
-"""
 import json
 import math
 import os
@@ -49,7 +41,6 @@ def mix(first, second, share):
 
 
 def ramp(value, *stops):
-    """Colour at a value between (place, colour) stops."""
     for (low, first), (high, second) in zip(stops, stops[1:]):
         if value <= high:
             return mix(first, second, (value - low) / (high - low))
@@ -61,12 +52,10 @@ def polar(angle, away, height=0.0):
 
 
 def screen(x, y, near=0.0):
-    """A point on a plane that faces the game camera."""
     return RIGHT * x + LIFT * y + SIGHT * near
 
 
 def bend(points, count):
-    """A smooth curve through a few points."""
     points = [Vector(point) for point in points]
     result = []
     for step in range(count):
@@ -79,7 +68,6 @@ def bend(points, count):
 
 
 def rows(count, wide, closed=False):
-    """Faces between the rows of a net of points."""
     last = wide if closed else wide - 1
     return [(i * wide + j, i * wide + (j + 1) % wide, (i + 1) * wide + (j + 1) % wide, (i + 1) * wide + j) for i in range(count - 1) for j in range(last)]
 
@@ -142,7 +130,6 @@ class Piece:
         self.reach = reach
 
     def add(self, shape, color, glow=0.0, alpha=1.0, crease=0, vary=0.0, open_=False, place=None):
-        """color: one tone, a tone per point, or a function of (point, normal). open_: a single sheet, painted on the side the camera sees."""
         points, faces = shape
         points = np.array([place @ point if place else point for point in points], float)
         triangles = np.array([t for t in corners_of(faces)], int)
@@ -229,7 +216,6 @@ class Piece:
 
 
 def pack(pieces):
-    """Writes the pieces as a binary glTF file, all sharing the same few tables."""
     tables = [('POSITION', 5126, 'VEC3', 12), ('NORMAL', 5120, 'VEC3', 4), ('COLOR_0', 5123, 'VEC4', 8), ('_GLOW', 5126, 'SCALAR', 4)]
     streams = [b''] * 5
     accessors, meshes = [], []
@@ -416,7 +402,6 @@ def bubble():
 
 
 def petal(length, wide, notch=0.0, cup=0.3, tall=5, across=5, droop=0.0, peak=0.6, sharp=0.75):
-    """A petal along +y, its hollow side up."""
     points = []
     for i in range(tall):
         q = i / (tall - 1)
@@ -554,7 +539,6 @@ BONE = ((0, '#b39d74'), (0.35, '#e6d8b4'), (1, '#fff8e4'))
 
 
 def limb(piece, joints, width, sides=4, tip=None):
-    """Bones end to end, thick at the joints; with a tip, the last one is a claw."""
     path, widths, shades = [], [], []
     for i, joint in enumerate(joints):
         path.append(joint)
@@ -571,7 +555,6 @@ def limb(piece, joints, width, sides=4, tip=None):
 
 
 def grip(seed, tilt, curl):
-    """A bone hand out of the ground, palm up; its catch stands on the origin."""
     piece = Piece(seed)
     out = Vector((0, math.cos(tilt), math.sin(tilt)))
     face = Vector((0, -math.sin(tilt), math.cos(tilt)))
@@ -606,7 +589,6 @@ def hand():
 
 
 def skeleton():
-    """A dead soldier on the march, chest out: straw hat pushed back, spear held low."""
     piece = Piece(29)
     lean = Matrix.Rotation(-0.3, 4, 'X')
     at = lambda x, y, z: lean @ Vector((x, y, z))
@@ -637,7 +619,6 @@ def skeleton():
 
 
 def lip():
-    """A strip of the torn world, folded outwards (towards the viewer) in uneven tongues."""
     piece = Piece(30)
     for middle, half, long, bend_, skew in ((-0.3, 0.24, 0.5, 1.5, -0.1), (0.1, 0.27, 0.72, 1.9, 0.08), (0.4, 0.17, 0.4, 1.3, 0.12)):
         round_ = long / bend_

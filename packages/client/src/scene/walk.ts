@@ -4,7 +4,6 @@ import * as THREE from 'three';
 import type { Walk } from './casts/spell.ts';
 import { toWorld } from './units.ts';
 
-/** Asks the simulation where an enemy will be, at the speed the game is played. */
 export function walkOf({ level, enemies: crowd }: Battle, id: number, at: THREE.Vector3, speed: number): Walk {
   const enemy = crowd.find((other) => other.id === id);
   if (!enemy || enemy.stunTicks > 0 || enemy.heldBy) return () => at.clone();

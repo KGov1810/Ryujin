@@ -16,7 +16,6 @@ const GATHER = 0.24;
 
 const SIZE = 0.84;
 const POOL = { wide: 6, deep: 2.7, back: -0.3, start: 0.08, end: 2.45 };
-// bearings of the four fingers of metal that close over the dragon
 const FINGERS = [0.25, 2.9, 3.75, 5.65];
 const FINGER = { away: 0.82, tall: 1.9, wide: 0.42, lean: -0.62 };
 
@@ -39,7 +38,6 @@ export interface Spike {
 const { smoothstep } = THREE.MathUtils;
 const up = new THREE.Vector3(0, 1, 0);
 
-/** How many times the metal has beaten: faster and faster, then steady. */
 function beatsAt(age: number): number {
   const time = Math.max(0, age - 0.5);
   const quick = Math.min(time, (TOP_PACE - 2) / 1.2);
@@ -51,7 +49,6 @@ function pulse(beats: number): number {
   return Math.exp(-(((share - 0.12) / 0.07) ** 2)) + 0.65 * Math.exp(-(((share - 0.34) / 0.08) ** 2));
 }
 
-/** What the metal mirrors: dark ground, a bright horizon, a pale sky with a softbox. */
 export function chromeMaterial(): THREE.MeshMatcapMaterial {
   const bands = [[0, '#16302f'], [0.24, '#35595a'], [0.33, '#a4c8c2'], [0.4, '#f4fffc'], [0.47, '#4d6d6e'], [0.56, '#8fb3ae'], [0.68, '#e6fbf6'], [1, '#ffffff']] as const;
   const colors = bands.map(([, color]) => new THREE.Color(color).convertLinearToSRGB());
@@ -69,7 +66,6 @@ export function chromeMaterial(): THREE.MeshMatcapMaterial {
 
 export const spikeShape = (): THREE.BufferGeometry => new THREE.LatheGeometry(PROFILE.map(([away, high]) => new THREE.Vector2(away, high)), 9);
 
-/** The metal that bristles around the dragon: tall for the power, then a low crown as long as his fury. */
 export function spikesAt(age: number, left: number): Spike[] {
   const ending = smoothstep(left, 0, 0.5);
   const settled = smoothstep(age, SETTLING, SETTLING + 0.5);
@@ -116,7 +112,6 @@ function shatter(effects: Effects, target: THREE.Vector3, turn: number): void {
   });
 }
 
-/** Each beat throws drops of metal off the pool and a mint breath off the dragon. */
 function heave(effects: Effects, center: THREE.Vector3): void {
   effects.several(9, (share) => {
     const angle = (share + spread(0.05)) * FULL_TURN;

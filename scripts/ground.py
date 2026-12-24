@@ -1,12 +1,3 @@
-"""Models four pieces of broken ground in Blender and packs them into one grey picture for the game.
-
-blender --background --factory-startup --python scripts/ground.py
-
-Columns: rupture, crater, plates, gash (running along +x). Rows, from the top:
-  1. slope across, 0.5 when flat
-  2. slope towards the viewer, 0.5 when flat
-  3. depth: 1 on untouched ground, above 0.5 in the shade of a slab, below 0.5 inside a crack
-"""
 import math
 import os
 import tempfile
@@ -53,7 +44,6 @@ def walk(rng, cracks, at, heading, length, width, forks=2):
 
 
 def inside(cracks):
-    """How far each point lies inside the nearest crack; negative outside."""
     best = np.full_like(X, -1.0)
     for start, end, first, last in cracks:
         reach = 0.16
@@ -68,7 +58,6 @@ def inside(cracks):
 
 
 def slabs(rng, count):
-    """Splits the ground into stones: the stone each point belongs to, its distance to the seam, and the stones' centres."""
     side = math.ceil(math.sqrt(count))
     grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), -1).reshape(-1, 2)
     centres = (grid + 0.5 + rng.uniform(-0.42, 0.42, grid.shape)) / side * 2 - 1
@@ -147,7 +136,6 @@ def gash(rng):
 
 
 def shade(height):
-    """Light left on each point under an even sky, rendered by Cycles from straight above."""
     scene = bpy.context.scene
     points = np.stack([X, -Z, height], -1).astype(np.float32)
     index = np.arange(FINE * FINE).reshape(FINE, FINE)

@@ -26,7 +26,6 @@ const REACH = 5;
 const THICKNESS = [0.6, 0.3] as const;
 const THORN_GAP = 0.27;
 
-/** The seed bursts open; the stems it winds around the target are the thorns that last, in scene/zones.ts. */
 function germinate(effects: Effects, target: THREE.Vector3): void {
   const foot = footOf(target);
   const seed = foot.clone().add(SPROUT);
@@ -49,7 +48,6 @@ function burrow(effects: Effects, at: THREE.Vector3): void {
   effects.several(3, () => effects.sparks.emit({ look: 'petal', at: at.clone().setY(0.3), velocity: new THREE.Vector3(spread(1.4), between(1.4, 2.4), spread(1.4)), color: pick(LEAVES), size: between(0.15, 0.22), span: 0.85, gravity: 4 }));
 }
 
-/** Which way the road runs beside the dragon. */
 function axisOf({ center, road }: Cast): THREE.Vector3 {
   const home = footOf(center);
   const steps = roadPath(road, center, REACH).flatMap((run) => run.slice(1).map((to, i) => new THREE.Line3(footOf(run[i]!), footOf(to))));
@@ -58,7 +56,6 @@ function axisOf({ center, road }: Cast): THREE.Vector3 {
   return closest ? closest.delta(new THREE.Vector3()).normalize() : new THREE.Vector3(1, 0, 0);
 }
 
-/** One arch of a root: it leaves the ground at the first share of the course and dives back at the last. */
 function arch(effects: Effects, course: THREE.Curve<THREE.Vector3>, first: number, last: number, start: number, grow: number): void {
   const length = course.getLength() * (last - first);
   const height = THREE.MathUtils.clamp(length * 0.42, 0.45, 0.68);
@@ -83,7 +80,6 @@ function arch(effects: Effects, course: THREE.Curve<THREE.Vector3>, first: numbe
   }
 }
 
-/** A root runs along the roadside, then bends and plunges into the road, as in the film. */
 function root(effects: Effects, home: THREE.Vector3, axis: THREE.Vector3, cell: THREE.Vector3): void {
   const end = footOf(cell);
   const along = end.clone().sub(home).dot(axis);

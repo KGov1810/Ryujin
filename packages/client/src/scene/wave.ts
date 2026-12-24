@@ -22,13 +22,11 @@ const JET_SIDES = 12;
 
 type Curve = readonly (readonly [ahead: number, up: number])[];
 
-// the side view of the film: the back of the wave, its lip at the ninth point, then its hollow front
 const CURL: Curve = [[-1.85, 0], [-1.45, 0.1], [-1.1, 0.3], [-0.8, 0.6], [-0.48, 0.92], [-0.1, 1.12], [0.25, 1.14], [0.52, 0.98], [0.62, 0.74], [0.48, 0.86], [0.24, 0.88], [-0.02, 0.74], [-0.18, 0.5], [-0.12, 0.27], [0.14, 0.09], [0.62, 0]];
 const SWELL: Curve = [[-1.8, 0], [-1.4, 0.1], [-1.05, 0.28], [-0.76, 0.5], [-0.5, 0.74], [-0.25, 0.92], [0, 1], [0.14, 0.98], [0.22, 0.9], [0.25, 0.84], [0.28, 0.74], [0.32, 0.6], [0.38, 0.44], [0.46, 0.27], [0.6, 0.1], [0.8, 0]];
 const LAST = CURL.length - 1;
 const CLAW: readonly (readonly [ahead: number, up: number, width: number])[] = [[-0.35, 0.12, 0.2], [0.15, 0.2, 0.2], [0.62, 0.1, 0.16], [0.95, -0.22, 0.09], [1, -0.6, 0.006]];
 
-/** The road of a wave: the control points of a smooth curve, so that it turns little by little, and the side it leans to. */
 export interface Course {
   knots: readonly THREE.Vector2[];
   lean: 1 | -1;
@@ -53,7 +51,6 @@ export function courseOf(path: readonly THREE.Vector3[]): Course {
     while (step < lengths.length - 1 && left > lengths[step]!) left -= lengths[step++]!;
     return line[step]!.clone().lerp(line[step + 1]!, left / lengths[step]!);
   });
-  // towards the camera, so that its claws and its front are always seen
   return { knots, lean: knots.at(-1)!.x < knots[0]!.x ? -1 : 1 };
 }
 
@@ -141,7 +138,6 @@ function shapes(): THREE.BufferGeometry {
   shape.sheet(2, ACROSS, (row, column) => shape.vertex('shade', wide(column), row / 2));
   const rows = LAST * DETAIL;
   const lip = LIP * DETAIL;
-  // from the lip down the back first: what hangs under the lip is then hidden by it
   const order = Array.from({ length: rows }, (_, i) => (i < lip ? lip - 1 - i : i));
   shape.sheet(rows, ACROSS, (row, column) => shape.vertex('water', wide(column), row / DETAIL), order);
   for (let i = 0; i < CLAWS; i++) {
@@ -188,7 +184,6 @@ const vertexShader = `
   const float GROUND = -0.1;
   const vec2 LEAN = vec2(0.78, 0.625);
 
-  // everything comes a little closer to the camera, as the flat shadow does, so that the shadow never hides the water
   vec4 seen(vec3 at) {
     vec4 far = viewMatrix * vec4(at, 1.0);
     vec4 spot = projectionMatrix * far;
@@ -298,7 +293,6 @@ const fragmentShader = `
   const vec3 FOAM = vec3(0.97, 1.0, 0.98);
   const vec3 SUN = vec3(0.497, 0.795, -0.348);
 
-  // the dark stripes are the clearest: the enemies show through them
   vec4 stripe(float id, float edge) {
     float luck = scatter(vec2(id, 3.0));
     if (luck < 0.45) return vec4(DEEP, 0.64);
@@ -363,7 +357,6 @@ const fragmentShader = `
   }
 `;
 
-/** The rolling waves and the water jets: one drawing, moved by the graphics card. */
 export class Waves extends Pool {
   constructor() {
     super(shapes(), CAPACITY, { aPathA: 4, aPathB: 4, aPathC: 4, aPathD: 4, aShape: 4 }, { vertexShader, fragmentShader });

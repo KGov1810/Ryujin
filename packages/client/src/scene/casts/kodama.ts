@@ -8,7 +8,6 @@ const HOP = 0.18;
 const STAY = 0.46;
 const GOLD = ['#ffc32e', '#ff9d1a', '#ffe27a'];
 const CREAM = '#fff3bd';
-// place around the target, size and wait of each spirit
 const PERCHES = [[0, 0.78, -0.12, 0.92, 0], [-0.68, -0.2, 0.1, 0.8, 0.03], [0.66, -0.2, 0.16, 0.8, 0.06]] as const;
 const STRIDE = 0.3;
 const NEIGHBOUR = 1.9;
@@ -39,7 +38,6 @@ interface Bough {
   path: readonly (readonly [along: number, back: number])[];
 }
 
-// the dragon is at 0, 0 and the road runs along -2
 const BOUGHS: readonly Bough[] = [
   { grow: 0.85, width: [0.74, 0.12], path: [[0, 0.1], [-0.35, -0.75], [-1.15, -1.15], [-2.1, -1], [-2.95, -1.45], [-3.25, -2.4], [-4.1, -3], [-5.1, -2.85], [-5.9, -3.25]] },
   { grow: 0.9, width: [0.72, 0.12], path: [[0.1, 0.1], [0.45, -0.8], [0.85, -1.55], [0.8, -2.5], [1.65, -3.1], [2.8, -2.95], [3.9, -3.35], [5, -2.95], [5.75, -3.2]] },
@@ -58,13 +56,11 @@ const BOUGHS: readonly Bough[] = [
   { leaves: [3, 0.2], grow: 0.32, width: [0.22, 0.08], path: [[-2.2, -0.7], [-1.95, 0.1], [-2.35, 0.75]] },
 ];
 
-// the thick foot of the two main boughs, off the road
 const TRUNKS: readonly Bough[] = [
   { grow: 0.3, width: [1, 0.62], path: [[0, 0.1], [-0.35, -0.75], [-1.15, -1.15], [-2.1, -1]] },
   { grow: 0.26, width: [0.96, 0.62], path: [[0.1, 0.1], [0.45, -0.8], [0.72, -1.25]] },
 ];
 
-// branch, share of its length and size of each spirit that comes to sit on the wood
 const SEATS = [[0, 0.5, 0.82], [2, 0.3, 0.8], [3, 0.72, 0.72], [7, 0.55, 0.74], [5, 0.5, 0.7], [8, 0.5, 0.68]] as const;
 
 interface Wood {
@@ -88,7 +84,6 @@ function walk({ path, length }: Wood, share: number): { at: THREE.Vector3; beari
   return { at: from.clone().lerp(to, Math.min(1, left / flat(from, to))), bearing: Math.atan2(to.z - from.z, to.x - from.x) };
 }
 
-/** Where the drawing goes: its road lies on the stretch of road closest to the dragon. */
 function layOut({ center, road }: Cast): (along: number, back: number) => THREE.Vector3 {
   const home = footOf(center);
   const closest = roadPath(road, center, REACH).flatMap((run) => run.slice(1).map((to, i) => {
@@ -154,7 +149,6 @@ function open(effects: Effects, at: THREE.Vector3, size: number, born: number, i
   return { at, born, gone, petal: PETALS[index % PETALS.length]! };
 }
 
-/** The wind takes the petals, all the same way: a few early ones, then every flower. */
 function blow(effects: Effects, flowers: readonly Flower[]): void {
   const each = (count: number, run: (flower: Flower, share: number) => void): void => effects.several(count, (share) => run(flowers[Math.trunc(share * count) % flowers.length]!, share));
   const carry = ({ at, petal }: Flower): void => effects.sparks.emit({ look: 'petal', at: at.clone().add(new THREE.Vector3(spread(0.15), 0.15, spread(0.15))), velocity: new THREE.Vector3(between(1.4, 2.8), between(0.7, 1.7), between(-0.8, -0.1)), color: petal, size: between(0.12, 0.19), span: between(0.4, 0.5), gravity: 1 });
@@ -188,7 +182,6 @@ function sit(effects: Effects, wood: readonly Wood[]): void {
   });
 }
 
-/** The step the target takes while the spirits sit on it. */
 function strideOf(road: Road, at: THREE.Vector3): THREE.Vector3 {
   const here = [...road].sort((a, b) => flat(a.at, at) - flat(b.at, at))[0];
   const next = here && road.find((cell) => Math.round(here.order - cell.order) === 1 && flat(cell.at, here.at) < NEIGHBOUR);

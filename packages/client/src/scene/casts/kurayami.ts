@@ -31,7 +31,6 @@ const SLIT_END = 2.2;
 const STRIPS = 22;
 const NEAR = 6;
 
-/** The eye opens on the side of the dragon, never on it: what it draws in goes the same way as the enemies. */
 function eyeOf(target: THREE.Vector3, center: THREE.Vector3): THREE.Vector3 {
   const [x, z] = [center.x - target.x, center.z - target.z];
   const gap = Math.max(0.01, Math.hypot(x, z));
@@ -40,7 +39,6 @@ function eyeOf(target: THREE.Vector3, center: THREE.Vector3): THREE.Vector3 {
   return left!.z < right!.z ? left! : right!;
 }
 
-/** The wide eye of the twentieth attack opens beside the dragon, where there are fewer enemies. */
 function roomBeside(center: THREE.Vector3, points: readonly THREE.Vector3[]): THREE.Vector3 {
   const hidden = (seat: THREE.Vector3): number => points.filter((point) => footOf(point).distanceTo(seat) < WIDE_EYE * 0.6).length;
   const [left, right] = [-2.5, 2.5].map((x) => footOf(center).add(new THREE.Vector3(x, 0, -0.9)));

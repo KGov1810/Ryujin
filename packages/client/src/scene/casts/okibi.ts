@@ -12,12 +12,9 @@ const CURL = 0.406;
 const SUNK = 0.5;
 const TALL = 0.75;
 
-// bearing around the aim and length of each tongue of the breath, as in the film
 const TONGUES = [[-0.33, 0.85], [0.32, 0.9], [-0.2, 0.98], [0.2, 1], [0, 1.05]] as const;
-// share of the way where each wave of the breath starts and ends
 const WAVES = [[0, 0.46], [0.3, 0.76], [0.6, 1.04]] as const;
 const AFTER = [[-0.31, 0.64, 0.62], [0.04, 0.6, 0.66], [0.32, 0.74, 0.7], [-0.12, 0.84, 0.74]] as const;
-// bearing, share of the length and width of the burnt ground
 const SCAR = [[0, 0.36, 0.95], [0, 0.52, 1.25], [-0.17, 0.68, 1.15], [0.17, 0.68, 1.15], [-0.26, 0.84, 0.85], [0.26, 0.84, 0.95], [0, 0.8, 0.9], [-0.31, 0.95, 0.55], [0.3, 0.96, 0.6], [-0.33, 1.02, 0.34], [0.32, 1.04, 0.36], [-0.34, 1.06, 0.18], [0.33, 1.09, 0.18], [0.02, 0.94, 0.5], [0.03, 1.02, 0.25]] as const;
 const SHORTEST = 2.6;
 const BEYOND = 0.75;
@@ -28,10 +25,8 @@ const TOUCH: Hold = [0.15, -1.35];
 const IN_FRONT = 1.2;
 const IGNITION = 0.3;
 const FIRE = { reach: 5.6, grow: 1.7, hold: 0.35, ebb: 1.2, fade: 1.6 };
-// the front crosses its reach in this share of the growth, see scene/spreads.ts
 const FRONT = (0.62 * FIRE.grow) / FIRE.reach;
 const ZONE = 0.62;
-// space between two points of a claw, in widths
 const PACE = 0.7;
 const TIP = 0.12;
 const LANE = 1.5;
@@ -49,7 +44,6 @@ interface Claw {
   root: number;
 }
 
-// the dragon is at 0, 0 and the road runs along -2
 const CLAWS: readonly Claw[] = [
   { path: [[0.15, -1.35], [-1.6, -1.9], [-3.4, -1.75], [-5.6, -2.1]], root: 2 },
   { path: [[0.15, -1.35], [1.5, -2], [3.4, -2.2], [6.2, -2]], root: 2 },
@@ -72,7 +66,6 @@ type Place = (along: number, back: number) => THREE.Vector3;
 
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
 
-/** A tongue thrown from one point to another, bent to one side. */
 function lash(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, side: 1 | -1, width: number, span: number): void {
   const reach = to.clone().sub(from);
   const radius = Math.max(0.1, reach.length()) / (2 * BLADE);
@@ -82,7 +75,6 @@ function lash(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, side: 1 
   effects.ribbons.blade('fire', middle, { radius, tilt: side > 0 ? pitch : Math.PI - pitch, turn }, width, span);
 }
 
-/** One flame: a tall tongue, and beside a tall one a shorter tongue that curls away from it. */
 function lick(effects: Effects, foot: THREE.Vector3, height: number, span: number): void {
   const side = pick([1, -1]);
   const tongue = (away: number, tall: number, bend: number, long: number): void => {
@@ -91,7 +83,6 @@ function lick(effects: Effects, foot: THREE.Vector3, height: number, span: numbe
   };
   tongue(0, height, side, span);
   if (height > TALL) tongue(-side * height * 0.24, height * 0.6, -side, span * 0.8);
-  // it breaks up in a last puff of fire, which hides the tongue as it fades
   effects.later(span * 0.45, () => effects.sparks.emit({ look: 'flame', at: above(foot, height * 0.4), velocity: new THREE.Vector3(0.2, height * 1.1, -0.1), size: height * 0.25, span: span * 0.68 }));
 }
 
@@ -103,7 +94,6 @@ function smoke(effects: Effects, at: THREE.Vector3, size: number, span: number):
   effects.sparks.emit({ look: 'dust', at: above(at, 0.3), velocity: new THREE.Vector3(0.35, 0.75, -0.1), color: SMOKE, size, span });
 }
 
-/** Little flames that ride on an enemy while he walks away. */
 function burn(effects: Effects, walkerAt: Walk, moments: readonly number[]): void {
   for (const moment of moments) effects.later(moment, () => {
     const at = walkerAt(moment);
@@ -116,7 +106,6 @@ const NEIGHBOUR = 1.9;
 
 const nextOf = (road: Road, cell: Road[number]): Road[number] | undefined => road.find((other) => Math.round(cell.order - other.order) === 1 && gap(cell.at, other.at) < NEIGHBOUR);
 
-/** Lays the film on the map: its road lies along the stretch nearest to the dragon. */
 function layOut({ center, road }: Cast): Place {
   const home = footOf(center);
   const cost = ({ at }: Road[number]): number => gap(at, home) + (at.z < home.z ? IN_FRONT : 0);
@@ -127,7 +116,6 @@ function layOut({ center, road }: Cast): Place {
   return (forward, behind) => home.clone().addScaledVector(along, forward * SIZE).addScaledVector(back, behind * SIZE);
 }
 
-/** Points closer and closer as the burnt ground gets thinner, so that its edges stay smooth up to the tip. */
 function spotsAlong(path: THREE.Vector3[], widthAt: (at: THREE.Vector3, share: number) => number): Spot[] {
   if (path.length < 2) return path.map((at) => ({ at, width: widthAt(at, 0) }));
   const curve = new THREE.CatmullRomCurve3(path);
@@ -142,7 +130,6 @@ function spotsAlong(path: THREE.Vector3[], widthAt: (at: THREE.Vector3, share: n
   return spots;
 }
 
-/** The road burns on both sides of the dragon, down to a point at each end. */
 function laneSpots({ center, radius, road }: Cast): Spot[] {
   return roadPath(road, center, radius * ZONE).flatMap((run) => {
     const ends = [run[0]!, run[run.length - 1]!];
@@ -157,7 +144,6 @@ function flare(effects: Effects, tail: THREE.Vector3, touch: THREE.Vector3): voi
     const out = new THREE.Vector3(Math.cos(angle), Math.sin(angle) * 0.9, 0.2);
     lash(effects, tail.clone().addScaledVector(out, 0.1), tail.clone().addScaledVector(out, between(0.6, 0.85)), 1, 0.1, 0.38);
   }));
-  // the ball of the tail throws the first fire into the grass
   const knee = tail.clone().lerp(touch, 0.45);
   effects.later(IGNITION - 0.14, () => lash(effects, tail, knee, 1, 0.17, 0.32));
   effects.later(IGNITION - 0.07, () => lash(effects, knee, touch, -1, 0.2, 0.36));

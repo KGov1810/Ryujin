@@ -34,7 +34,6 @@ const END = 2.4;
 const TALL = 1.35;
 const FACING = 0.8;
 
-// grave and where its dead walks to; the dragon is at 0, 0, the road runs along -2 and the enemies come from the left
 const GRAVES = [
   { grave: [2.1, 1.05], goal: [0.35, -0.95] },
   { grave: [3.9, 0.35], goal: [1.8, -1.0] },
@@ -44,7 +43,6 @@ const GRAVES = [
   { grave: [2.35, -4.65], goal: [-0.6, -2.9] },
 ] as const;
 
-/** A soul flame: green tongues that lick upwards one after the other. */
 function flame(effects: Effects, at: THREE.Vector3, tongues: number, wait = 0.06): void {
   effects.several(tongues, (share) => effects.later(share * tongues * wait, () => effects.sparks.emit({ look: 'drop', at: at.clone().add(new THREE.Vector3(spread(0.1), 0.05, 0)), velocity: new THREE.Vector3(spread(0.25), between(1.5, 2.2), 0), color: pick(SOULS), size: between(0.12, 0.2), span: between(0.25, 0.35) })));
 }
@@ -68,7 +66,6 @@ function grasp(effects: Effects, from: THREE.Vector3, target: THREE.Vector3): vo
   effects.several(3, (share) => effects.later(0.45 + share * 0.3, () => flame(effects, foot.clone().add(around(share * FULL_TURN, 0.6, 0.1)), 3)));
 }
 
-/** Where the drawing goes: its road lies on the stretch of road closest to the dragon. */
 function layOut({ center, road }: Cast): (along: number, back: number) => THREE.Vector3 {
   const home = footOf(center);
   const closest = roadPath(road, center, REACH).flatMap((run) => run.slice(1).map((to, i) => {
@@ -83,7 +80,6 @@ function layOut({ center, road }: Cast): (along: number, back: number) => THREE.
   return (along, away) => home.clone().addScaledVector(ahead, along * SIZE).addScaledVector(back, away * SIZE - shift * THREE.MathUtils.clamp(-away / ROAD_AWAY, 0, 1));
 }
 
-/** A dead comes out of its grave, then marches in small hops: each one takes over from the last where it stands. */
 function rise(effects: Effects, grave: THREE.Vector3, goal: THREE.Vector3, wait: number): void {
   const foot = grave.clone().add(new THREE.Vector3(0, 0, 0.45));
   const walk = goal.clone().sub(foot);

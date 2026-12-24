@@ -28,7 +28,6 @@ const FRAME = 0.04;
 const FIRST = -1.8;
 const SWEEP = 3.4;
 const STROKE = [0, 0.16, 0.33, 0.5, 0.67, 0.84, 1];
-// the hairs of one brush: distance to its middle, width, start, how long it lasts after the first one
 const HAIRS = [[-0.24, 0.32, 0.05, 0.16], [0, 0.42, 0, 0.3], [0.25, 0.3, 0.1, 0]] as const;
 
 const flat = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -46,7 +45,6 @@ function claws(effects: Effects, center: THREE.Vector3, target: THREE.Vector3): 
   }));
 }
 
-/** The reaper stands behind the dragon, where it hides the least of the road. */
 function seatOf({ center, road }: Cast): THREE.Vector3 {
   const hidden = (x: number): number => road.filter(({ at }) => Math.abs(at.x - center.x - x) < HALF_WIDTH && at.z < center.z + BEHIND && at.z > center.z + BEHIND - REAPER * 1.1).length;
   const [x] = SEATS.toSorted((a, b) => hidden(a) - hidden(b));

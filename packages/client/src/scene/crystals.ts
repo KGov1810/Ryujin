@@ -51,7 +51,6 @@ function rock(): THREE.BufferGeometry {
   return ball;
 }
 
-/** A long cut prism, foot at 0 and tip at 1: the whole part of aCut names the facet, the rest tells how pale each corner is. */
 function gem(): THREE.BufferGeometry {
   const points: THREE.Vector3[] = [];
   const cuts: number[] = [];
@@ -286,12 +285,10 @@ export class Crystals extends Pool {
     this.lay(element, from, to, width, 0, span);
   }
 
-  /** Only a gem can fall: it comes down along its own axis and lands after `fall` seconds. */
   sprout(element: CrystalElement, from: THREE.Vector3, to: THREE.Vector3, width: number, span: number, fall = 0): void {
     this.lay(element, from, to, width, 1, span, fall);
   }
 
-  /** Throws a tumbling stone that comes to rest at the height it left. */
   toss(element: CrystalElement, at: THREE.Vector3, velocity: THREE.Vector3, size: number, span: number, gravity = 9): void {
     const seed = Math.random();
     this.add(span, { aFrom: at.toArray(), aTo: velocity.toArray(), ...tones(element, seed), aShape: [size, THROWN + matterOf(element), seed, gravity] });

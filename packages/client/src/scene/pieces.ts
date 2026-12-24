@@ -32,7 +32,6 @@ const STEEP = 0.5;
 const LEVEL = 0;
 const fields = { aLife: 4, aPath: 4, aSway: 4 } as const;
 const glassy: ReadonlySet<PieceShape> = new Set(['bubble', 'icecube']);
-// too small or too thin for their shadow to be worth one more drawing
 const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube']);
 const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star']);
 const warmUps = ['column', 'bubble'] as const satisfies readonly PieceShape[];
@@ -128,7 +127,6 @@ function matter(time: { value: number }, isGlass: boolean): THREE.MeshLambertMat
   return material;
 }
 
-/** The solid pieces of the spells: one drawing per shape, animated by the graphics card. */
 export class Pieces {
   readonly object = new THREE.Group();
   private readonly time = { value: 0 };

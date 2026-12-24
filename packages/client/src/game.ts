@@ -284,7 +284,7 @@ export class Game {
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
     this.ghost?.update(visible, this.time);
-    this.effects.update(visible * (this.paused ? 0.5 : 1));
+    if (!this.paused || this.battle.tick === 0) this.effects.update(visible);
     this.stage.render(this.rig.camera, elapsed, this.isBusy);
   }
 

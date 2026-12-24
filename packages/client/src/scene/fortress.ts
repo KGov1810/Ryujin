@@ -82,7 +82,6 @@ function flawsOf(ramparts: readonly Rampart[], roads: readonly (readonly Stretch
   return flaws;
 }
 
-/** The four outer faces of the fortress, each across the road where the wall of the rules stops the walkers. */
 export function rampartsOf(center: THREE.Vector3, radius: number, lines: readonly (readonly THREE.Vector3[])[]): Rampart[] {
   const roads = lines.map((line) => stretchesOf(line.map(({ x, z }) => new THREE.Vector2(x - center.x, z - center.z))).filter(({ from, to }) => Math.min(from.length(), to.length()) < radius * NEARBY)).filter((road) => road.length > 0);
   const gates = roads.flatMap((road) => gatesOf(road, radius));
@@ -153,7 +152,6 @@ const upward = new THREE.Vector3(0, 1, 0);
 const luckOf = (seed: number): number => THREE.MathUtils.euclideanModulo(Math.sin(seed * 12.9898 + 4.1) * 43758.5453, 1);
 const slowed = (share: number): number => 1 - (1 - share) ** 3;
 
-/** Every stone of the fortress, standing on the ground, with the moment it takes its place. */
 export function stonesOf(center: THREE.Vector3, ramparts: readonly Rampart[], land: (x: number, z: number) => number): Stone[] {
   const stones: Stone[] = [];
   const front = ramparts.reduce((nearest, rampart) => (rampart.out.y > nearest.out.y ? rampart : nearest));
@@ -197,7 +195,6 @@ export function stonesOf(center: THREE.Vector3, ramparts: readonly Rampart[], la
   return stones;
 }
 
-/** Puts a stone where it is after some seconds of building; `gone` goes from 0 to 1 while the fortress falls. */
 export function pose({ shape, foot, size, turn, out, born, flight, luck }: Stone, seconds: number, gone: number, isStill: boolean): THREE.Matrix4 | null {
   const share = THREE.MathUtils.clamp((seconds - born) / flight, 0, 1);
   if (share <= 0) return null;

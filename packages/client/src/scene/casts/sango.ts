@@ -17,10 +17,8 @@ const JET_SIZE = 0.85;
 const JET_DROPS = 14;
 const SPLASHED = 4;
 const REEF_END = 1.15;
-// along the jet, then to its side
 const REEF = [[0.16, -1], [0.24, 1], [0.34, -1], [0.42, 1], [0.52, -1], [0.6, 1], [0.69, -1], [0.77, 1], [0.86, -1], [0.93, 1]] as const;
 
-// the tsunami reaches everyone, so the game gives it no radius of its own
 const REACH = 7.8;
 const START = 0.08;
 const TIDE = 2.36;
@@ -33,7 +31,6 @@ const AFLOAT = 0.28;
 const SLOPE = 0.14;
 const TURN_COST = 1.3;
 const BEHIND_COST = 0.8;
-// how the sand shows and leaves, as in the shader of the streams
 const SHOWN = 0.75;
 const LEAVING = 0.8;
 const TREASURES = 18;
@@ -60,7 +57,6 @@ function reef(effects: Effects, from: THREE.Vector3, to: THREE.Vector3): void {
   }));
 }
 
-/** The straightest stretch of road near the dragon, from the sanctuary up the road. */
 function stretchOf({ center, road }: Cast): Course {
   let best = courseOf([new THREE.Vector3(LENGTH / 2, 0, 1.4).add(center), new THREE.Vector3(-LENGTH / 2, 0, 1.4).add(center)]);
   let least = Infinity;
@@ -108,7 +104,6 @@ function spray(effects: Effects, course: Course): void {
   }));
 }
 
-/** What the sea leaves on the sand. */
 function treasures(effects: Effects, course: Course, enemies: readonly THREE.Vector3[]): void {
   const bed = SAND / 2;
   for (let i = 0; i < TREASURES; i++) {

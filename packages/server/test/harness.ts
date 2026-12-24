@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { careful, describeCard, levelOf, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
 import type { Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
@@ -9,7 +10,7 @@ export const INVITE = 'dragons-du-soir-2026';
 export const FIRST: Hex = { q: 1, r: 0 };
 export const OLD_RULES = 'DEADBEEF';
 const REALM = { name: 'ryujin' };
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE } }] });
 
 type Cell = string | number | null;

@@ -15,7 +15,6 @@ const BUBBLE = '#c8ff6a';
 const SKIN = '#a8ef2c';
 const BIG_BUBBLE = 0.6;
 
-// bearing and length of each arm; one stroke through the middle draws two of them
 const SPLAT_STROKES = [[[0.1, 0.92], [2.9, 0.66]], [[0.75, 0.6], [3.7, 0.9]], [[1.5, 0.85], [4.4, 0.58]], [[2.15, 0.62], [5.1, 0.88]], [[5.75, 0.7]]] as const;
 
 const SIZE = 0.66;
@@ -41,7 +40,6 @@ interface Course {
   path: readonly (readonly [along: number, back: number])[];
 }
 
-// the dragon is at 0, 0 and the road runs along -2
 const DELTA: readonly Course[] = [
   { grow: 0.8, end: 2.4, width: [1.1, 0.8], path: [[-0.1, 0.1], [-0.35, -0.75], [-1.1, -1.5], [-2.3, -2.12], [-3.6, -1.85], [-4.7, -2.1], [-5.75, -1.85]] },
   { grow: 0.84, end: 2.42, width: [1.1, 0.8], path: [[0.15, 0.1], [0.55, -0.7], [1.2, -1.55], [2.4, -1.95], [3.5, -2.2], [4.6, -1.85], [5.8, -2.15]] },
@@ -62,7 +60,6 @@ const DELTA: readonly Course[] = [
   { leaves: [1, 0.85], grow: 0.32, end: 2.2, width: [0.48, 0.32], path: [[4.75, -1.95], [5.2, -2.8], [5, -3.6]] },
 ];
 
-// stream, share of its length, shift to its side, size
 const CAPS_AT = [[3, 0.97, 0, 0.74], [4, 0.97, 0, 0.84], [5, 0.95, 0.05, 0.66], [6, 0.97, 0, 1.15], [7, 0.95, 0, 0.8], [8, 0.97, 0, 0.8], [9, 0.95, 0, 0.66], [10, 0.97, 0, 1.1], [11, 0.95, 0, 0.75], [12, 0.97, 0, 1.1], [13, 0.95, 0, 0.8], [14, 0.96, 0, 1], [15, 0.95, 0, 0.72], [16, 0.95, 0, 0.72], [4, 0.42, 0.32, 0.62], [8, 0.42, 0.34, 0.66], [6, 0.4, -0.3, 0.6], [12, 0.5, 0.32, 0.6], [4, 0.8, -0.26, 0.5], [8, 0.8, 0.26, 0.5], [6, 0.82, 0.24, 0.5], [12, 0.82, 0.25, 0.5], [10, 0.8, -0.24, 0.5]] as const;
 
 interface Laid {
@@ -102,7 +99,6 @@ function mushroom(effects: Effects, at: THREE.Vector3, size: number, start: numb
   });
 }
 
-/** Where the drawing goes: its road lies on the stretch of road closest to the dragon. */
 function layOut({ center, radius, road }: Cast): (along: number, back: number) => THREE.Vector3 {
   const home = footOf(center);
   const closest = roadPath(road, center, radius).flatMap((run) => run.slice(1).map((to, i) => {
@@ -117,7 +113,6 @@ function layOut({ center, radius, road }: Cast): (along: number, back: number) =
   return (along, away) => home.clone().addScaledVector(ahead, along * SIZE).addScaledVector(back, away * SIZE - shift * THREE.MathUtils.clamp(-away / ROAD_AWAY, 0, 1));
 }
 
-/** The mud bursts from under the dragon, runs along the road and branches out into the grass on both sides. */
 function flood(effects: Effects, laid: Laid[], cast: Cast): void {
   const place = layOut(cast);
   const home = footOf(cast.center);

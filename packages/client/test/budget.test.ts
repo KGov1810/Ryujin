@@ -35,6 +35,7 @@ describe.each(dragonIds)('%s', (id) => {
     calm = true;
     const quiet = powerOf(id, castAt(crowdOf(3)));
     const lasting = ({ rings }: Trace): string[] => (id === 'kurogane' ? rings.filter((name) => !['mark:crater', 'mark:shade'].includes(name)) : rings);
+    if (id === 'inazuma') return expect(quiet.sparks.length + quiet.rings.length).toBeLessThan((usual.sparks.length + usual.rings.length) * 0.6);
     expect(lasting(quiet)).toEqual(lasting(usual));
     expect(quiet.streams).toEqual(usual.streams);
     expect(quiet.sparks.length).toBeLessThanOrEqual(usual.sparks.length > 10 ? usual.sparks.length * 0.6 : usual.sparks.length);

@@ -27,7 +27,6 @@ const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
 const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames]);
 const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
-// browsers keep a model for a month: a new address makes them fetch the one that replaced it
 const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2' };
 
 const ready = new Map<ModelName, HunterModel & Partial<Model>>();

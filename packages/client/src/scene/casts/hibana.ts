@@ -40,7 +40,6 @@ const BEAT = 0.3;
 const FLOOR = 0.2;
 const NEIGHBOUR = 1.9;
 
-// a gem that leans towards the camera is seen from its tip, as a ball: they lean sideways and a little away
 const leaning = (side: number, lean: number, height: number): THREE.Vector3 => new THREE.Vector3(side * lean, 1, -Math.abs(lean) * between(0.15, 0.6)).multiplyScalar(height);
 
 const gap = (a: THREE.Vector3, b: THREE.Vector3): number => Math.hypot(a.x - b.x, a.z - b.z);
@@ -52,7 +51,6 @@ interface Bolt {
   most?: number;
 }
 
-/** Straight runs with hard corners, blue on one side and violet on the other like light leaving a prism. */
 function bolt(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, { width, span, hue, most = 6 }: Bolt): void {
   const reach = to.clone().sub(from);
   const side = reach.clone().cross(SIGHT).normalize();
@@ -67,7 +65,6 @@ function bolt(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, { width,
   }
 }
 
-/** Coloured light thrown on the ground through a gem; each share is one more layer, so that it fades with distance. */
 function rainbow(effects: Effects, foot: THREE.Vector3, turn: number, length: number, span: number, shares: readonly number[]): void {
   LIGHTS.forEach((light, i) => {
     const angle = turn + (i - 1.5) * 0.2;
@@ -80,7 +77,6 @@ function glitter(effects: Effects, at: THREE.Vector3, count: number, pace: numbe
   effects.several(count, (share) => effects.sparks.emit({ look: 'shard', at: at.clone().setY(at.y * between(0.3, 1.5)), velocity: around((share + spread(0.1)) * FULL_TURN, pace * between(0.3, 1), between(0.4, 1.8)), color: pick(SPECTRUM), size: size * between(0.6, 1.2), span: span * between(0.8, 1.1), gravity: 5 }));
 }
 
-/** The gem flies to pieces along its whole height. */
 function shatter(effects: Effects, foot: THREE.Vector3, tip: THREE.Vector3, count: number, size: number, pace: number, span: number): void {
   effects.several(count, (share) => {
     const at = foot.clone().lerp(tip, 0.15 + share * 0.8);
@@ -119,7 +115,6 @@ interface Spear {
   land: number;
 }
 
-/** Finds each crystal a free spot beside its enemy, clear of the road, the dragons and the other crystals. */
 function plant({ points, walks, place, center, dragons, road }: Cast): Spear[] {
   const aims = points.length > 0 ? points.slice(0, MOST) : [place];
   const count = Math.max(FEWEST, aims.length);
@@ -147,7 +142,6 @@ function plant({ points, walks, place, center, dragons, road }: Cast): Spear[] {
   return spears;
 }
 
-/** The shortest threads that hold the crystals together; those too far apart stay alone. */
 function webOf(spears: readonly Spear[]): [Spear, Spear][] {
   const groups = new Map(spears.map((spear, i) => [spear, i]));
   const pairs = spears.flatMap((a, i) => spears.slice(i + 1).map((b): [Spear, Spear] => [a, b])).filter(([a, b]) => gap(a.foot, b.foot) < LONGEST);
@@ -225,7 +219,6 @@ export const hibana: Spell = {
         if (enemy) strike(effects, spear, above(enemy, height), i);
       });
       hit(spear.land, CHEST);
-      // a fast enemy may be gone by then, so the last bolts go to the ground
       if (!isCalm() && i < BOLTS - web.length) hit(SLAM - 0.12, FLOOR);
     });
     effects.later(SLAM, () => effects.quake(middle, wave + 1.5, 0.3));

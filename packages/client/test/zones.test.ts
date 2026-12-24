@@ -185,7 +185,6 @@ function besieged(level: Level, hex: Hex, change: Partial<Zone> = {}): Battle {
   return battle;
 }
 
-/** The places on every road where a walker takes its first step inside the wall. */
 function stopsOf(level: Level, hex: Hex, reach = REACH): THREE.Vector3[][] {
   const [center, stride] = [toPlane(hex), 20];
   return (level.detour ? (['path', 'detour'] as const) : (['path'] as const)).flatMap((route) => {
