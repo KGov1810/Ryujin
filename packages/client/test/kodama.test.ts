@@ -112,7 +112,7 @@ it('opens one lotus under the dragon and flowers along the wood, one after anoth
   const flowers = of('blossom');
   expect(flowers.length).toBeGreaterThanOrEqual(34);
   expect(new Set(flowers.map(({ style }) => style.tint)).size).toBeGreaterThanOrEqual(3);
-  expect(new Set(flowers.map(({ time }) => time.toFixed(1))).size).toBeGreaterThanOrEqual(6);
+  expect(new Set(flowers.map(({ time }) => time.toFixed(2))).size).toBeGreaterThanOrEqual(8);
   for (const { at } of flowers) expect(Math.min(...branches.map((branch) => offBranch(branch, at)))).toBeLessThan(0.45);
   const spirits = of('spirit');
   expect(spirits).toHaveLength(6);
