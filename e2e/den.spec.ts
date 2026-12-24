@@ -40,6 +40,8 @@ const explorer: Player = {
   shards: 0,
   dragons: [{ id: 'okibi', rank: 6, experience: 0, fusions: 0, spares: 0 }],
   team: ['okibi'],
+  sealed: 0,
+  souls: [],
   won: wayTo(den.hex).map(({ q, r }) => [q, r]),
 };
 

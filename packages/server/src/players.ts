@@ -1,6 +1,6 @@
 import { starterIds } from '@ryujin/sim';
 import type { DragonId, Hex, Progress } from '@ryujin/sim';
-import type { DragonProgress, Friend, Player } from './protocol.ts';
+import type { DragonProgress, Friend, OwnedSoul, Player } from './protocol.ts';
 import type { Row } from './schema.ts';
 
 interface PlayerRow extends Row {
@@ -35,7 +35,17 @@ export class Players {
 
   find(id: string): Player {
     const { name, rank, experience, shards, team } = this.sql.exec<PlayerRow>('SELECT name, rank, experience, shards, team FROM players WHERE id = ?', id).one();
-    return { name, rank, experience, shards, dragons: this.dragonsOf(id), team: team ? (JSON.parse(team) as DragonId[]) : [...starterIds], won: this.victoriesOf(id) };
+    return {
+      name,
+      rank,
+      experience,
+      shards,
+      dragons: this.dragonsOf(id),
+      team: team ? (JSON.parse(team) as DragonId[]) : [...starterIds],
+      sealed: this.sql.exec<{ total: number }>('SELECT count(*) AS total FROM souls WHERE player = ? AND soul IS NULL', id).one().total,
+      souls: this.soulsOf(id),
+      won: this.victoriesOf(id),
+    };
   }
 
   progressOf(player: string): Progress {
@@ -48,6 +58,10 @@ export class Players {
 
   dragonsOf(player: string): DragonProgress[] {
     return this.sql.exec<DragonRow>('SELECT dragon AS id, rank, experience, fusions, spares FROM dragons WHERE player = ? ORDER BY rowid', player).toArray();
+  }
+
+  soulsOf(player: string): OwnedSoul[] {
+    return this.sql.exec<OwnedSoul & Row>('SELECT id, soul, dragon FROM souls WHERE player = ? AND soul IS NOT NULL AND recycled = 0 ORDER BY id', player).toArray();
   }
 
   private victoriesOf(player: string): [number, number][] {

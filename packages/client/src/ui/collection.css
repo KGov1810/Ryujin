@@ -49,6 +49,8 @@
   line-height: 1;
 }
 
+.collectible .soul-badge { --badge: 30px; position: absolute; top: -7px; left: -6px; }
+
 .collectible.is-missing { border-color: #4a5269; background: radial-gradient(circle at 50% 36%, #46506f, #20253a 62%); color: #aeb6c7; }
 .collectible.is-missing .collectible-name { font-weight: 400; }
 .is-missing > img, .is-missing #dossier-portrait { filter: brightness(0) opacity(0.8); }
@@ -123,6 +125,7 @@
 .dossier-facts dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.15; }
 .dossier-facts .gem { vertical-align: -0.15em; }
 
+#dossier-soul { margin-top: 12px; }
 .dossier-box { margin-top: 12px; padding: 8px 14px 12px; border: 1px solid var(--glow); border-radius: 12px; background: #2a3046; }
 .dossier-box .choice { margin: 0; }
 .dossier-box .choice p { color: #ffffff; }

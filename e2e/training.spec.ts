@@ -6,7 +6,7 @@ import type { DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { waitForGame } from './explorer.ts';
 
-const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], won: [] };
+const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, souls: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
 const NAME_MARGIN = 2;

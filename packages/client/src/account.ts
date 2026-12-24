@@ -1,9 +1,9 @@
 import { RULES } from '@ryujin/sim';
 import type { DragonId, Hex, Recording } from '@ryujin/sim';
-import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Outcome, Player, StartRequest, Summoning, SummonRequest, Ticket, Welcome } from '@ryujin/server/protocol';
+import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, WearRequest, Welcome } from '@ryujin/server/protocol';
+import { KeptRequest } from './kept-request.ts';
 
 const PENDING_KEY = 'ryujin.pending';
-const SUMMON_KEY = 'ryujin.summon';
 const MAX_PENDING = 20;
 const PATIENCE = 12_000;
 export const RECONNECTION_DELAY = 6000;
@@ -12,10 +12,6 @@ export type Status = 'loading' | 'guest' | 'member' | 'offline';
 
 interface PendingResult extends FinishRequest {
   id: string;
-}
-
-interface PendingSummon extends SummonRequest {
-  owner: string;
 }
 
 export class ServerError extends Error {
@@ -62,23 +58,7 @@ function writePending(results: PendingResult[]): void {
   }
 }
 
-function readSummon(): PendingSummon | null {
-  try {
-    const { id, count, owner } = JSON.parse(localStorage.getItem(SUMMON_KEY) ?? '{}') as Partial<PendingSummon>;
-    return typeof id === 'string' && Number.isInteger(count) && typeof owner === 'string' ? { id, count: count!, owner } : null;
-  } catch {
-    return null;
-  }
-}
-
-function writeSummon(request: PendingSummon | null): void {
-  try {
-    if (request) localStorage.setItem(SUMMON_KEY, JSON.stringify(request));
-    else localStorage.removeItem(SUMMON_KEY);
-  } catch {
-    console.warn('The pending summon could not be stored');
-  }
-}
+const isFinal = (error: unknown): boolean => error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code);
 
 export class Account {
   status: Status = 'loading';
@@ -87,7 +67,8 @@ export class Account {
   private readonly dropped: (error: ServerError) => void;
   private flushing: Promise<void> | null = null;
   private reconnection = 0;
-  private keptSummon: PendingSummon | null = null;
+  private readonly keptSummon = new KeptRequest('ryujin.summon');
+  private readonly keptOpening = new KeptRequest('ryujin.opening');
 
   constructor(changed: () => void, dropped: (error: ServerError) => void) {
     this.changed = changed;
@@ -122,7 +103,8 @@ export class Account {
   async erase(): Promise<void> {
     await call('DELETE', 'me');
     writePending([]);
-    this.keepSummon(null);
+    this.keptSummon.forget();
+    this.keptOpening.forget();
     this.player = null;
     this.status = 'guest';
     this.changed();
@@ -137,24 +119,35 @@ export class Account {
   }
 
   get pendingSummon(): SummonRequest | null {
-    const kept = this.keptSummon ?? readSummon();
-    return kept && kept.owner === this.player?.name ? { id: kept.id, count: kept.count } : null;
+    return this.keptSummon.of(this.player?.name);
   }
 
-  async summon(request: SummonRequest): Promise<Summoning> {
-    if (this.player) this.keepSummon({ ...request, owner: this.player.name });
-    try {
-      const summoning = await call<Summoning>('POST', 'summons', request);
-      this.welcome(summoning.player);
-      return summoning;
-    } catch (error) {
-      if (error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code)) this.keepSummon(null);
-      throw error;
-    }
+  summon(request: SummonRequest): Promise<Summoning> {
+    return this.sendKept<Summoning>(this.keptSummon, 'summons', request);
   }
 
   confirmSummon(): void {
-    this.keepSummon(null);
+    this.keptSummon.forget();
+  }
+
+  get pendingOpening(): OpenRequest | null {
+    return this.keptOpening.of(this.player?.name);
+  }
+
+  openSouls(request: OpenRequest): Promise<Opening> {
+    return this.sendKept<Opening>(this.keptOpening, 'souls/open', request);
+  }
+
+  confirmOpening(): void {
+    this.keptOpening.forget();
+  }
+
+  async wearSoul(request: WearRequest): Promise<void> {
+    this.welcome(await call<Player>('POST', 'souls/wear', request));
+  }
+
+  async recycleSoul(request: RecycleRequest): Promise<void> {
+    this.welcome(await call<Player>('POST', 'souls/recycle', request));
   }
 
   chronicle(): Promise<Chronicle> {
@@ -207,14 +200,21 @@ export class Account {
       this.welcome(outcome.player);
       return outcome;
     } catch (error) {
-      if (error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code)) this.forget(result.id);
+      if (isFinal(error)) this.forget(result.id);
       throw error;
     }
   }
 
-  private keepSummon(request: PendingSummon | null): void {
-    this.keptSummon = request;
-    writeSummon(request);
+  private async sendKept<T extends { player: Player }>(kept: KeptRequest, path: string, request: SummonRequest | OpenRequest): Promise<T> {
+    if (this.player) kept.keep(request, this.player.name);
+    try {
+      const answer = await call<T>('POST', path, request);
+      this.welcome(answer.player);
+      return answer;
+    } catch (error) {
+      if (isFinal(error)) kept.forget();
+      throw error;
+    }
   }
 
   private forget(id: string): void {

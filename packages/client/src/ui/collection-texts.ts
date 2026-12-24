@@ -1,7 +1,8 @@
 import { dragons, dragonsOfRarity, FUSION_DAMAGE, MAX_FUSIONS, oddsOf, rarities, recycledShards } from '@ryujin/sim';
-import type { DragonId, Rarity } from '@ryujin/sim';
+import type { DragonId, Rarity, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import { abilityOf, counted, rarityTexts } from './bestiary.ts';
+import { wornText } from './soul-offers.ts';
 
 export interface Shelf {
   rarity: Rarity;
@@ -31,12 +32,12 @@ export function marksOf({ fusions, spares }: Copies): Mark[] {
   return Array.from({ length: MAX_FUSIONS }, (_, index) => (index < fusions ? 'done' : index < fusions + spares ? 'waiting' : 'empty'));
 }
 
-export function labelOf(id: DragonId, owned: DragonProgress | undefined): string {
+export function labelOf(id: DragonId, owned: DragonProgress | undefined, soul?: SoulId): string {
   const { name, rarity } = dragons[id];
   if (!owned) return `${name}, ${rarityTexts[rarity]}, pas encore obtenu`;
   const { rank, fusions, spares } = owned;
   const waiting = canFuse(owned) ? `, ${counted(spares, 'doublon')} à fusionner` : '';
-  return `${name}, ${rarityTexts[rarity]}, niveau ${rank}, ${fusions} sur ${MAX_FUSIONS} fusions${waiting}`;
+  return `${name}, ${rarityTexts[rarity]}, niveau ${rank}, ${fusions} sur ${MAX_FUSIONS} fusions${waiting}${wornText(soul)}`;
 }
 
 export function fusionsText(fusions: number): string {

@@ -27,6 +27,33 @@
 #details-soul { display: flex; gap: 7px; }
 #details-badge { --badge: 21px; }
 
+.soul-slot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 14px 8px 12px;
+  border: 2px solid #5b647d;
+  border-radius: 12px;
+  background: #2a3046;
+  color: #ffffff;
+  font-size: 19px;
+  line-height: 1.15;
+  text-align: left;
+  transition: transform 120ms var(--press);
+}
+
+.soul-slot:active { transform: scale(0.98); }
+.soul-slot[aria-busy='true'] { opacity: 0.6; }
+.soul-slot > :not(i) { flex: 1; min-width: 0; }
+.soul-slot b { font-weight: 600; }
+.soul-slot small { display: block; font-size: 16px; line-height: 1.2; color: #c3c9d6; text-wrap: pretty; }
+.soul-slot .soul-badge { --badge: 34px; }
+.soul-slot .soul-badge:not([data-soul]) { display: block; }
+.soul-slot .soul-badge:not([data-soul])::before { background: #7d87a3; }
+.soul-slot .soul-badge:not([data-soul])::after { inset: 2px; background: #20253a; clip-path: var(--hexagon); -webkit-mask: none; mask: none; }
+
 #drill-souls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 
 .wearer {
@@ -79,11 +106,12 @@
 #soul-picker header { display: flex; flex: none; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid #4a5269; }
 #soul-picker h2 { font-family: 'Grenze Gotisch', 'Grenze', serif; font-size: 38px; font-weight: 700; line-height: 0.9; }
 #soul-portrait { width: 58px; height: 58px; border: 2px solid var(--glow); border-radius: 12px; background: var(--deep); object-fit: cover; }
-#soul-invitation { margin-top: 2px; font-size: 18px; line-height: 1.2; color: #c3c9d6; }
+#soul-invitation { margin-top: 2px; font-size: 18px; line-height: 1.2; color: #c3c9d6; text-wrap: balance; }
 #soul-shelves { flex: 1; min-height: 0; padding: 4px 12px 14px; overflow-y: auto; overscroll-behavior: contain; }
 #soul-picker footer { flex: none; margin: 0; padding: 12px 16px calc(var(--safe-bottom) + 18px); border-top: 1px solid #4a5269; }
 
 .soul-shelf { margin-top: 10px; border: 1px solid var(--tone); border-radius: 14px; background: linear-gradient(var(--depth), #1a1e31 120px); overflow: hidden; }
+#soul-shelves .soul-shelf:not(:has(.soul:not([hidden]))) { display: none; }
 .soul-shelf h3 { padding: 6px 14px 4px; font-size: 21px; font-weight: 600; line-height: 1.1; color: var(--shine); }
 
 .soul {
@@ -105,6 +133,7 @@
 .soul .soul-badge { --badge: 44px; }
 .soul > span { flex: 1; min-width: 0; text-wrap: pretty; }
 .soul b { display: block; font-size: 20px; font-weight: 600; line-height: 1.15; color: #ffffff; }
+.soul em { margin-left: 5px; font-size: 16px; font-style: normal; font-weight: 400; color: var(--tone); white-space: nowrap; }
 .soul small { display: block; font-size: 16px; color: var(--gold); }
 .soul small:empty { display: none; }
 .soul:disabled { cursor: default; }

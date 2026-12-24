@@ -13,6 +13,8 @@ const player = (part: Partial<Player> = {}): Player => ({
   shards: 0,
   dragons: [owned('okibi', 9), owned('shizuku', 9), owned('hibana', 9), owned('sango', 6), owned('nichirin', 6)],
   team: ['okibi', 'shizuku', 'hibana'],
+  sealed: 0,
+  souls: [],
   won: [],
   ...part,
 });

@@ -10,7 +10,7 @@ describe('joining', () => {
   it('creates a player with three dragons and a protected session', async () => {
     const { status, body, cookie, setCookie } = await join('Kévin');
     expect(status).toBe(201);
-    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0, fusions: 0, spares: 0 })), team: starterIds, won: [] });
+    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [] });
     expect(body.recovery).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(setCookie).toContain(flag);
     expect(setCookie).toMatch(/^__Host-/);

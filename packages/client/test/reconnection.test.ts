@@ -1,8 +1,12 @@
-import type { DragonProgress, ErrorCode, FinishRequest, Player, SummonRequest } from '@ryujin/server/protocol';
+import type { DragonProgress, ErrorCode, FinishRequest, OpenRequest, Player, RecycleRequest, SummonRequest } from '@ryujin/server/protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Account, RECONNECTION_DELAY } from '../src/account.ts';
 import { Collection } from '../src/ui/collection.ts';
+import { Equipment } from '../src/ui/equipment.ts';
+import { Hoard } from '../src/ui/hoard.ts';
 import { explain, explainOutcome } from '../src/ui/messages.ts';
+import { CONFIRMATION_DELAY } from '../src/ui/profile.ts';
+import type { SoulPicker } from '../src/ui/soul-picker.ts';
 import { Summon } from '../src/ui/summon.ts';
 
 vi.mock('../src/ui/summon-ceremony.ts', () => ({
@@ -10,6 +14,17 @@ vi.mock('../src/ui/summon-ceremony.ts', () => ({
     readonly isPlaying = false;
 
     play(_draws: unknown, shown: () => void): Promise<void> {
+      shown();
+      return Promise.resolve();
+    }
+  },
+}));
+
+vi.mock('../src/ui/soul-ceremony.ts', () => ({
+  SoulCeremony: class {
+    readonly isPlaying = false;
+
+    play(_souls: unknown, shown: () => void): Promise<void> {
       shown();
       return Promise.resolve();
     }
@@ -67,11 +82,13 @@ interface Server {
   isCut: boolean;
   refusal: ErrorCode | null;
   summons: SummonRequest[];
+  openings: OpenRequest[];
+  recycled: RecycleRequest[];
   finished: FinishRequest[];
 }
 
 const okibi = (fusions: number, spares: number): DragonProgress => ({ id: 'okibi', rank: 1, experience: 0, fusions, spares });
-const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], won: [] });
+const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], sealed: 0, souls: [], won: [] });
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 
 let page: Part;
@@ -86,14 +103,15 @@ function answer(url: string, method: string, body: string): Response {
   if (server.isCut) throw new TypeError('Failed to fetch');
   if (method === 'GET') return Response.json(url.endsWith('/me') ? server.player : { total: 0, byRarity: {}, last: [] });
   if (server.refusal) return Response.json({ error: server.refusal }, { status: 409 });
+  if (url.endsWith('/souls/open')) return Response.json({ player: server.player, souls: [] });
   return Response.json(url.endsWith('/summons') ? { player: server.player, draws: [] } : server.player, { status: body ? 200 : 400 });
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
   page = new Part();
-  view = Object.assign(new EventTarget(), { hidden: false, getElementById: part, createElement: () => new Part() });
-  server = { player: playerOf(), isCut: false, refusal: null, summons: [], finished: [] };
+  view = Object.assign(new EventTarget(), { hidden: false, baseURI: 'http://localhost/', getElementById: part, createElement: () => new Part() });
+  server = { player: playerOf(), isCut: false, refusal: null, summons: [], openings: [], recycled: [], finished: [] };
   storage = new Map();
   vi.stubGlobal('document', view);
   vi.stubGlobal('window', Object.assign(new EventTarget(), {
@@ -107,10 +125,13 @@ beforeEach(() => {
   });
   vi.stubGlobal('fetch', vi.fn(async (url: string, { method, body = '' }: { method: string; body?: string }) => {
     if (method === 'POST' && url.endsWith('/summons')) server.summons.push(JSON.parse(body));
+    if (url.endsWith('/souls/open')) server.openings.push(JSON.parse(body));
+    if (url.endsWith('/souls/recycle')) server.recycled.push(JSON.parse(body));
     if (url.endsWith('/finish')) server.finished.push(JSON.parse(body));
     return answer(url, method, body);
   }));
   part('summon').hidden = true;
+  part('hoard').hidden = true;
 });
 
 afterEach(() => {
@@ -128,9 +149,22 @@ async function openSummon() {
   return { account, summon };
 }
 
+async function openHoard(player: Partial<Player> = { sealed: 3 }) {
+  server.player = { ...playerOf(), ...player };
+  const account: Account = new Account(() => hoard.update(), () => {});
+  const hoard = new Hoard(account);
+  await account.load();
+  part('hoard').hidden = false;
+  hoard.open();
+  await wait();
+  return { account, hoard };
+}
+
+const forceButton = (): Part => part('hoard-shelves').children[0]!.children[1]!.children[0]!.children[0]!;
+
 async function openOkibi() {
   const account: Account = new Account(() => collection.update(), () => {});
-  const collection = new Collection(account, () => {});
+  const collection = new Collection(account, new Equipment(account, {} as SoulPicker), () => {});
   await account.load();
   const [common] = part('gallery-shelves').children;
   common!.querySelector('.shelf-tiles').children[0]!.dispatchEvent(new Event('click'));
@@ -250,6 +284,125 @@ it('never pays twice when the storage is full', async () => {
 it('tells how many spare dragons are kept', async () => {
   await openSummon();
   expect(part('odds-note').textContent).toBe('Un dragon garde 5 doublons au maximum, fusionnés ou non. Les suivants deviennent des éclats.');
+});
+
+it('sends a kept opening again by itself until the network is back', async () => {
+  const { account } = await openHoard();
+  server.isCut = true;
+  click('hoard-many');
+  await wait();
+  expect(part('hoard-note').textContent).toBe('Pas de réseau. Ton ouverture est gardée. Elle reprendra dès que la connexion revient.');
+  expect([part('hoard-one').disabled, part('hoard-many').disabled, part('hoard-retry').hidden]).toEqual([true, true, false]);
+  await wait(RECONNECTION_DELAY * 2);
+  expect(server.openings).toHaveLength(3);
+  server.isCut = false;
+  await wait(RECONNECTION_DELAY);
+  expect(server.openings).toEqual(Array(4).fill({ id: server.openings[0]!.id, count: 3 }));
+  expect(account.pendingOpening).toBeNull();
+  expect(part('hoard-retry').hidden).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
+});
+
+it('waits for the souls screen and for the page before it sends a kept opening again', async () => {
+  const { hoard } = await openHoard();
+  server.isCut = true;
+  click('hoard-one');
+  await wait();
+  view.hidden = true;
+  await wait(RECONNECTION_DELAY * 2);
+  expect(server.openings).toHaveLength(1);
+  view.hidden = false;
+  view.dispatchEvent(new Event('visibilitychange'));
+  await wait();
+  expect(server.openings).toHaveLength(2);
+  part('hoard').hidden = true;
+  await wait(RECONNECTION_DELAY * 2);
+  expect(server.openings).toHaveLength(2);
+  part('hoard').hidden = false;
+  hoard.open();
+  await wait();
+  expect(server.openings).toHaveLength(3);
+});
+
+it('shows on Home the souls to open and the opening that waits', async () => {
+  const opener = part('open-hoard');
+  storage.set('ryujin.opening', JSON.stringify({ id: 'kept', count: 2, owner: 'Kévin' }));
+  server.player = { ...playerOf(), sealed: 3 };
+  const account: Account = new Account(() => hoard.update(), () => {});
+  const hoard = new Hoard(account);
+  await account.load();
+  expect(server.openings).toEqual([]);
+  expect([opener.names.has('is-kept'), opener.dataset['sealed'], opener.getAttribute('aria-label')]).toEqual([true, '', 'Mes âmes, une ouverture en attente']);
+  part('hoard').hidden = false;
+  hoard.open();
+  await wait();
+  expect(server.openings).toEqual([{ id: 'kept', count: 2 }]);
+  expect([opener.names.has('is-kept'), opener.dataset['sealed'], opener.getAttribute('aria-label')]).toEqual([false, '3', 'Mes âmes, 3 à ouvrir']);
+});
+
+it('gives up an opening that the server refuses, and reads the account again', async () => {
+  const { account } = await openHoard();
+  server.refusal = 'sealed';
+  server.player = { ...server.player, sealed: 0 };
+  click('hoard-many');
+  await wait();
+  expect(account.pendingOpening).toBeNull();
+  expect(account.player!.sealed).toBe(0);
+  expect(part('hoard-note').textContent).toBe('Tu n’as plus assez d’âmes scellées à ouvrir.');
+  expect(server.openings).toHaveLength(1);
+});
+
+it('recycles a free soul after a confirmation, and never the one a dragon wears', async () => {
+  await openHoard({ souls: [{ id: 4, soul: 'force', dragon: 'okibi' }, { id: 5, soul: 'force', dragon: null }] });
+  const button = forceButton();
+  button.dispatchEvent(new Event('click'));
+  expect(button.textContent).toBe('Confirmer\u00a0: +10 éclats');
+  await wait(CONFIRMATION_DELAY);
+  expect(button.textContent).toBe('Recycler\u00a0: +10 éclats');
+  button.dispatchEvent(new Event('click'));
+  expect(server.recycled).toEqual([]);
+  server.player = { ...server.player, shards: 350, souls: [server.player.souls[0]!] };
+  button.dispatchEvent(new Event('click'));
+  expect(button.disabled).toBe(true);
+  await wait();
+  expect(server.recycled).toEqual([{ soul: 5 }]);
+  expect(part('hoard-gain').textContent).toBe('+10 éclats. Tu en as 350.');
+  expect(part('hoard-shards').textContent).toBe('350 éclats');
+  expect(button.hidden).toBe(true);
+});
+
+it('asks for the same soul again after a cut, and reads the account again after a refusal', async () => {
+  const { account } = await openHoard({ souls: [{ id: 5, soul: 'force', dragon: null }, { id: 6, soul: 'force', dragon: null }] });
+  const recycle = async (): Promise<void> => {
+    for (let tap = 0; tap < 2; tap++) forceButton().dispatchEvent(new Event('click'));
+    await wait();
+  };
+  server.isCut = true;
+  await recycle();
+  expect(part('hoard-error').textContent).toBe('Le serveur ne répond pas. Vérifie ta connexion et réessaie.');
+  expect(account.player!.souls).toHaveLength(2);
+  expect(forceButton().disabled).toBe(false);
+  server.isCut = false;
+  server.refusal = 'soul';
+  server.player = { ...server.player, souls: [server.player.souls[1]!] };
+  await recycle();
+  expect(server.recycled).toEqual([{ soul: 5 }, { soul: 5 }]);
+  expect(part('hoard-error').textContent).toContain('Cette âme n’est plus disponible');
+  expect(account.player!.souls).toHaveLength(1);
+});
+
+it('keeps the result of a recycling on screen while an opening waits', async () => {
+  const { account } = await openHoard({ sealed: 1, souls: [{ id: 5, soul: 'force', dragon: null }] });
+  server.isCut = true;
+  click('hoard-one');
+  await wait();
+  expect(account.pendingOpening).not.toBeNull();
+  for (let tap = 0; tap < 2; tap++) forceButton().dispatchEvent(new Event('click'));
+  await wait();
+  expect(server.openings).toHaveLength(2);
+  expect(part('hoard-error').textContent).toBe('Le serveur ne répond pas. Vérifie ta connexion et réessaie.');
+  click('hoard-one');
+  expect(part('hoard-error').textContent).toBe('');
 });
 
 it('shows a fusion whose answer was lost, and only then allows another one', async () => {

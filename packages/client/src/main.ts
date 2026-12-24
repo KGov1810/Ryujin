@@ -3,6 +3,8 @@ import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import './ui/collection.css';
+import './ui/hoard.css';
+import './ui/soul-ceremony.css';
 import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
@@ -18,12 +20,15 @@ import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
 import { DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
+import { Equipment } from './ui/equipment.ts';
 import { Hero } from './ui/hero.ts';
+import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
 import { explain, explainOutcome } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
+import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
 import { Summon } from './ui/summon.ts';
 import { Training } from './ui/training.ts';
@@ -42,9 +47,9 @@ interface Setup {
   souls?: Souls;
 }
 
-type Screen = AccountScreen | 'training' | 'summon' | 'collection' | 'squad' | 'map' | 'play' | 'result';
+type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'collection' | 'squad' | 'map' | 'play' | 'result';
 
-const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'collection', 'squad', 'result'] as const;
+const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'hoard', 'collection', 'squad', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
 const RESTORE_DELAY = 4000;
@@ -104,7 +109,8 @@ function boot(): void {
   const controls = new Controls(game, hud, canvas);
   const hero = new Hero(game);
   const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
-  const training = new Training((chosen) => {
+  const picker = new SoulPicker();
+  const training = new Training(picker, (chosen) => {
     drill = chosen;
     train();
   });
@@ -117,6 +123,7 @@ function boot(): void {
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
     if (screen !== 'summon') element<HTMLDialogElement>('ceremony').close();
+    if (screen !== 'hoard') element<HTMLDialogElement>('hatching').close();
     for (const name of PANELS) element(name).hidden = name !== screen;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
     for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
@@ -169,6 +176,11 @@ function boot(): void {
     summon.open();
   }
 
+  function openHoard(): void {
+    show('hoard');
+    hoard.open();
+  }
+
   function chooseTeam(chosen: Card, refusal = ''): void {
     show('squad');
     squad.open(chosen, refusal);
@@ -213,7 +225,7 @@ function boot(): void {
       squad.engage(team);
       const place = describeCard(ticket.hex);
       drill = null;
-      start(levelOf(place), ticket.ranks, { card: place, seed: ticket.seed, fusions: ticket.fusions });
+      start(levelOf(place), ticket.ranks, { card: place, seed: ticket.seed, fusions: ticket.fusions, souls: ticket.souls });
     } catch (error) {
       if (isGone()) return;
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
@@ -294,6 +306,7 @@ function boot(): void {
     training.open(account.player?.rank ?? 1);
   });
   element('open-summon').addEventListener('click', openSummon);
+  element('open-hoard').addEventListener('click', openHoard);
   element('open-collection').addEventListener('click', () => {
     show('collection');
     collection.open();
@@ -306,6 +319,7 @@ function boot(): void {
     void explore(card, element<HTMLButtonElement>('replay'));
   });
   element('leave').addEventListener('click', leave);
+  element('gains-open').addEventListener('click', openHoard);
   element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
   element('quit').addEventListener('click', () => {
@@ -334,6 +348,7 @@ function boot(): void {
     profile.update();
     if (account.player) squad.update(account.player);
     summon.update();
+    hoard.update();
     collection.update();
     if (document.body.dataset['screen'] !== 'map') return;
     if (account.player) atlas.refresh(account.player);
@@ -341,15 +356,17 @@ function boot(): void {
   }, (error) => hud.say(explainOutcome(error), 8000));
   const profile = new Profile(account, show);
   const summon = new Summon(account);
-  const collection = new Collection(account, openSummon);
-  const squad = new Squad();
+  const hoard = new Hoard(account);
+  const equipment = new Equipment(account, picker);
+  const collection = new Collection(account, equipment, openSummon);
+  const squad = new Squad(equipment);
   void account.load();
   window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));
   void document.fonts.ready.then(layout);
 
   let previous = 0;
   function loop(now: number): void {
-    if (!summon.hidesTheScene) {
+    if (!summon.hidesTheScene && !hoard.hidesTheScene) {
       game.frame(now);
       hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
     }

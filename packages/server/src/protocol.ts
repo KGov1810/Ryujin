@@ -1,4 +1,4 @@
-import type { DragonId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording } from '@ryujin/sim';
+import type { DragonId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording, SoulId, Souls } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -6,11 +6,19 @@ export interface DragonProgress extends Progress {
   spares: number;
 }
 
+export interface OwnedSoul {
+  id: number;
+  soul: SoulId;
+  dragon: DragonId | null;
+}
+
 export interface Player extends Progress {
   name: string;
   shards: number;
   dragons: DragonProgress[];
   team: DragonId[];
+  sealed: number;
+  souls: OwnedSoul[];
   won: [number, number][];
 }
 
@@ -25,6 +33,7 @@ export interface Ticket {
   seed: number;
   ranks: Ranks;
   fusions: Fusions;
+  souls: Souls;
   hex: Hex;
 }
 
@@ -40,6 +49,11 @@ export interface Summoning {
   draws: Draw[];
 }
 
+export interface Opening {
+  player: Player;
+  souls: OwnedSoul[];
+}
+
 export interface Chronicle {
   total: number;
   byRarity: Record<Rarity, number>;
@@ -49,6 +63,7 @@ export interface Chronicle {
 export interface Outcome {
   won: boolean;
   challenge: boolean;
+  soul: boolean;
   experience: number;
   shards: number;
   player: Player;
@@ -79,6 +94,20 @@ export interface FusionRequest {
   dragon: DragonId;
 }
 
+export interface OpenRequest {
+  id: string;
+  count: number;
+}
+
+export interface WearRequest {
+  dragon: DragonId;
+  soul: number | null;
+}
+
+export interface RecycleRequest {
+  soul: number;
+}
+
 export interface FinishRequest {
   rules: string;
   recording: Recording;
@@ -97,8 +126,10 @@ export type ErrorCode =
   | 'origin'
   | 'outdated'
   | 'request'
+  | 'sealed'
   | 'shards'
   | 'signed-out'
+  | 'soul'
   | 'taken'
   | 'team'
   | 'unknown'

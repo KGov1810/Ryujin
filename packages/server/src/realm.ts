@@ -4,10 +4,12 @@ import { Battles } from './battles.ts';
 import { readBody, refuse, Refusal, reply } from './http.ts';
 import { Players } from './players.ts';
 import { prepareSchema } from './schema.ts';
+import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
 
 export class Realm extends DurableObject<Env> {
   private readonly players = new Players(this.ctx.storage.sql);
+  private readonly souls = new SoulVault(this.ctx.storage, this.players);
   private readonly accounts = new Accounts(this.ctx.storage, this.players, this.env.INVITE_CODE ?? '');
   private readonly battles = new Battles(this.ctx.storage, this.players);
   private readonly summons = new Summons(this.ctx.storage, this.players);
@@ -15,6 +17,7 @@ export class Realm extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     prepareSchema(ctx.storage.sql);
+    offerFirstSouls(ctx.storage.sql);
   }
 
   override async fetch(request: Request): Promise<Response> {
@@ -52,6 +55,12 @@ export class Realm extends DurableObject<Env> {
         return reply(await this.receive(request, (player, body) => this.summons.summon(player, body)));
       case 'POST /api/fusions':
         return reply(await this.receive(request, (player, body) => this.summons.fuse(player, body)));
+      case 'POST /api/souls/open':
+        return reply(await this.receive(request, (player, body) => this.souls.open(player, body)));
+      case 'POST /api/souls/wear':
+        return reply(await this.receive(request, (player, body) => this.souls.wear(player, body)));
+      case 'POST /api/souls/recycle':
+        return reply(await this.receive(request, (player, body) => this.souls.recycle(player, body)));
       default:
         throw new Refusal(404, 'unknown');
     }

@@ -12,11 +12,14 @@
 
 - [x] Premier essai : symboles lisibles et jeu fluide, mais écart entre raretés trop faible
 - [x] Écarts agrandis entre les raretés, et bilan de fin d'entraînement
-- [ ] Point de contrôle : la différence entre une âme commune et Ryujin se voit
+- [x] Point de contrôle : la différence entre une âme commune et Ryujin se voit un peu, le jeu reste fluide
 
 ## Livraison 2 : gagner, ouvrir, équiper
 
-- [ ] Tâche 6 : gain, ouverture et recyclage sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
-- [ ] Tâche 7 : écran des âmes et ouverture, sans perte si le réseau coupe
-- [ ] Tâche 8 : équiper une âme et la voir dans l'équipe
+- [x] Tâche 6 : gain, ouverture et recyclage sur le serveur, 1 million de tirages à 0,2 point ou moins des taux
+- [x] Tâche 7 : écran des âmes et ouverture, sans perte si le réseau coupe
+- [x] Tâche 8 : équiper une âme et la voir dans l'équipe
+
+**Vérification :** `npm test`, `npm run e2e -- hoard souls`
+
 - [ ] Point de contrôle : une âme ouverte, équipée, et une carte gagnée avec elle

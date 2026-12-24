@@ -25,6 +25,19 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Bilan d'entraînement :** `battle.stats.dealt` compte la vie que chaque dragon fait perdre. L'apport d'une âme se mesure avec `rehearse` : mêmes placements, ennemis qui ne meurent pas. Dans un vrai combat, les dragons se volent les ennemis et le chiffre dépend du hasard.
 - **Référence :** une partie de contrôle sur quatre porte des âmes.
 
+### Livraison 2
+
+- **Table `souls` :** une ligne par âme. `soul` est vide tant qu'elle est scellée, `dragon` dit qui la porte, `recycled` garde la trace d'une âme recyclée. `UNIQUE (player, dragon)` interdit deux âmes sur un dragon.
+- **Âme offerte :** la colonne `players.greeted` dit qui l'a déjà reçue. `offerFirstSouls` passe au démarrage du serveur et à chaque inscription.
+- **Gain :** tiré dans la même transaction que la victoire et gardé dans son résultat. Renvoyer un résultat ne donne rien de plus.
+- **Rareté :** tirée à l'ouverture, avec `drawSoul`. Le numéro de la demande est écrit sur chaque âme ouverte : la même demande rend les mêmes âmes, même recyclées depuis.
+- **Combat :** les âmes portées sont copiées dans `expeditions.souls` au départ. Les retirer ou les recycler pendant le combat ne change rien au résultat.
+- **Sagesse :** l'expérience en plus est ajoutée sur le serveur, dans `reward`.
+- **Demandes gardées :** `kept-request.ts` garde une invocation ou une ouverture jusqu'à ce que le joueur en voie le résultat.
+- **Animation d'ouverture :** seule dans `soul-ceremony.ts` et `soul-ceremony.css`, dessin compris. Pour la remplacer, garder `play(souls, shown)` et `isPlaying`.
+- **Images à jour :** portraits, modèles, effets et symboles sont vérifiés à chaque chargement (`no-cache` dans `_headers`). Un nouveau dessin se voit tout de suite, et un fichier inchangé ne se télécharge pas deux fois.
+- **Écrans :** deux âmes identiques se valent, donc `stockOf` les regroupe. Il n'y a jamais plus de 15 lignes.
+
 ## Force des 15 âmes
 
 Écart de victoires en points, avec un seul porteur.

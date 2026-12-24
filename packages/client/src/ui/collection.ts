@@ -1,12 +1,17 @@
 import { dragonIds, dragons } from '@ryujin/sim';
-import type { DragonId } from '@ryujin/sim';
+import type { DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { abilityOf, cellsText, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { canFuse, fusionsText, labelOf, marksOf, nextFusion, oddsText, shelves, sparesText } from './collection-texts.ts';
 import type { Mark, Shelf } from './collection-texts.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
+import type { Equipment } from './equipment.ts';
 import { explain } from './messages.ts';
+import { slotText } from './soul-offers.ts';
+import { soulWornBy } from './soul-stock.ts';
+import { effectOf } from './soul-texts.ts';
+import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
 
 const FUSING = 'is-fusing';
@@ -24,22 +29,25 @@ class Tile {
   private readonly rank: HTMLElement;
   private readonly marks: HTMLElement;
   private readonly badge: HTMLElement;
+  private readonly soul: HTMLElement;
 
   constructor(id: DragonId, choose: () => void) {
     this.id = id;
     this.button.type = 'button';
     this.button.className = 'collectible';
     this.button.dataset['element'] = elements[id];
-    this.button.innerHTML = `<img src="${portraitOf(id)}" alt="" loading="lazy" draggable="false"><span class="collectible-text"><span class="collectible-name">${dragons[id].name}</span><span class="collectible-rank"></span><span class="marks"></span></span><b class="collectible-badge"></b>`;
+    this.button.innerHTML = `<img src="${portraitOf(id)}" alt="" loading="lazy" draggable="false"><span class="collectible-text"><span class="collectible-name">${dragons[id].name}</span><span class="collectible-rank"></span><span class="marks"></span></span><b class="collectible-badge"></b><i class="soul-badge"></i>`;
     this.rank = this.button.querySelector('.collectible-rank')!;
     this.marks = this.button.querySelector('.marks')!;
     this.badge = this.button.querySelector('.collectible-badge')!;
+    this.soul = this.button.querySelector('.soul-badge')!;
     this.button.addEventListener('click', choose);
   }
 
-  show(owned: DragonProgress | undefined): void {
+  show(owned: DragonProgress | undefined, soul: SoulId | undefined): void {
     this.button.classList.toggle('is-missing', !owned);
-    setLabel(this.button, labelOf(this.id, owned));
+    setLabel(this.button, labelOf(this.id, owned, soul));
+    showSoul(this.soul, soul);
     this.rank.hidden = this.marks.hidden = !owned;
     this.badge.hidden = !owned || !canFuse(owned);
     if (!owned) return;
@@ -51,23 +59,27 @@ class Tile {
 
 export class Collection {
   private readonly account: Account;
+  private readonly equipment: Equipment;
   private readonly tiles = new Map<DragonId, Tile>();
   private readonly counts = new Map<Shelf, HTMLElement>();
   private readonly panel = element('collection');
   private readonly gallery = element('gallery');
   private readonly dossier = element('dossier');
   private readonly fuseButton = element<HTMLButtonElement>('dossier-fuse');
+  private readonly slot = element<HTMLButtonElement>('dossier-soul');
   private owned = new Map<DragonId, DragonProgress>();
   private chosen: DragonId | null = null;
   private busy = false;
   private scroll = 0;
 
-  constructor(account: Account, summon: () => void) {
+  constructor(account: Account, equipment: Equipment, summon: () => void) {
     this.account = account;
+    this.equipment = equipment;
     element('gallery-shelves').append(...shelves.map((shelf) => this.createShelf(shelf)));
     element('dossier-close').addEventListener('click', () => this.close());
     element('dossier-summon').addEventListener('click', summon);
     this.fuseButton.addEventListener('click', () => void this.fuse());
+    this.slot.addEventListener('click', () => this.equip());
     this.dossier.addEventListener('keydown', ({ key }) => {
       if (key === 'Escape') this.close();
     });
@@ -92,7 +104,7 @@ export class Collection {
 
   private show(): void {
     const { owned } = this;
-    for (const [id, tile] of this.tiles) tile.show(owned.get(id));
+    for (const [id, tile] of this.tiles) tile.show(owned.get(id), this.soulOf(id));
     for (const [{ ids }, count] of this.counts) setText(count, `${ids.filter((id) => owned.has(id)).length} sur ${ids.length}`);
     setText(element('gallery-count'), `${owned.size} sur ${dragonIds.length}`);
     setVariable(element('gallery-bar'), '--share', String(owned.size / dragonIds.length));
@@ -149,11 +161,30 @@ export class Collection {
     setText(element('dossier-power'), power.name);
     setText(element('dossier-power-text'), powerTexts[id](power.range ?? range));
     setText(element('dossier-odds'), oddsText(id));
-    for (const part of ['dossier-level', 'dossier-fusion']) element(part).hidden = !owned;
+    for (const part of ['dossier-level', 'dossier-soul', 'dossier-fusion']) element(part).hidden = !owned;
     for (const part of ['dossier-missing', 'dossier-summon']) element(part).hidden = Boolean(owned);
     this.fuseButton.hidden = !owned || !canFuse(owned);
     this.lock();
+    this.describeSoul(this.soulOf(id));
     if (owned) this.describeFusions(owned);
+  }
+
+  private soulOf(id: DragonId): SoulId | undefined {
+    return soulWornBy(this.account.player?.souls ?? [], id);
+  }
+
+  private describeSoul(soul: SoulId | undefined): void {
+    setLabel(this.slot, `${slotText(soul)}. ${soul ? 'Changer' : 'Choisir'}`);
+    showSoul(element('dossier-badge'), soul);
+    setText(element('dossier-soul-name'), slotText(soul));
+    setText(element('dossier-soul-effect'), soul ? effectOf(soul) : 'Touche ici pour lui en donner une.');
+  }
+
+  private equip(): void {
+    const id = this.chosen;
+    if (!id) return;
+    setText(element('dossier-error'), '');
+    this.equipment.open(id, this.slot, (message) => this.chosen === id && setText(element('dossier-error'), message));
   }
 
   private describeFusions(owned: DragonProgress): void {

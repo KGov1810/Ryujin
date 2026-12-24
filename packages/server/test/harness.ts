@@ -67,11 +67,11 @@ export const friends = (cookie: string) => call<Friend[]>('/api/friends', { meth
 export const startBattle = (cookie: string, hex: unknown = FIRST, { team = starterIds, rules = RULES }: { team?: unknown; rules?: string } = {}) => call<Ticket>('/api/battles', { cookie, body: { rules, hex, team } });
 export const finishBattle = (cookie: string, id: string, recording: unknown, rules: string = RULES) => call<Outcome>(`/api/battles/${id}/finish`, { cookie, body: { rules, recording } });
 
-export function winningRecording({ seed, ranks, fusions, hex }: Ticket, isGood: (recording: Recording) => boolean = () => true): Recording {
+export function winningRecording({ seed, ranks, fusions, souls, hex }: Ticket, isGood: (recording: Recording) => boolean = () => true): Recording {
   const level = levelOf(describeCard(hex));
   for (let attempt = 0; attempt < 200; attempt++) {
     const plan = attempt === 0 ? careful(level, seed, teamOf(ranks)) : skilled(level, attempt, teamOf(ranks));
-    const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks, fusions });
+    const { battle, recording } = recordPlan(level, seed, plan, { powers: true, ranks, fusions, souls });
     if (battle.status === 'won' && isGood(recording)) return recording;
   }
   throw new Error(`No victory found on ${hex.q},${hex.r}`);

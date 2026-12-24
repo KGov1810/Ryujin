@@ -1,10 +1,9 @@
 import { dragonsOfRarity, HISTORY_LENGTH, MAX_FUSIONS, ODDS_UNIT, oddsOf, rarities, rarityOdds, recycledShards } from '@ryujin/sim';
 import type { Rarity } from '@ryujin/sim';
-import type { Chronicle, SummonRequest } from '@ryujin/server/protocol';
-import { RECONNECTION_DELAY, ServerError } from '../account.ts';
+import type { Chronicle, Player, SummonRequest } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { element, setLabel, setText } from './dom.ts';
-import { explain } from './messages.ts';
+import { Rite } from './rite.ts';
 import { Ceremony } from './summon-ceremony.ts';
 import { describePurse, describeShards, describeTotal, formatCount, formatShare, groupByDay, missingShards, priceOf, shareOf } from './summon-texts.ts';
 import { create, createDrawTile, createTile, titleOf } from './summon-tiles.ts';
@@ -38,58 +37,39 @@ function createShare(chronicle: Chronicle, rarity: Rarity): HTMLTableRowElement 
   return row;
 }
 
-export class Summon {
-  readonly account: Account;
-  private readonly ceremony = new Ceremony();
-  private readonly opener = element('open-summon');
-  private readonly panel = element('summon');
-  private readonly note = element('summon-note');
-  private readonly retry = element<HTMLButtonElement>('summon-retry');
+export class Summon extends Rite {
+  protected readonly ceremony = new Ceremony();
   private readonly offers = new Map([
     [1, element<HTMLButtonElement>('summon-one')],
     [10, element<HTMLButtonElement>('summon-ten')],
   ]);
-  private busy = false;
-  private failure: unknown = null;
-  private retrial = 0;
   private reading = 0;
   private isRead = false;
 
   constructor(account: Account) {
-    this.account = account;
+    super(account, 'summon', { calling: CALLING, kept: KEPT, waiting: WAITING, away: AWAY });
     for (const [count, button] of this.offers) this.prepare(button, count);
     element('odds').append(...rarities.map(createOdds));
     setText(element('odds-note'), `Un dragon garde ${MAX_FUSIONS} doublons au maximum, fusionnés ou non. Les suivants deviennent des éclats.`);
     setText(element('history-title'), `Tes ${HISTORY_LENGTH} derniers tirages`);
-    this.retry.addEventListener('click', () => void this.reconnect());
-    window.addEventListener('online', () => void this.reconnect());
-    document.addEventListener('visibilitychange', () => {
-      if (this.code !== 'internal') void this.reconnect();
-    });
   }
 
-  get hidesTheScene(): boolean {
-    return this.ceremony.isPlaying;
+  protected get pending(): SummonRequest | null {
+    return this.account.pendingSummon;
   }
 
-  private get code(): ServerError['code'] | null {
-    return this.failure instanceof ServerError ? this.failure.code : null;
-  }
-
-  open(): void {
-    this.panel.scrollTop = 0;
+  override open(): void {
     this.isRead = false;
-    this.failure = null;
-    this.update();
+    super.open();
   }
 
   update(): void {
     if (this.busy) return;
     this.show();
-    const { player, pendingSummon } = this.account;
-    if (!player) return this.showChronicle(null, UNREACHABLE);
+    const { pending } = this;
+    if (!this.account.player) return this.showChronicle(null, UNREACHABLE);
     if (this.panel.hidden) return;
-    if (pendingSummon) void this.send(pendingSummon);
+    if (pending) void this.send(pending);
     else if (!this.isRead) void this.readChronicle();
   }
 
@@ -102,62 +82,32 @@ export class Summon {
     button.addEventListener('click', () => void this.send({ id: crypto.randomUUID(), count }).then(() => (this.retry.hidden ? button : this.retry).focus({ preventScroll: true })));
   }
 
-  private async reconnect(): Promise<void> {
-    if (this.panel.hidden || document.hidden) return;
-    if (this.account.player) return this.update();
-    this.retry.disabled = true;
-    await this.account.load();
-    this.retry.disabled = false;
-  }
-
-  private async send(request: SummonRequest): Promise<void> {
-    if (this.busy) return;
-    window.clearTimeout(this.retrial);
-    this.busy = true;
+  protected async perform(request: SummonRequest): Promise<void> {
     this.reading += 1;
-    this.failure = null;
-    this.show();
-    try {
-      const { draws } = await this.account.summon(request);
-      if (!this.panel.hidden) await this.ceremony.play(draws, () => this.account.confirmSummon());
-    } catch (error) {
-      this.failure = error;
-    }
-    this.busy = false;
-    this.settle();
+    const { draws } = await this.account.summon(request);
+    if (!this.panel.hidden) await this.ceremony.play(draws, () => this.account.confirmSummon());
   }
 
-  private settle(): void {
-    const { code } = this;
-    const { pendingSummon } = this.account;
-    this.show();
-    if (pendingSummon) this.showChronicle(null, UNREACHABLE);
+  protected describe({ shards }: Player): string {
+    return describePurse(shards);
+  }
+
+  protected override settle(): void {
+    super.settle();
+    if (this.pending) this.showChronicle(null, UNREACHABLE);
     else if (!this.panel.hidden) void this.readChronicle();
-    if (code === 'offline' && pendingSummon) this.retrial = window.setTimeout(() => void this.reconnect(), RECONNECTION_DELAY);
-    if (code === 'signed-out' || (code && !pendingSummon)) void this.account.load();
   }
 
-  private show(): void {
-    const { player, pendingSummon, status } = this.account;
-    const isKept = pendingSummon !== null;
-    this.opener.classList.toggle('is-kept', isKept);
+  protected override show(): void {
+    super.show();
+    const { player } = this.account;
+    const isKept = this.pending !== null;
     setLabel(this.opener, isKept ? 'Invoquer, une invocation en attente' : 'Invoquer');
-    this.panel.classList.toggle('is-calling', this.busy);
     if (player && !this.busy) {
       setText(element('summon-shards'), formatCount(player.shards));
       setText(element('summon-unit'), player.shards > 1 ? 'éclats' : 'éclat');
     }
     for (const [count, button] of this.offers) button.disabled = this.busy || isKept || !player || missingShards(player.shards, count) > 0;
-    this.retry.hidden = this.busy || status === 'guest' || (player !== null && !isKept);
-    setText(this.note, this.describe());
-  }
-
-  private describe(): string {
-    const { player, pendingSummon } = this.account;
-    if (this.busy) return CALLING;
-    if (this.code && this.code !== 'offline') return pendingSummon ? `${explain(this.failure)} ${KEPT}` : explain(this.failure);
-    if (pendingSummon) return WAITING;
-    return player ? describePurse(player.shards) : AWAY;
   }
 
   private async readChronicle(): Promise<void> {

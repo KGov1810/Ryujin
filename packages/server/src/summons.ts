@@ -1,13 +1,11 @@
 import { dragons, HISTORY_LENGTH, isDragonId, lowestRank, MAX_FUSIONS, rarities, SUMMON_COUNTS, SUMMON_PRICE } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
 import { drawDragons } from './drawing.ts';
-import { Refusal } from './http.ts';
+import { isRequestId, Refusal } from './http.ts';
 import type { Players } from './players.ts';
 import type { Chronicle, Draw, Player, Summoning } from './protocol.ts';
 import type { Row } from './schema.ts';
 import { randomBelow } from './secrets.ts';
-
-const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 interface DrawRow extends Row {
   dragon: DragonId;
@@ -37,7 +35,7 @@ export class Summons {
   }
 
   summon(player: string, { id, count }: Record<string, unknown>): Summoning {
-    if (typeof id !== 'string' || !REQUEST_ID.test(id) || !isSummonCount(count)) throw new Refusal(422, 'request');
+    if (!isRequestId(id) || !isSummonCount(count)) throw new Refusal(422, 'request');
     return this.storage.transactionSync(() => {
       if (this.drawsOf(player, id).length === 0) this.draw(player, id, count);
       return { player: this.players.find(player), draws: this.drawsOf(player, id) };

@@ -98,13 +98,16 @@
   <button id="retry" class="button plain for-offline" type="button">Réessayer</button>
   <div class="actions for-member">
     <button id="open-summon" class="button plain" type="button">Invoquer</button>
-    <button id="open-collection" class="button plain" type="button">Collection</button>
+    <button id="open-hoard" class="button plain" type="button">Mes âmes</button>
   </div>
   <div class="actions for-member">
+    <button id="open-collection" class="button plain" type="button">Collection</button>
     <button id="open-training" class="button plain" type="button">Entraînement</button>
-    <button id="open-account" class="button plain" type="button">Mon compte</button>
   </div>
-  <button id="check" class="link" type="button">Tester ce téléphone</button>
+  <div class="links">
+    <button id="open-account" class="link for-member" type="button">Mon compte</button>
+    <button id="check" class="link" type="button">Tester ce téléphone</button>
+  </div>
   <p id="check-report" role="status" hidden></p>
 </main>
 
@@ -227,6 +230,36 @@
   </dialog>
 </section>
 
+<section id="hoard" class="panel" hidden>
+  <button class="chip" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
+  <h2>Mes âmes</h2>
+  <section id="nest" aria-label="Ouvrir une âme scellée">
+    <div class="nest-bed" aria-hidden="true"><i></i><img src="./souls/sealed.svg" alt="" loading="lazy" draggable="false"></div>
+    <p class="purse"><b id="hoard-sealed"></b><span id="hoard-unit"></span></p>
+    <div class="offers">
+      <button id="hoard-one" class="button" type="button">Ouvrir</button>
+      <button id="hoard-many" class="button" type="button"></button>
+    </div>
+    <p id="hoard-note" role="status"></p>
+    <button id="hoard-retry" class="button plain" type="button" hidden>Réessayer</button>
+  </section>
+  <section class="ledger" aria-labelledby="hoard-title">
+    <div class="choice"><h3 id="hoard-title" tabindex="-1">Tes âmes ouvertes</h3><p id="hoard-shards"></p></div>
+    <p id="hoard-empty">Tu n’as pas encore ouvert d’âme. La première rendra un de tes dragons plus fort&nbsp;!</p>
+    <p id="hoard-hint">Pour en équiper une, ouvre la fiche d’un dragon dans ta collection, ou choisis ton équipe avant un combat.</p>
+    <div id="hoard-shelves"></div>
+    <p id="hoard-gain" role="status"></p>
+    <p id="hoard-error" class="error" role="alert"></p>
+  </section>
+  <section class="ledger" aria-labelledby="hoard-odds-title">
+    <h3 id="hoard-odds-title">Tes chances</h3>
+    <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucune âme n’est garantie.</p>
+    <ul id="hoard-odds"></ul>
+  </section>
+  <button class="button plain" type="button" data-home>Retour</button>
+  <dialog id="hatching" aria-label="Ouverture" aria-describedby="hatching-words"></dialog>
+</section>
+
 <section id="collection" class="panel" hidden>
   <div id="gallery">
     <h2>Collection</h2>
@@ -251,6 +284,7 @@
         <div><dt>Coût</dt><dd><span id="dossier-cost"></span> <i class="gem"></i></dd></div>
         <div><dt>Portée</dt><dd id="dossier-range"></dd></div>
       </dl>
+      <button id="dossier-soul" class="soul-slot" type="button" aria-describedby="dossier-soul-effect"><i id="dossier-badge" class="soul-badge"></i><span><b id="dossier-soul-name"></b><small id="dossier-soul-effect"></small></span></button>
       <section id="dossier-fusion" class="dossier-box" role="status">
         <div class="choice"><h3>Fusions</h3><p id="dossier-fusions"></p></div>
         <div id="dossier-marks" class="marks"></div>
@@ -298,7 +332,10 @@
   <footer>
     <p id="squad-note" role="status"></p>
     <p id="squad-alert" role="alert"></p>
-    <button id="squad-done" class="button" type="button">C’est bon</button>
+    <div id="squad-actions">
+      <button id="squad-soul" class="soul-slot" type="button" hidden><i id="squad-badge" class="soul-badge"></i><b id="squad-soul-name"></b></button>
+      <button id="squad-done" class="button" type="button">C’est bon</button>
+    </div>
   </footer>
 </section>
 
@@ -315,6 +352,12 @@
     <div class="bar"><i id="gains-bar"></i></div>
     <p id="gains-challenge"></p>
     <p id="gains-text"></p>
+    <div id="gains-soul" hidden>
+      <img src="./souls/sealed.svg" alt="" draggable="false">
+      <p><b>Une âme scellée&nbsp;!</b> <span id="gains-odds"></span></p>
+      <button id="gains-open" class="button plain" type="button">L’ouvrir</button>
+    </div>
+    <p id="gains-luck"></p>
   </div>
   <button id="replay" class="button" type="button">Rejouer</button>
   <button id="leave" class="button plain" type="button">Accueil</button>

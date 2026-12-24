@@ -3,6 +3,7 @@ import { addressOf, readBody, readSession, Refusal, reply, sessionCookie } from 
 import type { Players } from './players.ts';
 import type { Welcome } from './protocol.ts';
 import { digest, digestRecoveryCode, randomRecoveryCode, randomToken, sameInvitation } from './secrets.ts';
+import { offerFirstSouls } from './souls.ts';
 
 const MAX_PLAYERS = 10;
 const MAX_FAILURES = 10;
@@ -49,6 +50,7 @@ export class Accounts {
       if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ?', nameKey) > 0) throw new Refusal(409, 'taken');
       this.sql.exec('INSERT INTO players (id, name, name_key, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)', id, cleanName, nameKey, recoveryHash, Date.now());
       for (const dragon of starterIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
+      offerFirstSouls(this.sql);
       session.save(id);
     });
     return reply({ player: this.players.find(id), recovery } satisfies Welcome, 201, session.cookie);

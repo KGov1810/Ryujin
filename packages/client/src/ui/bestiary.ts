@@ -33,6 +33,10 @@ export const rarityTexts: Readonly<Record<Rarity, string>> = {
   legendary: 'légendaire',
 };
 
+const conjunction = new Intl.ListFormat('fr');
+
+export const listed = (names: readonly string[]): string => conjunction.format(names);
+
 export const counted = (count: number, noun: string): string => `${String(count).replace('.', ',')} ${noun}${count >= 2 ? 's' : ''}`;
 
 export const cellsText = (cells: number): string => (cells === Infinity ? 'toute la carte' : counted(cells, 'case'));

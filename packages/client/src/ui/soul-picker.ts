@@ -1,13 +1,20 @@
-import { dragons, soulIds, souls, suits } from '@ryujin/sim';
-import type { DragonId, SoulId, Souls } from '@ryujin/sim';
+import { dragons, soulIds, souls } from '@ryujin/sim';
+import type { DragonId, SoulId } from '@ryujin/sim';
 import { elements } from './bestiary.ts';
 import { createButton, element, setText } from './dom.ts';
-import { effectOf, soulShelves, unfitText } from './soul-texts.ts';
+import type { SoulLine } from './soul-offers.ts';
+import { effectOf, soulShelves } from './soul-texts.ts';
 import type { SoulShelf } from './soul-texts.ts';
 import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
 
-const IDLE = 'Sans effet à l’entraînement.';
+export interface SoulOffer {
+  receivers: readonly DragonId[];
+  invitation: string;
+  lines: ReadonlyMap<SoulId, SoulLine>;
+  isBare: boolean;
+  give(soul: SoulId | null): void;
+}
 
 export class SoulPicker {
   private readonly dialog = element<HTMLDialogElement>('soul-picker');
@@ -15,11 +22,9 @@ export class SoulPicker {
   private readonly shelves = element('soul-shelves');
   private readonly none = element<HTMLButtonElement>('soul-none');
   private readonly rows = new Map<SoulId, HTMLButtonElement>();
-  private readonly give: (dragons: readonly DragonId[], soul: SoulId | null) => void;
-  private receivers: readonly DragonId[] = [];
+  private offer: SoulOffer | null = null;
 
-  constructor(give: (dragons: readonly DragonId[], soul: SoulId | null) => void) {
-    this.give = give;
+  constructor() {
     for (const id of soulIds) this.rows.set(id, this.createRow(id));
     this.shelves.append(...soulShelves.map((shelf) => this.createShelf(shelf)));
     this.none.addEventListener('click', () => this.pick(null));
@@ -27,33 +32,35 @@ export class SoulPicker {
     this.dialog.addEventListener('click', ({ target }) => target === this.dialog && this.dialog.close());
   }
 
-  open(receivers: readonly DragonId[], worn: Souls): void {
+  open(offer: SoulOffer): void {
+    const { receivers, invitation, lines, isBare } = offer;
     const alone = receivers.length === 1 ? receivers[0]! : null;
-    this.receivers = receivers;
+    this.offer = offer;
     this.portrait.hidden = !alone;
     if (alone) {
       this.portrait.src = portraitOf(alone);
       this.dialog.dataset['element'] = elements[alone];
     }
     setText(element('soul-wearer'), alone ? dragons[alone].name : 'Toute l’équipe');
-    setText(element('soul-invitation'), alone ? 'Choisis son âme.' : 'Choisis la même âme pour tous.');
-    this.none.disabled = receivers.every((id) => !worn[id]);
-    for (const [soul, row] of this.rows) this.describe(soul, row, worn);
+    setText(element('soul-invitation'), invitation);
+    this.none.disabled = isBare;
+    this.none.hidden = this.shelves.hidden = lines.size === 0;
+    for (const [soul, row] of this.rows) this.describe(row, lines.get(soul));
     this.dialog.showModal();
     this.shelves.scrollTop = 0;
     this.shelves.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
   }
 
-  private describe(soul: SoulId, row: HTMLButtonElement, worn: Souls): void {
-    const suited = this.receivers.filter((id) => suits(soul, id));
-    const unfit = this.receivers.filter((id) => !suits(soul, id)).map((id) => unfitText(soul, id));
-    row.disabled = suited.length === 0;
-    row.setAttribute('aria-pressed', String(suited.length > 0 && suited.every((id) => worn[id] === soul)));
-    setText(row.querySelector('small')!, [...unfit, ...(souls[soul].learning ? [IDLE] : [])].join(' '));
+  private describe(row: HTMLButtonElement, line: SoulLine | undefined): void {
+    row.hidden = !line;
+    row.disabled = !line?.isFit;
+    row.setAttribute('aria-pressed', String(Boolean(line?.isWorn)));
+    setText(row.querySelector('em')!, line?.count ?? '');
+    setText(row.querySelector('small')!, line?.note ?? '');
   }
 
   private pick(soul: SoulId | null): void {
-    this.give(this.receivers, soul);
+    this.offer!.give(soul);
     this.dialog.close();
   }
 
@@ -68,7 +75,7 @@ export class SoulPicker {
 
   private createRow(id: SoulId): HTMLButtonElement {
     const row = createButton('soul', () => this.pick(id));
-    row.innerHTML = `<i class="soul-badge"></i><span><b>${souls[id].name}</b>${effectOf(id)}<small></small></span>`;
+    row.innerHTML = `<i class="soul-badge"></i><span><b>${souls[id].name} <em></em></b>${effectOf(id)}<small></small></span>`;
     showSoul(row.querySelector('i')!, id);
     return row;
   }

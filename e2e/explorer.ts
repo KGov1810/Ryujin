@@ -43,10 +43,10 @@ export async function startCard(page: Page, button = 'Combattre'): Promise<{ tic
   return { ticket, card: describeCard(ticket.hex) };
 }
 
-function winningRecording(card: Card, { seed, ranks, fusions }: Ticket): Recording {
+function winningRecording(card: Card, { seed, ranks, fusions, souls }: Ticket): Recording {
   const level = levelOf(card);
   for (let attempt = 1; attempt <= 200; attempt++) {
-    const { battle, recording } = recordPlan(level, seed, skilled(level, attempt, teamOf(ranks)), { powers: true, ranks, fusions });
+    const { battle, recording } = recordPlan(level, seed, skilled(level, attempt, teamOf(ranks)), { powers: true, ranks, fusions, souls });
     if (battle.status === 'won') return recording;
   }
   throw new Error(`No victory found on ${level.id}`);

@@ -1,7 +1,20 @@
 import { expect, test } from '@playwright/test';
-import { dragons, teamSize } from '@ryujin/sim';
-import type { Player, Summoning } from '@ryujin/server/protocol';
+import type { Page } from '@playwright/test';
+import { dragons, recycledShards, souls, teamSize } from '@ryujin/sim';
+import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
 import { ask, createGame, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
+
+async function leaveMap(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Continuer' }).click();
+  await page.getByRole('button', { name: 'Accueil' }).click();
+}
+
+async function eraseGame(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Mon compte' }).click();
+  await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
+  await page.getByRole('button', { name: 'Confirmer : tout effacer' }).click();
+  await expect(page.getByRole('button', { name: 'Créer ma partie' })).toBeVisible();
+}
 
 test('shards earned on the maps summon, fuse and win with a new dragon', async ({ page }, { retry }) => {
   await createGame(page, `Aiko ${retry}`);
@@ -52,10 +65,52 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   const { team } = await ask<Player>(page, 'me');
   expect(team).toContain(recruit()!.id);
 
-  await page.getByRole('button', { name: 'Continuer' }).click();
+  await leaveMap(page);
+  await eraseGame(page);
+});
+
+test('the offered soul is opened, worn, wins a card and is recycled', async ({ page }, { retry }) => {
+  await createGame(page, `Sora ${retry}`);
+  await page.getByRole('button', { name: 'Mes âmes, 1 à ouvrir' }).click();
+  const answer = page.waitForResponse('**/api/souls/open');
+  await page.locator('#hoard-one').click();
+  const { souls: opened } = (await (await answer).json()) as Opening;
+  const { name, rarity } = souls[opened[0]!.soul];
+  const hatching = page.getByRole('dialog', { name: 'Ouverture' });
+  await expect(hatching).toContainText(name, { timeout: 30_000 });
+  await hatching.getByRole('button', { name: 'Continuer' }).click();
+  await expect(page.locator('#hoard-sealed')).toHaveText('0');
+  await expect(page.locator('.lot:visible')).toContainText(name);
+
   await page.getByRole('button', { name: 'Accueil' }).click();
-  await page.getByRole('button', { name: 'Mon compte' }).click();
-  await page.getByRole('button', { name: 'Supprimer mon compte' }).click();
-  await page.getByRole('button', { name: 'Confirmer : tout effacer' }).click();
-  await expect(page.getByRole('button', { name: 'Créer ma partie' })).toBeVisible();
+  await page.getByRole('button', { name: 'Collection' }).click();
+  await page.locator('#gallery').getByRole('button', { name: /^Okibi/ }).click();
+  await page.getByRole('button', { name: 'Aucune âme. Choisir' }).click();
+  await page.locator('#soul-picker').getByRole('button', { name: new RegExp(`^${name}`) }).click();
+  await expect(page.getByRole('button', { name: `${name}. Changer` })).toBeVisible();
+  expect((await ask<Player>(page, 'me')).souls).toEqual([{ ...opened[0]!, dragon: 'okibi' }]);
+
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.locator('#gallery').getByRole('button', { name: 'Retour' }).click();
+  await openMap(page);
+  await winCard(page);
+  await expect(page.locator('#gains-shards')).toHaveText('+12');
+  await expect(page.locator('[data-dragon=okibi] .soul-badge')).toHaveAttribute('data-soul', opened[0]!.soul);
+  await leaveMap(page);
+
+  const { shards } = await ask<Player>(page, 'me');
+  await page.getByRole('button', { name: 'Collection' }).click();
+  await page.locator('#gallery').getByRole('button', { name: /^Okibi/ }).click();
+  await page.getByRole('button', { name: `${name}. Changer` }).click();
+  await page.locator('#soul-none').click();
+  await expect(page.getByRole('button', { name: 'Aucune âme. Choisir' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.locator('#gallery').getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('button', { name: /^Mes âmes/ }).click();
+  await page.getByRole('button', { name: /^Recycler/ }).click();
+  await page.getByRole('button', { name: /^Confirmer/ }).click();
+  await expect(page.locator('#hoard-empty')).toBeVisible();
+  expect(await ask<Player>(page, 'me')).toMatchObject({ shards: shards + recycledShards[rarity], souls: [] });
+  await page.getByRole('button', { name: 'Accueil' }).click();
+  await eraseGame(page);
 });

@@ -3,7 +3,8 @@ import type { DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { threatTexts } from './cards.ts';
 import { createButton, element, setLabel, setText } from './dom.ts';
-import { SoulPicker } from './soul-picker.ts';
+import { trialLines } from './soul-offers.ts';
+import type { SoulPicker } from './soul-picker.ts';
 import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
 
@@ -71,12 +72,13 @@ export class Training {
   private readonly threatButtons = new Map<ThreatId, HTMLButtonElement>();
   private readonly dragonButtons = new Map<DragonId, HTMLButtonElement>();
   private readonly wearers = new Map<DragonId, HTMLButtonElement>();
-  private readonly picker = new SoulPicker((team, soul) => this.change({ souls: withSoul(this.choice.souls, team, soul) }));
+  private readonly picker: SoulPicker;
   private readonly slider = element<HTMLInputElement>('drill-difficulty');
   private readonly note = element('drill-note');
   private choice: Choice = { threat: 'horde', difficulty: 1, team: [...starterIds], souls: {} };
 
-  constructor(start: (drill: Drill) => void) {
+  constructor(picker: SoulPicker, start: (drill: Drill) => void) {
+    this.picker = picker;
     for (const id of threats) {
       const button = createButton('option', () => this.change({ threat: id }));
       button.textContent = threatTexts[id].name;
@@ -92,7 +94,7 @@ export class Training {
     element('drill-threats').append(...this.threatButtons.values());
     element('drill-dragons').append(...this.dragonButtons.values());
     element('drill-souls').prepend(...this.wearers.values());
-    element('drill-everyone').addEventListener('click', () => this.picker.open(this.choice.team, this.choice.souls));
+    element('drill-everyone').addEventListener('click', () => this.offerSouls(this.choice.team));
     this.slider.addEventListener('input', () => this.change({ difficulty: this.slider.valueAsNumber }));
     element('drill-start').addEventListener('click', () => start({ ...this.choice, place: Math.trunc(Math.random() * PLACES) }));
   }
@@ -104,10 +106,21 @@ export class Training {
   }
 
   private createWearer(id: DragonId): HTMLButtonElement {
-    const button = createButton('wearer', () => this.picker.open([id], this.choice.souls));
+    const button = createButton('wearer', () => this.offerSouls([id]));
     button.dataset['element'] = elements[id];
     button.innerHTML = `<img src="${portraitOf(id)}" alt="" loading="lazy" draggable="false"><i class="soul-badge"></i><span><b>${dragons[id].name}</b><small></small></span>`;
     return button;
+  }
+
+  private offerSouls(team: readonly DragonId[]): void {
+    const { souls: worn } = this.choice;
+    this.picker.open({
+      receivers: team,
+      invitation: team.length === 1 ? 'Choisis son âme.' : 'Choisis la même âme pour tous.',
+      lines: trialLines(team, worn),
+      isBare: team.every((id) => !worn[id]),
+      give: (soul) => this.change({ souls: withSoul(worn, team, soul) }),
+    });
   }
 
   private toggle(id: DragonId): void {

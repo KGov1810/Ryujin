@@ -1,5 +1,7 @@
 import { dragonIds, dragons } from './dragons.ts';
 import type { DragonId, Rarity } from './dragons.ts';
+import { soulIds, souls } from './souls.ts';
+import type { SoulId } from './souls.ts';
 
 export const SUMMON_PRICE = 100;
 export const SUMMON_COUNTS = [1, 10] as const;
@@ -7,14 +9,21 @@ export const MAX_FUSIONS = 5;
 export const FUSION_DAMAGE = 10;
 export const ODDS_UNIT = 10_000;
 export const HISTORY_LENGTH = 100;
+export const SOUL_CHANCE = 1200;
+export const MAX_OPENINGS = 10;
 
 export const rarities: readonly Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 export const rarityOdds: Readonly<Record<Rarity, number>> = { common: 5000, uncommon: 2800, rare: 1500, epic: 550, legendary: 150 };
+export const soulOdds: Readonly<Record<Rarity, number>> = { common: 4800, uncommon: 2700, rare: 1500, epic: 700, legendary: 300 };
 export const recycledShards: Readonly<Record<Rarity, number>> = { common: 10, uncommon: 15, rare: 25, epic: 50, legendary: 100 };
 
 export type Fusions = Partial<Record<DragonId, number>>;
 
 export type Fate = 'new' | 'spare' | 'shards';
+
+type Below = (bound: number) => number;
+
+export const soulsOfRarity = (rarity: Rarity): SoulId[] => soulIds.filter((id) => souls[id].rarity === rarity);
 
 export const dragonsOfRarity = (rarity: Rarity): DragonId[] => dragonIds.filter((id) => dragons[id].rarity === rarity);
 
@@ -23,12 +32,27 @@ export function oddsOf(dragon: DragonId): number {
   return rarityOdds[rarity] / dragonsOfRarity(rarity).length / ODDS_UNIT;
 }
 
-export function drawDragon(below: (bound: number) => number): DragonId {
+export function soulOddsOf(soul: SoulId): number {
+  const { rarity } = souls[soul];
+  return soulOdds[rarity] / soulsOfRarity(rarity).length / ODDS_UNIT;
+}
+
+function drawRarity(odds: Readonly<Record<Rarity, number>>, below: Below): Rarity {
   let left = below(ODDS_UNIT);
-  const rarity = rarities.find((candidate) => (left -= rarityOdds[candidate]) < 0)!;
-  const pool = dragonsOfRarity(rarity);
+  return rarities.find((candidate) => (left -= odds[candidate]) < 0)!;
+}
+
+export function drawDragon(below: Below): DragonId {
+  const pool = dragonsOfRarity(drawRarity(rarityOdds, below));
   return pool[below(pool.length)]!;
 }
+
+export function drawSoul(below: Below): SoulId {
+  const pool = soulsOfRarity(drawRarity(soulOdds, below));
+  return pool[below(pool.length)]!;
+}
+
+export const isSoulFound = (below: Below): boolean => below(ODDS_UNIT) < SOUL_CHANCE;
 
 export function fateOf(owned: { fusions: number; spares: number } | undefined): Fate {
   if (!owned) return 'new';

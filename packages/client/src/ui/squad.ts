@@ -1,9 +1,13 @@
 import { dragonIds, dragons, levelOf, MAX_RANK, rarities, teamSize } from '@ryujin/sim';
-import type { Card, DragonId } from '@ryujin/sim';
+import type { Card, DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { noticeOf, ruleTexts } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
+import type { Equipment } from './equipment.ts';
+import { soulOfText, wornText } from './soul-offers.ts';
+import { soulWornBy } from './soul-stock.ts';
+import { showSoul } from './souls.ts';
 
 const CHOICE_KEY = 'ryujin.team';
 const INVITATION = 'Touche un dragon pour le prendre ou le retirer.';
@@ -64,7 +68,7 @@ function createTile(id: DragonId, choose: () => void): HTMLButtonElement {
   tile.type = 'button';
   tile.className = 'recruit';
   tile.dataset['element'] = elements[id];
-  tile.innerHTML = `<img src="./portraits/${id}.webp" alt="" loading="lazy" draggable="false"><i class="fusions"></i><b>${dragons[id].name}</b><span></span>`;
+  tile.innerHTML = `<img src="./portraits/${id}.webp" alt="" loading="lazy" draggable="false"><i class="fusions"></i><b>${dragons[id].name}</b><span></span><i class="soul-badge"></i>`;
   tile.addEventListener('click', choose);
   return tile;
 }
@@ -72,12 +76,18 @@ function createTile(id: DragonId, choose: () => void): HTMLButtonElement {
 export class Squad {
   private readonly opener = element('open-squad');
   private readonly note = element('squad-note');
+  private readonly slot = element('squad-soul');
   private readonly tiles = new Map(dragonIds.map((id) => [id, createTile(id, () => this.toggle(id))]));
   private readonly portraits = new Map(dragonIds.map((id) => [id, createPlace(id)]));
   private readonly freePlaces = Array.from({ length: teamSize(MAX_RANK) }, () => createPlace());
   private player: Player | null = null;
   private choice = readChoice();
   private startEnergy = 0;
+  private touched: DragonId | null = null;
+
+  constructor(equipment: Equipment) {
+    this.slot.addEventListener('click', () => this.touched && equipment.open(this.touched, this.slot, (message) => this.render(message)));
+  }
 
   get team(): DragonId[] {
     return this.player ? keptTeam(this.player, this.choice) : [];
@@ -92,6 +102,7 @@ export class Squad {
     const { name, advice } = noticeOf(card);
     if (refusal || this.choice?.length === 0) this.remember(null);
     this.startEnergy = levelOf(card).startEnergy;
+    this.touched = null;
     for (const part of ['squad-page', 'squad-roster']) element(part).scrollTop = 0;
     setText(element('squad-threat'), name);
     setText(element('squad-level'), `Difficulté ${card.difficulty}`);
@@ -127,13 +138,14 @@ export class Squad {
     const team = withDragon(this.picked, id, teamSize(this.player.rank));
     setText(this.note, `${name}, ${rarityTexts[rarity]}, coûte ${cost}. ${abilityOf(id, fusions)} ${power.name}\u00a0: ${powerTexts[id](power.range ?? range)}`);
     if (team) this.remember(team);
+    this.touched = id;
     this.render(team ? '' : FULL);
     this.tiles.get(id)!.scrollIntoView({ block: 'nearest' });
   }
 
   private render(refusal = ''): void {
     if (!this.player) return;
-    const { rank, dragons: owned } = this.player;
+    const { rank, dragons: owned, souls: stock } = this.player;
     const { picked } = this;
     const size = teamSize(rank);
     const next = nextPlace(rank);
@@ -142,15 +154,24 @@ export class Squad {
     setLabel(this.opener, `Équipe : ${picked.map((id) => dragons[id].name).join(', ')}${free > 0 ? `, ${free} place${free > 1 ? 's' : ''} libre${free > 1 ? 's' : ''}` : ''}`);
     for (const { id, rank: level, fusions } of owned) {
       const tile = this.tiles.get(id)!;
+      const soul = soulWornBy(stock, id);
+      showSoul(tile.querySelector<HTMLElement>('.soul-badge')!, soul);
       tile.setAttribute('aria-pressed', String(picked.includes(id)));
       setVariable(tile, '--fusions', String(fusions));
       setText(tile.querySelector('span')!, `Niveau ${level}`);
-      setLabel(tile, `${dragons[id].name}, niveau ${level}${fusions > 0 ? `, ${fusions} fusion${fusions > 1 ? 's' : ''}` : ''}`);
+      setLabel(tile, `${dragons[id].name}, niveau ${level}${fusions > 0 ? `, ${fusions} fusion${fusions > 1 ? 's' : ''}` : ''}${wornText(soul)}`);
     }
     fill(element('squad-dragons'), inOrder(owned.map(({ id }) => id)).map((id) => this.tiles.get(id)!));
     setText(element('squad-count'), `${picked.length} sur ${size}`);
     setText(element('squad-next'), next ? `Une ${next.place}e place s’ouvre au niveau ${next.rank}.` : '');
     setText(element('squad-alert'), refusal || costWarning(picked, this.startEnergy));
     element<HTMLButtonElement>('squad-done').disabled = picked.length === 0;
+    this.slot.hidden = !this.touched;
+    if (this.touched) this.describeSoul(this.touched, soulWornBy(stock, this.touched));
+  }
+
+  private describeSoul(dragon: DragonId, soul: SoulId | undefined): void {
+    showSoul(element('squad-badge'), soul);
+    setText(element('squad-soul-name'), soulOfText(dragon, soul));
   }
 }

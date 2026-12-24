@@ -18,6 +18,8 @@ const player: Player = {
   shards: 340,
   dragons: [keep('okibi', 12, 2, 1), keep('shizuku', 12, 5), keep('hibana', 11), keep('wakaba', 9, 0, 3), keep('kurayami', 9, 4, 1)],
   team: ['okibi', 'shizuku', 'hibana'],
+  sealed: 0,
+  souls: [],
   won: [],
 };
 

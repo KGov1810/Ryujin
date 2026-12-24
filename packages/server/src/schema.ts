@@ -57,6 +57,16 @@ const TABLES = `
     drawn_at INTEGER NOT NULL
   );
   CREATE INDEX IF NOT EXISTS draws_by_player ON draws (player, summon);
+  CREATE TABLE IF NOT EXISTS souls (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    soul TEXT,
+    dragon TEXT,
+    opening TEXT,
+    recycled INTEGER NOT NULL DEFAULT 0,
+    gained_at INTEGER NOT NULL,
+    UNIQUE (player, dragon)
+  );
 `;
 
 const ADDED_COLUMNS = [
@@ -64,6 +74,8 @@ const ADDED_COLUMNS = [
   { table: 'dragons', column: 'fusions', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'dragons', column: 'spares', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'expeditions', column: 'fusions', definition: `TEXT NOT NULL DEFAULT '{}'` },
+  { table: 'expeditions', column: 'souls', definition: `TEXT NOT NULL DEFAULT '{}'` },
+  { table: 'players', column: 'greeted', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 export function prepareSchema(sql: SqlStorage): void {

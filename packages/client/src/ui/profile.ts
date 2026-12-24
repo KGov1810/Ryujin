@@ -4,11 +4,12 @@ import type { Outcome, Player } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { element, setText } from './dom.ts';
 import { explain, explainOutcome } from './messages.ts';
+import { chanceText } from './soul-offers.ts';
 import { formatCount } from './summon-texts.ts';
 
 export type AccountScreen = 'home' | 'join' | 'recover' | 'code' | 'account';
 
-const CONFIRMATION_DELAY = 5000;
+export const CONFIRMATION_DELAY = 5000;
 
 function shareOf({ rank, experience }: Progress): number {
   return rank === MAX_RANK ? 1 : experience / experienceToNext(rank);
@@ -72,9 +73,12 @@ export class Profile {
       setText(element('gains-text'), 'Pas de réseau : ta victoire est gardée et partira dès que possible.');
       return;
     }
-    const { experience, shards, player } = outcome;
+    const { experience, shards, player, soul } = outcome;
     setText(element('gains-experience'), `+${experience}`);
     setText(element('gains-shards'), `+${shards}`);
+    element('gains-soul').hidden = !soul;
+    setText(element('gains-odds'), chanceText);
+    setText(element('gains-luck'), soul || experience === 0 ? '' : `Pas d’âme cette fois (${chanceText}).`);
     const promoted = player.rank > before.rank;
     setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
     const bar = element('gains-bar');

@@ -23,7 +23,7 @@
 #open-squad:active { transform: scale(0.98); }
 #open-squad b { display: flex; align-items: center; gap: 8px; font-weight: 600; }
 
-#open-squad b::after {
+#open-squad b::after, .soul-slot::after {
   content: '';
   width: 8px;
   height: 8px;
@@ -101,6 +101,8 @@
   background: url('../icons/check.svg');
 }
 
+#squad .recruit .soul-badge { position: absolute; top: 4px; left: 4px; }
+
 .fusions {
   position: relative;
   width: calc(var(--fusions) * 11px);
@@ -122,10 +124,17 @@
 
 #squad-note, #squad-alert { width: 100%; }
 #squad-note { min-height: 5em; }
+#squad-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; }
+#squad-soul { flex: 99 1 165px; gap: 8px; min-width: 0; padding: 4px 8px 6px; font-size: 17px; text-wrap: balance; }
+#squad-soul::after { display: none; }
+#squad-soul .soul-badge { --badge: 32px; }
+#squad-soul:not([hidden]) + .button { flex: 1 0 auto; width: auto; padding-inline: 14px; }
 #squad-alert { color: var(--gold); font-weight: 600; text-wrap: balance; }
 
 @media (max-width: 380px) {
   #squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #squad-soul { gap: 6px; padding-inline: 6px; }
+  #squad-soul .soul-badge { --badge: 27px; }
 }
 
 @media (max-height: 700px) {
@@ -146,6 +155,8 @@
   #squad-advice, #squad-rule, #squad-next, #squad-note, #squad-alert { font-size: 16px; line-height: 1.2; }
   #squad footer { padding-block: 8px calc(var(--safe-bottom) + 15px); }
   #squad-done { min-height: 48px; }
+  #squad-soul { font-size: 16px; line-height: 1.05; }
+  #squad-soul:not([hidden]) + .button { padding-inline: 10px; font-size: 23px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {

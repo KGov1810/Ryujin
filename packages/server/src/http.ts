@@ -2,6 +2,9 @@ import type { ErrorCode } from './protocol.ts';
 
 const MAX_BODY = 256_000;
 const COOKIE = '__Host-ryujin';
+const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export const isRequestId = (value: unknown): value is string => typeof value === 'string' && REQUEST_ID.test(value);
 
 export class Refusal extends Error {
   readonly status: number;

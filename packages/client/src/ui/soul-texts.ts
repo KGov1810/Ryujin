@@ -1,4 +1,4 @@
-import { dragons, FUSION_DAMAGE, rarities, soulIds, souls } from '@ryujin/sim';
+import { dragons, FUSION_DAMAGE, rarities, souls, soulsOfRarity } from '@ryujin/sim';
 import type { DragonId, Rarity, SoulDefinition, SoulId } from '@ryujin/sim';
 import { cellsText, counted, secondsText } from './bestiary.ts';
 
@@ -16,7 +16,7 @@ const shelfNames: Readonly<Record<Rarity, string>> = {
   legendary: 'Légendaires',
 };
 
-export const soulShelves: readonly SoulShelf[] = rarities.map((rarity) => ({ rarity, name: shelfNames[rarity], ids: soulIds.filter((id) => souls[id].rarity === rarity) }));
+export const soulShelves: readonly SoulShelf[] = rarities.map((rarity) => ({ rarity, name: shelfNames[rarity], ids: soulsOfRarity(rarity) }));
 
 const joined = (amount: string): string => amount.replace(' ', '\u00a0');
 

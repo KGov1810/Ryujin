@@ -7,13 +7,13 @@
 #open-summon.is-kept { position: relative; }
 #open-summon.is-kept::after { content: ''; position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border: 2px solid var(--ink); border-radius: 50%; background: var(--gold); }
 
-#summon { --shade: rgb(24 27 46 / 0.95); --part: min(100%, 320px); background: var(--shade); }
-#edge:not([hidden]) ~ #summon { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), var(--shade) calc(var(--safe-top) + 130px)); }
-#summon h2 { margin-top: -60px; font-size: min(13.5vw, 56px); line-height: 46px; }
-#summon > .chip { position: sticky; z-index: 1; top: -14px; flex: none; align-self: flex-start; margin: 0; }
-#summon p { line-height: 1.25; }
+:is(#summon, #hoard) { --shade: rgb(24 27 46 / 0.95); --part: min(100%, 320px); background: var(--shade); }
+#edge:not([hidden]) ~ :is(#summon, #hoard) { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), var(--shade) calc(var(--safe-top) + 130px)); }
+:is(#summon, #hoard) h2 { margin-top: -60px; font-size: min(13.5vw, 56px); line-height: 46px; }
+:is(#summon, #hoard) > .chip { position: sticky; z-index: 1; top: -14px; flex: none; align-self: flex-start; margin: 0; }
+:is(#summon, #hoard) p { line-height: 1.25; }
 
-#altar {
+:is(#altar, #nest) {
   position: relative;
   display: flex;
   flex: none;
@@ -240,8 +240,8 @@ body:has(#ceremony[open]) { background: #07080f; }
 @keyframes summon-spark-rise { 0% { opacity: 0; transform: none; } 15%, 60% { opacity: 1; } 100% { opacity: 0; transform: translate(calc(var(--from) * 40px), calc(var(--rise) * var(--size) * -1.1)) scale(0.3); } }
 
 @media (max-width: 350px) {
-  #summon { padding-inline: 20px; }
-  #summon h2 { font-size: 40px; }
+  :is(#summon, #hoard) { padding-inline: 20px; }
+  :is(#summon, #hoard) h2 { font-size: 40px; }
   .offers .button { font-size: 22px; }
   #history .summon-tile { width: calc((100% - 15px) / 4); }
   #ceremony-haul { gap: 6px; }
@@ -251,10 +251,10 @@ body:has(#ceremony[open]) { background: #07080f; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  #summon { --part: min(100%, 640px); }
-  #summon h2 { margin-top: -56px; }
-  #summon > .chip { top: 0; }
-  #altar { display: grid; grid-template-columns: 1fr 1.25fr; align-content: center; justify-items: center; gap: 10px 16px; padding: 12px 18px 16px 0; }
+  :is(#summon, #hoard) { --part: min(100%, 640px); }
+  :is(#summon, #hoard) h2 { margin-top: -56px; }
+  :is(#summon, #hoard) > .chip { top: 0; }
+  :is(#altar, #nest) { display: grid; grid-template-columns: 1fr 1.25fr; align-content: center; justify-items: center; gap: 10px 16px; padding: 12px 18px 16px 0; }
   .gateway { grid-row: 1 / 5; height: 100%; min-height: 210px; }
   .odds-group .summon-tiles { flex-wrap: nowrap; }
   .odds-group .summon-tile { flex: 1; }

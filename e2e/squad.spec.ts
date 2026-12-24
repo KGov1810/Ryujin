@@ -17,6 +17,8 @@ const playerOf = (rank: number, owned: readonly DragonId[], team: DragonId[], wo
   shards: 0,
   dragons: owned.map((id, index) => ({ id, rank: Math.max(1, rank - (index % 3)), experience: 0, fusions: index % 6, spares: 0 })),
   team,
+  sealed: 0,
+  souls: [],
   won,
 });
 
@@ -40,6 +42,7 @@ async function openAs(page: Page, player: Player): Promise<Server> {
       hex: request.hex,
       ranks: Object.fromEntries(fighters.map(({ id, rank }) => [id, rank])),
       fusions: Object.fromEntries(fighters.map(({ id, fusions }) => [id, fusions])),
+      souls: {},
     };
     return route.fulfill({ json: ticket });
   });

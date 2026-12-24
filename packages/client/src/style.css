@@ -653,6 +653,8 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 }
 
 .link:disabled { text-decoration: none; }
+.links { display: flex; justify-content: center; gap: 6px; }
+.links .link { padding: 0 8px; white-space: nowrap; }
 
 body:not([data-account='member']) .for-member,
 body:not([data-account='guest']) .for-guest,
@@ -810,6 +812,23 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 #gains-challenge { margin-top: 8px; font-size: 18px; line-height: 1.25; font-weight: 600; }
 #gains-challenge:empty { display: none; }
 #gains-text { margin-top: 8px; font-size: 18px; line-height: 1.25; }
+#gains[data-state='waiting'] :is(#gains-soul, #gains-luck) { display: none; }
+#gains-soul { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgb(255 255 255 / 0.14); text-align: left; animation: gains-soul 400ms var(--press); }
+#gains-soul img { flex: none; width: 76px; height: 76px; margin: -4px -10px; animation: gains-egg 400ms ease-out; }
+#gains-soul p { flex: 1; min-width: 0; font-size: 16px; line-height: 1.15; color: #c3c9d6; }
+#gains-soul b { display: block; font-size: 21px; font-weight: 600; line-height: 1.05; color: var(--gold); text-wrap: balance; }
+#gains-open { flex: none; width: auto; min-height: 46px; padding-inline: 12px; }
+#gains-luck { margin-top: 6px; font-size: 16px; line-height: 1.2; color: #c3c9d6; text-wrap: balance; }
+#gains-luck:empty { display: none; }
+
+@keyframes gains-soul {
+  0% { opacity: 0; transform: translateY(12px); }
+}
+
+@keyframes gains-egg {
+  0% { transform: scale(0.3) rotate(-20deg); }
+  60% { transform: scale(1.18) rotate(5deg); }
+}
 
 #check-report { min-height: 24px; font-size: 19px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 #check-report[data-state='ok'] { color: #a6e8a0; }
@@ -903,6 +922,13 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #home h1 { font-size: 72px; }
   #home .lead { margin-bottom: 4px; font-size: 20px; }
   #home .profile { padding-block: 10px; }
+  #result { gap: 9px; padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 20px); }
+  #result h2 { font-size: 68px; }
+  #result .lead { margin-bottom: 0; font-size: 19px; }
+  #result .button { min-height: 52px; }
+  #gains { margin-bottom: 0; padding: 7px 14px 12px; }
+  #gains-soul img { width: 68px; height: 68px; }
+  #gains-soul p { font-size: 15px; }
 }
 
 @media (max-height: 620px) {
@@ -932,8 +958,15 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   .actions .button { min-height: 44px; }
   .panel { justify-content: safe center; gap: 8px; padding-block: 12px; }
   .panel > :first-child, #home h1, #home:has(#check-report:not([hidden])) h1 { margin-top: 0; }
-  #home { padding-left: 50%; background: linear-gradient(90deg, rgb(30 34 51 / 0) 25%, rgb(30 34 51 / 0.92) 60%); }
+  #home { gap: 7px; padding-block: 8px calc(var(--safe-bottom) + 4px); padding-left: 50%; background: linear-gradient(90deg, rgb(30 34 51 / 0) 25%, rgb(30 34 51 / 0.92) 60%); }
   .panel h1, .panel h2 { font-size: 64px; }
+  #result h2 { font-size: 48px; }
+  #gains[data-state='ready']:has(#gains-soul:not([hidden])) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; width: min(100%, 620px); }
+  #gains > * { grid-column: 1; }
+  #gains #gains-soul { grid-area: 1 / 2 / span 4; margin: 0; padding: 0 0 0 18px; border-top: 0; border-left: 1px solid rgb(255 255 255 / 0.14); }
+  #home h1 { font-size: 50px; }
+  #home .profile { padding-block: 8px 10px; }
+  #home #play { min-height: 54px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

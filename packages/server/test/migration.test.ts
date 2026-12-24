@@ -52,10 +52,10 @@ const FIRST_ONLINE_SCHEMA = `
   );
 `;
 
-const PARENTS_LAST = ['draws', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
-const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, won: [[0, 1]] };
-const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {} };
-const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0'];
+const PARENTS_LAST = ['draws', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
+const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]] };
+const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {} };
+const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'"];
 const columnsOf = async (table: string) => (await query<{ name: string }>('SELECT name FROM pragma_table_info(?)', table)).map(({ name }) => name);
 
 async function goBackToTheFirstSchema(): Promise<void> {
@@ -79,7 +79,7 @@ describe('an update of the game', () => {
     expect(await columnsOf('players')).not.toContain('team');
     expect(await columnsOf('dragons')).not.toContain('spares');
     expect(await columnsOf('expeditions')).not.toContain('fusions');
-    expect(await columnsOf('draws')).toEqual([]);
+    for (const table of ['draws', 'souls']) expect(await columnsOf(table), table).toEqual([]);
     await restartRealm();
     expect((await me(cookie)).body).toEqual(KEPT);
     await restartRealm();
@@ -87,7 +87,7 @@ describe('an update of the game', () => {
     expect((await call('/api/recover', { body: { code: body.recovery } })).body).toEqual(KEPT);
   });
 
-  it.each([1, 2, 3])('finishes an update stopped after %i new columns', async (count) => {
+  it.each([1, 2, 3, 4, 5])('finishes an update stopped after %i new columns', async (count) => {
     const { cookie } = await join('Hana');
     await goBackToTheFirstSchema();
     for (const column of NEW_COLUMNS.slice(0, count)) await query(`ALTER TABLE ${column}`);
