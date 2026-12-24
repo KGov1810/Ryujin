@@ -64,8 +64,9 @@ L'utilisateur a choisi la laque et l'or, sans cornes, parmi trois maquettes. Les
 
 - 15 écrans regardés à chacune des 3 tailles : aucun texte coupé, aucun bouton qui déborde.
 - Contraste mesuré : 5,0 au plus bas sur les boutons actifs, 4,9 sur les boutons indisponibles.
-- Toute la suite passe : 1 706 tests unitaires et 147 tests dans le navigateur.
-- Les 13 tests des boutons passent aussi dans WebKit, le moteur de l'iPhone. Reste à regarder sur un vrai iPhone.
+- Toute la suite passe : 1 706 tests unitaires et 151 tests dans le navigateur.
+- La relecture a trouvé trois oublis, corrigés et testés : « Passer » illisible pendant une invocation et l’ouverture d’une âme, les vies qui ne rougissaient plus, un bouton indisponible qui s’allumait au toucher.
+- Les 17 tests des boutons passent aussi dans WebKit, le moteur de l'iPhone. Reste à regarder sur un vrai iPhone.
 
 ## Laissé au constructeur
 
