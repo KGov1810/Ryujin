@@ -24,4 +24,10 @@
 
 - [x] Premier essai : âme ouverte et équipée, écrans compris, mais l'ouverture n'est pas fluide
 - [x] Ouverture refaite : des mouvements plus doux, et des images légères à la place des dessins calculés
-- [ ] Point de contrôle : l'ouverture est fluide sur iPhone
+- [x] Point de contrôle : l'ouverture est fluide sur iPhone
+
+## Fluidité en économie d'énergie
+
+- [x] Garder l'image nette et le décor vivant quand le téléphone se limite à 30 images par seconde
+- [x] Page d'essai `/fluidity.html` : le même combat dessiné par la page, puis à part de deux façons
+- [ ] Essai sur iPhone en économie d'énergie : choisir la méthode, puis retirer la page d'essai
