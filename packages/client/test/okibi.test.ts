@@ -12,7 +12,6 @@ beforeEach(() => {
 });
 
 const FRAME = 1 / 30;
-const HALF_STROKE = 0.54;
 const HALF_CONE = Math.PI / 6;
 const FILM_FLAMES = 107;
 const TRACE_END = 4;
@@ -119,6 +118,7 @@ describe.each(Object.entries({ straight: castAt(marchers), winding: castAt(march
 });
 
 it.each([4.33, 6.06, 7.79, 9.53])('burns nearly the whole of a zone of %f in the same time, without spilling over', async (radius) => {
+  const { HALF_STROKE } = await import('../src/scene/spreads.ts');
   const { covers, flames } = await power(castAt([], { radius }));
   const { cells, widths, from, reach } = covers[0]!;
   const farthest = Math.max(...cells.map((cell, i) => cell.length() + widths[i]! * HALF_STROKE));

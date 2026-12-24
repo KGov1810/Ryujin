@@ -35,7 +35,6 @@ describe('the shots of the sanctuary', () => {
   it('opens from the dark onto the wide view', () => {
     expect(shotAt({ phase: 'rest', time: 0 }, false)).toMatchObject({ advance: 0, veil: 1 });
     expect(shotAt({ phase: 'rest', time: 400 }, false)).toMatchObject({ advance: 0, veil: 0 });
-    expect(shotAt({ phase: 'calling', time: 0 }, false)).toMatchObject({ advance: 0, veil: 0 });
   });
 
   it('goes through the gate when the dragon appears, even after a skip', () => {

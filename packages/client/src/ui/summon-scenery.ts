@@ -57,10 +57,10 @@ export class Scenery {
     }
     if (!this.shrine || !this.isShown) return false;
     if (isPlaying) this.rested = now;
-    const { moment } = this.summon;
+    const { moment, isCalling } = this.summon;
     const elapsed = (now - this.previous) / 1000;
     this.previous = now;
-    this.time += Math.min(elapsed, LONGEST_FRAME) * (moment?.phase === 'calling' ? CALLING_HURRY : 1);
+    this.time += Math.min(elapsed, LONGEST_FRAME) * (isCalling ? CALLING_HURRY : 1);
     if (!stage.isBlank && !isPlaying && this.isCovered) return true;
     this.draw(this.shrine, moment && isPlaying ? moment : { phase: 'rest', time: now - this.rested }, elapsed);
     return true;
