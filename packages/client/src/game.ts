@@ -118,6 +118,7 @@ export class Game {
     this.views.clear();
     this.nets.clear();
     this.effects.clear();
+    void this.effects.load();
     this.crowd.clear();
     this.rig.settle();
     this.stage.settle();

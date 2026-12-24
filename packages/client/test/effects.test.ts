@@ -1,12 +1,25 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeEach, expect, it, vi } from 'vitest';
 
 const from = new THREE.Vector3(0, 2, 0);
 const to = new THREE.Vector3(3, 0.4, 2);
 let calm = false;
 
+vi.mock('../src/scene/stage.ts', () => ({
+  Stage: class {
+    scene = new THREE.Scene();
+    renderer = { compile: () => undefined };
+    applyBiome = (): void => undefined;
+    refreshShadows = (): void => undefined;
+    settle = (): void => undefined;
+  },
+}));
+vi.mock('../src/scene/worldmap.ts', () => ({ WorldMap: class { object = new THREE.Group(); } }));
+
 beforeEach(() => {
   vi.resetModules();
+  vi.restoreAllMocks();
   calm = false;
   vi.stubGlobal('window', { matchMedia: () => ({ get matches() { return calm; } }) });
 });
@@ -107,4 +120,67 @@ it('forgets the spells of a battle that was left', async () => {
   expect(drawn()).toBe(0);
   effects.dust(to, 1, 6, '#e6d3b0');
   expect(drawn()).toBeGreaterThan(0);
+});
+
+function serveFiles() {
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const scene = new THREE.Group().add(Object.assign(new THREE.Mesh(new THREE.BoxGeometry()), { name: 'column' }));
+  const ground = vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockImplementation(() => Promise.resolve(new THREE.Texture<HTMLImageElement>()));
+  const pieces = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockResolvedValue({ scene } as never);
+  return { ground, pieces };
+}
+
+it('fetches again at the next load the files that failed', async () => {
+  const { ground, pieces } = serveFiles();
+  ground.mockRejectedValueOnce(new Error('offline'));
+  pieces.mockRejectedValueOnce(new Error('offline'));
+  const { effects } = await createEffects();
+  const arrived = vi.fn();
+  effects.onPieces = arrived;
+  await effects.load();
+  expect(console.warn).toHaveBeenCalledTimes(2);
+  expect(arrived).not.toHaveBeenCalled();
+  await effects.load();
+  expect([ground.mock.calls.length, pieces.mock.calls.length]).toEqual([2, 2]);
+  expect(arrived).toHaveBeenCalledOnce();
+  effects.pieces.show('column', to, { size: 1, span: 1 });
+  expect(effects.pieces.object.children.map((child) => child.name)).toContain('column');
+});
+
+it('does not fetch again what is loaded', async () => {
+  const { ground, pieces } = serveFiles();
+  const { effects } = await createEffects();
+  await effects.load();
+  await effects.load();
+  expect([ground.mock.calls.length, pieces.mock.calls.length]).toEqual([1, 1]);
+});
+
+it('does not fetch twice what is still on its way', async () => {
+  const { ground, pieces } = serveFiles();
+  const { effects } = await createEffects();
+  await Promise.all([effects.load(), effects.load()]);
+  expect([ground.mock.calls.length, pieces.mock.calls.length]).toEqual([1, 1]);
+});
+
+it.each(['ground', 'pieces'] as const)('fetches only the %s again when it alone failed', async (failed) => {
+  const served = serveFiles();
+  served[failed].mockRejectedValueOnce(new Error('offline'));
+  const { effects } = await createEffects();
+  await effects.load();
+  await effects.load();
+  expect(served[failed]).toHaveBeenCalledTimes(2);
+  expect(served[failed === 'ground' ? 'pieces' : 'ground']).toHaveBeenCalledOnce();
+});
+
+it('fetches again the missing files when a fight starts', async () => {
+  const { pieces } = serveFiles();
+  pieces.mockRejectedValueOnce(new Error('offline'));
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: false }), addEventListener: () => undefined });
+  vi.stubGlobal('document', { readyState: 'loading' });
+  const { forestEdge, starterRanks } = await import('@ryujin/sim');
+  const { Game } = await import('../src/game.ts');
+  const game = new Game({} as HTMLCanvasElement, forestEdge, { changed: () => undefined, event: () => undefined });
+  await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith('The spell pieces are unavailable, spells play without them', expect.any(Error)));
+  game.restart(1, starterRanks);
+  expect(pieces.mock.calls.filter(([url]) => url === './effects/pieces.glb')).toHaveLength(2);
 });
