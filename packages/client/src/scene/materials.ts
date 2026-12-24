@@ -249,6 +249,8 @@ export function groundMaterial(biome: Biome, marks: Marks, zoom = 1, mood?: Mood
   return material;
 }
 
+export const mottled = 'diffuseColor.rgb *= 0.84 + 0.32 * texture2D(uDetail, (vWorld.xz + vWorld.y * 0.7) * 0.6).b;';
+
 const swaying = `
   #include <begin_vertex>
   #ifdef USE_INSTANCING
@@ -261,7 +263,7 @@ function propMaterial(marks: Marks, name: string, parameters: THREE.MeshLambertM
   material.onBeforeCompile = (shader) => {
     placeUnderMist(shader, marks);
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 trait;');
-    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.84 + 0.32 * texture2D(uDetail, (vWorld.xz + vWorld.y * 0.7) * 0.6).b;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>\n${mottled}`);
     adapt(shader);
     mood?.adapt(shader);
   };

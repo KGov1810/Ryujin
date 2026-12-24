@@ -151,7 +151,11 @@ export class TowerKit {
   raise(stands: readonly Stand[], material: THREE.Material): THREE.InstancedMesh[] {
     const series = new Map<PartName, Piece[]>();
     for (const stand of stands) {
-      for (const piece of piecesOf(stand, this.rises)) series.set(piece.part, [...(series.get(piece.part) ?? []), piece]);
+      for (const piece of piecesOf(stand, this.rises)) {
+        const pieces = series.get(piece.part);
+        if (pieces) pieces.push(piece);
+        else series.set(piece.part, [piece]);
+      }
     }
     const color = new THREE.Color();
     return [...series].map(([part, pieces]) => {

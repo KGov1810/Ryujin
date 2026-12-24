@@ -31,6 +31,9 @@ map.explore(Array.from({ length: won * 2 }, (_, index) => spiral(index)).filter(
 const whole = (value: number): string => String(Math.round(value));
 const frames: number[] = [];
 let slowest = 0;
+let opening = 0;
+let absences = 0;
+document.addEventListener('visibilitychange', () => (absences += document.hidden ? 1 : 0));
 let before = performance.now();
 let since = 0;
 let time = 0;
@@ -52,6 +55,8 @@ function sayResult(): void {
     `Image la plus longue : ${whole(Math.max(...frames) * 1000)} ms`,
     `Netteté : ${stage.sharpness.toFixed(2)}`,
     `Calcul le plus long : ${whole(slowest)} ms`,
+    `Ouverture : ${whole(opening * 1000)} ms`,
+    ...(absences > 0 ? ['Page quittée pendant l’essai : à refaire'] : []),
   ].join('\n');
 }
 
@@ -59,8 +64,9 @@ function next(now: number): void {
   const elapsed = (now - before) / 1000;
   before = now;
   time += elapsed;
-  if (map.object.getObjectByName('siege-crown')) since += elapsed;
+  if (map.object.getObjectByName('siege-crown')) since += Math.min(elapsed, 0.1);
   const run = since - WARM_UP;
+  if (run <= 0) opening = Math.max(opening, elapsed);
   if (run > 0 && run < LENGTH) {
     frames.push(elapsed);
     map.drag(260 * elapsed * Math.cos(run * 0.7), 200 * elapsed * Math.cos(run * 1.4));

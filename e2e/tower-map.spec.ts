@@ -134,7 +134,7 @@ test('the mist is pale grey over a dark forest', async ({ page }) => {
   expect(lightness(await colorAt(page, { q: -0.3, r: 0.6 }))).toBeLessThan(0.35);
 });
 
-test('moving the map compiles no shader again', async ({ page }) => {
+test('moving the map compiles no shader again and never leaves it bare', async ({ page }) => {
   await page.addInitScript(() => {
     const context = WebGL2RenderingContext.prototype;
     const { linkProgram } = context;
@@ -150,8 +150,12 @@ test('moving the map compiles no shader again', async ({ page }) => {
   const links = await page.evaluate(async () => {
     const { map, stage } = window.ryujin!.game;
     const count = (): number => (window as unknown as { links: number }).links;
+    let isBare = false;
     const draw = async (): Promise<void> => {
-      for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+      for (let frame = 0; frame < 10; frame++) {
+        await new Promise(requestAnimationFrame);
+        isBare ||= !map.object.getObjectByName('siege-crown');
+      }
     };
     await draw();
     stage.isBlank = true;
@@ -162,7 +166,7 @@ test('moving the map compiles no shader again', async ({ page }) => {
       map.glideTo({ q, r: 0 }, true);
       await draw();
     }
-    return { moved: ground() !== land, compiled: count() - before };
+    return { moved: ground() !== land, compiled: count() - before, isBare };
   });
-  expect(links).toEqual({ moved: true, compiled: 0 });
+  expect(links).toEqual({ moved: true, compiled: 0, isBare: false });
 });

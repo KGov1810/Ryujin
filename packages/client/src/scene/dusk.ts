@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
 import type { Marks } from './ground.ts';
-import { breeze, declared, groundMaterial, placeInWorld, propMaterials } from './materials.ts';
+import { breeze, declared, groundMaterial, mottled, placeInWorld, propMaterials } from './materials.ts';
 import type { Mood, Shader } from './materials.ts';
 
 export interface Veil {
@@ -137,6 +137,18 @@ const marksDeclared = `
   }
 `;
 
+const mistOnCorners = `
+  ${placeInWorld}
+  ${seenAbove}
+  vMist = vec2(mistAt(vMarks), mistAt((above - uArea.xy) / uArea.zw));
+`;
+
+const laidMistOnCorners = `
+  #include <dithering_fragment>
+  ${seenAbove}
+  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, vMist.x, vMist.y);
+`;
+
 const moonlight = `
   vec3 facing = inverseTransformDirection(normal, viewMatrix);
   float moon = max(0.0, dot(facing, vec3(-0.578, 0.671, 0.466)));
@@ -144,7 +156,7 @@ const moonlight = `
   reflectedLight.directDiffuse = diffuseColor.rgb * (vec3(0.17, 0.21, 0.36) * (0.62 + 0.38 * facing.y) + vec3(0.50, 0.57, 0.74) * moon + vec3(0.34, 0.20, 0.11) * ember);
 `;
 
-function moodOf(veil: Veil): Mood {
+function moodOf(veil: Veil, isOnCorners = false): Mood {
   return {
     name: 'dusk',
     adapt: (shader) => {
@@ -154,14 +166,17 @@ function moodOf(veil: Veil): Mood {
         .replace('#include <lights_fragment_begin>', moonlight)
         .replace('#include <lights_fragment_maps>', '')
         .replace('#include <lights_fragment_end>', '')
-        .replace('#include <dithering_fragment>', laidMist);
+        .replace('#include <dithering_fragment>', isOnCorners ? laidMistOnCorners : laidMist);
+      if (!isOnCorners) return;
+      shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec2 vMist;\n${marksDeclared}\nvoid main() {`).replace(placeInWorld, mistOnCorners);
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec2 vMist;\nvoid main() {').replace(mottled, '');
     },
   };
 }
 
 export const duskGround = (biome: Biome, veil: Veil): THREE.Material => groundMaterial({ ...biome, ...evening, ground: [...evening.ground] as [string, string] }, veil.marks, GROUND_ZOOM, moodOf(veil));
 
-export const duskProps = (veil: Veil): THREE.Material[] => propMaterials(veil.marks, moodOf(veil));
+export const duskProps = (veil: Veil): THREE.Material[] => propMaterials(veil.marks, moodOf(veil, true));
 
 const towerColor = `
   vec3 lamp = texture2D(uLight, vMapUv).rgb;
@@ -174,7 +189,7 @@ const towerColor = `
 export function duskTowers(veil: Veil, color: THREE.Texture, light: THREE.Texture): THREE.Material {
   const material = new THREE.MeshBasicMaterial({ map: color, fog: false });
   const { x, z, width, depth } = veil.marks.area;
-  const mood = moodOf(veil);
+  const mood = moodOf(veil, true);
   material.onBeforeCompile = (shader: Shader) => {
     Object.assign(shader.uniforms, { uMarks: { value: veil.marks.texture }, uArea: { value: new THREE.Vector4(x, z, width, depth) }, uTime: breeze, uLight: { value: light } });
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>\n${declared}`).replace('#include <project_vertex>', `#include <project_vertex>\n${placeInWorld}`);

@@ -8,39 +8,35 @@ import { buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
 import { duskGround, duskProps, duskSkirt, duskTowers, LAST } from './dusk.ts';
 import type { Veil } from './dusk.ts';
-import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
+import { distanceToLine } from './ground.ts';
+import type { Marks } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
+import { Lands } from './lands.ts';
+import type { Place } from './lands.ts';
 import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
 import { floorsOf, TowerKit } from './towers.ts';
 import type { Stand } from './towers.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
-export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
-
 const VIEW_RADIUS = 10;
+const BREADTH = { perAspect: 11.2, margin: 4.8 };
 const BADGE_RADIUS = 9;
 const TILT = 0.84;
 const EDGE = 48;
 const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
-const SPACING = 1.732;
 const KNOWN_REACH = 5.2;
 const FLAG = { width: 256, height: 88, pixels: 38 };
-const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
-  home: { wild: 0, mist: 0, trees: 0 },
-  won: { wild: 0, mist: 0, trees: 5 },
-  open: { wild: 1, mist: 0, trees: 6 },
-  far: { wild: 1, mist: 0.74, trees: 6 },
-  hidden: { wild: 1, mist: 1, trees: 0 },
-};
+const treesAt: Record<Place, number> = { home: 0, won: 5, open: 6, far: 6, hidden: 0 };
 const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const WON_GLOW = '#ffb648';
 const RULE_GLOW = '#a45cff';
 const GLOW = { height: 0.06, before: 0.5 };
 const FRONT = { depth: 0.18, width: 0.45 };
 const PATH_ROOM = 0.2;
+const FAR_JUMP = 4;
 const cards = new Map<string, Card>();
 const badges = new Map<string, THREE.SpriteMaterial>();
 const flags = new Map<string, THREE.SpriteMaterial>();
@@ -195,12 +191,15 @@ export class WorldMap {
   private wantedLift = 0;
   private margin = 0;
   private won = new Set<string>();
+  private lands = this.survey();
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
   private kit: TowerKit | null = null;
   private readonly skirt = duskSkirt();
   private outdated: THREE.Object3D[] = [];
   private isDrawn = false;
+  private building: Generator<void> | null = null;
+  private breadth = 0;
 
   constructor(biome: Biome) {
     this.biome = biome;
@@ -213,6 +212,14 @@ export class WorldMap {
   }
 
   placeAt(hex: Hex): Place {
+    return this.lands.placeAt(hex);
+  }
+
+  private survey(): Lands {
+    return new Lands((hex) => this.placeOf(hex));
+  }
+
+  private placeOf(hex: Hex): Place {
     if (sameHex(hex, SANCTUARY)) return 'home';
     if (this.won.has(hexKey(hex))) return 'won';
     if (this.isOpen(hex)) return 'open';
@@ -222,7 +229,11 @@ export class WorldMap {
   explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
     this.rank = rank;
     this.team = team;
-    this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
+    const known = new Set(won.map(([q, r]) => hexKey({ q, r })));
+    if (known.size !== this.won.size || [...known].some((key) => !this.won.has(key))) {
+      this.won = known;
+      this.lands = this.survey();
+    }
     this.rebuild();
     if (!this.kit) void this.raiseTowers();
   }
@@ -285,6 +296,11 @@ export class WorldMap {
     this.camera.aspect = width / height;
     this.camera.updateProjectionMatrix();
     this.scaleFlags();
+    if (this.breadth > 0 && this.neededBreadth() > this.breadth) this.rebuild();
+  }
+
+  private neededBreadth(): number {
+    return this.camera.aspect * BREADTH.perAspect + BREADTH.margin;
   }
 
   drag(dx: number, dy: number): void {
@@ -327,11 +343,16 @@ export class WorldMap {
     this.camera.lookAt(middle, 0, focus);
     this.camera.updateMatrixWorld();
     (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(time * 4) * 0.2;
-    const center = worldToHex(this.target.x, this.target.z);
-    if (hexDistance(center, this.center) > 2) {
-      this.center = center;
-      this.rebuild();
+    if (this.building) {
+      if (this.building.next().done) this.building = null;
+      return;
     }
+    const center = worldToHex(this.target.x, this.target.z);
+    const away = hexDistance(center, this.center);
+    if (away <= 2) return;
+    this.center = center;
+    if (away > FAR_JUMP) this.rebuild();
+    else this.building = this.build();
   }
 
   private standOf(hex: Hex, kind: Place): Stand | null {
@@ -356,78 +377,38 @@ export class WorldMap {
     return nearest;
   }
 
-  private trails(cells: readonly Hex[]): [number, number][][] {
-    return cells.flatMap((hex) => {
-      if (this.placeAt(hex) !== 'won') return [];
-      const near = neighbors(hex)
-        .filter((cell) => sameHex(cell, SANCTUARY) || this.won.has(hexKey(cell)))
-        .sort((a, b) => hexDistance(a, SANCTUARY) - hexDistance(b, SANCTUARY))[0];
-      if (!near) return [];
-      const [from, to] = [hexToWorld(hex), hexToWorld(near)];
-      const bend = (noise(hex.q * 3.7, hex.r * 5.3) - 0.5) * 0.5;
-      const middle = from.clone().lerp(to, 0.5).add(new THREE.Vector3((to.z - from.z) * bend, 0, (from.x - to.x) * bend));
-      return [[[from.x, from.z], [middle.x, middle.z], [to.x, to.z]] as [number, number][]];
-    });
-  }
-
-  private markLand(trails: readonly [number, number][][]): Marks {
-    const middle = hexToWorld(this.center);
-    const reach = (VIEW_RADIUS + 1.5) * SPACING;
-    type Cell = { place: Place; x: number; z: number };
-    const cellsByKey = new Map<string, Cell>();
-    const cellOf = (hex: Hex): Cell => {
-      const key = hexKey(hex);
-      const { x, z } = hexToWorld(hex);
-      const cell = cellsByKey.get(key) ?? { place: hexDistance(hex, this.center) > VIEW_RADIUS ? 'hidden' : this.placeAt(hex), x, z };
-      cellsByKey.set(key, cell);
-      return cell;
-    };
-    const known = new Map<string, Cell[]>();
-    const around = (hex: Hex): Cell[] => {
-      const key = hexKey(hex);
-      const cell = known.get(key) ?? [hex, ...neighbors(hex)].map(cellOf);
-      known.set(key, cell);
-      return cell;
-    };
-    return new Marks({ x: middle.x - reach, z: middle.z - reach, width: reach * 2, depth: reach * 2 }, 3, (x, z) => {
-      if (around(worldToHex(x, z)).every(({ place }) => place === 'hidden')) return { path: FAR, shade: 0, wild: 1, mist: 1 };
-      const [px, pz] = [x + (noise(x * 1.3, z * 1.3) - 0.5) * 0.8, z + (noise(x * 1.3 + 9, z * 1.3) - 0.5) * 0.8];
-      const near = around(worldToHex(px, pz));
-      if (near.every(({ place }) => place === 'hidden')) return { path: FAR, shade: 0, wild: 1, mist: 1 };
-      let [sum, wild, mist, clearing] = [0, 0, 0, 0];
-      for (const { place, x: cx, z: cz } of near) {
-        const away = Math.hypot(px - cx, pz - cz);
-        const weight = Math.max(0, 1.32 - away) ** 2;
-        sum += weight;
-        wild += weight * looks[place].wild;
-        mist += weight * looks[place].mist;
-        if (place === 'open') clearing = Math.max(clearing, smooth(0.95, 0.45, away));
-      }
-      const path = near.some(({ place }) => place === 'won') ? Math.min(FAR, ...trails.map((line) => distanceToLine(x, z, line))) + 0.45 : FAR;
-      return { path, shade: 0, wild: (wild / sum) * (1 - clearing * 0.6), mist: mist / sum };
-    });
-  }
-
   private clearOutdated(): void {
     for (const old of this.outdated) discard(old);
     this.outdated = [];
   }
 
   private rebuild(): void {
+    this.building = null;
+    for (const _ of this.build()) continue;
+  }
+
+  private replaceTiles(tiles: readonly THREE.Object3D[]): void {
     if (this.isDrawn) this.clearOutdated();
     this.outdated.push(...this.tiles.children.filter((child) => !(child instanceof THREE.Sprite)));
     this.tiles.clear();
+    this.tiles.add(...tiles);
     this.isDrawn = false;
+  }
+
+  private *build(): Generator<void> {
+    this.breadth = this.neededBreadth();
+    const middle = hexToWorld(this.center).x;
     const cells: { hex: Hex; kind: Place }[] = [];
     for (let q = -VIEW_RADIUS; q <= VIEW_RADIUS; q++) {
       for (let r = Math.max(-VIEW_RADIUS, -q - VIEW_RADIUS); r <= Math.min(VIEW_RADIUS, -q + VIEW_RADIUS); r++) {
         const hex = { q: this.center.q + q, r: this.center.r + r };
+        if (Math.abs(hexToWorld(hex).x - middle) > this.breadth) continue;
         const kind = this.placeAt(hex);
         if (kind !== 'hidden' || hasRocks(hex)) cells.push({ hex, kind });
       }
     }
-    const trails = this.trails(cells.map(({ hex }) => hex));
-    const marks = this.markLand(trails);
+    const marks = this.lands.marksAround(this.center, VIEW_RADIUS);
+    yield;
     const veil: Veil = { marks, past: marks, share: { value: 1 } };
     const { x, z, width, depth } = marks.area;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), duskGround(this.biome, veil));
@@ -435,9 +416,9 @@ export class WorldMap {
     ground.renderOrder = LAST.ground;
     ground.onAfterRender = () => (this.isDrawn = true);
     const stands = cells.flatMap(({ hex, kind }) => this.standOf(hex, kind) ?? []);
-    this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
-    this.tiles.add(ground, ...this.plant(cells, trails, veil), this.shine(stands, marks));
-    if (this.kit) this.tiles.add(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
+    const tiles: THREE.Object3D[] = [ground, ...this.plant(cells, veil), this.shine(stands, marks)];
+    yield;
+    if (this.kit) tiles.push(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
     for (const { hex, kind } of cells) {
       if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > BADGE_RADIUS) continue;
       const card = cardOf(hex);
@@ -446,8 +427,10 @@ export class WorldMap {
       badge.position.copy(hexToWorld(hex, 0.1)).setZ(hexToWorld(hex).z + 0.62);
       badge.scale.setScalar(0.8);
       badge.renderOrder = 8;
-      this.tiles.add(badge);
+      tiles.push(badge);
     }
+    this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
+    this.replaceTiles(tiles);
     this.select(this.selected);
   }
 
@@ -465,13 +448,15 @@ export class WorldMap {
     return Object.assign(halosOf(halos), { frustumCulled: false });
   }
 
-  private plant(cells: readonly { hex: Hex; kind: Place }[], trails: readonly [number, number][][], veil: Veil): THREE.Object3D[] {
+  private plant(cells: readonly { hex: Hex; kind: Place }[], veil: Veil): THREE.Object3D[] {
     const { biome } = this;
     const { marks } = veil;
     const [flowering, evergreen] = biome.plants();
     const groups = new Map<THREE.BufferGeometry, Spot[]>();
     const put = (geometry: THREE.BufferGeometry, spot: Spot, shade: number): void => {
-      groups.set(geometry, [...(groups.get(geometry) ?? []), spot]);
+      const spots = groups.get(geometry);
+      if (spots) spots.push(spot);
+      else groups.set(geometry, [spot]);
       marks.shadow(spot.at.x - 0.06, spot.at.z, spot.scale * 0.95, shade);
     };
     const objects: THREE.Object3D[] = [];
@@ -489,7 +474,7 @@ export class WorldMap {
         }
         continue;
       }
-      const { trees } = looks[kind];
+      const trees = treesAt[kind];
       for (let i = 0; i < trees; i++) {
         const angle = ((i + 0.5) / trees) * Math.PI * 2 + (random() - 0.5) * 0.6;
         const radius = 0.72 + random() * 0.14;
@@ -497,7 +482,7 @@ export class WorldMap {
         const spot = { at: at.clone().add(new THREE.Vector3(x, 0, z)), scale: 0.36 + random() * 0.14, turn: random() * 6.28 };
         const draw = random();
         if (z > FRONT.depth && Math.abs(x) < FRONT.width) continue;
-        if (trails.some((line) => distanceToLine(spot.at.x, spot.at.z, line) < PATH_ROOM)) continue;
+        if (this.lands.trailsBy(hex).some((line) => distanceToLine(spot.at.x, spot.at.z, line) < PATH_ROOM)) continue;
         if (kind === 'won') put((draw < 0.62 ? flowering! : draw < 0.8 ? choose(biome.shrubs(), random()) : choose(biome.rocks(), random())).geometry, spot, 0.45);
         else put((draw < 0.72 ? evergreen! : choose(biome.plants().slice(1), random())).geometry, spot, 0.45);
       }
