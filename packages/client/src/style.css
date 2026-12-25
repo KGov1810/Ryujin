@@ -973,6 +973,9 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #dock.is-tight { gap: 5px; }
   .is-tight .card-name { letter-spacing: -0.3px; }
   #tray { gap: 6px; }
+}
+
+@media (max-width: 380px) {
   #drill-dragons { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 

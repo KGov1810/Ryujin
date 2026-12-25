@@ -96,6 +96,9 @@ export class Training {
     element('drill-dragons').append(...this.dragonButtons.values());
     element('drill-souls').prepend(...this.wearers.values());
     element('drill-everyone').addEventListener('click', () => this.offerSouls(this.choice.team));
+    let held = this.slider.valueAsNumber;
+    this.slider.addEventListener('pointerdown', () => (held = this.slider.valueAsNumber));
+    this.slider.addEventListener('pointercancel', () => this.change({ difficulty: held }));
     this.slider.addEventListener('input', () => this.change({ difficulty: this.slider.valueAsNumber }));
     element('drill-start').addEventListener('click', () => start({ ...this.choice, place: Math.trunc(Math.random() * PLACES) }));
   }

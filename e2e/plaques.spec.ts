@@ -7,7 +7,7 @@ import { drawingOf } from './drawings.ts';
 import { openMap, waitForGame } from './explorer.ts';
 
 const MIN_TAP = 44;
-const SIZES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
+const SIZES = [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const tints = { '#f3d79f': 'fresh', '#8d7a60': 'old', '#e0503a': 'bright', '#7d3a30': 'dull' };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const steps = [[4, 'easy', 'facile'], [5, 'fair', 'à ton niveau'], [8, 'fair', 'à ton niveau'], [9, 'hard', 'difficile'], [10, 'brutal', 'très difficile'], [20, 'brutal', 'très difficile']] as const;
@@ -93,6 +93,7 @@ test('the handle, the colour and the word follow the difficulty', async ({ page 
     await expect(slider(page)).toHaveAttribute('aria-valuetext', `${difficulty}, ${word}`);
     await expect(level(page)).toHaveText(`${difficulty}, ${word}`);
     expect(await variableOf(slider(page), '--effort')).toBe(rings[effort]);
+    expect(await drawingOf(page, await variableOf(slider(page), '--votive'))).toContain(rings[effort]);
     expect(Number(await variableOf(slider(page), '--share'))).toBeCloseTo((difficulty - 1) / 19, 3);
   }
 });
@@ -131,6 +132,40 @@ test('the slider lets the page scroll and answers the keyboard', async ({ page }
   await page.keyboard.press('ArrowRight');
   await expect(slider(page)).toHaveValue('8');
   await expect(slider(page)).toHaveCSS('outline-style', 'solid');
+});
+
+async function swipe(page: Page, from: { x: number; y: number }, by: { x: number; y: number }): Promise<void> {
+  const finger = await page.context().newCDPSession(page);
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let step = 1; step <= 10; step += 1) {
+    await finger.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: from.x + (by.x * step) / 10, y: from.y + (by.y * step) / 10 }] });
+    await page.waitForTimeout(16);
+  }
+  await finger.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+}
+
+const savedDifficulty = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('ryujin.training')!) as { difficulty: number }).difficulty);
+
+for (const place of [0.2, 0.5, 0.8]) {
+  test(`scrolling the page from ${place * 100} % of the rope keeps the difficulty`, async ({ page }) => {
+    await openTraining(page);
+    await slider(page).fill('10');
+    const box = (await slider(page).boundingBox())!;
+    await swipe(page, { x: box.x + box.width * place, y: box.y + box.height / 2 }, { x: 0, y: -150 });
+    await expect.poll(() => page.locator('#training').evaluate((panel) => panel.scrollTop)).toBeGreaterThan(50);
+    await expect(slider(page)).toHaveValue('10');
+    await expect(level(page)).toHaveText('10, très difficile');
+    expect(await savedDifficulty(page)).toBe(10);
+  });
+}
+
+test('sliding the handle sideways changes the difficulty', async ({ page }) => {
+  await openTraining(page);
+  await slider(page).fill('10');
+  const box = (await slider(page).boundingBox())!;
+  await swipe(page, { x: box.x + 23 + ((box.width - 46) * 9) / 19, y: box.y + box.height / 2 }, { x: 80, y: 0 });
+  await expect.poll(async () => Number(await slider(page).inputValue())).toBeGreaterThan(12);
+  expect(await savedDifficulty(page)).toBe(Number(await slider(page).inputValue()));
 });
 
 test('the word stays on one line on a small phone', async ({ page }) => {
