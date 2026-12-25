@@ -391,68 +391,92 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 }
 
 .card {
+  --eave: 3px;
+  --roof: 26px;
+  --look: url('./icons/eaves-bright.svg');
+  --wood: var(--fresh);
+  --edge: transparent;
   position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  justify-items: center;
   height: 128px;
-  padding: 0;
-  border: 2px solid var(--glow);
-  border-radius: calc(var(--round) + 2px);
-  background: var(--ink);
-  color: #ffffff;
+  padding: calc(var(--roof) + 1px) var(--eave) 5px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: #1e1005;
+  letter-spacing: -0.2px;
+  text-shadow: 0 0 2px #ffe9bd, 0 0 3px #ffe9bd, 0 1px 0 #ffe9bd;
   isolation: isolate;
   touch-action: none;
-  transition: transform 160ms var(--press), box-shadow 160ms;
-  --round: 12px;
+  transition: transform 160ms var(--press);
 }
 
+.card:nth-child(3n + 1) { --fresh: url('./icons/plank-fresh-1.svg'); --old: url('./icons/plank-old-1.svg'); }
+.card:nth-child(3n + 2) { --fresh: url('./icons/plank-fresh-2.svg'); --old: url('./icons/plank-old-2.svg'); }
+.card:nth-child(3n) { --fresh: url('./icons/plank-fresh-3.svg'); --old: url('./icons/plank-old-3.svg'); }
+.card:not(.is-selected) { z-index: 1; }
 .card:active { transform: scale(0.97); }
 
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    var(--look) top / 100% var(--roof) no-repeat,
+    var(--wood) bottom / calc(100% - 2 * var(--eave)) calc(100% - var(--roof) / 2) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) bottom / calc(100% - 2 * var(--eave) + 4px) calc(100% - var(--roof) * 0.7) no-repeat;
+  pointer-events: none;
+}
+
+.card :is(img, .card-recharge, .card-timer) { grid-area: 1 / 1; }
+
 .card img {
-  flex: 1;
-  width: 100%;
-  min-height: 0;
-  border-bottom: 2px solid var(--glow);
-  border-radius: var(--round) var(--round) 0 0;
-  background: radial-gradient(circle at 60% 40%, var(--deep), #12131f 95%);
+  width: calc(100% - 12px);
+  height: 100%;
+  border-radius: 2px;
+  background: radial-gradient(circle at 50% 45%, var(--glow) -30%, var(--deep) 70%);
+  box-shadow: 0 0 0 1.5px #3d2208, 0 0 0 3px rgb(255 240 201 / 0.5);
   object-fit: cover;
   object-position: 50% 35%;
   pointer-events: none;
 }
 
 .card-name {
-  margin-top: 1px;
+  margin-top: 4px;
   font-size: 19px;
   font-weight: 600;
   line-height: 1.1;
+  white-space: nowrap;
 }
 
 .card-cost {
   display: flex;
   align-items: center;
   gap: 5px;
-  margin-bottom: 5px;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.1;
 }
 
 .card-timer {
-  position: absolute;
-  top: 16px;
+  position: relative;
+  align-self: center;
   color: #ffffff;
-  font-size: 40px;
+  font-size: 36px;
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 2px 6px rgb(30 34 51 / 0.9);
+  text-shadow: 0 2px 6px #000000, 0 0 3px #000000;
 }
 
 .card-recharge {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--round);
+  position: relative;
+  width: calc(100% - 12px);
+  height: 100%;
+  border-radius: 2px;
   overflow: hidden;
 }
 
@@ -465,49 +489,44 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   transform-origin: top;
 }
 
-.card.is-short img { filter: grayscale(0.85) brightness(0.85); }
-.card.is-short .card-cost { color: #ff9d90; }
-
-.card.is-selected {
-  border-color: var(--core);
-  box-shadow: 0 0 0 2px var(--glow), 0 0 24px 6px var(--glow);
-  transform: translateY(-10px);
+.card:is(.is-short, .is-placed, .is-held) {
+  --look: url('./icons/eaves-dull.svg');
+  --wood: var(--old);
+  color: #ffffff;
+  text-shadow: 0 1px 2px #000000, 0 0 3px #000000;
 }
 
-.card.is-placed { background: #3a4160; }
+.card:is(.is-short, .is-placed, .is-held) img { box-shadow: 0 0 0 1.5px #1d130a, 0 0 0 3px rgb(160 141 110 / 0.33); }
+.card.is-short img { filter: grayscale(0.75) brightness(0.8); }
+.card.is-short .card-cost { color: #ffc4bb; }
 
-.card.is-held {
-  border-color: #ffe9b0;
-  background: #7a3b1c;
-}
+.card.is-held .card-recharge { background: repeating-linear-gradient(45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px), repeating-linear-gradient(-45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px); }
+.card.is-held .card-recharge::before { display: none; }
+.card.is-held :is(.card-cost, .card-timer) { visibility: hidden; }
 
-.card.is-held::after {
+.card:is(.is-selected, .is-ready:not(.is-held))::before {
   content: '';
   position: absolute;
-  inset: 0;
-  border-radius: var(--round);
-  background: repeating-linear-gradient(45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px), repeating-linear-gradient(-45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px);
-  -webkit-mask-image: linear-gradient(#000 64%, transparent 66%);
-  mask-image: linear-gradient(#000 64%, transparent 66%);
-  pointer-events: none;
-}
-
-.card.is-held .card-cost, .card.is-held .card-timer { visibility: hidden; }
-
-.card.is-ready {
-  background: var(--torii);
-  box-shadow: 0 0 0 3px var(--gold);
-}
-
-.card.is-ready::before {
-  content: '';
-  position: absolute;
-  inset: -2px;
+  inset: calc(var(--roof) * 0.6) calc(var(--eave) + 1px) 6px;
   z-index: -1;
-  border-radius: inherit;
-  box-shadow: 0 0 0 5px var(--gold), 0 0 22px 4px rgb(255 216 74 / 0.65);
-  opacity: 0;
+  border-radius: 3px;
   pointer-events: none;
+}
+
+.card.is-selected { transform: translateY(-10px); }
+.card.is-selected::before { box-shadow: 0 0 22px 9px var(--glow); }
+.card.is-selected img { box-shadow: 0 0 0 2px var(--core), 0 0 8px 2px var(--glow); }
+
+.card.is-ready:not(.is-held) {
+  --look: url('./icons/eaves-gold.svg');
+  --wood: url('./icons/plank-lacquer.svg');
+  --edge: var(--gold);
+  text-shadow: 0 1px 2px #3d0f0a, 0 0 3px #3d0f0a;
+}
+
+.card.is-ready:not(.is-held)::before {
+  box-shadow: 0 0 0 5px var(--gold), 0 0 22px 7px rgb(255 216 74 / 0.9);
+  opacity: 0;
   animation: ready 1.4s ease-in-out infinite;
 }
 
@@ -526,9 +545,9 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   font-size: 30px;
 }
 
-.is-tight .card { height: 100px; --round: 10px; }
+.is-tight .card { height: 100px; }
 .is-tight .card-name { margin: 0 0 4px; font-size: clamp(12px, 3.5vw, 15px); line-height: 1.15; }
-.is-tight .card-timer { top: 22px; font-size: 32px; }
+.is-tight .card-timer { font-size: 32px; }
 .is-tight .card.is-selected { transform: translateY(-6px); }
 
 .is-tight .card-cost {
@@ -538,14 +557,14 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   gap: 2px;
   margin: 0;
   padding: 1px 6px 2px 3px;
-  border-radius: var(--round) 0 9px;
+  border-radius: 7px;
   background: var(--ink);
   font-size: 16px;
 }
 
 .is-tight.is-double .energy, .is-tight.is-double .card { height: 74px; }
 .is-tight.is-double .energy { gap: 1px; font-size: 26px; }
-.is-tight.is-double .card-timer { top: 13px; font-size: 28px; }
+.is-tight.is-double .card-timer { font-size: 28px; }
 
 @keyframes ready {
   50% { opacity: 1; }
@@ -1019,8 +1038,6 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   .energy, .card, .is-tight .energy, .is-tight .card { height: 98px; }
   .is-tight.is-double .energy, .is-tight.is-double .card { height: 64px; }
   .is-tight .card-name { font-size: 14px; }
-  .card.is-held::after { -webkit-mask-image: linear-gradient(#000 48%, transparent 50%); mask-image: linear-gradient(#000 48%, transparent 50%); }
-  .card-timer { top: 4px; }
   #details { margin-bottom: 8px; padding: 8px 12px 12px; }
   #details h2 { font-size: 22px; }
   #details p { margin-top: 2px; font-size: 16px; line-height: 1.2; }
