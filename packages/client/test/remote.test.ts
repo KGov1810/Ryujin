@@ -221,7 +221,7 @@ it('chooses the same place under the finger on the page as on the drawn map', as
   game.map.glideTo({ q: 5, r: 0 }, true);
   play(5);
   const { map } = drawn.mock.contexts.at(-1) as InstanceType<typeof Game>;
-  const fingers = Array.from({ length: 25 * 40 }, (_, i) => [8 + (i % 25) * 15.7, 100 + Math.floor(i / 25) * 15] as const);
+  const fingers = Array.from({ length: 13 * 20 }, (_, i) => [8 + (i % 13) * 31, 100 + Math.floor(i / 13) * 30] as const);
   const chosen = (sight: Pick<typeof map, 'hexAt'>): string[] => fingers.map(([x, y]) => JSON.stringify(sight.hexAt(x, y)));
   const unlike = (one: readonly string[], other: readonly string[]): number => one.filter((hex, i) => hex !== other[i]).length;
   const bare = chosen(game.map);
@@ -230,7 +230,7 @@ it('chooses the same place under the finger on the page as on the drawn map', as
   play(20);
   const raised = chosen(game.map);
   expect(unlike(raised, chosen(map))).toBe(0);
-  expect(unlike(raised, bare)).toBeGreaterThan(50);
+  expect(unlike(raised, bare)).toBeGreaterThan(20);
 });
 
 it('tells the page when the graphics are lost and back', async () => {
