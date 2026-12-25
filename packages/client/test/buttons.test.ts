@@ -1,32 +1,13 @@
-import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { contrast, drawing, gradientOf, weightOf } from './drawings.ts';
 
-const folder = new URL('../src/icons/', import.meta.url);
 const labels = { lacquer: '#ffffff', stone: '#1e2233', charred: '#ffffff', timber: '#ffffff', gilded: '#1e2233' };
 
-const drawing = (name: string): string => readFileSync(new URL(`${name}.svg`, folder), 'utf8');
-
-function faceOf(name: string): string[] {
-  const face = /<linearGradient id="f".*?<\/linearGradient>/.exec(drawing(name))![0];
-  return [...face.matchAll(/stop-color="(#[0-9a-f]{6})"/g)].map((stop) => stop[1]!).slice(-2);
-}
-
-function lightOf(colour: string): number {
-  const [red, green, blue] = [1, 3, 5].map((at) => {
-    const share = Number.parseInt(colour.slice(at, at + 2), 16) / 255;
-    return share <= 0.03928 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * red! + 0.7152 * green! + 0.0722 * blue!;
-}
-
-function contrast(one: string, other: string): number {
-  const [dark, bright] = [lightOf(one), lightOf(other)].sort((a, b) => a - b);
-  return (bright! + 0.05) / (dark! + 0.05);
-}
+const faceOf = (name: string): string[] => gradientOf(name, 'f').slice(-2);
 
 describe.each(Object.entries(labels))('%s', (name, label) => {
   it('is light enough to travel inside the style sheet', () => {
-    expect(statSync(new URL(`${name}.svg`, folder)).size).toBeLessThan(4096);
+    expect(weightOf(name)).toBeLessThan(4096);
   });
 
   it('is cut like the others', () => {

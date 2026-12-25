@@ -80,34 +80,32 @@
 #squad-rule { margin-top: 8px; padding: 5px 10px 7px; border-radius: 9px; background: #4a3372; }
 #squad-rule b { font-weight: 600; color: var(--cream); }
 
-#squad-dragons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+#squad-dragons { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 1px; margin-top: 10px; }
 #squad-dragons:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-#squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+#squad-dragons:has(> :nth-child(13)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 
-#squad .recruit { position: relative; font-size: 14px; scroll-margin: 12px; }
-#squad .recruit img { filter: grayscale(0.45) brightness(0.72); }
-#squad .recruit[aria-pressed='true'] { box-shadow: 0 0 0 1px var(--glow); }
-#squad .recruit[aria-pressed='true'] img { filter: none; }
-#squad-dragons:has(> :nth-child(13)) .recruit { font-size: 13px; }
-#squad .recruit b { margin-top: 2px; font-weight: 600; }
+#squad .recruit { --roof: 28px; --check: 22px; font-size: 14px; scroll-margin: 12px; }
+#squad-dragons:has(> :nth-child(7)) .recruit { --roof: 22px; }
+#squad-dragons:has(> :nth-child(13)) .recruit { --roof: 19px; --check: 18px; font-size: 13px; }
+#squad .recruit span { font-weight: 400; }
 
 #squad .recruit[aria-pressed='true']::after {
   content: '';
   position: absolute;
-  top: 5px;
-  right: 5px;
-  width: 22px;
-  height: 22px;
-  background: url('../icons/check.svg');
+  top: calc(var(--roof) + 2px);
+  right: calc(var(--eave) + 4px);
+  width: var(--check);
+  height: var(--check);
+  background: url('../icons/check.svg') center / contain;
 }
 
-#squad .recruit .soul-badge { position: absolute; top: 4px; left: 4px; }
+#squad .recruit .soul-badge { --badge: calc(var(--check) + 2px); position: absolute; top: calc(var(--roof) + 2px); left: calc(var(--eave) + 4px); }
 
 .fusions {
   position: relative;
   width: calc(var(--fusions) * 11px);
   height: 11px;
-  margin-top: -9px;
+  margin: -13px 0 3px;
   background: url('../icons/fusion.svg') 0 0 / 11px repeat-x;
 }
 

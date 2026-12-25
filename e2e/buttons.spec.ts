@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
+import { drawingOf } from './drawings.ts';
 import { waitForGame } from './explorer.ts';
 
 const SIZES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -39,9 +40,7 @@ const styleOf = (page: Page, selector: string) =>
 async function materialOf(page: Page, selector: string): Promise<string> {
   const { borderImageSource } = await styleOf(page, selector);
   if (borderImageSource === 'none') return 'none';
-  const address = borderImageSource.slice(5, -2);
-  const [head, body] = [address.slice(0, address.indexOf(',')), address.slice(address.indexOf(',') + 1)];
-  const drawing = !address.startsWith('data:') ? await (await page.request.get(address)).text() : head.endsWith('base64') ? Buffer.from(body, 'base64').toString() : decodeURIComponent(body);
+  const drawing = await drawingOf(page, borderImageSource);
   return Object.entries(materials).find(([colour]) => drawing.includes(colour))?.[1] ?? 'unknown';
 }
 
@@ -136,6 +135,18 @@ test('erasing the account turns bright before it is confirmed', async ({ page })
   await page.locator('#erase').click();
   await expect(page.locator('#erase')).toHaveText('Confirmer : tout effacer');
   expect(await materialOf(page, '#erase')).toBe('lacquer');
+});
+
+test('the chosen threat wears the lacquer, the others the stone', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Entraînement', exact: true }).click();
+  const threats = page.locator('#drill-threats');
+  for (const chosen of ['Siège', 'Cavalcade']) {
+    await threats.getByRole('button', { name: chosen }).click();
+    await expect(threats.locator('[aria-pressed=true]')).toHaveText(chosen);
+    expect(await materialOf(page, '#drill-threats [aria-pressed=true]')).toBe('lacquer');
+    for (const place of [0, 1, 2]) expect(await materialOf(page, `#drill-threats [aria-pressed=false] >> nth=${place}`)).toBe('stone');
+  }
 });
 
 test('a visitor keeps a plain link to play', async ({ page }) => {
