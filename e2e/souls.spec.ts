@@ -234,6 +234,7 @@ test('only a counted victory speaks of souls, and a sealed one is a joy', async 
   await expect(result).not.toContainText(/âme/i, { useInnerText: true });
 
   server.luck = { soul: false, rank: 9 };
+  await expect(page.locator('#gains-shards')).toBeVisible({ timeout: 30_000 });
   await page.getByRole('button', { name: 'Continuer' }).click();
   await openCard(page);
   await endBattle(page, 'Combattre', true);

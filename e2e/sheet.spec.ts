@@ -12,7 +12,11 @@ const tower = { q: 1, r: 1 };
 const next = { q: 2, r: -1 };
 const sheet = (page: Page) => page.locator('#sheet');
 
-const spotOf = (page: Page, hex: Hex) => page.evaluate((cell) => window.ryujin!.game.map.screenOf(cell), hex);
+const spotOf = (page: Page, hex: Hex) =>
+  page.evaluate(async (cell) => {
+    for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
+    return window.ryujin!.game.map.screenOf(cell);
+  }, hex);
 
 async function settle(page: Page, hex = tower): Promise<{ x: number; y: number }> {
   let at = await spotOf(page, hex);

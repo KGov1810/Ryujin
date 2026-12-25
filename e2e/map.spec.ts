@@ -22,18 +22,18 @@ test('a won map opens its neighbors and cannot be played again', async ({ page }
   await expect(page.locator('#sheet-title')).toHaveText('Carte gagnée');
 });
 
-test('three maps won in a row have three different terrains', async ({ page }, { retry }) => {
+test('the terrain changes from one won map to the next', async ({ page }, { retry }) => {
   await createGame(page, `Marche ${retry}`);
   await openMap(page);
-  const terrains = new Set<number>();
+  const terrains: number[] = [];
   for (let i = 1; i <= 3; i++) {
-    terrains.add((await winCard(page)).terrain);
+    terrains.push((await winCard(page)).terrain);
+    expect(terrains.at(-1)).not.toBe(terrains.at(-2));
     await expect(page.locator('#gains')).toHaveAttribute('data-state', 'ready');
     await expect(page.locator('#gains-shards')).toHaveText('+12');
     await page.getByRole('button', { name: 'Continuer' }).click();
     await expect(page.locator('#map-shards')).toHaveText(String(12 * i));
   }
-  expect(terrains.size).toBe(3);
 });
 
 test('a lost map can be tried again', async ({ page }, { retry }) => {

@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { FusionRequest, Outcome, Player, StartRequest, SummonRequest, Ticket } from '@ryujin/server/protocol';
-import { describeCard, isReachable, levelOf, recordPlan, RULES, sameHex, skilled, spiral, teamOf } from '@ryujin/sim';
+import { describeCard, hexDistance, isReachable, levelOf, recordPlan, RULES, sameHex, skilled, spiral, teamOf } from '@ryujin/sim';
 import type { Card, Hex, Recording } from '@ryujin/sim';
 import { INVITATION } from './invitation.ts';
 
@@ -40,25 +40,15 @@ export async function openMap(page: Page): Promise<void> {
   await expect(page.locator('#map-top')).toBeVisible();
 }
 
-const placeInSight = (page: Page): Promise<{ hex: Hex; x: number; y: number }> =>
-  page.evaluate(() => {
-    const { map } = window.ryujin!.game;
-    const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 + 55 };
-    const away = ({ x, y }: { x: number; y: number }): number => Math.hypot(x - middle.x, y - middle.y);
-    return map.openPlaces().filter((hex) => map.cardAt(hex).event === null).map((hex) => ({ hex, ...map.screenOf(hex) })).sort((a, b) => away(a) - away(b))[0]!;
-  });
-
 export async function openCard(page: Page): Promise<void> {
   const fight = page.getByRole('button', { name: 'Combattre' });
   if (await fight.isVisible()) return;
-  let seen = await placeInSight(page);
-  await expect.poll(async () => {
-    const before = seen;
-    await page.waitForTimeout(200);
-    seen = await placeInSight(page);
-    return Math.hypot(seen.x - before.x, seen.y - before.y);
-  }).toBeLessThan(0.5);
-  await page.locator('#scene').click({ position: seen });
+  const { next, places } = await page.evaluate(() => {
+    const { atlas, game } = window.ryujin!;
+    return { next: atlas['next'], places: game.map.openPlaces().filter((hex) => game.map.cardAt(hex).event === null) };
+  });
+  const [hex] = places.sort((one, other) => hexDistance(one, next) - hexDistance(other, next));
+  await tapPlace(page, hex!);
   await expect(fight).toBeVisible();
 }
 
