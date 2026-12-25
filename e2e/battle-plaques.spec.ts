@@ -38,8 +38,8 @@ async function openBattle(page: Page, count: number): Promise<void> {
 
 const lookAs = (page: Page, classes: string) =>
   page.locator('#tray .card').first().evaluate((card, added) => {
-    const kept = card.className;
-    card.className = `card ${added}`;
+    const kept = card.getAttribute('class')!;
+    card.setAttribute('class', `card ${added}`);
     const style = getComputedStyle(card);
     const [glow, wood] = ['::before', '::after'].map((part) => getComputedStyle(card, part)) as [CSSStyleDeclaration, CSSStyleDeclaration];
     const recharge = card.querySelector('.card-recharge')!;
@@ -55,7 +55,7 @@ const lookAs = (page: Page, classes: string) =>
       haloDepth: glow.zIndex,
       depth: style.zIndex,
     };
-    card.className = kept;
+    card.setAttribute('class', kept);
     return look;
   }, classes);
 
@@ -115,12 +115,12 @@ test('the keyboard outline shows in every state', async ({ page }) => {
   const card = page.locator('#tray .card').first();
   for (let i = 0; i < 12 && !(await card.evaluate((button) => button === document.activeElement)); i++) await page.keyboard.press('Tab');
   const outlines = await card.evaluate((button, all) => {
-    const kept = button.className;
+    const kept = button.getAttribute('class')!;
     const seen = all.map((classes) => {
-      button.className = `card ${classes}`;
+      button.setAttribute('class', `card ${classes}`);
       return getComputedStyle(button).outlineStyle;
     });
-    button.className = kept;
+    button.setAttribute('class', kept);
     return seen;
   }, states.map(([classes]) => classes));
   expect(outlines).toEqual(states.map(() => 'solid'));
