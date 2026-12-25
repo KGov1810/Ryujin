@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
+import { dragonIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { drawingOf } from './drawings.ts';
-import { waitForGame } from './explorer.ts';
+import { openMap, waitForGame } from './explorer.ts';
 
 const MIN_TAP = 44;
 const SIZES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -51,6 +52,28 @@ function problemsOf(page: Page, tiles: string): Promise<string[]> {
     plaque.setAttribute('aria-pressed', kept);
     return problems;
   }), MIN_TAP);
+}
+
+function crossingsOf(tile: Locator): Promise<string[]> {
+  return tile.evaluate((plaque) => {
+    const box = plaque.getBoundingClientRect();
+    const style = getComputedStyle(plaque);
+    const check = getComputedStyle(plaque, '::after');
+    const [top, right, width, height] = [check.top, check.right, check.width, check.height].map(Number.parseFloat) as [number, number, number, number];
+    const areaOf = (part: string) => plaque.querySelector(part)!.getBoundingClientRect();
+    const areas = {
+      eaves: new DOMRect(box.left, box.top, box.width, Number.parseFloat(style.getPropertyValue('--roof'))),
+      check: new DOMRect(box.right - right - width, box.top + top, width, height),
+      soul: areaOf('.soul-badge'),
+      fusions: areaOf('.fusions'),
+      name: areaOf('b'),
+      level: areaOf('span'),
+    };
+    const empty = Object.entries(areas).filter(([, area]) => !(area.width > 0 && area.height > 0)).map(([name]) => `${name} is missing`);
+    const pairs = Object.entries(areas).flatMap(([name, area], place, all) => all.slice(place + 1).map(([other, next]) => [name, area, other, next] as const));
+    const crossed = pairs.filter(([, one, , next]) => Math.min(one.right, next.right) - Math.max(one.left, next.left) > 0.5 && Math.min(one.bottom, next.bottom) - Math.max(one.top, next.top) > 0.5);
+    return [...empty, ...crossed.map(([name, , other]) => `${name} covers ${other}`)];
+  });
 }
 
 async function openTraining(page: Page, rank = 7): Promise<void> {
@@ -155,4 +178,47 @@ test('neighbours do not share the same wood', async ({ page }) => {
   await openTraining(page);
   const looks = await Promise.all(['Ishigaki', 'Wakaba', 'Hayate'].map((name) => lookOf(recruit(page, name))));
   expect(new Set(looks.map(({ wood }) => wood)).size).toBe(3);
+});
+
+async function openTeam(page: Page, count: number): Promise<void> {
+  const owned = dragonIds.slice(0, count);
+  const player: Player = {
+    name: 'Élève',
+    rank: 60,
+    experience: 0,
+    shards: 0,
+    dragons: owned.map((id) => ({ id, rank: 60, experience: 0, fusions: 5, spares: 0 })),
+    team: owned.slice(0, 3),
+    sealed: 0,
+    souls: [{ id: 1, soul: 'fury', dragon: owned[0]! }],
+    won: [],
+  };
+  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await openMap(page);
+  await page.locator('#open-squad').click();
+  await expect(page.locator('#squad-dragons .recruit')).toHaveCount(count);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+for (const size of SIZES) {
+  for (const count of [3, 9, 20]) {
+    test(`the team plaques fit with ${count} dragons at ${size.width}×${size.height}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await openTeam(page, count);
+      expect(await problemsOf(page, '#squad-dragons .recruit')).toEqual([]);
+      expect(await crossingsOf(page.locator('#squad-dragons .recruit').first())).toEqual([]);
+    });
+  }
+}
+
+test('a team plaque wears the same wood as in training', async ({ page }) => {
+  await openTeam(page, 9);
+  const plaques = page.locator('#squad-dragons .recruit');
+  for (const [place, wood, eaves] of [[0, 'fresh', 'bright'], [8, 'old', 'dull']] as const) {
+    const look = await lookOf(plaques.nth(place));
+    expect({ wood: await tintOf(page, look.wood), eaves: await tintOf(page, look.eaves), glow: look.glow }).toEqual({ wood, eaves, glow: wood === 'fresh' });
+  }
 });
