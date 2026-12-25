@@ -748,7 +748,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .choice label { margin: 0; font-size: inherit; }
 .choice p { color: #c3c9d6; text-align: right; text-wrap: balance; }
 .choice output { font-size: 26px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
-#drill-threats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+#drill-threats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; margin-top: 8px; }
 
 .option {
   min-height: 46px;
@@ -759,7 +759,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   font-size: 19px;
 }
 
-.option[aria-pressed='true'] { border-color: var(--gold); background: var(--torii); font-weight: 600; }
+#drill-threats .button { --corner: 16px; width: 100%; min-height: 50px; padding-inline: 6px; font-size: 20px; }
+#drill-threats [aria-pressed='true'] { border-image-source: url('./icons/lacquer.svg'); background: var(--torii); color: #ffffff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
 
 #drill-difficulty {
   width: 100%;

@@ -138,6 +138,18 @@ test('erasing the account turns bright before it is confirmed', async ({ page })
   expect(await materialOf(page, '#erase')).toBe('lacquer');
 });
 
+test('the chosen threat wears the lacquer, the others the stone', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Entraînement', exact: true }).click();
+  const threats = page.locator('#drill-threats');
+  for (const chosen of ['Siège', 'Cavalcade']) {
+    await threats.getByRole('button', { name: chosen }).click();
+    await expect(threats.locator('[aria-pressed=true]')).toHaveText(chosen);
+    expect(await materialOf(page, '#drill-threats [aria-pressed=true]')).toBe('lacquer');
+    for (const place of [0, 1, 2]) expect(await materialOf(page, `#drill-threats [aria-pressed=false] >> nth=${place}`)).toBe('stone');
+  }
+});
+
 test('a visitor keeps a plain link to play', async ({ page }) => {
   await openHome(page, false);
   expect(await materialOf(page, '#open-join')).toBe('lacquer');

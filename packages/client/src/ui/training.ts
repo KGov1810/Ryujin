@@ -80,7 +80,7 @@ export class Training {
   constructor(picker: SoulPicker, start: (drill: Drill) => void) {
     this.picker = picker;
     for (const id of threats) {
-      const button = createButton('option', () => this.change({ threat: id }));
+      const button = createButton('button plain', () => this.change({ threat: id }));
       button.textContent = threatTexts[id].name;
       this.threatButtons.set(id, button);
     }
