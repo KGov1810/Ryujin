@@ -6,7 +6,7 @@ import { waitForGame } from './explorer.ts';
 
 const SIZES = [3, 4, 5, 9] as const;
 const tints = { '#f3d79f': 'fresh', '#8d7a60': 'old', '#e4644d': 'lacquer', '#e0503a': 'bright', '#7d3a30': 'dull', '#ffe489': 'gold' };
-const SCREENS = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
+const SCREENS = [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const HEIGHTS = { portrait: { 3: 128, 4: 100, 5: 74, 9: 74 }, landscape: { 3: 98, 4: 98, 5: 64, 9: 64 } };
 const WINDOWS = { portrait: { 3: 48, 4: 52, 5: 32, 9: 32 }, landscape: { 3: 38, 4: 52, 5: 30, 9: 30 } };
 const words = [...dragonIds.flatMap((id) => [dragons[id].name, dragons[id].power.name]), 'Libérer'];
@@ -44,7 +44,7 @@ const lookAs = (page: Page, classes: string) =>
     const [glow, wood] = ['::before', '::after'].map((part) => getComputedStyle(card, part)) as [CSSStyleDeclaration, CSSStyleDeclaration];
     const recharge = card.querySelector('.card-recharge')!;
     const look = {
-      layers: wood.backgroundImage.match(/url\("[^"]*"\)/g) ?? [],
+      layers: wood.content === 'none' ? [] : wood.backgroundImage.match(/url\("[^"]*"\)/g) ?? [],
       ink: style.color,
       isGrey: getComputedStyle(card.querySelector('img')!).filter.includes('grayscale'),
       hasNet: getComputedStyle(recharge).backgroundImage.includes('repeating'),

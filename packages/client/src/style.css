@@ -447,7 +447,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 
 .card-name {
   margin-top: 4px;
-  font-size: 19px;
+  font-size: clamp(16px, 4.8vw, 19px);
   font-weight: 600;
   line-height: 1.1;
   white-space: nowrap;
