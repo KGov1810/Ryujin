@@ -800,25 +800,56 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   background: var(--votive);
 }
 
-#drill-dragons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+#drill-dragons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px 1px; margin-top: 10px; }
 
 .recruit {
+  --eave: 3px;
+  --roof: 19px;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 0 4px;
-  border: 2px solid #4a5269;
-  border-radius: 12px;
-  background: #20253a;
-  color: #c3c9d6;
+  padding: calc(var(--roof) + 1px) var(--eave) 10px;
+  border: 0;
+  background: var(--plank) bottom / calc(100% - 2 * var(--eave)) calc(100% - var(--roof) / 2) no-repeat;
+  color: #ffffff;
   font-size: 13px;
+  font-weight: 600;
   line-height: 1.1;
-  overflow: hidden;
+  letter-spacing: -0.3px;
+  text-shadow: 0 1px 2px #000000, 0 0 3px #000000;
 }
 
-.recruit img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: grayscale(0.8) brightness(0.65); }
-.recruit[aria-pressed='true'] { border-color: var(--glow); background: var(--deep); color: #ffffff; font-weight: 600; }
-.recruit[aria-pressed='true'] img { filter: none; }
+.recruit:nth-child(3n + 1) { --plank: url('./icons/plank-old-1.svg'); }
+.recruit:nth-child(3n + 2) { --plank: url('./icons/plank-old-2.svg'); }
+.recruit:nth-child(3n) { --plank: url('./icons/plank-old-3.svg'); }
+
+.recruit::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--roof);
+  background: url('./icons/eaves-dull.svg') center / 100% 100%;
+  pointer-events: none;
+}
+
+.recruit img {
+  width: calc(100% - 12px);
+  margin-bottom: 4px;
+  aspect-ratio: 1;
+  border-radius: 2px;
+  background: linear-gradient(#0e0c10, #2b2622);
+  box-shadow: 0 0 0 1.5px #1d130a, 0 0 0 3px rgb(160 141 110 / 0.33);
+  object-fit: cover;
+  filter: grayscale(0.65) brightness(0.82);
+}
+
+.recruit[aria-pressed='true'] { color: #1e1005; text-shadow: 0 0 2px #ffe9bd, 0 0 3px #ffe9bd, 0 1px 0 #ffe9bd; filter: drop-shadow(0 0 6px var(--glow)); }
+.recruit[aria-pressed='true']:nth-child(3n + 1) { --plank: url('./icons/plank-fresh-1.svg'); }
+.recruit[aria-pressed='true']:nth-child(3n + 2) { --plank: url('./icons/plank-fresh-2.svg'); }
+.recruit[aria-pressed='true']:nth-child(3n) { --plank: url('./icons/plank-fresh-3.svg'); }
+.recruit[aria-pressed='true']::before { background-image: url('./icons/eaves-bright.svg'); }
+.recruit[aria-pressed='true'] img { background: radial-gradient(circle at 50% 45%, var(--glow) -30%, var(--deep) 70%); box-shadow: 0 0 0 1.5px #3d2208, 0 0 0 3px rgb(255 240 201 / 0.5); filter: none; }
 #drill-note { min-height: 4.8em; margin-top: 10px; font-size: 17px; line-height: 1.25; }
 
 #code-value {
