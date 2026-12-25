@@ -1,11 +1,15 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { dragonIds, sameRank } from '@ryujin/sim';
+import { dragonIds, dragons, sameRank } from '@ryujin/sim';
 import { drawingOf } from './drawings.ts';
 import { waitForGame } from './explorer.ts';
 
 const SIZES = [3, 4, 5, 9] as const;
 const tints = { '#f3d79f': 'fresh', '#8d7a60': 'old', '#e4644d': 'lacquer', '#e0503a': 'bright', '#7d3a30': 'dull', '#ffe489': 'gold' };
+const SCREENS = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
+const HEIGHTS = { portrait: { 3: 128, 4: 100, 5: 74, 9: 74 }, landscape: { 3: 98, 4: 98, 5: 64, 9: 64 } };
+const WINDOWS = { portrait: { 3: 48, 4: 52, 5: 32, 9: 32 }, landscape: { 3: 38, 4: 52, 5: 30, 9: 30 } };
+const words = [...dragonIds.flatMap((id) => [dragons[id].name, dragons[id].power.name]), 'Libérer'];
 const INK = 'rgb(30, 16, 5)';
 const WHITE = 'rgb(255, 255, 255)';
 const states = [
@@ -91,11 +95,13 @@ test('the veil and the net cover the portrait only', async ({ page }) => {
 
 test('the glow stays behind the roof and the neighbours', async ({ page }) => {
   await openBattle(page, 3);
-  const [chosen, other] = [await lookAs(page, 'is-selected'), await lookAs(page, '')];
-  expect(chosen.shadow).toBe('none');
-  expect(chosen.halo).not.toBe('none');
-  expect(chosen.haloDepth).toBe('-1');
-  expect(Number(other.depth)).toBeGreaterThan(Number(chosen.depth) || 0);
+  const other = await lookAs(page, 'is-placed');
+  for (const classes of ['is-selected', 'is-placed is-ready']) {
+    const { shadow, halo, haloDepth, depth } = await lookAs(page, classes);
+    expect({ classes, shadow, haloDepth }).toEqual({ classes, shadow: 'none', haloDepth: '-1' });
+    expect(halo).not.toBe('none');
+    expect(Number(other.depth), classes).toBeGreaterThan(Number(depth) || 0);
+  }
 });
 
 test('a card casts no filtered shadow', async ({ page }) => {
@@ -118,4 +124,111 @@ test('the keyboard outline shows in every state', async ({ page }) => {
     return seen;
   }, states.map(([classes]) => classes));
   expect(outlines).toEqual(states.map(() => 'solid'));
+});
+
+for (const size of SCREENS) {
+  const lay = size.width > size.height ? 'landscape' : 'portrait';
+  const at = `${size.width}×${size.height}`;
+
+  test(`cards and energy keep their height, and the portrait its room, at ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openBattle(page, 3);
+    for (const count of SIZES) {
+      await deal(page, count);
+      const { cards, energy, portraits } = await page.locator('#dock').evaluate((dock) => {
+        const heightsOf = (selector: string) => [...dock.querySelectorAll(selector)].map((part) => part.getBoundingClientRect().height);
+        return { cards: heightsOf('.card'), energy: heightsOf('.energy'), portraits: heightsOf('.card img') };
+      });
+      expect({ count, heights: [...new Set([...cards, ...energy].map(Math.round))] }).toEqual({ count, heights: [HEIGHTS[lay][count]] });
+      expect(Math.min(...portraits), `${count} dragons`).toBeGreaterThanOrEqual(WINDOWS[lay][count]);
+    }
+  });
+
+  test(`every name and power stays on the wood at ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openBattle(page, 3);
+    for (const count of SIZES) {
+      await deal(page, count);
+      const tight = await page.locator('#tray .card').evaluateAll((cards, all) => cards.flatMap((card) => {
+        const label = card.querySelector('.card-name')!;
+        const kept = label.textContent;
+        const eave = Number.parseFloat(getComputedStyle(card).getPropertyValue('--eave'));
+        const faults = all.flatMap((word) => {
+          label.textContent = word;
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const [text, box] = [range.getBoundingClientRect(), card.getBoundingClientRect()];
+          const room = Math.min(text.left - box.left, box.right - text.right) - eave;
+          return room >= 1 && text.bottom <= box.bottom && range.getClientRects().length === 1 ? [] : [`${word} ${room.toFixed(1)}`];
+        });
+        label.textContent = kept;
+        return faults;
+      }), words);
+      expect({ count, tight: [...new Set(tight)] }).toEqual({ count, tight: [] });
+    }
+  });
+
+  test(`nothing covers the price, the countdown, the name or the soul at ${at}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await openBattle(page, 3);
+    for (const count of SIZES) {
+      await deal(page, count);
+      const crossed = await page.locator('#tray').evaluate((tray) => {
+        const cards = [...tray.querySelectorAll<HTMLElement>('.card')];
+        const kept = cards.map((card) => [...card.querySelectorAll('.card-timer, .card-cost b')].map((part) => part.textContent));
+        for (const card of cards) {
+          card.querySelector('.card-timer')!.textContent = '88';
+          card.querySelector('.card-cost b')!.textContent = '20';
+          card.querySelector<HTMLElement>('.soul-badge')!.dataset['soul'] = 'force';
+        }
+        const textOf = (part: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(part);
+          const [words, box] = [range.getBoundingClientRect(), part.getBoundingClientRect()];
+          return new DOMRect(words.left, box.top, words.width, box.height);
+        };
+        const meet = (one: DOMRect, other: DOMRect) => Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.5 && Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.5;
+        const faults = cards.flatMap((card) => {
+          const part = (name: string) => card.querySelector(name)!;
+          const price = part('.card-cost').getBoundingClientRect();
+          const areas = Object.entries({ price, timer: textOf(part('.card-timer')), name: textOf(part('.card-name')), soul: part('.soul-badge').getBoundingClientRect() });
+          const pairs = areas.flatMap(([name, area], place) => areas.slice(place + 1).filter(([, next]) => meet(area, next)).map(([other]) => `${name} meets ${other}`));
+          const empty = areas.filter(([, area]) => area.width === 0).map(([name]) => `${name} is missing`);
+          const strays = cards.some((other) => other !== card && meet(price, other.getBoundingClientRect())) || price.left < 0 || price.right > innerWidth ? ['price leaves its card'] : [];
+          return [...pairs, ...empty, ...strays];
+        });
+        cards.forEach((card, i) => {
+          delete card.querySelector<HTMLElement>('.soul-badge')!.dataset['soul'];
+          card.querySelectorAll('.card-timer, .card-cost b').forEach((part, j) => (part.textContent = kept[i]![j]!));
+        });
+        return [...new Set(faults)];
+      });
+      expect({ count, crossed }).toEqual({ count, crossed: [] });
+    }
+  });
+}
+
+test('the row keeps its width in landscape', async ({ page }) => {
+  await page.setViewportSize({ width: 852, height: 393 });
+  await openBattle(page, 3);
+  for (const count of [3, 9]) {
+    await deal(page, count);
+    const widths = await page.locator('#dock').evaluate((dock) => {
+      const before = dock.getBoundingClientRect().width;
+      const labels = [...dock.querySelectorAll('.card-name')];
+      const kept = labels.map((label) => label.textContent);
+      for (const label of labels) label.textContent = 'Raz-marée';
+      const after = dock.getBoundingClientRect().width;
+      labels.forEach((label, i) => (label.textContent = kept[i]!));
+      return [before, after];
+    });
+    expect({ count, widths }).toEqual({ count, widths: [344, 344] });
+  }
+});
+
+test('the energy counter wears the dark timber', async ({ page }) => {
+  await openBattle(page, 3);
+  const [energy, chip] = await Promise.all(['.energy', '#top .chip'].map((part) => page.locator(part).first().evaluate((box) => getComputedStyle(box).borderImageSource)));
+  expect(chip).toContain('url(');
+  expect(energy).toBe(chip);
 });

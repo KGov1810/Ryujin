@@ -373,9 +373,10 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   gap: 4px;
   width: 68px;
   height: 128px;
-  border: var(--rim);
-  border-radius: 14px;
-  background: var(--ink);
+  border: 1px solid transparent;
+  border-image: url('./icons/timber.svg') 24 24 29 fill / 16px 16px 21px;
+  border-radius: 8px;
+  background: #2d3252;
   color: #ffffff;
   font-size: 36px;
   font-weight: 600;
@@ -416,7 +417,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 .card:nth-child(3n + 1) { --fresh: url('./icons/plank-fresh-1.svg'); --old: url('./icons/plank-old-1.svg'); }
 .card:nth-child(3n + 2) { --fresh: url('./icons/plank-fresh-2.svg'); --old: url('./icons/plank-old-2.svg'); }
 .card:nth-child(3n) { --fresh: url('./icons/plank-fresh-3.svg'); --old: url('./icons/plank-old-3.svg'); }
-.card:not(.is-selected) { z-index: 1; }
+.card:not(.is-selected, .is-ready) { z-index: 1; }
 .card:active { transform: scale(0.97); }
 
 .card::after {
@@ -541,12 +542,11 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 .is-tight .energy {
   width: auto;
   height: 100px;
-  border-radius: 12px;
   font-size: 30px;
 }
 
-.is-tight .card { height: 100px; }
-.is-tight .card-name { margin: 0 0 4px; font-size: clamp(12px, 3.5vw, 15px); line-height: 1.15; }
+.is-tight .card { --roof: 20px; height: 100px; padding-bottom: 3px; }
+.is-tight .card-name { margin: 3px 0 1px; font-size: clamp(12px, 3.5vw, 15px); line-height: 1.15; }
 .is-tight .card-timer { font-size: 32px; }
 .is-tight .card.is-selected { transform: translateY(-6px); }
 
@@ -558,11 +558,15 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   margin: 0;
   padding: 1px 6px 2px 3px;
   border-radius: 7px;
-  background: var(--ink);
+  background: #1d130a;
+  box-shadow: 0 0 0 1.5px #8d7a3c;
+  color: #ffffff;
   font-size: 16px;
+  text-shadow: none;
 }
 
 .is-tight.is-double .energy, .is-tight.is-double .card { height: 74px; }
+.is-tight.is-double .card { --roof: 16px; }
 .is-tight.is-double .energy { gap: 1px; font-size: 26px; }
 .is-tight.is-double .card-timer { font-size: 28px; }
 
@@ -990,7 +994,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #dock:not(.is-tight) .card-name { font-size: 16px; }
   #bottom { padding-inline: 8px; }
   #dock.is-tight { gap: 5px; }
-  .is-tight .card-name { letter-spacing: -0.3px; }
+  .is-tight .card { --eave: 1px; letter-spacing: -0.4px; }
   #tray { gap: 6px; }
 }
 
@@ -1037,7 +1041,15 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   #toast.is-visible { transform: none; }
   .energy, .card, .is-tight .energy, .is-tight .card { height: 98px; }
   .is-tight.is-double .energy, .is-tight.is-double .card { height: 64px; }
-  .is-tight .card-name { font-size: 14px; }
+  #dock { min-width: 344px; }
+  .card { --roof: 16px; padding-bottom: 3px; }
+  .card-name { margin-top: 3px; font-size: 16px; line-height: 1; }
+  .card-cost { font-size: 16px; line-height: 1; }
+  .is-tight .card { --eave: 1px; --roof: 18px; letter-spacing: -0.3px; }
+  .is-tight .card-name { font-size: 13px; }
+  .is-tight.is-double .card { --roof: 12px; }
+  .is-tight.is-double .card-name { margin: 2px 0 0; }
+  .is-tight.is-double .card-timer { align-self: end; font-size: 22px; }
   #details { margin-bottom: 8px; padding: 8px 12px 12px; }
   #details h2 { font-size: 22px; }
   #details p { margin-top: 2px; font-size: 16px; line-height: 1.2; }
