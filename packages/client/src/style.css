@@ -747,7 +747,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .choice h3 { font-size: 21px; font-weight: 600; color: var(--cream); }
 .choice label { margin: 0; font-size: inherit; }
 .choice p { color: #c3c9d6; text-align: right; text-wrap: balance; }
-.choice output { font-size: 26px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
+.choice output { font-size: 26px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #drill-threats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; margin-top: 8px; }
 
 .option {
@@ -763,14 +763,41 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 #drill-threats [aria-pressed='true'] { border-image-source: url('./icons/lacquer.svg'); background: var(--torii); color: #ffffff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
 
 #drill-difficulty {
+  --handle: 46px;
   width: 100%;
-  height: 44px;
+  height: 56px;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
-  accent-color: var(--gold);
+  -webkit-appearance: none;
+  appearance: none;
   touch-action: pan-y;
+}
+
+#drill-difficulty[data-effort='easy'] { --effort: #8fdc7c; --votive: url('./icons/votive-easy.svg'); }
+#drill-difficulty[data-effort='fair'] { --effort: #ffd84a; --votive: url('./icons/votive-fair.svg'); }
+#drill-difficulty[data-effort='hard'] { --effort: #ff9838; --votive: url('./icons/votive-hard.svg'); }
+#drill-difficulty[data-effort='brutal'] { --effort: #ff5140; --votive: url('./icons/votive-brutal.svg'); }
+
+#drill-difficulty::-webkit-slider-runnable-track {
+  height: 18px;
+  border-radius: 9px;
+  background:
+    repeating-linear-gradient(115deg, transparent 0 9px, rgb(58 31 10 / 0.47) 9px 11px),
+    linear-gradient(rgb(255 255 255 / 0.33), transparent 45%, rgb(0 0 0 / 0.2)),
+    linear-gradient(var(--effort), var(--effort)) 0 / calc(var(--handle) / 2 + var(--share) * (100% - var(--handle))) 100% no-repeat,
+    linear-gradient(#e8d3a0, #a98a52);
+  box-shadow: 0 0 0 1px #3a2612, 0 2px 3px rgb(0 0 0 / 0.5);
+}
+
+#drill-difficulty::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: var(--handle);
+  height: 54px;
+  margin-top: -20px;
+  border: 0;
+  background: var(--votive);
 }
 
 #drill-dragons { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }

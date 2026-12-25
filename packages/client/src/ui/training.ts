@@ -1,8 +1,8 @@
-import { dragonIds, dragons, soulIds, souls, starterIds, suits } from '@ryujin/sim';
+import { dragonIds, dragons, effortOf, soulIds, souls, starterIds, suits } from '@ryujin/sim';
 import type { DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
-import { threatTexts } from './cards.ts';
-import { createButton, element, setLabel, setText } from './dom.ts';
+import { effortTexts, threatTexts } from './cards.ts';
+import { createButton, element, setLabel, setText, setVariable } from './dom.ts';
 import { trialLines } from './soul-offers.ts';
 import type { SoulPicker } from './soul-picker.ts';
 import { showSoul } from './souls.ts';
@@ -75,6 +75,7 @@ export class Training {
   private readonly picker: SoulPicker;
   private readonly slider = element<HTMLInputElement>('drill-difficulty');
   private readonly note = element('drill-note');
+  private rank = 1;
   private choice: Choice = { threat: 'horde', difficulty: 1, team: [...starterIds], souls: {} };
 
   constructor(picker: SoulPicker, start: (drill: Drill) => void) {
@@ -100,6 +101,7 @@ export class Training {
   }
 
   open(rank: number): void {
+    this.rank = rank;
     element('training').scrollTop = 0;
     setText(this.note, `Tes dragons se battent à ton niveau (${rank}). L’entraînement ne rapporte rien.`);
     this.change({ difficulty: Math.min(MAX_DIFFICULTY, rank), ...readChoice() });
@@ -146,11 +148,20 @@ export class Training {
     for (const [id, button] of this.threatButtons) button.setAttribute('aria-pressed', String(id === threat));
     for (const [id, button] of this.dragonButtons) button.setAttribute('aria-pressed', String(team.includes(id)));
     setText(element('drill-advice'), threatTexts[threat].advice);
-    this.slider.value = String(difficulty);
-    setText(element('drill-level'), String(difficulty));
+    this.showDifficulty(difficulty);
     setText(element('drill-count'), `${team.length} sur ${MAX_TEAM}`);
     element<HTMLButtonElement>('drill-start').disabled = team.length === 0;
     this.showSouls(team, worn);
+  }
+
+  private showDifficulty(difficulty: number): void {
+    const effort = effortOf(difficulty, this.rank);
+    const text = `${difficulty}, ${effortTexts[effort]}`;
+    this.slider.value = String(difficulty);
+    this.slider.dataset['effort'] = effort;
+    this.slider.setAttribute('aria-valuetext', text);
+    setVariable(this.slider, '--share', String((difficulty - 1) / (MAX_DIFFICULTY - 1)));
+    setText(element('drill-level'), text);
   }
 
   private showSouls(team: readonly DragonId[], worn: Souls): void {
