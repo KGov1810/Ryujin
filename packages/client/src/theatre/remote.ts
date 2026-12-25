@@ -209,6 +209,7 @@ export class RemoteShow implements Show {
 
   hear(message: Report): void {
     if ('news' in message) this.game.hear(message.news);
+    if ('rises' in message) this.game.map.rises = message.rises;
     if ('sanctuary' in message) this.listener.sanctuary(message.sanctuary);
     if ('rates' in message) {
       this.rates = message.rates;

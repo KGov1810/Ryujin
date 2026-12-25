@@ -1,5 +1,6 @@
 import type { BattleEvent } from '@ryujin/sim';
 import { tellCalm } from '../scene/motion.ts';
+import type { Rises } from '../scene/stands.ts';
 import type { Opening, Order, Report } from './orders.ts';
 import { Pace } from './pace.ts';
 import { Theatre } from './theatre.ts';
@@ -14,6 +15,7 @@ export function perform({ canvas, density, level, isCalm }: Opening, report: (me
   let round = 0;
   let told = 0;
   let reported = -Infinity;
+  let raised: Rises | null = null;
 
   function tell(): void {
     if (!isChanged) return;
@@ -38,6 +40,9 @@ export function perform({ canvas, density, level, isCalm }: Opening, report: (me
     theatre.frame(now);
     if (game.stage.isCapped) pace.followClock();
     tell();
+    const { rises } = game.map;
+    if (rises && rises !== raised) report({ rises });
+    raised = rises;
     if (now - reported < RATES_EVERY) return;
     reported = now;
     report({ rates: theatre.rates });

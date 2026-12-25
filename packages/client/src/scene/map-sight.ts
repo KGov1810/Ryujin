@@ -1,23 +1,45 @@
-import { hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
-import type { Hex } from '@ryujin/sim';
+import { describeCard, effortOf, hexKey, isReachable, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
+import type { Card, Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
+import { plateHeight, plateRatio, rings } from './plates.ts';
+import { floorsOf, sanctuaryAt, towerAt } from './stands.ts';
+import type { Rises, Stand } from './stands.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
 export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
 
-const TILT = 1.02;
+const TILT = 0.84;
 const EDGE = 48;
 const HEADER = 110;
 const MIN_DISTANCE = 9;
 const MAX_DISTANCE = 24;
 const KNOWN_REACH = 5.2;
+const PLATE_SPOT = { height: 0.05, before: 0.45 };
+const FINGER = 5;
+export const PLATE = { radius: 9, anchor: 0.7 };
+const WON_GLOW = '#ffb648';
+const cards = new Map<string, Card>();
+
+export function cardOf(hex: Hex): Card {
+  const key = hexKey(hex);
+  const card = cards.get(key) ?? describeCard(hex);
+  cards.set(key, card);
+  return card;
+}
+
+export const isMarked = (hex: Hex, place: Place): boolean => place === 'open' || (place === 'far' && cardOf(hex).den);
+
+export const plateSpot = (hex: Hex): THREE.Vector3 => hexToWorld(hex, PLATE_SPOT.height).add(new THREE.Vector3(0, 0, PLATE_SPOT.before));
 
 export class MapSight {
+  rises: Rises | null = null;
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
   protected readonly size = { width: 1, height: 1 };
   protected readonly target = new THREE.Vector3();
   protected won = new Set<string>();
+  protected rank = 1;
+  protected team = STARTING_TEAM;
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly raycaster = new THREE.Raycaster();
   private readonly wanted = new THREE.Vector3();
@@ -37,7 +59,9 @@ export class MapSight {
     return neighbors(hex).some((near) => this.isOpen(near)) ? 'far' : 'hidden';
   }
 
-  explore(won: readonly (readonly [number, number])[], _rank: number, _team: number): void {
+  explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
+    this.rank = rank;
+    this.team = team;
     this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
   }
 
@@ -80,8 +104,45 @@ export class MapSight {
   hexAt(clientX: number, clientY: number): Hex | null {
     const pointer = new THREE.Vector2((clientX / this.size.width) * 2 - 1, 1 - (clientY / this.size.height) * 2);
     this.raycaster.setFromCamera(pointer, this.camera);
-    const point = this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
+    const { ray } = this.raycaster;
+    const around = this.cellsAround();
+    const plate = this.plateAt(clientX, clientY, around);
+    if (plate) return plate;
+    const tower = this.rises && towerAt(ray, around.flatMap((hex) => this.standOf(hex) ?? []), this.rises);
+    const [front] = [tower, sanctuaryAt(ray)].filter((touched) => touched !== null).sort((one, other) => one.distance - other.distance);
+    if (front) return front.hex;
+    const point = ray.intersectPlane(this.ground, new THREE.Vector3());
     return point && worldToHex(point.x, point.z);
+  }
+
+  protected standOf(hex: Hex, place = this.placeAt(hex)): Stand | null {
+    if (place === 'home' || place === 'hidden') return null;
+    const { difficulty, threat, rule, den } = cardOf(hex);
+    if (place === 'far' && !den) return { hex, tower: 'siege', floors: 2, glow: null, isWon: false, hasRule: false };
+    const isWon = place === 'won';
+    const glow = isWon ? WON_GLOW : rings[effortOf(difficulty, this.rank, this.team)];
+    return { hex, tower: den ? 'den' : threat, floors: floorsOf(difficulty), glow, isWon, hasRule: place === 'open' && rule !== null };
+  }
+
+  private cellsAround(): Hex[] {
+    const { q, r } = worldToHex(this.target.x, this.target.z);
+    const cells: Hex[] = [];
+    for (let x = -PLATE.radius; x <= PLATE.radius; x++) for (let y = -PLATE.radius; y <= PLATE.radius; y++) if (Math.abs(x + y) <= PLATE.radius) cells.push({ q: q + x, r: r + y });
+    return cells;
+  }
+
+  private plateAt(clientX: number, clientY: number, around: readonly Hex[]): Hex | null {
+    const height = plateHeight(this.distance, this.size.height);
+    let nearest: { hex: Hex; depth: number } | null = null;
+    for (const hex of around) {
+      if (!isMarked(hex, this.placeAt(hex))) continue;
+      const at = plateSpot(hex).project(this.camera);
+      const x = ((at.x + 1) / 2) * this.size.width;
+      const y = ((1 - at.y) / 2) * this.size.height + height * (PLATE.anchor - 0.5);
+      if (Math.abs(clientX - x) > (height * plateRatio(cardOf(hex))) / 2 + FINGER || Math.abs(clientY - y) > height / 2 + FINGER) continue;
+      if (!nearest || at.z < nearest.depth) nearest = { hex, depth: at.z };
+    }
+    return nearest?.hex ?? null;
   }
 
   screenOf(hex: Hex): { x: number; y: number } {

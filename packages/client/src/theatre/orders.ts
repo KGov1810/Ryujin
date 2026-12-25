@@ -1,6 +1,7 @@
 import type { Battle, BattleEvent, Level, Recording } from '@ryujin/sim';
 import type { Game } from '../game.ts';
 import type { MapSight } from '../scene/map-sight.ts';
+import type { Rises } from '../scene/stands.ts';
 import type { Listener, Rates } from './play.ts';
 import type { View } from './view.ts';
 
@@ -37,4 +38,5 @@ export type Report =
   | { news: News }
   | { sanctuary: Parameters<Listener['sanctuary']>[0] }
   | { isLost: boolean }
+  | { rises: Rises }
   | { rates: Rates };

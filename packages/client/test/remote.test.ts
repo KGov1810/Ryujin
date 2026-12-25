@@ -211,6 +211,28 @@ it('keeps the map of the page and the drawn map together', async () => {
   same();
 });
 
+it('chooses the same place under the finger on the page as on the drawn map', async () => {
+  const { Game } = await import('../src/game.ts');
+  const drawn = vi.spyOn(Game.prototype, 'showMap');
+  const { game, play } = await openBoth();
+  game.resize(393, 852, INSETS);
+  game.showMap(true);
+  game.map.explore([[1, 0], [2, 0], [3, 0], [4, 0]], 6, 3);
+  game.map.glideTo({ q: 5, r: 0 }, true);
+  play(5);
+  const { map } = drawn.mock.contexts.at(-1) as InstanceType<typeof Game>;
+  const fingers = Array.from({ length: 13 * 20 }, (_, i) => [8 + (i % 13) * 31, 100 + Math.floor(i / 13) * 30] as const);
+  const chosen = (sight: Pick<typeof map, 'hexAt'>): string[] => fingers.map(([x, y]) => JSON.stringify(sight.hexAt(x, y)));
+  const unlike = (one: readonly string[], other: readonly string[]): number => one.filter((hex, i) => hex !== other[i]).length;
+  const bare = chosen(game.map);
+  expect(unlike(bare, chosen(map))).toBe(0);
+  map.rises = new Map((['horde', 'stampede', 'raid', 'siege'] as const).flatMap((tower) => [[`${tower}-foot`, 0.45], [`${tower}-storey`, 0.4], [`${tower}-crown`, 0.5]] as const));
+  play(20);
+  const raised = chosen(game.map);
+  expect(unlike(raised, chosen(map))).toBe(0);
+  expect(unlike(raised, bare)).toBeGreaterThan(20);
+});
+
 it('tells the page when the graphics are lost and back', async () => {
   const { show, receive, canvas } = await openBoth();
   canvas.dispatchEvent(new Event('webglcontextlost'));

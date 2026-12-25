@@ -110,22 +110,6 @@ export function stoneCircle({ crafts: { stone, moss, magic } }: Biome): THREE.Bu
   return g.build();
 }
 
-export function banner({ crafts: { timber, lacquer, gold } }: Biome): THREE.BufferGeometry {
-  const cloth = new THREE.PlaneGeometry(0.52, 0.36, 8, 1);
-  const position = cloth.getAttribute('position');
-  for (let i = 0; i < position.count; i++) position.setZ(i, Math.sin((position.getX(i) + 0.26) * 9) * 0.045);
-  cloth.computeVertexNormals();
-  const back = cloth.clone();
-  back.setIndex([...back.index!.array].reverse());
-  return new Sculpt()
-    .add(round(0.03, 1.2, 0.045, 7), { color: timber }, { at: [0, 0.56, 0] })
-    .add(ball(0.06, 1), { color: gold, glow: 0.5 }, { at: [0, 1.18, 0] })
-    .add(cloth, { color: lacquer, glow: 0.25 }, { at: [0.28, 0.95, 0] })
-    .add(back, { color: lacquer }, { at: [0.28, 0.95, 0] })
-    .add(new THREE.CircleGeometry(0.09, 14), { color: gold, glow: 0.6 }, { at: [0.27, 0.95, 0.055] })
-    .build();
-}
-
 type Build = (biome: Biome) => THREE.BufferGeometry;
 const built = new Map<Build, Map<Biome['id'], THREE.BufferGeometry>>();
 
@@ -141,6 +125,7 @@ export interface Spot {
   at: THREE.Vector3;
   scale: number;
   turn: number;
+  stretch?: number;
   tint?: THREE.Color;
 }
 
@@ -154,8 +139,8 @@ export function scatter(geometry: THREE.BufferGeometry, materials: THREE.Materia
   instances.count = spots.length;
   const matrix = new THREE.Matrix4();
   const up = V(0, 1, 0);
-  spots.forEach(({ at, scale, turn, tint }, i) => {
-    instances.setMatrixAt(i, matrix.compose(at, new THREE.Quaternion().setFromAxisAngle(up, turn), V(scale, scale, scale)));
+  spots.forEach(({ at, scale, turn, stretch = 1, tint }, i) => {
+    instances.setMatrixAt(i, matrix.compose(at, new THREE.Quaternion().setFromAxisAngle(up, turn), V(scale, scale * stretch, scale)));
     if (tint) instances.setColorAt(i, tint);
   });
   instances.castShadow = true;
