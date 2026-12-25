@@ -13,7 +13,7 @@ const NAME_MARGIN = 2;
 
 async function openTraining(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.getByRole('button', { name: 'Entraînement', exact: true }).click();
   await expect(page.locator('#drill-count')).toHaveText('3 sur 9');

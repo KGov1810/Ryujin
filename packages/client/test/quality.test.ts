@@ -190,6 +190,15 @@ describe('image quality', () => {
     expect(quality.ratio).toBe(2);
   });
 
+  it('tells apart a phone that caps its frames and a phone that is slow', () => {
+    const [capped, slow] = [new Quality(2), new Quality(2)];
+    run(capped, () => 1 / 60, 10, CAPPED);
+    run(slow, ({ ratio }) => 0.02 * ratio + 0.01, 10);
+    expect([capped.isCapped, slow.isCapped]).toEqual([true, false]);
+    run(capped, () => 1 / 60, 10);
+    expect(capped.isCapped).toBe(false);
+  });
+
   it('still reacts after the battery saver is turned off', () => {
     const quality = new Quality(2);
     run(quality, () => 1 / 60, SECONDS, CAPPED);

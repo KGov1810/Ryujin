@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import type { Game } from '../game.ts';
 import { DragonView } from '../scene/dragons.ts';
 import { homeDragon, modelOf } from '../scene/models.ts';
-import { element, isShallow, safeArea } from './dom.ts';
-import { roomAbove } from './room.ts';
+import { isCalm } from '../scene/motion.ts';
+import { isPage } from '../scene/pictures.ts';
+import type { HeroRoom } from './view.ts';
 
 const NEARNESS = 0.4;
 const PROFILE = -1.05;
@@ -14,7 +15,6 @@ export class Hero {
   private readonly size = new THREE.Vector3();
   private readonly center = new THREE.Vector3();
   private readonly turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), PROFILE);
-  private readonly still = window.matchMedia('(prefers-reduced-motion: reduce)');
   private view: DragonView | null = null;
   private wait = 0.2;
   private nextTry = 0;
@@ -23,14 +23,13 @@ export class Hero {
     this.game = game;
   }
 
-  update(elapsed: number, time: number): void {
-    const shown = document.body.dataset['screen'] === 'home';
-    if (shown && !this.view && time >= this.nextTry && document.readyState === 'complete') this.arrive(time);
+  update(elapsed: number, time: number, room: HeroRoom | null): void {
+    if (room && !this.view && time >= this.nextTry && (!isPage || document.readyState === 'complete')) this.arrive(time);
     if (!this.view) return;
-    this.view.object.visible = shown;
-    if (!shown) return;
-    this.view.update(this.still.matches ? 1 : elapsed, this.still.matches ? 0 : time);
-    this.settle(this.view.object);
+    this.view.object.visible = room !== null;
+    if (!room) return;
+    this.view.update(isCalm() ? 1 : elapsed, isCalm() ? 0 : time);
+    this.settle(this.view.object, room);
   }
 
   private arrive(time: number): void {
@@ -49,10 +48,8 @@ export class Hero {
     this.view = view;
   }
 
-  private settle(object: THREE.Object3D): void {
-    const { innerWidth: width, innerHeight: height } = window;
-    const text = [...element('home').children].find((child) => child.clientHeight > 0)!;
-    const room = isShallow() ? { x: width / 4, y: height / 2, width: width / 2, height } : roomAbove(text.getBoundingClientRect().top, width, safeArea().top);
+  private settle(object: THREE.Object3D, room: HeroRoom): void {
+    const { width, height } = room.screen;
     const { camera } = this.game.rig;
     const distance = this.game.rig.reach * NEARNESS;
     const pixel = (2 * Math.tan((camera.fov * Math.PI) / 360) * distance) / height;

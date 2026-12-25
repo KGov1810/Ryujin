@@ -1,4 +1,4 @@
-import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
+import { describeCard, effortOf, hexDistance, hexKey, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
 import type { Card, Effort, Hex, ThreatId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
@@ -8,20 +8,16 @@ import { banner, buildingOf, choose, discard, hunterGate, sanctuary, scatter } f
 import type { Spot } from './decor.ts';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import { HexHighlight } from './highlight.ts';
+import { MapSight } from './map-sight.ts';
+import type { Place } from './map-sight.ts';
 import { breeze, groundMaterial, halosOf, propMaterials } from './materials.ts';
+import { createBoard } from './pictures.ts';
 import { hexToWorld, worldToHex } from './units.ts';
-
-export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
 
 const VIEW_RADIUS = 10;
 const BADGE_RADIUS = 7;
-const TILT = 1.02;
-const EDGE = 48;
-const HEADER = 110;
-const MIN_DISTANCE = 9;
-const MAX_DISTANCE = 24;
 const SPACING = 1.732;
-const KNOWN_REACH = 5.2;
+const BADGE = 176;
 const FLAG = { width: 256, height: 88, pixels: 38 };
 const looks: Record<Place, { wild: number; mist: number; trees: number }> = {
   home: { wild: 0, mist: 0, trees: 0 },
@@ -109,8 +105,7 @@ function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
   const key = `${rank}:${name}`;
   const known = flags.get(key);
   if (known) return known;
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: FLAG.width, height: FLAG.height });
+  const canvas = createBoard(FLAG.width, FLAG.height);
   const pen = canvas.getContext('2d')!;
   pen.beginPath();
   pen.roundRect(4, 4, FLAG.width - 8, 58, 14);
@@ -137,8 +132,7 @@ function badgeOf({ difficulty, threat, rule, den }: Card, effort: Effort, reacha
   const key = `${difficulty}:${den ? 'den' : threat}:${effort}:${rule !== null}:${reachable}`;
   const known = badges.get(key);
   if (known) return known;
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 176;
+  const canvas = createBoard(BADGE, BADGE);
   const pen = canvas.getContext('2d')!;
   disc(pen, 80, 80, 60, den ? '#8c1f2a' : rule ? '#5a3a86' : '#1e2233', rings[effort], 11);
   pen.fillStyle = '#ffffff';
@@ -155,59 +149,37 @@ function badgeOf({ difficulty, threat, rule, den }: Card, effort: Effort, reacha
   return material;
 }
 
-export class WorldMap {
+export class WorldMap extends MapSight {
   readonly object = new THREE.Group();
-  readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
   private readonly biome: Biome;
   private readonly tiles = new THREE.Group();
   private readonly flags = new THREE.Group();
-  private friends: readonly Friend[] = [];
   private readonly cursor = new HexHighlight('#ffd84a', 0.55, 0.96, 0.1);
-  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly target = new THREE.Vector3();
-  private readonly wanted = new THREE.Vector3();
-  private readonly size = { width: 1, height: 1 };
-  private distance = 19;
   private rank = 1;
   private team = STARTING_TEAM;
-  private lift = 0;
-  private wantedLift = 0;
-  private margin = 0;
-  private won = new Set<string>();
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
 
   constructor(biome: Biome) {
+    super();
     this.biome = biome;
     this.object.add(this.tiles, this.cursor.object, this.flags);
     this.object.visible = false;
   }
 
-  get reach(): number {
-    return this.distance;
-  }
-
-  placeAt(hex: Hex): Place {
-    if (sameHex(hex, SANCTUARY)) return 'home';
-    if (this.won.has(hexKey(hex))) return 'won';
-    if (this.isOpen(hex)) return 'open';
-    return neighbors(hex).some((near) => this.isOpen(near)) ? 'far' : 'hidden';
-  }
-
-  explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
+    super.explore(won, rank, team);
     this.rank = rank;
     this.team = team;
-    this.won = new Set(won.map(([q, r]) => hexKey({ q, r })));
     this.rebuild();
   }
 
-  welcome(friends: readonly Friend[]): void {
-    this.friends = friends.filter(({ hex }) => hex !== null);
+  override welcome(friends: readonly Friend[]): void {
     this.flags.clear();
     const crowd = new Map<string, number>();
-    for (const friend of this.friends) {
-      const hex = friend.hex!;
+    for (const friend of friends) {
+      const { hex } = friend;
+      if (!hex) continue;
       const floor = crowd.get(hexKey(hex)) ?? 0;
       crowd.set(hexKey(hex), floor + 1);
       const flag = new THREE.Sprite(flagOf(friend));
@@ -224,90 +196,25 @@ export class WorldMap {
     for (const flag of this.flags.children) flag.scale.set((height * FLAG.width) / FLAG.height, height, 1);
   }
 
-  openPlaces(): Hex[] {
-    const known = [SANCTUARY, ...[...this.won].map((key) => key.split(',').map(Number)).map(([q, r]) => ({ q: q!, r: r! }))];
-    const open = new Map(known.flatMap(neighbors).filter((hex) => this.isOpen(hex)).map((hex) => [hexKey(hex), hex]));
-    return [...open.values()];
-  }
-
-  select(hex: Hex | null): void {
+  override select(hex: Hex | null): void {
     this.selected = hex;
     this.cursor.show(hex ? [hex] : []);
   }
 
-  glideTo(hex: Hex, instantly = false): void {
-    this.wanted.copy(hexToWorld(hex));
-    if (!instantly) return;
-    this.target.copy(this.wanted);
-    this.lift = this.wantedLift;
-  }
-
-  resize(width: number, height: number, bottom: number, right = 0): void {
-    Object.assign(this.size, { width, height });
-    this.wantedLift = bottom / height;
-    this.margin = right / width;
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+  override resize(width: number, height: number, bottom: number, right = 0): void {
+    super.resize(width, height, bottom, right);
     this.scaleFlags();
-  }
-
-  drag(dx: number, dy: number): void {
-    const scale = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.distance) / this.size.height;
-    const next = this.wanted.clone().add(new THREE.Vector3(-dx * scale, 0, (-dy * scale) / Math.sin(TILT)));
-    if (this.distanceToKnown(next) <= Math.max(KNOWN_REACH, this.distanceToKnown(this.wanted))) this.wanted.copy(next);
-    this.target.copy(this.wanted);
-  }
-
-  zoomBy(factor: number): void {
-    this.distance = THREE.MathUtils.clamp(this.distance / factor, MIN_DISTANCE, MAX_DISTANCE);
-  }
-
-  hexAt(clientX: number, clientY: number): Hex | null {
-    const pointer = new THREE.Vector2((clientX / this.size.width) * 2 - 1, 1 - (clientY / this.size.height) * 2);
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const point = this.raycaster.ray.intersectPlane(this.ground, new THREE.Vector3());
-    return point && worldToHex(point.x, point.z);
-  }
-
-  screenOf(hex: Hex): { x: number; y: number } {
-    const p = hexToWorld(hex).project(this.camera);
-    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
-  }
-
-  isInView(hex: Hex): boolean {
-    const { x, y } = this.screenOf(hex);
-    return x > EDGE && x < this.size.width * (1 - this.margin) - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
   }
 
   update(elapsed: number, time: number, still = false): void {
     if (!still) breeze.value = time;
-    this.target.lerp(this.wanted, Math.min(1, elapsed * 7));
-    this.lift += (this.wantedLift - this.lift) * Math.min(1, elapsed * 7);
-    const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
-    const focus = this.target.z + (this.lift * half) / Math.sin(TILT);
-    const middle = this.target.x + this.margin * half * this.camera.aspect;
-    this.camera.position.set(middle, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
-    this.camera.lookAt(middle, 0, focus);
-    this.camera.updateMatrixWorld();
+    this.glide(elapsed);
     (this.cursor.object.material as THREE.MeshBasicMaterial).opacity = 0.75 + Math.sin(time * 4) * 0.2;
     const center = worldToHex(this.target.x, this.target.z);
     if (hexDistance(center, this.center) > 2) {
       this.center = center;
       this.rebuild();
     }
-  }
-
-  private isOpen(hex: Hex): boolean {
-    return isReachable(hex, (cell) => this.won.has(hexKey(cell)));
-  }
-
-  private distanceToKnown(point: THREE.Vector3): number {
-    let nearest = point.distanceTo(hexToWorld(SANCTUARY));
-    for (const key of this.won) {
-      const [q, r] = key.split(',').map(Number);
-      nearest = Math.min(nearest, point.distanceTo(hexToWorld({ q: q!, r: r! })));
-    }
-    return nearest;
   }
 
   private trails(cells: readonly Hex[]): [number, number][][] {

@@ -18,7 +18,7 @@ async function visit(page: Page, draws: Draw[]): Promise<void> {
   const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 5340, dragons: [], team: [], sealed: 0, souls: [], won: [] };
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.route('**/api/summons', (route) => route.fulfill({ json: route.request().method() === 'GET' ? { total: 0, byRarity: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 }, last: [] } : { player, draws } }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('#player-shards')).toHaveText(/5\s340/);
 }

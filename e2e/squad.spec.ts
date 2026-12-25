@@ -46,7 +46,7 @@ async function openAs(page: Page, player: Player): Promise<Server> {
     };
     return route.fulfill({ json: ticket });
   });
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await openMap(page);
   return server;

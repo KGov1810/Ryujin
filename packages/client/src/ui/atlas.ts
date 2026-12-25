@@ -1,7 +1,7 @@
 import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, SANCTUARY, STARTING_TEAM, teamSize } from '@ryujin/sim';
 import type { Card, Hex } from '@ryujin/sim';
 import type { Friend, Player } from '@ryujin/server/protocol';
-import type { WorldMap } from '../scene/worldmap.ts';
+import type { MapSight } from '../scene/map-sight.ts';
 import { challengeTexts, denText, effortTexts, noticeOf, ruleTexts } from './cards.ts';
 import { element, setText } from './dom.ts';
 import { formatCount } from './summon-texts.ts';
@@ -9,7 +9,7 @@ import { formatCount } from './summon-texts.ts';
 const TAP_DISTANCE = 10;
 
 export class Atlas {
-  private readonly map: WorldMap;
+  private readonly map: MapSight;
   private readonly fingers = new Map<number, { x: number; y: number }>();
   private card: Card | null = null;
   private rank = 1;
@@ -17,7 +17,7 @@ export class Atlas {
   private travelled = 0;
   private player: Player | null = null;
 
-  constructor(map: WorldMap, canvas: HTMLCanvasElement, explore: (card: Card) => void) {
+  constructor(map: MapSight, canvas: HTMLCanvasElement, explore: (card: Card) => void) {
     this.map = map;
     element('explore').addEventListener('click', () => this.card && explore(this.card));
     element('map-friends').addEventListener('click', () => this.toggleFriends());

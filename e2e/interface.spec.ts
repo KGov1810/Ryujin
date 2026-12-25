@@ -8,13 +8,13 @@ const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dra
 
 async function openAsMember(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('#player-name')).toHaveText(player.name);
 }
 
 async function open(page: Page): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await page.getByRole('button', { name: 'Jouer' }).click();
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
   await page.evaluate(() => document.fonts.ready);
@@ -42,7 +42,7 @@ const press = (page: Page, selector: string, times = 1) =>
   );
 
 test('the play button wakes a fire dragon that outlives the home screen', async ({ page }) => {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   const { screen, elements, horns, end } = await press(page, '#play');
   expect({ screen, elements, horns }).toEqual({ screen: 'play', elements: ['fire'], horns: 2 });
@@ -97,7 +97,7 @@ test('a cancelled drag puts the effect out', async ({ page }) => {
 });
 
 test('the keyboard wakes the button too', async ({ page }) => {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.evaluate(() => {
     new MutationObserver((changes) => {
@@ -112,7 +112,7 @@ test('the keyboard wakes the button too', async ({ page }) => {
 
 test('reduced motion keeps a glow without horns', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   expect(await press(page, '#play')).toMatchObject({ elements: ['fire'], horns: 0 });
   await expect(page.locator('.rouse')).toHaveCount(0);

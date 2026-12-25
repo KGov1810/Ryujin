@@ -15,7 +15,7 @@ export async function ask<T>(page: Page, path: string, data?: Request): Promise<
 }
 
 export async function createGame(page: Page, name: string): Promise<string> {
-  await page.goto(`/?debug#invitation=${INVITATION}`);
+  await page.goto(`/?debug&drawing=page#invitation=${INVITATION}`);
   await expect(page.getByLabel('Code d’invitation')).toHaveValue(INVITATION);
   await page.getByLabel('Pseudo').fill(name);
   await page.getByRole('button', { name: 'Créer ma partie' }).click();

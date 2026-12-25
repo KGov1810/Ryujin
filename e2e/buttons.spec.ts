@@ -25,7 +25,7 @@ const longest = {
 
 async function openHome(page: Page, isMember = true): Promise<void> {
   if (isMember) await page.route('**/api/me', (route) => route.fulfill({ json: player }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('body')).toHaveAttribute('data-account', isMember ? 'member' : 'guest');
 }

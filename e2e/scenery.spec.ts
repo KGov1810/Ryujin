@@ -31,8 +31,16 @@ const compare = (page: Page, isShaken = false) => page.evaluate((shaken) => {
   return { moved: differing(rest.pixels, alive.pixels), changed: differing(alive.pixels, still.pixels), saved: alive.calls - still.calls };
 }, isShaken);
 
-test('the scenery stands still with four dragons, without changing the picture', async ({ page }) => {
+test('the phone draws a battle, by a worker or by the page', async ({ page }) => {
   await page.goto('/?debug');
+  await waitForGame(page);
+  await page.evaluate(() => window.ryujin!.start(42));
+  await expect.poll(() => page.evaluate(() => window.ryujin!.game.place('okibi', { q: 2, r: 3 }))).toBe('placed');
+  await expect.poll(() => page.evaluate(() => window.ryujin!.game.battle.tick)).toBeGreaterThan(5);
+});
+
+test('the scenery stands still with four dragons, without changing the picture', async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await start(page, team.slice(0, 3));
   await page.waitForTimeout(500);

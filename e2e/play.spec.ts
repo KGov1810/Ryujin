@@ -5,7 +5,7 @@ import { forestEdge, formatFingerprint, parseRecording, replay, starterRanks } f
 const hexAt = (column: number, row: number) => ({ q: column - (row - (row & 1)) / 2, r: row });
 
 async function open(page: Page): Promise<void> {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await page.getByRole('button', { name: 'Jouer' }).click();
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
 }

@@ -72,7 +72,7 @@ test('a slow answer does not sign out a player who has just joined', async ({ pa
 });
 
 test('a wrong invitation is explained and an erased game is gone', async ({ page }, { retry }) => {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await page.getByRole('button', { name: 'Créer ma partie' }).click();
   await page.getByLabel('Pseudo').fill('Intrus');
   await page.getByLabel('Code d’invitation').fill('au-hasard');

@@ -30,4 +30,6 @@
 
 - [x] Garder l'image nette et le décor vivant quand le téléphone se limite à 30 images par seconde
 - [x] Page d'essai `/fluidity.html` : le même combat dessiné par la page, puis à part de deux façons
-- [ ] Essai sur iPhone en économie d'énergie : choisir la méthode, puis retirer la page d'essai
+- [x] Essai sur iPhone en économie d'énergie : 24 images par seconde aujourd'hui, 58 et 60 avec le dessin à part. Méthode 2 retenue, méthode 3 en secours, page d'essai retirée
+- [x] Combat, carte, accueil et invocation dessinés à part, avec retour automatique au dessin dans la page
+- [ ] Point de contrôle : le jeu est fluide sur iPhone en économie d'énergie, et poser un dragon reste immédiat

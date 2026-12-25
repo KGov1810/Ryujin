@@ -1,5 +1,5 @@
 import type { DragonId, Hex } from '@ryujin/sim';
-import type { Game } from '../game.ts';
+import type { Play } from '../theatre/play.ts';
 import { groundOf } from './bestiary.ts';
 import type { Hud } from './hud.ts';
 
@@ -21,7 +21,7 @@ function cardOf({ target }: Event): { dragon: DragonId; button: HTMLButtonElemen
 }
 
 export class Controls {
-  private readonly game: Game;
+  private readonly game: Play;
   private readonly hud: Hud;
   private readonly canvas: HTMLCanvasElement;
   private drag: Drag | null = null;
@@ -29,7 +29,7 @@ export class Controls {
   private readonly fingers = new Map<number, { x: number; y: number }>();
   private travelled = 0;
 
-  constructor(game: Game, hud: Hud, canvas: HTMLCanvasElement) {
+  constructor(game: Play, hud: Hud, canvas: HTMLCanvasElement) {
     this.game = game;
     this.hud = hud;
     this.canvas = canvas;
@@ -46,7 +46,7 @@ export class Controls {
     canvas.addEventListener('pointermove', (event) => this.slide(event));
     canvas.addEventListener('pointerup', (event) => this.lift(event));
     canvas.addEventListener('pointercancel', (event) => this.fingers.delete(event.pointerId));
-    canvas.addEventListener('wheel', (event) => document.body.dataset['screen'] === 'play' && this.game.rig.zoomBy(event.deltaY > 0 ? 0.92 : 1.08), { passive: true });
+    canvas.addEventListener('wheel', (event) => document.body.dataset['screen'] === 'play' && this.game.zoomBy(event.deltaY > 0 ? 0.92 : 1.08), { passive: true });
   }
 
   cancel(): void {
@@ -145,11 +145,11 @@ export class Controls {
     if (this.fingers.size === 2) {
       const other = [...this.fingers].find(([id]) => id !== event.pointerId)![1];
       const old = Math.hypot(before.x - other.x, before.y - other.y);
-      if (old > 0) this.game.rig.zoomBy(Math.hypot(now.x - other.x, now.y - other.y) / old);
-      this.game.rig.drag((now.x - before.x) / 2, (now.y - before.y) / 2);
+      if (old > 0) this.game.zoomBy(Math.hypot(now.x - other.x, now.y - other.y) / old);
+      this.game.drag((now.x - before.x) / 2, (now.y - before.y) / 2);
     } else {
       this.travelled += Math.hypot(now.x - before.x, now.y - before.y);
-      if (this.travelled > TAP_DISTANCE) this.game.rig.drag(now.x - before.x, now.y - before.y);
+      if (this.travelled > TAP_DISTANCE) this.game.drag(now.x - before.x, now.y - before.y);
     }
     this.fingers.set(event.pointerId, now);
   }

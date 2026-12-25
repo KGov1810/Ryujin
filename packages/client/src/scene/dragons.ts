@@ -7,6 +7,7 @@ import { celestial } from './celestial.ts';
 import type { Celestial, Light } from './celestial.ts';
 import { modelOf, readyModel, sculptedIds } from './models.ts';
 import type { Model } from './models.ts';
+import { isCalm } from './motion.ts';
 import { bend, bendsOf, poseOf, setBends, Spring, strikeOf, styles } from './strikes.ts';
 import type { Bends, Necks, Pose, Shape, Strikes } from './strikes.ts';
 import { hexToWorld } from './units.ts';
@@ -91,8 +92,6 @@ export function uploadDragon(id: DragonId, renderer: THREE.WebGLRenderer): boole
   if (model) for (const texture of [model.map, model.mask]) renderer.initTexture(texture);
   return model !== null;
 }
-
-const still = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function shapeOf(id: DragonId, mouth: THREE.Vector3, geometries: readonly THREE.BufferGeometry[]): Shape {
   const box = new THREE.Box3();
@@ -202,14 +201,14 @@ export class DragonView {
   }
 
   aim(point: THREE.Vector3 | null, delay = 0): void {
-    if (still.matches) return;
+    if (isCalm()) return;
     if (point) this.face(point);
     for (const strike of this.strikes) strike.aim(point && delay);
   }
 
   attack(point: THREE.Vector3): void {
     this.face(point);
-    if (!still.matches) for (const strike of this.strikes) strike.fire();
+    if (!isCalm()) for (const strike of this.strikes) strike.fire();
   }
 
   unleash(): void {
@@ -233,7 +232,7 @@ export class DragonView {
     for (const strike of this.strikes) strike.advance(elapsed);
     if (this.sky) {
       this.sky.fury.value = this.rage;
-      if (!still.matches) this.sky.time.value = time + this.rhythm;
+      if (!isCalm()) this.sky.time.value = time + this.rhythm;
     }
     this.breath = Math.sin(time * 2.6 + this.rhythm) * 0.025;
     this.take(this.stances(), this.heading.value);
@@ -252,8 +251,8 @@ export class DragonView {
     const { rage } = this;
     const { gesture } = styles[this.id];
     const whole = poseOf(gesture, stances[0], rage);
-    const pose = still.matches ? { ...poseOf(gesture, 0), pitch: whole.pitch, lift: whole.lift } : whole;
-    const neckAt = (stance: number): number => (stance === stances[0] || still.matches ? pose.neck : poseOf(gesture, stance, rage).neck);
+    const pose = isCalm() ? { ...poseOf(gesture, 0), pitch: whole.pitch, lift: whole.lift } : whole;
+    const neckAt = (stance: number): number => (stance === stances[0] || isCalm() ? pose.neck : poseOf(gesture, stance, rage).neck);
     setBends(this.bends, pose, [pose.neck, neckAt(stances[1]), neckAt(stances[2])]);
     const fall = (this.landing / LANDING) ** 2;
     const lift = fall * 5 + pose.lift;

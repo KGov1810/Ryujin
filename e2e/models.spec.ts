@@ -15,7 +15,7 @@ test('the game plays without the dragon models', async ({ page }) => {
   await page.route('**/models/**', (route) => route.abort());
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await placeOkibi(page);
   expect(errors).toEqual([]);
 });
@@ -25,7 +25,7 @@ test('the security policy lets the dragon models load', async ({ page }) => {
   page.on('console', (message) => {
     if (/Content Security Policy|Model .* is unavailable/.test(message.text())) blocked.push(message.text());
   });
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await page.waitForLoadState('networkidle');
   await placeOkibi(page);
   expect(blocked).toEqual([]);

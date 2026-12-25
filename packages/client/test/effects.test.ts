@@ -179,7 +179,7 @@ it('fetches again the missing files when a fight starts', async () => {
   vi.stubGlobal('document', { readyState: 'loading' });
   const { forestEdge, starterRanks } = await import('@ryujin/sim');
   const { Game } = await import('../src/game.ts');
-  const game = new Game({} as HTMLCanvasElement, forestEdge, { changed: () => undefined, event: () => undefined });
+  const game = new Game({} as HTMLCanvasElement, 1, forestEdge, { changed: () => undefined, event: () => undefined });
   await vi.waitFor(() => expect(console.warn).toHaveBeenCalledWith('The spell pieces are unavailable, spells play without them', expect.any(Error)));
   game.restart(1, starterRanks);
   expect(pieces.mock.calls.filter(([url]) => url === './effects/pieces.glb')).toHaveLength(2);
