@@ -1,6 +1,6 @@
 # Les plaquettes pendant le combat
 
-**État : validé le 25 décembre 2026. Rien n'est encore construit.**
+**État : construit et relu le 25 décembre 2026. Reste un combat sur un vrai iPhone.**
 
 ## Pourquoi
 
@@ -88,3 +88,15 @@ Branche `feat/battle-plaques`, posée sur `feat/wish-plaques`, dont elle reprend
 ## Laissé au constructeur
 
 La hauteur exacte du toit et de la fenêtre pour chaque taille de carte, la place exacte du badge de l'âme, et les teintes du bois laqué tant que le contraste est respecté.
+
+## Résultat
+
+Mesuré le 25 décembre 2026, sur le dernier `main`.
+
+- Types corrects ; 1 871 tests unitaires réussis.
+- 236 tests de navigateur (Chromium, format téléphone) : 235 réussis pendant le passage complet, en quatre parties lancées ensemble. Le dernier (`summon-scenery.spec.ts:235`, le décor de l'invocation) a échoué pendant ce passage et réussi deux fois relancé seul, sans rien changer.
+- Fluidité, sur PC avec le processeur ralenti six fois, neuf dragons dont trois posés, un pouvoir prêt : 60 images par seconde avant et après. Le travail de dessin baisse un peu (peinture 5,1 → 2,5 ms par seconde, carte graphique 31,9 → 27,6).
+- La relecture a trouvé deux défauts, corrigés avec un test : « Dokunuma » dépassait de sa planche entre 351 et 375 px de large avec trois dragons, et un test restait vert sans le bois.
+- Pas encore vérifié : Safari sur un vrai iPhone, et une carte glissée au doigt.
+
+Trois points mineurs restent : sur tablette et ordinateur, le portrait large et bas de cinq dragons coupe certains visages ; l'effet du toucher suit le rectangle de la carte et se voit une demi-seconde dans les coins au-dessus du toit ; une ligne de style ne sert plus.
