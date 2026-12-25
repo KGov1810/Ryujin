@@ -21,7 +21,7 @@ Le bois et le toit disent ce qu'on peut faire :
 | Assez d'énergie pour le poser | Clair, frais | Rouge vif | Portrait en couleur, texte à l'encre sombre |
 | Trop cher | Vieux, gris-brun | Éteint | Portrait presque gris, prix en rouge clair |
 | Choisi | Clair, frais | Rouge vif | Carte levée, lueur de son élément autour |
-| Posé, pouvoir en recharge ou trop cher | Vieux | Éteint | Portrait en couleur, voile et secondes sur le portrait seulement ; prix en rouge clair s'il est trop cher |
+| Posé, pouvoir en recharge ou trop cher | Vieux | Éteint | Voile et secondes sur le portrait seulement ; portrait presque gris et prix en rouge clair s'il est trop cher |
 | Pouvoir prêt | Laqué rouge | Doré | Texte blanc, halo doré qui bat comme aujourd'hui |
 | Pris dans un filet | Vieux | Éteint | Filet sur le portrait, « Libérer » dessous |
 
