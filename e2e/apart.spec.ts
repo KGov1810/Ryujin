@@ -4,7 +4,7 @@ import type { Draw, Player } from '@ryujin/server/protocol';
 import { waitForGame } from './explorer.ts';
 
 const player: Player = { name: 'Lointain', rank: 5, experience: 0, shards: 400, dragons: (['okibi', 'shizuku', 'hibana'] as const).map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, souls: [], won: [[1, 0]] };
-const MOST_DIFFERENT = { home: 0.08, map: 0.01, battle: 0.01 };
+const MOST_DIFFERENT = 0.01;
 
 async function open(page: Page, search = '?debug'): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
@@ -31,6 +31,8 @@ async function dropCard(page: Page, dragon: string, hex: { q: number; r: number 
   await page.mouse.up();
 }
 
+const pictureOf = (page: Page): Promise<Buffer> => page.locator('#scene').screenshot();
+
 function differenceOf(page: Page, one: Buffer, other: Buffer): Promise<number> {
   return page.evaluate(async (pictures) => {
     const [a, b] = await Promise.all(pictures.map(async (data) => {
@@ -46,6 +48,26 @@ function differenceOf(page: Page, one: Buffer, other: Buffer): Promise<number> {
     for (let i = 0; i < a!.length; i += 4) if (Math.abs(a![i]! - b![i]!) + Math.abs(a![i + 1]! - b![i + 1]!) + Math.abs(a![i + 2]! - b![i + 2]!) > 60) different += 1;
     return (different * 4) / a!.length;
   }, [one.toString('base64'), other.toString('base64')]);
+}
+
+async function stillPicture(page: Page): Promise<Buffer> {
+  let last = await pictureOf(page);
+  await expect.poll(async () => {
+    const previous = last;
+    await page.waitForTimeout(700);
+    last = await pictureOf(page);
+    return differenceOf(page, previous, last);
+  }, { timeout: 60_000 }).toBeLessThan(0.001);
+  return last;
+}
+
+async function removeChance(page: Page): Promise<void> {
+  const steady = 'Math.random = () => 0.5;';
+  await page.addInitScript(steady);
+  await page.route('**/assets/worker-*.js', async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({ response, body: `${steady}${await response.text()}` });
+  });
 }
 
 test('a battle drawn by a worker obeys the finger, the pause and the speed', async ({ page }) => {
@@ -110,20 +132,26 @@ test('the sanctuary drawn by a worker welcomes a summon, then gives the terrain 
 
 test('both ways of drawing give the same picture', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const pictures: Buffer[][] = [];
-  for (const search of ['?debug', '?debug&drawing=page']) {
-    await open(page, search);
-    await page.waitForTimeout(3000);
-    const shots = [await page.locator('#scene').screenshot()];
-    await page.getByRole('button', { name: 'Jouer', exact: true }).click();
-    await page.waitForTimeout(2500);
-    shots.push(await page.locator('#scene').screenshot());
-    await page.evaluate(() => window.ryujin!.start(42));
-    await page.waitForTimeout(6000);
-    shots.push(await page.locator('#scene').screenshot());
-    pictures.push(shots);
+  await removeChance(page);
+  const steps: [string, () => Promise<void>][] = [
+    ['home', async () => {}],
+    ['map', () => page.getByRole('button', { name: 'Jouer', exact: true }).click()],
+    ['battle', () => page.evaluate(() => window.ryujin!.start(42))],
+  ];
+  await open(page, '?debug&drawing=page');
+  await page.waitForFunction(() => window.ryujin!.game.stage.scene.children.some(({ quaternion, visible }) => visible && quaternion.w < 0.99));
+  const expected = new Map<string, Buffer>();
+  for (const [screen, go] of steps) {
+    await go();
+    expected.set(screen, await stillPicture(page));
   }
-  for (const [i, [screen, most]] of Object.entries(MOST_DIFFERENT).entries()) expect(await differenceOf(page, pictures[0]![i]!, pictures[1]![i]!), screen).toBeLessThan(most);
+  await page.evaluate(() => sessionStorage.clear());
+  await open(page);
+  expect(page.workers()).toHaveLength(1);
+  for (const [screen, go] of steps) {
+    await go();
+    await expect.poll(async () => differenceOf(page, expected.get(screen)!, await pictureOf(page)), { message: screen, timeout: 60_000 }).toBeLessThan(MOST_DIFFERENT);
+  }
 });
 
 test('the page draws the game itself when the worker does not arrive', async ({ page }) => {
