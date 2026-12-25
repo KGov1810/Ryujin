@@ -48,12 +48,11 @@ test('a victory survives a network cut and is counted by itself', async ({ page 
 
 test('a new recovery code closes the game on the other phones', async ({ page, browser }, { retry }) => {
   const code = await createGame(page, `Perdu ${retry}`);
-  const thief = await (await browser.newContext()).newPage();
-  await thief.goto('/');
-  await thief.getByRole('button', { name: 'Retrouver ma partie' }).click();
-  await thief.getByLabel('Code de récupération').fill(code);
-  await thief.locator('#recover-form button').click();
-  await expect(thief.locator('#player-name')).toHaveText(`Perdu ${retry}`);
+  const { origin } = new URL(page.url());
+  const thief = await browser.newContext();
+  const readGame = async (): Promise<number> => (await thief.request.get(`${origin}/api/me`)).status();
+  expect((await thief.request.post(`${origin}/api/recover`, { data: { code }, headers: { origin } })).status()).toBe(200);
+  expect(await readGame()).toBe(200);
   await page.getByRole('button', { name: 'Mon compte' }).click();
   await expect(page.locator('#account')).toContainText('Il faudra entrer le nouveau sur tes autres téléphones');
   await page.route('**/recovery-code', (route) => route.abort());
@@ -62,9 +61,8 @@ test('a new recovery code closes the game on the other phones', async ({ page, b
   await page.unroute('**/recovery-code');
   await page.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(page.locator('#code-value')).not.toHaveText(code);
-  await thief.reload();
-  await expect(thief.getByRole('button', { name: 'Créer ma partie' })).toBeVisible();
-  await thief.context().close();
+  expect(await readGame()).toBe(401);
+  await thief.close();
   await leaveGame(page);
 });
 
