@@ -130,6 +130,14 @@ describe('a finger on the map', () => {
     expect(towerAt(rayTo(hexToWorld({ q: 1, r: 0 })), [raid], rises)).toBeNull();
   });
 
+  it('passes beside the narrow top of a tall tower', () => {
+    const tall = standOf({ floors: 5 });
+    const top = heightOf(tall, rises) * 0.92;
+    const beside = (x: number): THREE.Vector3 => new THREE.Vector3(x, top, -0.05 - 0.16 * top);
+    expect(towerAt(rayTo(beside(0)), [tall], rises)?.hex).toEqual(tall.hex);
+    expect(towerAt(rayTo(beside(0.45)), [tall], rises)).toBeNull();
+  });
+
   it('finds the nearest of two towers', () => {
     const behind = standOf({ hex: { q: 1, r: -2 }, tower: 'siege' });
     expect(towerAt(rayTo(hexToWorld(behind.hex, 0.2)), [behind, raid], rises)?.hex).toEqual(behind.hex);
@@ -144,7 +152,7 @@ describe('the kit', () => {
 
   it('asks once for the files, and again after a failure', async () => {
     const ask = vi.spyOn(GLTFLoader.prototype, 'loadAsync').mockRejectedValue(new Error('offline'));
-    vi.spyOn(THREE.ImageBitmapLoader.prototype, 'loadAsync').mockResolvedValue({} as never);
+    vi.spyOn(THREE.TextureLoader.prototype, 'loadAsync').mockResolvedValue({} as never);
     await expect(Promise.all([TowerKit.load(), TowerKit.load()])).rejects.toThrow('offline');
     await expect(TowerKit.load()).rejects.toThrow('offline');
     expect(ask).toHaveBeenCalledTimes(2);

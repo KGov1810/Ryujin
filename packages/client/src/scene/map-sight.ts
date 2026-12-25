@@ -3,7 +3,7 @@ import type { Card, Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { plateHeight, plateRatio, rings } from './plates.ts';
-import { floorsOf, towerAt } from './stands.ts';
+import { floorsOf, sanctuaryAt, towerAt } from './stands.ts';
 import type { Rises, Stand } from './stands.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
@@ -109,7 +109,8 @@ export class MapSight {
     const plate = this.plateAt(clientX, clientY, around);
     if (plate) return plate;
     const tower = this.rises && towerAt(ray, around.flatMap((hex) => this.standOf(hex) ?? []), this.rises);
-    if (tower) return tower.hex;
+    const [front] = [tower, sanctuaryAt(ray)].filter((touched) => touched !== null).sort((one, other) => one.distance - other.distance);
+    if (front) return front.hex;
     const point = ray.intersectPlane(this.ground, new THREE.Vector3());
     return point && worldToHex(point.x, point.z);
   }

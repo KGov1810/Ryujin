@@ -105,9 +105,9 @@ export class WorldMap extends MapSight {
     const known = this.won;
     if (!before || known.size !== before.size || [...known].some((key) => !before.has(key))) {
       const gained = gainedSince(before, known);
-      this.past = gained.length > 0 ? this.lands : null;
-      this.gained = new Set(gained);
-      if (this.past) this.unveil.start();
+      if (gained.length > 0 && !this.past) this.unveil.start();
+      this.gained = new Set(gained.length > 0 ? [...this.gained, ...gained] : []);
+      this.past = gained.length > 0 ? (this.past ?? this.lands) : null;
       this.lands = survey(known);
     }
     this.rebuild();
@@ -283,7 +283,7 @@ export class WorldMap extends MapSight {
       sprite.position.copy(plateSpot(hex));
       sprite.center.set(0.5, PLATE.anchor);
       sprite.renderOrder = PLATE_ORDER;
-      plates.push({ hex, sprite, ratio: plateRatio(card), isNew: past !== null && past.placeAt(hex) !== kind });
+      plates.push({ hex, sprite, ratio: plateRatio(card), isNew: past !== null && !isMarked(hex, past.placeAt(hex)) });
     }
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
     this.replaceTiles([...tiles, ...plates.map(({ sprite }) => sprite)]);

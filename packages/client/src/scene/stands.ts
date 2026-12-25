@@ -1,3 +1,4 @@
+import { SANCTUARY } from '@ryujin/sim';
 import type { Hex, ThreatId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { hexToWorld } from './units.ts';
@@ -15,6 +16,11 @@ export interface Stand {
   hasRule: boolean;
 }
 
+export interface Touched {
+  hex: Hex;
+  distance: number;
+}
+
 export interface Piece {
   part: PartName;
   matrix: THREE.Matrix4;
@@ -29,6 +35,9 @@ const SET_BACK = 0.05;
 const BANNER = { x: -0.45, z: 0.29 };
 const TORCH = { x: 0.22, z: 0.45 };
 const HALF = { tower: 0.5, den: 0.55 };
+const GATE = new THREE.Box3(new THREE.Vector3(-0.66, 0, -0.37), new THREE.Vector3(0.66, 1.17, -0.15));
+const DRAGONS = new THREE.Box3(new THREE.Vector3(-0.93, 0, -0.1), new THREE.Vector3(0.93, 0.95, 0.76));
+const SANCTUARY_BOXES = [GATE, DRAGONS];
 
 export function floorsOf(difficulty: number): number {
   return 1 + LAST_OF_FLOOR.filter((last) => difficulty > last).length;
@@ -81,22 +90,30 @@ export function piecesOf(stand: Stand, rises: Rises): Piece[] {
   return pieces;
 }
 
-export function towerAt(ray: THREE.Ray, stands: readonly Stand[], rises: Rises): { hex: Hex; distance: number } | null {
-  const upright = (point: THREE.Vector3): THREE.Vector3 => point.setZ(point.z + LEAN * point.y);
-  const from = upright(ray.origin.clone());
-  const along = upright(ray.direction.clone());
-  const straight = new THREE.Ray(from, along);
-  const box = new THREE.Box3();
+function nearest(ray: THREE.Ray, boxes: readonly THREE.Box3[]): number | null {
   const met = new THREE.Vector3();
-  let nearest: { hex: Hex; distance: number } | null = null;
+  const distances = boxes.flatMap((box) => (ray.intersectBox(box, met) ? [met.distanceTo(ray.origin) / ray.direction.length()] : []));
+  return distances.length > 0 ? Math.min(...distances) : null;
+}
+
+export function towerAt(ray: THREE.Ray, stands: readonly Stand[], rises: Rises): Touched | null {
+  const upright = (point: THREE.Vector3): THREE.Vector3 => point.setZ(point.z + LEAN * point.y);
+  const straight = new THREE.Ray(upright(ray.origin.clone()), upright(ray.direction.clone()));
+  let touched: Touched | null = null;
   for (const stand of stands) {
-    const half = stand.tower === 'den' ? HALF.den : HALF.tower;
     const foot = footOf(stand.hex);
-    box.min.set(foot.x - half, 0, foot.z - half);
-    box.max.set(foot.x + half, heightOf(stand, rises), foot.z + half);
-    if (!straight.intersectBox(box, met)) continue;
-    const distance = met.distanceTo(from);
-    if (!nearest || distance < nearest.distance) nearest = { hex: stand.hex, distance };
+    const { levels, top } = levelsOf(stand, rises);
+    const boxes = levels.map(({ at, width }, i) => {
+      const half = (stand.tower === 'den' ? HALF.den : HALF.tower) * width;
+      return new THREE.Box3(new THREE.Vector3(foot.x - half, at, foot.z - half), new THREE.Vector3(foot.x + half, levels[i + 1]?.at ?? top, foot.z + half));
+    });
+    const distance = nearest(straight, boxes);
+    if (distance !== null && (!touched || distance < touched.distance)) touched = { hex: stand.hex, distance };
   }
-  return nearest;
+  return touched;
+}
+
+export function sanctuaryAt(ray: THREE.Ray): Touched | null {
+  const distance = nearest(ray, SANCTUARY_BOXES);
+  return distance === null ? null : { hex: SANCTUARY, distance };
 }
