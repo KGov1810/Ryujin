@@ -1,14 +1,15 @@
 import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Recording, Souls } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
 import * as THREE from 'three';
+import { Board } from './board.ts';
 import { biomeOf } from './scene/biomes.ts';
-import { CameraRig } from './scene/camera.ts';
 import type { Insets } from './scene/camera.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
 import { HexHighlight } from './scene/highlight.ts';
 import { modelOf, releaseDragonModels } from './scene/models.ts';
+import { isCalm } from './scene/motion.ts';
 import { Nets } from './scene/nets.ts';
 import { reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
@@ -20,7 +21,7 @@ import type { Shot } from './scene/strikes.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
-import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
+import { hexToWorld, toWorld } from './scene/units.ts';
 import { walkOf } from './scene/walk.ts';
 import { WorldMap } from './scene/worldmap.ts';
 import { Zones } from './scene/zones.ts';
@@ -30,27 +31,21 @@ const MAX_CATCH_UP = 0.25;
 const CELL = 1.732;
 const FOG_DISTANCE = 0.74;
 const HUNTER_HAND = 1.6;
-const BODY_HEIGHT = 0.8;
 const FULL_HEAT = 200;
 const STRUCK_HEIGHT = 0.8;
 const BUSY_TEAM = 4;
 const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 export interface GameListener {
   changed(battle: Battle): void;
   event(event: BattleEvent): void;
 }
 
-export class Game {
+export class Game extends Board {
   readonly stage: Stage;
-  readonly rig: CameraRig;
   readonly map: WorldMap;
-  battle: Battle;
-  recording: Recording = [];
   speed = 1;
   paused = true;
-  private level: Level;
   private readonly listener: GameListener;
   private readonly arena = new THREE.Group();
   private terrain: Terrain;
@@ -73,13 +68,11 @@ export class Game {
   private time = 0;
   private previousFrame = 0;
 
-  constructor(canvas: HTMLCanvasElement, level: Level, listener: GameListener) {
-    this.level = level;
+  constructor(canvas: HTMLCanvasElement, density: number, level: Level, listener: GameListener) {
+    super(level);
     this.listener = listener;
-    this.stage = new Stage(canvas);
+    this.stage = new Stage(canvas, density);
     this.map = new WorldMap(biomeOf(level));
-    this.rig = new CameraRig(level);
-    this.battle = createBattle(level, 1);
     this.effects.onPieces = (geometries) => this.zones.fill(geometries);
     this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
     this.effects.onQuake = (at, reach, seconds) => {
@@ -143,15 +136,6 @@ export class Game {
     this.rig.fit(width, height, insets);
     this.map.resize(width, height, insets.bottom, insets.right);
     this.setFog();
-  }
-
-  hexAt(clientX: number, clientY: number): Hex | null {
-    const point = this.rig.groundPoint(clientX, clientY);
-    return point && worldToHex(point.x, point.z);
-  }
-
-  dragonAt(hex: Hex): DragonId | null {
-    return this.battle.dragons.find((d) => d.hex.q === hex.q && d.hex.r === hex.r)?.id ?? null;
   }
 
   aim(dragon: DragonId, hex: Hex | null): PlacementCheck {
@@ -227,21 +211,6 @@ export class Game {
     return check;
   }
 
-  isHeld(dragon: DragonId): boolean {
-    return this.battle.dragons.some((d) => d.id === dragon && d.held > 0);
-  }
-
-  heldNear(clientX: number, clientY: number, reach: number): DragonId | null {
-    let best: { dragon: DragonId; away: number } | null = null;
-    for (const { id, hex, held } of this.battle.dragons) {
-      if (held === 0) continue;
-      const { x, y } = this.rig.toScreen(hexToWorld(hex, this.rise(hex) + BODY_HEIGHT));
-      const away = Math.hypot(x - clientX, y - clientY);
-      if (away <= reach && (!best || away < best.away)) best = { dragon: id, away };
-    }
-    return best?.dragon ?? null;
-  }
-
   freeDragon(dragon: DragonId): boolean {
     if (!this.isHeld(dragon)) return false;
     this.commands.push({ type: 'free', dragon });
@@ -256,10 +225,6 @@ export class Game {
     return true;
   }
 
-  screenOf(hex: Hex): { x: number; y: number } {
-    return this.rig.toScreen(hexToWorld(hex));
-  }
-
   skip(ticks: number): void {
     for (let i = 0; i < ticks && this.battle.status === 'running'; i++) this.advance();
   }
@@ -270,7 +235,7 @@ export class Game {
     const visible = Math.min(elapsed, 0.05);
     this.time += visible;
     if (this.map.object.visible) {
-      this.map.update(visible, this.time, calm.matches);
+      this.map.update(visible, this.time, isCalm());
       this.stage.render(this.map.camera, elapsed);
       return;
     }
@@ -287,10 +252,10 @@ export class Game {
     if (uploaded >= 0) this.unuploaded.splice(uploaded, 1);
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
-    if (!calm.matches) this.terrain.update(this.time);
+    if (!isCalm()) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const [id, view] of this.views) this.views.set(id, view.renewed());
-    if (!calm.matches) this.aimDragons();
+    if (!isCalm()) this.aimDragons();
     for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);

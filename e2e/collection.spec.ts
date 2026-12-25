@@ -33,7 +33,7 @@ const marks = (page: Page) => page.locator('#dossier-marks i').evaluateAll((all)
 
 async function openCollection(page: Page, served: Player = player): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: served }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.getByRole('button', { name: 'Collection' }).click();
   await expect(page.locator('#gallery-count')).toHaveText(`${served.dragons.length} sur ${dragonIds.length}`);

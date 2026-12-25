@@ -13,7 +13,7 @@ const asked = new URLSearchParams(location.search);
 const won = Number(asked.get('won') ?? 60);
 const zoom = Number(asked.get('zoom') ?? 24);
 const report = document.querySelector<HTMLElement>('#report')!;
-const stage = new Stage(document.querySelector<HTMLCanvasElement>('#scene')!);
+const stage = new Stage(document.querySelector<HTMLCanvasElement>('#scene')!, window.devicePixelRatio);
 const map = new WorldMap(biomes.forest);
 stage.applyBiome(biomes.forest);
 stage.scene.add(map.object);

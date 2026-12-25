@@ -13,13 +13,17 @@ export class Stage {
   private readonly sun = new THREE.DirectionalLight();
   private readonly backdrop = new Backdrop();
   private readonly dimmer = new Dimmer([this.shade, this.sun]);
+  readonly size = { width: 1, height: 1 };
   isStill = false;
   isBlank = true;
-  private readonly quality = new Quality(Math.min(window.devicePixelRatio, 2));
-  private readonly asideQuality = new Quality(this.quality.ratio);
-  private current = this.quality;
+  private readonly quality: Quality;
+  private readonly asideQuality: Quality;
+  private current: Quality;
 
-  constructor(canvas: HTMLCanvasElement) {
+  constructor(canvas: HTMLCanvasElement, density: number) {
+    this.quality = new Quality(Math.min(density, 2));
+    this.asideQuality = new Quality(this.quality.ratio);
+    this.current = this.quality;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(this.quality.ratio);
     this.renderer.shadowMap.enabled = true;
@@ -75,6 +79,7 @@ export class Stage {
   }
 
   resize(width: number, height: number): void {
+    Object.assign(this.size, { width, height });
     this.renderer.setSize(width, height, false);
     this.isBlank = true;
   }
@@ -114,6 +119,10 @@ export class Stage {
 
   get framesPerSecond(): number {
     return this.current.framesPerSecond;
+  }
+
+  get isCapped(): boolean {
+    return this.current.isCapped;
   }
 
   get sharpness(): number {

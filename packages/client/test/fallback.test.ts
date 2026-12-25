@@ -140,7 +140,7 @@ it('leaves no released model on screen when a fight starts', async () => {
   const { forestEdge, sameRank } = await import('@ryujin/sim');
   const { Game } = await import('../src/game.ts');
   const { readyModel } = await import('../src/scene/models.ts');
-  const game = new Game({} as HTMLCanvasElement, forestEdge, { changed: () => undefined, event: () => undefined });
+  const game = new Game({} as HTMLCanvasElement, 1, forestEdge, { changed: () => undefined, event: () => undefined });
   const drawn = (): THREE.BufferGeometry[] => {
     const geometries: THREE.BufferGeometry[] = [];
     game.stage.scene.traverse((node) => {

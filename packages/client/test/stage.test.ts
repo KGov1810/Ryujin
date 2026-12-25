@@ -29,22 +29,19 @@ function capped(stage: Stage, frames: number, before: () => void = () => {}): nu
 }
 
 it('skips three drawings to recognise a phone that saves its battery, then draws every frame', () => {
-  vi.stubGlobal('window', { devicePixelRatio: 2 });
-  const stage = new Stage(new EventTarget() as HTMLCanvasElement);
+  const stage = new Stage(new EventTarget() as HTMLCanvasElement, 2);
   expect(capped(stage, 300)).toBe(3);
   expect(capped(stage, 300)).toBe(0);
   expect(stage.sharpness).toBe(2);
 });
 
 it('never leaves a cleared picture empty', () => {
-  vi.stubGlobal('window', { devicePixelRatio: 2 });
-  const stage = new Stage(new EventTarget() as HTMLCanvasElement);
+  const stage = new Stage(new EventTarget() as HTMLCanvasElement, 2);
   expect(capped(stage, 300, () => void (stage.isBlank = true))).toBe(0);
 });
 
 it('draws at once when another scene takes the picture', () => {
-  vi.stubGlobal('window', { devicePixelRatio: 2 });
-  const stage = new Stage(new EventTarget() as HTMLCanvasElement);
+  const stage = new Stage(new EventTarget() as HTMLCanvasElement, 2);
   const camera = new THREE.PerspectiveCamera();
   let skipped = 0;
   for (let frame = 0; frame < 300 && skipped === 0; frame++) skipped = capped(stage, 1);
@@ -56,8 +53,7 @@ it('draws at once when another scene takes the picture', () => {
 });
 
 it('keeps the terrain sharp after a slow scene was drawn aside', () => {
-  vi.stubGlobal('window', { devicePixelRatio: 2 });
-  const stage = new Stage(new EventTarget() as HTMLCanvasElement);
+  const stage = new Stage(new EventTarget() as HTMLCanvasElement, 2);
   const camera = new THREE.PerspectiveCamera();
   for (let frame = 0, elapsed = 1 / 20; frame < 150; frame++) {
     drawn = 0;

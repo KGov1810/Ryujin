@@ -14,6 +14,7 @@ export default defineConfig({
   expect: { timeout: 15_000 },
   retries: process.env['CI'] ? 1 : 0,
   workers: 1,
+  fullyParallel: true,
   use: { baseURL: `http://localhost:${port}`, screenshot: 'only-on-failure' },
   webServer: {
     command: `npm run dev -w packages/server -- --port ${port} --persist-to ${state} --var INVITE_CODE:${INVITATION}`,

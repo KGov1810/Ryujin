@@ -1,6 +1,7 @@
 import type { Card, Effort, ThreatId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
+import { createBoard } from './pictures.ts';
 
 export interface PlateLook {
   fill: string;
@@ -83,8 +84,7 @@ export function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
   const key = `${rank}:${name}`;
   const known = flags.get(key);
   if (known) return known;
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width: FLAG.width, height: FLAG.height });
+  const canvas = createBoard(FLAG.width, FLAG.height);
   const pen = canvas.getContext('2d')!;
   pen.beginPath();
   pen.roundRect(4, 4, FLAG.width - 8, 58, 14);
@@ -122,8 +122,7 @@ export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE
   const { fill, ink, border, opacity } = plateLook(card, effort, isReachable);
   const { height } = PLATE;
   const width = Math.round(height * plateRatio(card));
-  const canvas = document.createElement('canvas');
-  Object.assign(canvas, { width, height });
+  const canvas = createBoard(width, height);
   const pen = canvas.getContext('2d')!;
   pen.beginPath();
   pen.roundRect(PLATE.border / 2, PLATE.border / 2, width - PLATE.border, height - PLATE.border, PLATE.corner);

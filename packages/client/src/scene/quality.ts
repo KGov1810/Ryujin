@@ -29,6 +29,7 @@ function looksFrom(ratio: number): readonly [Look, ...Look[]] {
 }
 
 export class Quality {
+  isCapped = false;
   private readonly looks: readonly [Look, ...Look[]];
   private level = 0;
   private averageFrame = 1 / 60;
@@ -70,7 +71,10 @@ export class Quality {
       this.settling -= elapsed;
       return false;
     }
-    if (this.averageFrame <= SLOW_FRAME) this.tolerated = SLOW_FRAME;
+    if (this.averageFrame <= SLOW_FRAME) {
+      this.tolerated = SLOW_FRAME;
+      this.isCapped = false;
+    }
     if (this.averageFrame <= this.tolerated) {
       this.suspected = false;
       this.trial = undefined;
@@ -97,6 +101,7 @@ export class Quality {
     this.probes = undefined;
     const screen = Math.min(...probes);
     if (screen <= SLOW_FRAME) return this.lighten();
+    this.isCapped = true;
     this.tolerated = screen * MARGIN;
     return false;
   }

@@ -2,6 +2,7 @@ import { starterIds } from '@ryujin/sim';
 import type { DragonId, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { isPage, loadPicture } from './pictures.ts';
 
 export type HunterName = Exclude<EnemyKind, 'glider'>;
 export type ModelName = DragonId | HunterName;
@@ -35,7 +36,7 @@ const ready = new Map<ModelName, HunterModel & Partial<Model>>();
 const loading = new Set<ModelName>();
 
 async function picture(url: string): Promise<THREE.Texture> {
-  const texture = await new THREE.TextureLoader().loadAsync(url);
+  const texture = await loadPicture(url);
   texture.flipY = false;
   texture.anisotropy = 4;
   return texture;
@@ -84,5 +85,5 @@ export function releaseDragonModels(team: readonly DragonId[]): void {
   }
 }
 
-if (document.readyState === 'complete') firstNames.forEach(download);
+if (!isPage || document.readyState === 'complete') firstNames.forEach(download);
 else window.addEventListener('load', () => firstNames.forEach(download), { once: true });

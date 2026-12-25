@@ -25,7 +25,7 @@ const longest = {
 
 async function openHome(page: Page, isMember = true): Promise<void> {
   if (isMember) await page.route('**/api/me', (route) => route.fulfill({ json: player }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('body')).toHaveAttribute('data-account', isMember ? 'member' : 'guest');
 }
@@ -74,7 +74,8 @@ function problemsOf(page: Page, selector: string): Promise<{ problems: string[];
         measured += 1;
         const range = document.createRange();
         range.selectNodeContents(button);
-        const words = [...range.getClientRects()].filter((word) => word.width > 0);
+        const shortened = button.querySelector('#map-name')?.getBoundingClientRect();
+        const words = [...range.getClientRects()].filter((word) => word.width > 0).map(({ left, right, top, bottom, height }) => ({ left, right: Math.min(right, shortened?.right ?? right), top, bottom, height }));
         const sides = style.borderImageWidth.replace(/calc\((.*?)\)/g, '$1').split(' ').map(Number.parseFloat);
         const [corner, base] = [sides[0]!, sides[2] ?? sides[0]!];
         const lip = Number.parseFloat(style.borderImageOutset.split(' ')[2] ?? '0');

@@ -28,7 +28,7 @@ function freeCell(card: Card): Hex {
 async function openAs(page: Page, player: Player, friends: Friend[]): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: friends }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await expect(page.locator('#player-name')).toHaveText(player.name);
   await openMap(page);
 }
@@ -54,7 +54,7 @@ test('a den announces its boss on the map', async ({ page }) => {
 });
 
 test('the net of the boss is removed with a tap on the dragon or on its card', async ({ page }) => {
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.evaluate(({ card, cell }) => {
     const ryujin = window.ryujin!;

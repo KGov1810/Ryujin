@@ -1,5 +1,5 @@
-import { describeCard, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex, STARTING_TEAM } from '@ryujin/sim';
-import type { Card, Hex } from '@ryujin/sim';
+import { effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
+import type { Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
@@ -11,27 +11,22 @@ import type { Veil } from './dusk.ts';
 import { distanceToLine } from './ground.ts';
 import type { Marks } from './ground.ts';
 import { Lands } from './lands.ts';
-import type { Place } from './lands.ts';
+import { cardOf, isMarked, MapSight, PLATE, plateSpot } from './map-sight.ts';
+import type { Place } from './map-sight.ts';
 import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
-import { FLAG_RATIO, flagHeight, flagOf, plateHeight, plateOf, plateRatio, rings } from './plates.ts';
-import { floorsOf, topOf, towerAt, TowerKit } from './towers.ts';
-import type { Stand } from './towers.ts';
+import { FLAG_RATIO, flagHeight, flagOf, plateHeight, plateOf, plateRatio } from './plates.ts';
+import { topOf } from './stands.ts';
+import type { Stand } from './stands.ts';
+import { TowerKit } from './towers.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 import { gainedSince, Unveil } from './unveil.ts';
 
 const VIEW_RADIUS = 10;
 const BREADTH = { perAspect: 11.2, margin: 4.8 };
-const PLATE = { radius: 9, before: 0.45, height: 0.05, anchor: 0.7, order: 8, finger: 5 };
+const PLATE_ORDER = 8;
 const FLAG = { above: 0.15, alone: 0.7, order: 9 };
-const TILT = 0.84;
-const EDGE = 48;
-const HEADER = 110;
-const MIN_DISTANCE = 9;
-const MAX_DISTANCE = 24;
-const KNOWN_REACH = 5.2;
 const treesAt: Record<Place, number> = { home: 0, won: 5, open: 6, far: 6, hidden: 0 };
-const WON_GLOW = '#ffb648';
 const RULE_GLOW = '#a45cff';
 const RING_HEIGHT = 0.08;
 const GLOW = { height: 0.06, before: 0.5 };
@@ -39,15 +34,6 @@ const FRONT = { depth: 0.18, width: 0.45 };
 const PATH_ROOM = 0.2;
 const FAR_JUMP = 4;
 const ROCK_TINT = new THREE.Color('#5d6377');
-const cards = new Map<string, Card>();
-
-function cardOf(hex: Hex): Card {
-  const key = hexKey(hex);
-  const card = cards.get(key) ?? describeCard(hex);
-  cards.set(key, card);
-  return card;
-}
-
 const isOpenWith = (won: ReadonlySet<string>, hex: Hex): boolean => isReachable(hex, (cell) => won.has(hexKey(cell)));
 
 const survey = (won: ReadonlySet<string>): Lands =>
@@ -77,28 +63,15 @@ interface Flames {
   lit: readonly { at: number; full: THREE.Matrix4 }[];
 }
 
-export class WorldMap {
+export class WorldMap extends MapSight {
   readonly object = new THREE.Group();
-  readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
   private readonly biome: Biome;
   private readonly tiles = new THREE.Group();
   private readonly flags = new THREE.Group();
   private friends: readonly Friend[] = [];
   private readonly choice = choiceRing();
   private plates: readonly Plate[] = [];
-  private stands: readonly Stand[] = [];
-  private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-  private readonly raycaster = new THREE.Raycaster();
-  private readonly target = new THREE.Vector3();
-  private readonly wanted = new THREE.Vector3();
-  private readonly size = { width: 1, height: 1 };
-  private distance = 19;
-  private rank = 1;
-  private team = STARTING_TEAM;
-  private lift = 0;
-  private wantedLift = 0;
-  private margin = 0;
-  private won: ReadonlySet<string> | null = null;
+  private isExplored = false;
   private lands = survey(new Set());
   private past: Lands | null = null;
   private gained: ReadonlySet<string> = new Set();
@@ -115,29 +88,26 @@ export class WorldMap {
   private breadth = 0;
 
   constructor(biome: Biome) {
+    super();
     this.biome = biome;
     this.object.add(this.skirt, this.tiles, this.choice, this.flags);
     this.object.visible = false;
   }
 
-  get reach(): number {
-    return this.distance;
-  }
-
-  placeAt(hex: Hex): Place {
+  override placeAt(hex: Hex): Place {
     return this.lands.placeAt(hex);
   }
 
-  explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
-    this.rank = rank;
-    this.team = team;
-    const known = new Set(won.map(([q, r]) => hexKey({ q, r })));
-    if (!this.won || known.size !== this.won.size || [...known].some((key) => !this.won!.has(key))) {
-      const gained = gainedSince(this.won, known);
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
+    const before = this.isExplored ? this.won : null;
+    super.explore(won, rank, team);
+    this.isExplored = true;
+    const known = this.won;
+    if (!before || known.size !== before.size || [...known].some((key) => !before.has(key))) {
+      const gained = gainedSince(before, known);
       this.past = gained.length > 0 ? this.lands : null;
       this.gained = new Set(gained);
       if (this.past) this.unveil.start();
-      this.won = known;
       this.lands = survey(known);
     }
     this.rebuild();
@@ -149,13 +119,14 @@ export class WorldMap {
       const kit = await TowerKit.load();
       if (this.kit) return;
       this.kit = kit;
+      this.rises = kit.rises;
       this.rebuild();
     } catch (error) {
       console.warn('The towers of the map did not load', error);
     }
   }
 
-  welcome(friends: readonly Friend[]): void {
+  override welcome(friends: readonly Friend[]): void {
     this.friends = friends.filter(({ hex }) => hex !== null);
     this.raiseFlags();
   }
@@ -168,8 +139,8 @@ export class WorldMap {
       const floor = crowd.get(hexKey(hex)) ?? 0;
       crowd.set(hexKey(hex), floor + 1);
       const flag = new THREE.Sprite(flagOf(friend));
-      const stand = this.kit && this.standOf(hex, this.placeAt(hex));
-      flag.position.copy(stand ? topOf(stand, this.kit!.rises) : hexToWorld(hex, FLAG.alone));
+      const stand = this.rises && this.standOf(hex);
+      flag.position.copy(stand ? topOf(stand, this.rises!) : hexToWorld(hex, FLAG.alone));
       if (stand) flag.position.y += FLAG.above;
       flag.center.set(0.5, -0.12 - floor * 0.72);
       flag.renderOrder = FLAG.order;
@@ -182,35 +153,18 @@ export class WorldMap {
     const pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.size.height;
     const flag = pixel * flagHeight;
     for (const { scale } of this.flags.children) scale.set(flag * FLAG_RATIO, flag, 1);
-    const plate = pixel * plateHeight(this.distance, this.size.height);
+    const plate = pixel * plateHeight(this.reach, this.size.height);
     for (const { sprite, ratio } of this.plates) sprite.scale.set(plate * ratio, plate, 1);
   }
 
-  openPlaces(): Hex[] {
-    const known = [SANCTUARY, ...this.wonPlaces()];
-    const open = new Map(known.flatMap(neighbors).filter((hex) => this.placeAt(hex) === 'open').map((hex) => [hexKey(hex), hex]));
-    return [...open.values()];
-  }
-
-  select(hex: Hex | null): void {
+  override select(hex: Hex | null): void {
     this.selected = hex;
     this.choice.visible = hex !== null;
     if (hex) this.choice.position.copy(hexToWorld(hex, RING_HEIGHT));
   }
 
-  glideTo(hex: Hex, instantly = false): void {
-    this.wanted.copy(hexToWorld(hex));
-    if (!instantly) return;
-    this.target.copy(this.wanted);
-    this.lift = this.wantedLift;
-  }
-
-  resize(width: number, height: number, bottom: number, right = 0): void {
-    Object.assign(this.size, { width, height });
-    this.wantedLift = bottom / height;
-    this.margin = right / width;
-    this.camera.aspect = width / height;
-    this.camera.updateProjectionMatrix();
+  override resize(width: number, height: number, bottom: number, right = 0): void {
+    super.resize(width, height, bottom, right);
     this.scaleSigns();
     if (this.breadth > 0 && this.neededBreadth() > this.breadth) this.rebuild();
   }
@@ -219,62 +173,15 @@ export class WorldMap {
     return this.camera.aspect * BREADTH.perAspect + BREADTH.margin;
   }
 
-  drag(dx: number, dy: number): void {
-    const scale = (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.distance) / this.size.height;
-    const next = this.wanted.clone().add(new THREE.Vector3(-dx * scale, 0, (-dy * scale) / Math.sin(TILT)));
-    if (this.distanceToKnown(next) <= Math.max(KNOWN_REACH, this.distanceToKnown(this.wanted))) this.wanted.copy(next);
-    this.target.copy(this.wanted);
-  }
-
-  zoomBy(factor: number): void {
-    this.distance = THREE.MathUtils.clamp(this.distance / factor, MIN_DISTANCE, MAX_DISTANCE);
+  override zoomBy(factor: number): void {
+    super.zoomBy(factor);
     this.scaleSigns();
-  }
-
-  hexAt(clientX: number, clientY: number): Hex | null {
-    const pointer = new THREE.Vector2((clientX / this.size.width) * 2 - 1, 1 - (clientY / this.size.height) * 2);
-    this.raycaster.setFromCamera(pointer, this.camera);
-    const { ray } = this.raycaster;
-    const signed = this.plateAt(clientX, clientY) ?? (this.kit && towerAt(ray, this.stands, this.kit.rises));
-    if (signed) return signed.hex;
-    const point = ray.intersectPlane(this.ground, new THREE.Vector3());
-    return point && worldToHex(point.x, point.z);
-  }
-
-  private plateAt(clientX: number, clientY: number): Plate | null {
-    const height = plateHeight(this.distance, this.size.height);
-    let nearest: { plate: Plate; depth: number } | null = null;
-    for (const plate of this.plates) {
-      const at = plate.sprite.position.clone().project(this.camera);
-      const x = ((at.x + 1) / 2) * this.size.width;
-      const y = ((1 - at.y) / 2) * this.size.height + height * (PLATE.anchor - 0.5);
-      if (Math.abs(clientX - x) > (height * plate.ratio) / 2 + PLATE.finger || Math.abs(clientY - y) > height / 2 + PLATE.finger) continue;
-      if (!nearest || at.z < nearest.depth) nearest = { plate, depth: at.z };
-    }
-    return nearest?.plate ?? null;
-  }
-
-  screenOf(hex: Hex): { x: number; y: number } {
-    const p = hexToWorld(hex).project(this.camera);
-    return { x: ((p.x + 1) / 2) * this.size.width, y: ((1 - p.y) / 2) * this.size.height };
-  }
-
-  isInView(hex: Hex): boolean {
-    const { x, y } = this.screenOf(hex);
-    return x > EDGE && x < this.size.width * (1 - this.margin) - EDGE && y > HEADER && y < this.size.height * (1 - this.wantedLift) - EDGE;
   }
 
   update(elapsed: number, time: number, still = false): void {
     if (!still) breeze.value = time;
     if (this.isDrawn) this.clearOutdated();
-    this.target.lerp(this.wanted, Math.min(1, elapsed * 7));
-    this.lift += (this.wantedLift - this.lift) * Math.min(1, elapsed * 7);
-    const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.distance;
-    const focus = this.target.z + (this.lift * half) / Math.sin(TILT);
-    const middle = this.target.x + this.margin * half * this.camera.aspect;
-    this.camera.position.set(middle, Math.sin(TILT) * this.distance, focus + Math.cos(TILT) * this.distance);
-    this.camera.lookAt(middle, 0, focus);
-    this.camera.updateMatrixWorld();
+    this.glide(elapsed);
     (this.choice.material as THREE.MeshBasicMaterial).opacity = still ? 1 : 0.85 + Math.sin(time * 4) * 0.15;
     if (this.past) this.drawBack(elapsed, still);
     if (this.building) {
@@ -320,28 +227,6 @@ export class WorldMap {
       return [{ at, full }];
     });
     return { mesh, lit };
-  }
-
-  private standOf(hex: Hex, kind: Place): Stand | null {
-    if (kind === 'home' || kind === 'hidden') return null;
-    const { difficulty, threat, rule, den } = cardOf(hex);
-    if (kind === 'far' && !den) return { hex, tower: 'siege', floors: 2, glow: null, isWon: false, hasRule: false };
-    const isWon = kind === 'won';
-    const glow = isWon ? WON_GLOW : rings[effortOf(difficulty, this.rank, this.team)];
-    return { hex, tower: den ? 'den' : threat, floors: floorsOf(difficulty), glow, isWon, hasRule: kind === 'open' && rule !== null };
-  }
-
-  private distanceToKnown(point: THREE.Vector3): number {
-    let nearest = point.distanceTo(hexToWorld(SANCTUARY));
-    for (const hex of this.wonPlaces()) nearest = Math.min(nearest, point.distanceTo(hexToWorld(hex)));
-    return nearest;
-  }
-
-  private wonPlaces(): Hex[] {
-    return [...(this.won ?? [])].map((key) => {
-      const [q, r] = key.split(',').map(Number);
-      return { q: q!, r: r! };
-    });
   }
 
   private clearOutdated(): void {
@@ -391,19 +276,17 @@ export class WorldMap {
     if (this.kit) tiles.push(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
     const plates: Plate[] = [];
     for (const { hex, kind } of cells) {
-      if ((kind !== 'open' && kind !== 'far') || hexDistance(hex, this.center) > PLATE.radius) continue;
+      if (!isMarked(hex, kind) || hexDistance(hex, this.center) > PLATE.radius) continue;
       const card = cardOf(hex);
-      if (kind === 'far' && !card.den) continue;
       const sprite = new THREE.Sprite(plateOf(card, effortOf(card.difficulty, this.rank, this.team), kind === 'open'));
       sprite.name = `plate ${hexKey(hex)}`;
-      sprite.position.copy(hexToWorld(hex, PLATE.height)).z += PLATE.before;
+      sprite.position.copy(plateSpot(hex));
       sprite.center.set(0.5, PLATE.anchor);
-      sprite.renderOrder = PLATE.order;
+      sprite.renderOrder = PLATE_ORDER;
       plates.push({ hex, sprite, ratio: plateRatio(card), isNew: past !== null && past.placeAt(hex) !== kind });
     }
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);
     this.replaceTiles([...tiles, ...plates.map(({ sprite }) => sprite)]);
-    this.stands = stands;
     this.plates = plates;
     this.flames = this.flamesOf(tiles, stands);
     this.glows = glows;

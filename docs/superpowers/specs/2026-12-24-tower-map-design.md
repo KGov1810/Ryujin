@@ -101,6 +101,14 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 - **Chargement :** les modèles arrivent à l'ouverture de la carte. En attendant, ou s'ils ne viennent pas, les plaques sont là et la carte se joue normalement.
 - **Mouvements réduits :** la brume est immobile, et une tour gagnée est allumée tout de suite.
 
+### Avec le dessin à part
+
+Depuis que Kévin dessine la 3D dans un worker, la carte existe en deux exemplaires : `WorldMap` dessine dans le worker, et `MapSight` répond au doigt dans la page.
+
+- La règle du toucher (plaque, puis tour, puis sol) est dans `MapSight`, donc la même des deux côtés.
+- La page ne charge pas les modèles. Le worker lui envoie la hauteur des pièces (`rises`) quand les tours sont là. Avant ce message, seuls les plaques et le sol répondent.
+- La géométrie des tours est dans `stands.ts`, séparée du chargement des modèles (`towers.ts`), pour garder la page légère.
+
 ## Limites
 
 - **Poids :** 800 Ko au maximum pour les cinq tours. Le démarrage du jeu ne change pas.

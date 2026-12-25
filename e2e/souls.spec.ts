@@ -69,7 +69,7 @@ async function openAs(page: Page, player: Player): Promise<Server> {
     server.player = { ...server.player, rank, sealed: server.player.sealed + Number(soul) };
     return route.fulfill({ json: { won: true, challenge: true, soul, experience: 58, shards: 22, player: server.player } });
   });
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   return server;
 }

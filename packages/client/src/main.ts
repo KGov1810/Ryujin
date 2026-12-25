@@ -12,7 +12,10 @@ import type { Ticket } from '@ryujin/server/protocol';
 import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
-import { Game } from './game.ts';
+import type { Game } from './game.ts';
+import { openShow } from './theatre/open.ts';
+import type { Show } from './theatre/play.ts';
+import type { Theatre } from './theatre/theatre.ts';
 import { Atlas } from './ui/atlas.ts';
 import { groundOf } from './ui/bestiary.ts';
 import { Collection } from './ui/collection.ts';
@@ -21,7 +24,7 @@ import { Controls } from './ui/controls.ts';
 import { DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Equipment } from './ui/equipment.ts';
-import { Hero } from './ui/hero.ts';
+import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
 import { explain, explainOutcome } from './ui/messages.ts';
@@ -37,7 +40,7 @@ import type { Drill } from './ui/training.ts';
 
 declare global {
   interface Window {
-    ryujin?: { game: Game; atlas: Atlas; scenery: Scenery; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
+    ryujin?: { game: Game; atlas: Atlas; scenery: Theatre['sanctuary']; start(seed: number, ranks?: Ranks): void; preview(hex: Hex): void };
   }
 }
 
@@ -73,7 +76,11 @@ async function testPhone(): Promise<void> {
   button.disabled = false;
 }
 
-function boot(): void {
+function measure({ game, rates: { framesPerSecond, sharpness, isStill } }: Show): void {
+  setText(element('meter'), `${framesPerSecond} i/s, netteté ×${sharpness.toFixed(2)}${isStill ? ', décor fixe' : ''}, ${game.battle.enemies.length} ennemis`);
+}
+
+async function boot(): Promise<void> {
   const debug = new URLSearchParams(location.search).has('debug');
   const canvas = element<HTMLCanvasElement>('scene');
 
@@ -93,7 +100,7 @@ function boot(): void {
     },
   });
 
-  const game = new Game(canvas, forestEdge, {
+  const theatre = await openShow(canvas, forestEdge, {
     changed: (battle) => {
       hud.update(battle);
       document.body.dataset['status'] = battle.status;
@@ -105,10 +112,16 @@ function boot(): void {
       if (event.type === 'power') hud.say(`${dragons[event.dragon].power.name} !`, 1100);
       if (event.type === 'end') finish(event.status);
     },
+    lost: () => {
+      document.body.classList.add('is-loading');
+      pauseBattle();
+      window.setTimeout(reloadIfLost, RESTORE_DELAY);
+    },
+    sanctuary: (state) => scenery.show(state),
   });
+  const { game } = theatre;
 
   const controls = new Controls(game, hud, canvas);
-  const hero = new Hero(game);
   const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
   const picker = new SoulPicker();
   const training = new Training(picker, (chosen) => {
@@ -196,7 +209,7 @@ function boot(): void {
   }
 
   function reloadIfLost(): void {
-    if (!game.stage.isLost) return;
+    if (!theatre.isLost) return;
     if (!document.hidden) return location.reload();
     document.addEventListener('visibilitychange', () => window.setTimeout(reloadIfLost, RESTORE_DELAY), { once: true });
   }
@@ -333,15 +346,10 @@ function boot(): void {
     if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')), spaceBeside(element('sheet')));
   }).observe(element('sheet'));
   document.addEventListener('visibilitychange', () => document.hidden && pauseBattle());
-  canvas.addEventListener('webglcontextlost', () => {
-    document.body.classList.add('is-loading');
-    pauseBattle();
-    window.setTimeout(reloadIfLost, RESTORE_DELAY);
-  });
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
   if (debug) {
-    window.ryujin = { game, atlas, get scenery() { return scenery; }, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, { seed }), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, { card: describeCard(hex), seed: 1 }) };
+    window.ryujin = { game: game as Game, atlas, scenery: (theatre as Theatre).sanctuary, start: (seed, ranks = starterRanks) => start(forestEdge, ranks, { seed }), preview: (hex) => start(levelOf(describeCard(hex)), starterRanks, { card: describeCard(hex), seed: 1 }) };
     element('meter').hidden = false;
   }
 
@@ -358,7 +366,7 @@ function boot(): void {
   }, (error) => hud.say(explainOutcome(error), 8000));
   const profile = new Profile(account, show);
   const summon = new Summon(account);
-  const scenery = new Scenery(game, summon);
+  const scenery = new Scenery(summon);
   const hoard = new Hoard(account);
   const equipment = new Equipment(account, picker);
   const collection = new Collection(account, equipment, openSummon);
@@ -367,15 +375,10 @@ function boot(): void {
   window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));
   void document.fonts.ready.then(layout);
 
-  let previous = 0;
   function loop(now: number): void {
-    if (!scenery.frame(now) && !summon.hidesTheScene && !hoard.hidesTheScene) {
-      game.frame(now);
-      hero.update(Math.min((now - previous) / 1000, 0.05), now / 1000);
-    }
-    previous = now;
-    if (document.body.classList.contains('is-loading') && !game.stage.isLost) document.body.classList.remove('is-loading');
-    if (debug) setText(element('meter'), `${game.stage.framesPerSecond} i/s, netteté ×${game.stage.sharpness.toFixed(2)}${game.stage.isStill ? ', décor fixe' : ''}, ${game.battle.enemies.length} ennemis`);
+    theatre.update(now, { hero: heroRoom(), summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
+    if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) document.body.classList.remove('is-loading');
+    if (debug) measure(theatre);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
@@ -384,9 +387,9 @@ function boot(): void {
 watchButtons(document.body);
 element('check').addEventListener('click', () => void testPhone());
 
-function launch(): void {
+async function launch(): Promise<void> {
   try {
-    boot();
+    await boot();
   } catch (error) {
     console.error(error);
     document.body.classList.remove('is-loading');
@@ -395,4 +398,4 @@ function launch(): void {
   }
 }
 
-requestAnimationFrame(() => window.setTimeout(launch));
+requestAnimationFrame(() => window.setTimeout(() => void launch()));

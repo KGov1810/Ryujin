@@ -2,9 +2,9 @@ import { hexDistance, hexKey, neighbors, SANCTUARY } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import type { Mark } from './ground.ts';
+import type { Place } from './map-sight.ts';
 import { hexToWorld, worldToHex } from './units.ts';
 
-export type Place = 'home' | 'won' | 'open' | 'far' | 'hidden';
 export type Trail = [number, number][];
 
 interface Cell {

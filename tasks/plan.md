@@ -39,6 +39,17 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Images à jour :** portraits, modèles, effets et symboles sont vérifiés à chaque chargement (`no-cache` dans `_headers`). Un nouveau dessin se voit tout de suite, et un fichier inchangé ne se télécharge pas deux fois.
 - **Écrans :** deux âmes identiques se valent, donc `stockOf` les regroupe. Il n'y a jamais plus de 15 lignes.
 
+### Dessin à part
+
+- **Pourquoi :** en économie d'énergie, l'iPhone limite une page à 30 images par seconde, mais pas un dessin fait dans un worker. Mesuré sur l'iPhone du joueur : 24 images contre 58.
+- **Un seul moteur :** `Theatre` réunit le combat, la carte, le dragon de l'accueil et le sanctuaire. Il tourne dans un worker, ou dans la page si le worker ne peut pas dessiner. `openShow` choisit.
+- **Qui décide :** le moteur garde le vrai combat et l'enregistrement que juge le serveur. La page garde une copie (`RemoteGame`) pour répondre tout de suite au doigt, avec les mêmes règles et la même caméra (`Board`, `MapSight`).
+- **Échanges :** `orders.ts` décrit les ordres de la page et les réponses du moteur. Un numéro de manche écarte les nouvelles du combat d'avant.
+- **Rythme :** `Pace` suit les images du worker. Si le téléphone les limite aussi, il passe à une horloge à 60 images par seconde.
+- **Position à l'écran :** la page mesure les textes et les boutons, et envoie la place du dragon de l'accueil et du sanctuaire (`View`).
+- **Dans `scene/`, pas de `window` ni de `document` :** ils n'existent pas dans un worker. Passer par `isCalm`, `loadPicture` et `createBoard`.
+- **Essais :** `?drawing=page` force le dessin dans la page. Les parties automatiques qui regardent dans le moteur s'en servent.
+
 ## Force des 15 âmes
 
 Écart de victoires en points, avec un seul porteur.

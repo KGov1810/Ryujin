@@ -4,6 +4,7 @@ import { around, between, FULL_TURN, pick, spread } from './casts/chance.ts';
 import { Crystals } from './crystals.ts';
 import type { CrystalElement } from './crystals.ts';
 import { isCalm } from './motion.ts';
+import { loadPicture } from './pictures.ts';
 import { Pieces } from './pieces.ts';
 import { Ribbons } from './ribbons.ts';
 import { Rings } from './rings.ts';
@@ -65,7 +66,7 @@ export class Effects {
   }
 
   private async loadGround(): Promise<void> {
-    const picture = await new THREE.TextureLoader().loadAsync(GROUND);
+    const picture = await loadPicture(GROUND);
     Object.assign(picture, { flipY: false, format: THREE.RedFormat, anisotropy: 4 });
     this.rings.paint(picture);
   }

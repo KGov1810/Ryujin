@@ -16,7 +16,7 @@ async function openFromIcon(page: Page, { height, top }: Phone): Promise<void> {
   await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true, configurable: true }));
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
-  await page.goto('/?debug');
+  await page.goto('/?debug&drawing=page');
   await waitForGame(page);
 }
 

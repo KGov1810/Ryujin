@@ -3,7 +3,7 @@ import type { Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { FAR } from '../src/scene/ground.ts';
 import { Lands } from '../src/scene/lands.ts';
-import type { Place } from '../src/scene/lands.ts';
+import type { Place } from '../src/scene/map-sight.ts';
 import { hexToWorld } from '../src/scene/units.ts';
 
 const won = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: -1 }];

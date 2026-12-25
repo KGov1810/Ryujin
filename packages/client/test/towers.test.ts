@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { discard } from '../src/scene/decor.ts';
-import { floorsOf, heightOf, piecesOf, towerAt, TowerKit } from '../src/scene/towers.ts';
-import type { PartName, Stand, TowerId } from '../src/scene/towers.ts';
+import { floorsOf, heightOf, piecesOf, towerAt } from '../src/scene/stands.ts';
+import type { PartName, Stand, TowerId } from '../src/scene/stands.ts';
+import { TowerKit } from '../src/scene/towers.ts';
 import { hexToWorld } from '../src/scene/units.ts';
 
 const folder = new URL('../public/towers/', import.meta.url);

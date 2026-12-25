@@ -30,10 +30,10 @@ function landsOf(won: Won): { open: Hex[]; far: Hex[] } {
   return { open, far };
 }
 
-async function openHome(page: Page, player: Player): Promise<void> {
+async function openHome(page: Page, player: Player, drawing = '&drawing=page'): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
-  await page.goto('/?debug');
+  await page.goto(`/?debug${drawing}`);
   await expect(page.locator('#player-name')).toHaveText(player.name);
 }
 
@@ -179,7 +179,7 @@ const spotOf = (page: Page, hex: Hex, [x, y, z]: [number, number, number]): Prom
     for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
     const { map } = window.ryujin!.game;
     map.glideTo(cell, true);
-    map.update(0, 0);
+    map.glide(0);
     const point = map.camera.position.clone().set((cell.q + cell.r / 2) * 1.732 + shift[0]!, shift[1]!, cell.r * 1.5 + shift[2]!);
     const eye = map.camera.position;
     const along = eye.y / (eye.y - point.y);
@@ -327,4 +327,17 @@ test('the towers come back after the phone took its graphics away', async ({ pag
   expect(await countOf(page, 'horde-crown')).toBeGreaterThan(0);
   const after = await colorAt(page, spot);
   for (const channel of [0, 1, 2]) expect(Math.abs(after[channel]! - before[channel]!)).toBeLessThan(0.06);
+});
+
+test('towers drawn by a worker answer the finger too', async ({ page }) => {
+  await openHome(page, playerWith(east), '');
+  expect(page.workers()).toHaveLength(1);
+  await openMap(page);
+  await expect.poll(() => page.evaluate(() => window.ryujin!.game.map.rises?.has('siege-crown') ?? false), { timeout: 30_000 }).toBe(true);
+  await page.evaluate(() => window.ryujin!.game.map.glideTo({ q: 0, r: 0 }, true));
+  await page.waitForTimeout(500);
+  const { x, y, under } = await spotOf(page, tall, [0, 1.05, -0.2]);
+  expect(under).not.toBe('5,0');
+  await page.locator('#scene').click({ position: { x, y } });
+  await expect(page.locator('#sheet-level')).toContainText('Difficulté 5');
 });
