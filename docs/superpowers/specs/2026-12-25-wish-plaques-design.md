@@ -1,6 +1,6 @@
 # Les plaquettes de vœux
 
-**État : à valider. Rien n'est construit.**
+**État : validé le 25 décembre 2026. Rien n'est encore construit.**
 
 ## Pourquoi
 
