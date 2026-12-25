@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { createGame, openMap, winCard } from './explorer.ts';
+import { createGame, leaveGame, openMap, winCard } from './explorer.ts';
+import { INVITATION } from './invitation.ts';
 
 test('a victory is rewarded and the game follows its player to another phone', async ({ page, browser }, { retry }) => {
   const name = `Kévin ${retry}`;
@@ -30,20 +31,59 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await otherPhone.close();
 });
 
-test('a victory survives a network cut', async ({ page, context }, { retry }) => {
+test('a victory survives a network cut and is counted by itself', async ({ page }, { retry }) => {
   await createGame(page, `Tunnel ${retry}`);
   await openMap(page);
   await page.route('**/finish', (route) => route.abort());
   await winCard(page);
   await expect(page.locator('#gains-text')).toContainText('Pas de réseau');
   await page.unroute('**/finish');
-  await context.setOffline(true);
-  await context.setOffline(false);
+  await expect(page.locator('#gains-shards')).toHaveText('+12');
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#player-shards')).toHaveText('12');
   await page.reload();
   await expect(page.locator('#player-shards')).toHaveText('12');
+});
+
+test('a new recovery code closes the game on the other phones', async ({ page, browser }, { retry }) => {
+  const code = await createGame(page, `Perdu ${retry}`);
+  const thief = await (await browser.newContext()).newPage();
+  await thief.goto('/');
+  await thief.getByRole('button', { name: 'Retrouver ma partie' }).click();
+  await thief.getByLabel('Code de récupération').fill(code);
+  await thief.locator('#recover-form button').click();
+  await expect(thief.locator('#player-name')).toHaveText(`Perdu ${retry}`);
+  await page.getByRole('button', { name: 'Mon compte' }).click();
+  await expect(page.locator('#account')).toContainText('Il faudra entrer le nouveau sur tes autres téléphones');
+  await page.route('**/recovery-code', (route) => route.abort());
+  await page.getByRole('button', { name: 'Nouveau code' }).click();
+  await expect(page.locator('#account-error')).toContainText('Ton ancien code ne marche peut-être plus');
+  await page.unroute('**/recovery-code');
+  await page.getByRole('button', { name: 'Nouveau code' }).click();
+  await expect(page.locator('#code-value')).not.toHaveText(code);
+  await thief.reload();
+  await expect(thief.getByRole('button', { name: 'Créer ma partie' })).toBeVisible();
+  await thief.context().close();
+  await leaveGame(page);
+});
+
+test('an account whose answer was lost keeps its place and shows its code', async ({ page, context }, { retry }) => {
+  await page.route('**/api/join', async (route) => {
+    await route.fetch();
+    await context.clearCookies();
+    await route.abort();
+  }, { times: 1 });
+  const name = `Coupure ${retry}`;
+  await page.goto(`/?debug&drawing=page#invitation=${INVITATION}`);
+  await page.getByLabel('Pseudo').fill(name);
+  await page.locator('#join-form button').click();
+  await expect(page.locator('#join-error')).toContainText('Le serveur ne répond pas');
+  await page.locator('#join-form button').click();
+  await expect(page.locator('#code-value')).toHaveText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
+  await page.getByRole('button', { name: 'C’est noté' }).click();
+  await expect(page.locator('#player-name')).toHaveText(name);
+  await leaveGame(page);
 });
 
 test('the game reconnects by itself when the server answers again', async ({ page }) => {

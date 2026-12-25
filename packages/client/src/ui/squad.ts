@@ -1,6 +1,7 @@
 import { dragonIds, dragons, levelOf, MAX_RANK, rarities, teamSize } from '@ryujin/sim';
 import type { Card, DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
+import { recall, retain } from '../session.ts';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { noticeOf, ruleTexts } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
@@ -46,7 +47,7 @@ export function costWarning(team: readonly DragonId[], startEnergy: number): str
 }
 
 function readChoice(): DragonId[] | null {
-  const stored = sessionStorage.getItem(CHOICE_KEY);
+  const stored = recall(CHOICE_KEY);
   return stored ? (stored.split(',') as DragonId[]) : null;
 }
 
@@ -123,8 +124,7 @@ export class Squad {
 
   private remember(choice: DragonId[] | null): void {
     this.choice = choice;
-    if (choice) sessionStorage.setItem(CHOICE_KEY, choice.join());
-    else sessionStorage.removeItem(CHOICE_KEY);
+    retain(CHOICE_KEY, choice && choice.join());
   }
 
   private get picked(): DragonId[] {

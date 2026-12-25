@@ -1,6 +1,7 @@
 import type { DragonProgress, ErrorCode, FinishRequest, OpenRequest, Player, RecycleRequest, SummonRequest } from '@ryujin/server/protocol';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Account, RECONNECTION_DELAY } from '../src/account.ts';
+import type { ServerError } from '../src/account.ts';
 import { Collection } from '../src/ui/collection.ts';
 import { Equipment } from '../src/ui/equipment.ts';
 import { Hoard } from '../src/ui/hoard.ts';
@@ -442,7 +443,33 @@ it('tells the player when an update drops a kept victory', async () => {
   expect(server.finished).toEqual([{ rules: 'OLD', recording: [] }]);
   expect(JSON.parse(storage.get('ryujin.pending')!)).toEqual([]);
   expect(dropped).toHaveBeenCalledOnce();
-  const error: unknown = dropped.mock.calls[0]![0];
-  expect(explainOutcome(error)).toBe('Ta victoire n’a pas pu être comptée\u00a0: le jeu a été mis à jour. Tu peux rejouer la carte.');
+  const [battle, error] = dropped.mock.calls[0] as [string, ServerError];
+  expect(battle).toBe('battle');
+  expect(explainOutcome(error)).toBe('Ta victoire n’a pas pu être comptée : le jeu a été mis à jour. Tu peux rejouer la carte.');
   expect(explain(error)).toContain('Recharge la page');
+});
+
+it('forgets a kept request whose number is not whole, or that has no owner', async () => {
+  for (const broken of [{ id: 'kept', count: 1.5, owner: 'Kévin' }, { id: 'kept', count: '1', owner: 'Kévin' }, { id: 7, count: 1, owner: 'Kévin' }, { id: 'kept', count: 1 }]) {
+    storage.set('ryujin.summon', JSON.stringify(broken));
+    const account = new Account(() => {}, () => {});
+    await account.load();
+    expect(account.pendingSummon).toBeNull();
+  }
+});
+
+it('shows the code of a new account after the sheet of a dragon that is missing', async () => {
+  const account: Account = new Account(() => collection.update(), () => {});
+  const collection = new Collection(account, new Equipment(account, {} as SoulPicker), () => {});
+  server.player = { ...playerOf(), dragons: [okibi(0, 0), { ...okibi(0, 0), id: 'sango' }] };
+  await account.load();
+  part('gallery-shelves').children[1]!.querySelector('.shelf-tiles').children[4]!.dispatchEvent(new Event('click'));
+  expect(part('dossier-name').textContent).toBe('Sango');
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+  server.player = playerOf();
+  await account.load();
+  expect(error).not.toHaveBeenCalled();
+  error.mockRestore();
+  click('dossier-summon');
+  expect([part('dossier').hidden, part('gallery').hidden]).toEqual([true, false]);
 });

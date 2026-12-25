@@ -61,7 +61,7 @@ export async function callSlowly(path: string, cookie: string, body: unknown, me
   return { status: response.status, body: await response.json() };
 }
 
-export const join = (name: string, invite = INVITE) => call<Welcome>('/api/join', { body: { name, invite } });
+export const join = (name: string, invite = INVITE, id?: string) => call<Welcome>('/api/join', { body: { name, invite, id } });
 export const me = (cookie: string) => call<Player>('/api/me', { method: 'GET', cookie });
 export const friends = (cookie: string) => call<Friend[]>('/api/friends', { method: 'GET', cookie });
 export const startBattle = (cookie: string, hex: unknown = FIRST, { team = starterIds, rules = RULES }: { team?: unknown; rules?: string } = {}) => call<Ticket>('/api/battles', { cookie, body: { rules, hex, team } });
@@ -87,4 +87,5 @@ export async function query<T extends Record<string, Cell>>(sql: string, ...valu
   return storage.exec<T>(sql, ...values);
 }
 
+export const warnings = (): string[] => server.getLogs().filter(({ level }) => level === 'warn').map(({ message }) => message);
 export const restartRealm = (): Promise<void> => server.getWorker().evictDurableObject('Realm', REALM);

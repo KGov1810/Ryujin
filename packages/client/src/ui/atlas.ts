@@ -10,6 +10,7 @@ const TAP_DISTANCE = 10;
 
 export class Atlas {
   private readonly map: MapSight;
+  private readonly canvas: HTMLCanvasElement;
   private readonly fingers = new Map<number, { x: number; y: number }>();
   private card: Card | null = null;
   private rank = 1;
@@ -19,6 +20,7 @@ export class Atlas {
 
   constructor(map: MapSight, canvas: HTMLCanvasElement, explore: (card: Card) => void) {
     this.map = map;
+    this.canvas = canvas;
     element('explore').addEventListener('click', () => this.card && explore(this.card));
     element('map-friends').addEventListener('click', () => this.toggleFriends());
     canvas.addEventListener('pointerdown', (event) => this.touch(event));
@@ -144,6 +146,7 @@ export class Atlas {
   private touch(event: PointerEvent): void {
     if (!this.isShown()) return;
     this.toggleFriends(false);
+    this.canvas.setPointerCapture(event.pointerId);
     this.fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     this.travelled = this.fingers.size === 1 ? 0 : TAP_DISTANCE + 1;
   }

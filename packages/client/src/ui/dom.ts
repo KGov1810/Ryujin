@@ -22,8 +22,11 @@ export function createButton(className: string, choose: () => void): HTMLButtonE
   return button;
 }
 
+export const typeset = (text: string): string => text.replace(/ (?=[%:;!?»])/g, '\u00a0').replaceAll('« ', '«\u00a0');
+
 export function setText(target: HTMLElement, value: string): void {
-  if (target.textContent !== value) target.textContent = value;
+  const text = typeset(value);
+  if (target.textContent !== text) target.textContent = text;
 }
 
 export function setLabel(target: HTMLElement, value: string): void {

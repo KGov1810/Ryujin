@@ -63,13 +63,13 @@ export class Quality {
     return Math.round(1 / this.averageFrame);
   }
 
-  update(elapsed: number): boolean {
-    if (elapsed > HIDDEN_TAB) return false;
+  update(elapsed: number): void {
+    if (elapsed > HIDDEN_TAB) return;
     if (this.probes) return this.probe(this.probes, elapsed);
     this.averageFrame += (elapsed - this.averageFrame) * (elapsed / SMOOTHING_SECONDS);
     if (this.settling > 0) {
       this.settling -= elapsed;
-      return false;
+      return;
     }
     if (this.averageFrame <= SLOW_FRAME) {
       this.tolerated = SLOW_FRAME;
@@ -82,58 +82,56 @@ export class Quality {
       return this.sharpen(elapsed);
     }
     this.eased = 0;
-    if (this.isAtBest) return false;
+    if (this.isAtBest) return;
     if (!this.trial && !this.suspected) {
       this.suspected = true;
       this.settling = SETTLING_SECONDS;
-      return false;
+      return;
     }
     if (!this.trial && this.tolerated === SLOW_FRAME) {
       this.probes = [];
-      return false;
+      return;
     }
-    return this.lighten();
+    this.lighten();
   }
 
-  private probe(probes: number[], elapsed: number): boolean {
+  private probe(probes: number[], elapsed: number): void {
     probes.push(elapsed);
-    if (probes.length < PROBES) return false;
+    if (probes.length < PROBES) return;
     this.probes = undefined;
     const screen = Math.min(...probes);
     if (screen <= SLOW_FRAME) return this.lighten();
     this.isCapped = true;
     this.tolerated = screen * MARGIN;
-    return false;
   }
 
-  private lighten(): boolean {
+  private lighten(): void {
     this.trial ??= { level: this.level, frame: this.averageFrame };
     if (this.level === this.looks.length - 1) return this.conclude(this.trial);
     if (this.sharpened) this.patience = Math.min(PATIENCE.last, this.patience * 2);
     this.sharpened = false;
-    return this.change(this.level + 1);
+    this.change(this.level + 1);
   }
 
-  private sharpen(elapsed: number): boolean {
+  private sharpen(elapsed: number): void {
     this.eased = this.averageFrame <= this.tolerated * EASE ? this.eased + elapsed : 0;
-    if (this.level <= 1 || this.eased < this.patience) return false;
+    if (this.level <= 1 || this.eased < this.patience) return;
     this.sharpened = true;
-    return this.change(this.level - 1);
+    this.change(this.level - 1);
   }
 
-  private conclude(trial: Trial): boolean {
+  private conclude(trial: Trial): void {
     this.trial = undefined;
     this.suspected = false;
     this.isAtBest = trial.level === this.level || this.averageFrame < trial.frame * 0.9;
-    if (this.isAtBest) return false;
+    if (this.isAtBest) return;
     this.tolerated = this.averageFrame * MARGIN;
-    return this.change(trial.level);
+    this.change(trial.level);
   }
 
-  private change(level: number): boolean {
+  private change(level: number): void {
     this.level = level;
     this.settling = SETTLING_SECONDS;
     this.eased = 0;
-    return true;
   }
 }

@@ -1,9 +1,10 @@
 import { CHALLENGE_EXPERIENCE, experienceToNext, GROWTH_PER_RANK, MAX_RANK } from '@ryujin/sim';
 import type { Progress } from '@ryujin/sim';
 import type { Outcome, Player } from '@ryujin/server/protocol';
-import type { Account } from '../account.ts';
+import { ServerError } from '../account.ts';
+import type { Account, Verdict } from '../account.ts';
 import { element, setText } from './dom.ts';
-import { explain, explainOutcome } from './messages.ts';
+import { disputed, explain, explainOutcome, explainRenewal } from './messages.ts';
 import { chanceText } from './soul-offers.ts';
 import { formatCount } from './summon-texts.ts';
 
@@ -50,7 +51,7 @@ export class Profile {
       await account.recover(String(form.get('code')));
       show('home');
     });
-    element('renew').addEventListener('click', () => void this.attempt('account-error', async () => this.revealCode(await account.renewRecoveryCode())));
+    element('renew').addEventListener('click', () => void this.attempt('account-error', async () => this.revealCode(await account.renewRecoveryCode()), explainRenewal));
     element('copy').addEventListener('click', () => void this.copyCode());
     element('erase').addEventListener('click', () => this.confirmErase());
     window.addEventListener('hashchange', () => this.openInvitation());
@@ -64,44 +65,41 @@ export class Profile {
     if (player && document.body.dataset['screen'] === 'join' && !element<HTMLInputElement>('join-name').value) this.show('home');
   }
 
-  showOutcome(before: Player, outcome: Outcome | null): void {
-    const gains = element('gains');
-    gains.hidden = false;
-    gains.dataset['state'] = outcome ? 'ready' : 'waiting';
-    setText(element('gains-challenge'), outcome ? (outcome.challenge ? `Défi réussi : +${CHALLENGE_EXPERIENCE} % d’expérience` : 'Défi manqué') : '');
-    if (!outcome) {
-      setText(element('gains-text'), 'Pas de réseau : ta victoire est gardée et partira dès que possible.');
-      return;
-    }
-    const { experience, shards, player, soul } = outcome;
+  waitForOutcome(): void {
+    this.showNews('Vérification de ta victoire…');
+  }
+
+  showVerdict(before: Player | null, verdict: Verdict): void {
+    if (verdict instanceof ServerError) return this.showNews(explainOutcome(verdict));
+    if (!verdict.won) return this.showNews(disputed);
+    this.showGains(before, verdict);
+  }
+
+  hideOutcome(): void {
+    element('gains').hidden = true;
+  }
+
+  private showNews(news: string): void {
+    element('gains').hidden = false;
+    element('gains').dataset['state'] = 'waiting';
+    setText(element('gains-challenge'), '');
+    setText(element('gains-text'), news);
+  }
+
+  private showGains(before: Player | null, { experience, shards, player, soul, challenge }: Outcome): void {
+    const promoted = before !== null && player.rank > before.rank;
+    const start = !before || promoted ? 0 : shareOf(before);
+    element('gains').hidden = false;
+    element('gains').dataset['state'] = 'ready';
+    setText(element('gains-challenge'), challenge ? `Défi réussi : +${CHALLENGE_EXPERIENCE} % d’expérience` : 'Défi manqué');
     setText(element('gains-experience'), `+${experience}`);
     setText(element('gains-shards'), `+${shards}`);
     element('gains-soul').hidden = !soul;
     setText(element('gains-odds'), chanceText);
     setText(element('gains-luck'), soul || experience === 0 ? '' : `Pas d’âme cette fois (${chanceText}).`);
-    const promoted = player.rank > before.rank;
     setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
-    const bar = element('gains-bar');
-    bar.style.transition = 'none';
-    bar.style.setProperty('--share', String(promoted ? 0 : shareOf(before)));
-    void bar.offsetWidth;
-    bar.style.transition = '';
-    bar.style.setProperty('--share', String(shareOf(player)));
-  }
-
-  waitForOutcome(): void {
-    element('gains').hidden = false;
-    element('gains').dataset['state'] = 'waiting';
-    setText(element('gains-challenge'), '');
-    setText(element('gains-text'), 'Vérification de ta victoire…');
-  }
-
-  failOutcome(error: unknown): void {
-    setText(element('gains-text'), explainOutcome(error));
-  }
-
-  hideOutcome(): void {
-    element('gains').hidden = true;
+    element('gains-bar').style.setProperty('--start', String(start));
+    element('gains-bar').style.setProperty('--share', String(shareOf(player)));
   }
 
   private openInvitation(): void {
@@ -174,13 +172,13 @@ export class Profile {
     });
   }
 
-  private async attempt(target: string, action: () => Promise<void>): Promise<void> {
+  private async attempt(target: string, action: () => Promise<void>, tell = explain): Promise<void> {
     const output = element(target);
     setText(output, '');
     try {
       await action();
     } catch (error) {
-      setText(output, explain(error));
+      setText(output, tell(error));
     }
   }
 }

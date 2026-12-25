@@ -54,7 +54,7 @@ async function openAs(page: Page, player: Player): Promise<Server> {
   await page.route('**/api/battles', (route) => {
     const { hex, team } = route.request().postDataJSON() as StartRequest;
     const ticket: Ticket = {
-      id: 'battle',
+      id: crypto.randomUUID(),
       seed: 7,
       hex,
       ranks: Object.fromEntries(team.map((id) => [id, 9])),

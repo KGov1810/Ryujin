@@ -28,6 +28,7 @@ const SPARE_ENERGY = 12;
 const GOOD_CELLS = 6;
 const CALM = 2;
 const REACTION = 20;
+const MOVE_EVERY = 400;
 const CAREFUL_ORDER: readonly DragonId[] = ['hibana', 'okibi', 'shizuku'];
 const RECRUITS: readonly DragonId[] = ['sango', 'inazuma', 'kurogane', 'ryusei', 'kazan', 'nichirin'];
 const RANKS_PER_FUSION = 25;
@@ -135,16 +136,24 @@ function freeHeld(battle: Battle): Command[] {
   return held ? [{ type: 'free', dragon: held.id }] : [];
 }
 
+function moveFirst(battle: Battle, waiting: Plan): Command[] {
+  const [first] = battle.dragons;
+  if (!first) return [];
+  waiting.push({ dragon: first.id, hex: first.hex });
+  return [{ type: 'retreat', dragon: first.id }];
+}
+
 export interface Habits {
   powers: boolean;
   calls?: boolean;
+  moves?: boolean;
   frees?: boolean;
   ranks?: Ranks;
   fusions?: Fusions;
   souls?: Souls;
 }
 
-export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, frees = true, ranks = starterRanks, fusions = {}, souls = {} }: Habits): { battle: Battle; recording: Recording } {
+export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, moves = false, frees = true, ranks = starterRanks, fusions = {}, souls = {} }: Habits): { battle: Battle; recording: Recording } {
   const battle = createBattle(level, seed, ranks, fusions, souls);
   const recording: Recording = [];
   const waiting = [...plan];
@@ -152,6 +161,7 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
     const next = waiting.findIndex(({ dragon, hex }) => canPlace(battle, dragon, hex) === 'ok');
     let commands = frees ? freeHeld(battle) : [];
     if (commands.length === 0 && next >= 0) commands = [{ type: 'place', ...waiting.splice(next, 1)[0]! }];
+    else if (commands.length === 0 && moves && waiting.length === 0 && battle.tick % MOVE_EVERY === 0) commands = moveFirst(battle, waiting);
     else if (commands.length === 0 && powers && waiting.length === 0) commands = choosePower(battle);
     if (calls && commands.length === 0 && battle.enemies.length <= CALM && canCall(battle)) commands = [{ type: 'call' }];
     for (const command of commands) recording.push({ tick: battle.tick, command });

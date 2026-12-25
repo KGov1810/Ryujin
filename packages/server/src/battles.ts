@@ -1,4 +1,4 @@
-import { describeCard, gainExperience, isDragonId, isReachable, isSoulFound, parseHex, parseRecording, rewardOf, RULES, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
+import { describeCard, formatFingerprint, gainExperience, isDragonId, isReachable, isSoulFound, parseHex, parseRecording, rewardOf, RULES, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
 import type { DragonId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
 import { growDragon, replayExpedition } from './expedition.ts';
 import type { Expedition } from './expedition.ts';
@@ -9,7 +9,7 @@ import type { Row } from './schema.ts';
 import { randomBelow, randomSeed } from './secrets.ts';
 import { giveSealedSoul } from './souls.ts';
 
-const KEPT_BATTLES = 20;
+const KEPT_BATTLES = 200;
 
 interface ExpeditionRow extends Row {
   q: number;
@@ -78,6 +78,7 @@ export class Battles {
     const { hex } = expedition;
     const battle = replayExpedition(expedition, recording);
     const won = battle.status === 'won';
+    if (!won) console.warn(`Battle ${id} was sent as a victory but replays as ${battle.status} at wave ${battle.wave} (${formatFingerprint(battle.fingerprint)})`);
     return this.storage.transactionSync(() => {
       const fresh = won && this.canExplore(player, hex);
       const result: Result = fresh ? { won, soul: isSoulFound(randomBelow), ...rewardOf(describeCard(hex), battle) } : { ...NOTHING, won };

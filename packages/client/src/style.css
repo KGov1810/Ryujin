@@ -215,12 +215,12 @@ button.chip { transition: transform 120ms var(--press), filter 120ms var(--press
 #goals [data-state='met'] { background: #2f7d4c; }
 #goals [data-state='failed'] { background: rgb(30 34 51 / 0.6); color: #c3c9d6; text-decoration: line-through; }
 
-#map-friends { position: absolute; top: 56px; right: 0; height: 40px; color: #8fe6e0; font-size: 19px; }
+#map-friends { position: absolute; top: 56px; right: 0; height: 44px; color: #8fe6e0; font-size: 19px; }
 
 #friends {
   position: absolute;
   z-index: 1;
-  inset: calc(var(--safe-top) + 114px) 12px auto auto;
+  inset: calc(var(--safe-top) + 118px) 12px auto auto;
   width: min(calc(100vw - 24px), 300px);
   max-height: 46vh;
   margin: 0;
@@ -820,6 +820,12 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 #gains-open { flex: none; width: auto; min-height: 46px; padding-inline: 12px; }
 #gains-luck { margin-top: 6px; font-size: 16px; line-height: 1.2; color: #c3c9d6; text-wrap: balance; }
 #gains-luck:empty { display: none; }
+
+#gains-bar { transition: none; animation: gains-bar 900ms 200ms var(--press) both; }
+
+@keyframes gains-bar {
+  0% { transform: scaleX(var(--start, 0)); }
+}
 
 @keyframes gains-soul {
   0% { opacity: 0; transform: translateY(12px); }

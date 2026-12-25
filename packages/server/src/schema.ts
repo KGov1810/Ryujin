@@ -76,6 +76,7 @@ const ADDED_COLUMNS = [
   { table: 'expeditions', column: 'fusions', definition: `TEXT NOT NULL DEFAULT '{}'` },
   { table: 'expeditions', column: 'souls', definition: `TEXT NOT NULL DEFAULT '{}'` },
   { table: 'players', column: 'greeted', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'players', column: 'joined_with', definition: 'TEXT' },
 ];
 
 export function prepareSchema(sql: SqlStorage): void {

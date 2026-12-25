@@ -75,6 +75,7 @@ export interface Welcome {
 }
 
 export interface JoinRequest {
+  id: string;
   invite: string;
   name: string;
 }

@@ -1,5 +1,5 @@
 import { starterIds } from '@ryujin/sim';
-import { addressOf, readBody, readSession, Refusal, reply, sessionCookie } from './http.ts';
+import { addressOf, isRequestId, readBody, readSession, Refusal, reply, sessionCookie } from './http.ts';
 import type { Players } from './players.ts';
 import type { Welcome } from './protocol.ts';
 import { digest, digestRecoveryCode, randomRecoveryCode, randomToken, sameInvitation } from './secrets.ts';
@@ -8,10 +8,18 @@ import { offerFirstSouls } from './souls.ts';
 const MAX_PLAYERS = 10;
 const MAX_FAILURES = 10;
 const FAILURE_WINDOW = 15 * 60 * 1000;
+const JOIN_AGAIN_WINDOW = 24 * 60 * 60 * 1000;
 const MIN_INVITE_LENGTH = 12;
 const SESSION_SECONDS = 365 * 24 * 60 * 60;
 const SESSION_RENEWAL = 24 * 60 * 60 * 1000;
-const NAME = /^[\p{L}\p{N}][\p{L}\p{N} _-]{0,14}[\p{L}\p{N}]$/u;
+const NAME = /^(?!.*\p{DI})[\p{L}\p{N}][\p{L}\p{N} _-]{0,14}[\p{L}\p{N}]$/u;
+
+interface Newcomer {
+  name: string;
+  nameKey: string;
+  recoveryHash: string;
+  request: string | null;
+}
 
 interface Session {
   player: string;
@@ -33,7 +41,7 @@ export class Accounts {
   }
 
   async join(request: Request): Promise<Response> {
-    const { invite, name } = await readBody(request);
+    const { invite, name, id: joining } = await readBody(request);
     if (await this.findSession(request)) throw new Refusal(409, 'member');
     const address = addressOf(request);
     this.assertPatience(address);
@@ -43,15 +51,11 @@ export class Accounts {
     if (typeof invite !== 'string' || !(await sameInvitation(invite, this.invitation))) this.fail(address, 'invite');
     const recovery = randomRecoveryCode();
     const [recoveryHash, session] = await Promise.all([digestRecoveryCode(recovery), this.prepareSession()]);
-    const id = crypto.randomUUID();
-    const nameKey = cleanName.toLocaleLowerCase('fr');
-    this.storage.transactionSync(() => {
-      if (this.count('SELECT count(*) AS total FROM players') >= MAX_PLAYERS) throw new Refusal(409, 'full');
-      if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ?', nameKey) > 0) throw new Refusal(409, 'taken');
-      this.sql.exec('INSERT INTO players (id, name, name_key, recovery_hash, created_at) VALUES (?, ?, ?, ?, ?)', id, cleanName, nameKey, recoveryHash, Date.now());
-      for (const dragon of starterIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
-      offerFirstSouls(this.sql);
-      session.save(id);
+    const newcomer: Newcomer = { name: cleanName, nameKey: cleanName.toLocaleLowerCase('fr'), recoveryHash, request: isRequestId(joining) ? joining : null };
+    const id = this.storage.transactionSync(() => {
+      const player = this.welcomeAgain(newcomer) ?? this.welcome(newcomer);
+      session.save(player);
+      return player;
     });
     return reply({ player: this.players.find(id), recovery } satisfies Welcome, 201, session.cookie);
   }
@@ -68,13 +72,18 @@ export class Accounts {
   }
 
   async renewRecoveryCode(request: Request): Promise<Response> {
-    const { player } = await this.authenticate(request);
+    const { player, hash } = await this.authenticate(request);
     const recovery = randomRecoveryCode();
-    this.sql.exec('UPDATE players SET recovery_hash = ? WHERE id = ?', await digestRecoveryCode(recovery), player);
+    const recoveryHash = await digestRecoveryCode(recovery);
+    this.storage.transactionSync(() => {
+      this.sql.exec('UPDATE players SET recovery_hash = ? WHERE id = ?', recoveryHash, player);
+      this.sql.exec('DELETE FROM sessions WHERE player = ? AND hash <> ?', player, hash);
+    });
     return reply({ recovery });
   }
 
   async describe(request: Request): Promise<Response> {
+    this.forgetFailures();
     const { player, hash, expiresAt } = await this.authenticate(request);
     const renewed = Date.now() + SESSION_SECONDS * 1000;
     if (renewed - expiresAt < SESSION_RENEWAL) return reply(this.players.find(player));
@@ -92,6 +101,28 @@ export class Accounts {
     const session = await this.findSession(request);
     if (!session) throw new Refusal(401, 'signed-out');
     return session;
+  }
+
+  private forgetFailures(): void {
+    this.sql.exec('DELETE FROM failures WHERE at < ?', Date.now() - FAILURE_WINDOW);
+  }
+
+  private welcome({ name, nameKey, recoveryHash, request }: Newcomer): string {
+    if (this.count('SELECT count(*) AS total FROM players') >= MAX_PLAYERS) throw new Refusal(409, 'full');
+    if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ?', nameKey) > 0) throw new Refusal(409, 'taken');
+    const id = crypto.randomUUID();
+    this.sql.exec('INSERT INTO players (id, name, name_key, recovery_hash, joined_with, created_at) VALUES (?, ?, ?, ?, ?, ?)', id, name, nameKey, recoveryHash, request, Date.now());
+    for (const dragon of starterIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
+    offerFirstSouls(this.sql);
+    return id;
+  }
+
+  private welcomeAgain({ name, nameKey, recoveryHash, request }: Newcomer): string | null {
+    const [player] = this.sql.exec<{ id: string }>('SELECT id FROM players WHERE joined_with = ? AND created_at > ?', request, Date.now() - JOIN_AGAIN_WINDOW);
+    if (!player) return null;
+    if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ? AND id <> ?', nameKey, player.id) > 0) throw new Refusal(409, 'taken');
+    this.sql.exec('UPDATE players SET name = ?, name_key = ?, recovery_hash = ? WHERE id = ?', name, nameKey, recoveryHash, player.id);
+    return player.id;
   }
 
   private async findSession(request: Request): Promise<Session | null> {
@@ -113,7 +144,7 @@ export class Accounts {
   }
 
   private assertPatience(address: string): void {
-    this.sql.exec('DELETE FROM failures WHERE at < ?', Date.now() - FAILURE_WINDOW);
+    this.forgetFailures();
     if (this.count('SELECT count(*) AS total FROM failures WHERE address = ?', address) >= MAX_FAILURES) throw new Refusal(429, 'wait');
   }
 

@@ -1,4 +1,5 @@
 import type { Level } from '@ryujin/sim';
+import { recall, retain } from '../session.ts';
 import type { Opening, Order, Report } from './orders.ts';
 import type { Listener, Show } from './play.ts';
 import { RemoteShow } from './remote.ts';
@@ -8,13 +9,15 @@ const PATIENCE = 12;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 function isRefused(): boolean {
-  return new URLSearchParams(location.search).get('drawing') === 'page' || sessionStorage.getItem(REFUSED_KEY) === 'page';
+  return new URLSearchParams(location.search).get('drawing') === 'page' || recall(REFUSED_KEY) === 'page';
 }
 
 function refuse(reason: string): void {
   console.error(reason);
-  sessionStorage.setItem(REFUSED_KEY, 'page');
-  location.reload();
+  if (retain(REFUSED_KEY, 'page')) return location.reload();
+  const page = new URL(location.href);
+  page.searchParams.set('drawing', 'page');
+  location.replace(page);
 }
 
 function whenLate(act: () => void): () => void {

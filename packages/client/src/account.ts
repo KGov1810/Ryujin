@@ -2,17 +2,15 @@ import { RULES } from '@ryujin/sim';
 import type { DragonId, Hex, Recording } from '@ryujin/sim';
 import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
+import { KeptVictories } from './kept-victories.ts';
+import type { KeptVictory } from './kept-victories.ts';
 
-const PENDING_KEY = 'ryujin.pending';
-const MAX_PENDING = 20;
 const PATIENCE = 12_000;
+const LONGEST_DELAY = 5 * 60 * 1000;
+const NOBODY = '';
 export const RECONNECTION_DELAY = 6000;
 
 export type Status = 'loading' | 'guest' | 'member' | 'offline';
-
-interface PendingResult extends FinishRequest {
-  id: string;
-}
 
 export class ServerError extends Error {
   readonly code: ErrorCode | 'offline';
@@ -38,62 +36,61 @@ async function call<T>(method: 'GET' | 'POST' | 'DELETE', path: string, body: ob
   if (response.status === 204) return undefined as T;
   const answer: unknown = await response.json().catch(() => null);
   if (response.ok && answer) return answer as T;
-  throw new ServerError((answer as { error?: ErrorCode } | null)?.error ?? 'offline');
+  throw new ServerError((answer as { error?: ErrorCode } | null)?.error ?? (response.status >= 500 ? 'internal' : 'offline'));
 }
 
-function readPending(): PendingResult[] {
-  try {
-    const stored: unknown = JSON.parse(localStorage.getItem(PENDING_KEY) ?? '[]');
-    return Array.isArray(stored) ? (stored as PendingResult[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writePending(results: PendingResult[]): void {
-  try {
-    localStorage.setItem(PENDING_KEY, JSON.stringify(results.slice(-MAX_PENDING)));
-  } catch {
-    console.warn('Pending results could not be stored');
-  }
-}
+export type Verdict = Outcome | ServerError;
 
 const isFinal = (error: unknown): boolean => error instanceof ServerError && !['offline', 'signed-out', 'internal'].includes(error.code);
+
+const isInterrupted = (verdict: Verdict): verdict is ServerError => verdict instanceof ServerError && (verdict.code === 'offline' || verdict.code === 'signed-out');
 
 export class Account {
   status: Status = 'loading';
   player: Player | null = null;
   private readonly changed: () => void;
-  private readonly dropped: (error: ServerError) => void;
+  private readonly judged: (battle: string, verdict: Verdict) => void;
+  private readonly victories = new KeptVictories();
   private flushing: Promise<void> | null = null;
   private reconnection = 0;
+  private delay = RECONNECTION_DELAY;
+  private readonly keptJoin = new KeptRequest('ryujin.join');
   private readonly keptSummon = new KeptRequest('ryujin.summon');
   private readonly keptOpening = new KeptRequest('ryujin.opening');
 
-  constructor(changed: () => void, dropped: (error: ServerError) => void) {
+  constructor(changed: () => void, judged: (battle: string, verdict: Verdict) => void) {
     this.changed = changed;
-    this.dropped = dropped;
+    this.judged = judged;
   }
 
   async load(): Promise<void> {
-    window.clearTimeout(this.reconnection);
     const known = this.player;
     try {
       this.welcome(await call<Player>('GET', 'me'));
       await this.flush();
     } catch (error) {
-      if (this.player === known) this.lose(error);
+      if (!(error instanceof ServerError)) console.error(error);
+      else if (this.player === known) this.lose(error);
     }
   }
 
-  async join(request: JoinRequest): Promise<string> {
+  reconnect(): Promise<void> {
+    return this.status === 'member' ? this.flush() : this.load();
+  }
+
+  async join({ invite, name }: Omit<JoinRequest, 'id'>): Promise<string> {
+    const kept = this.keptJoin.of(NOBODY) ?? { id: crypto.randomUUID(), count: 1 };
+    this.keptJoin.keep(kept, NOBODY);
+    const request: JoinRequest = { id: kept.id, invite, name };
     const { player, recovery } = await call<Welcome>('POST', 'join', request);
+    this.keptJoin.forget();
     this.welcome(player);
     return recovery;
   }
 
   async recover(code: string): Promise<void> {
     this.welcome(await call<Player>('POST', 'recover', { code }));
+    void this.flush();
   }
 
   async renewRecoveryCode(): Promise<string> {
@@ -102,7 +99,8 @@ export class Account {
 
   async erase(): Promise<void> {
     await call('DELETE', 'me');
-    writePending([]);
+    window.clearTimeout(this.reconnection);
+    this.victories.clear();
     this.keptSummon.forget();
     this.keptOpening.forget();
     this.player = null;
@@ -110,12 +108,8 @@ export class Account {
     this.changed();
   }
 
-  async friends(): Promise<Friend[]> {
-    try {
-      return await call<Friend[]>('GET', 'friends');
-    } catch {
-      return [];
-    }
+  friends(): Promise<Friend[] | null> {
+    return call<Friend[]>('GET', 'friends').catch(() => null);
   }
 
   get pendingSummon(): SummonRequest | null {
@@ -164,45 +158,55 @@ export class Account {
     return call<Ticket>('POST', 'battles', request);
   }
 
-  async finishBattle({ id }: Ticket, recording: Recording): Promise<Outcome | null> {
-    const result: PendingResult = { id, rules: RULES, recording };
-    writePending([...readPending(), result]);
-    try {
-      return await this.send(result);
-    } catch (error) {
-      if (error instanceof ServerError && error.code === 'offline') return null;
-      throw error;
-    }
+  finishBattle(battle: string, recording: Recording): Promise<void> {
+    this.victories.add({ id: battle, rules: RULES, recording });
+    return this.flush();
   }
 
   flush(): Promise<void> {
-    this.flushing ??= this.sendPending().finally(() => {
+    this.flushing ??= this.sendVictories().finally(() => {
       this.flushing = null;
     });
     return this.flushing;
   }
 
-  private async sendPending(): Promise<void> {
-    for (const result of readPending()) {
-      try {
-        await this.send(result);
-      } catch (error) {
-        if (error instanceof ServerError && error.code === 'offline') return;
-        if (error instanceof ServerError && error.code === 'outdated') this.dropped(error);
-      }
+  private async sendVictories(): Promise<void> {
+    const sent = new Set<string>();
+    const next = (): KeptVictory | undefined => this.victories.list().find(({ id }) => !sent.has(id));
+    for (let victory = next(); victory; victory = next()) {
+      const verdict = await this.send(victory);
+      if (isInterrupted(verdict)) return this.interrupt(verdict);
+      sent.add(victory.id);
+      this.settle(victory.id, verdict);
+    }
+    if (this.victories.list().length === 0) return;
+    this.delay = Math.min(this.delay * 2, LONGEST_DELAY);
+    this.reconnectAfter(this.delay);
+  }
+
+  private async send({ id, rules, recording }: KeptVictory): Promise<Verdict> {
+    const request: FinishRequest = { rules, recording };
+    try {
+      return await call<Outcome>('POST', `battles/${id}/finish`, request);
+    } catch (error) {
+      if (error instanceof ServerError) return error;
+      throw error;
     }
   }
 
-  private async send(result: PendingResult): Promise<Outcome> {
-    try {
-      const outcome = await call<Outcome>('POST', `battles/${result.id}/finish`, { rules: result.rules, recording: result.recording });
-      this.forget(result.id);
-      this.welcome(outcome.player);
-      return outcome;
-    } catch (error) {
-      if (isFinal(error)) this.forget(result.id);
-      throw error;
+  private settle(battle: string, verdict: Verdict): void {
+    if (!(verdict instanceof ServerError) || isFinal(verdict)) this.victories.remove(battle);
+    if (!(verdict instanceof ServerError)) {
+      this.delay = RECONNECTION_DELAY;
+      this.welcome(verdict.player);
     }
+    this.judged(battle, verdict);
+  }
+
+  private interrupt(verdict: ServerError): void {
+    for (const { id } of this.victories.list()) this.judged(id, verdict);
+    if (verdict.code === 'signed-out') this.lose(verdict);
+    else this.reconnectAfter(RECONNECTION_DELAY);
   }
 
   private async sendKept<T extends { player: Player }>(kept: KeptRequest, path: string, request: SummonRequest | OpenRequest): Promise<T> {
@@ -217,20 +221,21 @@ export class Account {
     }
   }
 
-  private forget(id: string): void {
-    writePending(readPending().filter((result) => result.id !== id));
-  }
-
   private welcome(player: Player): void {
     this.player = player;
     this.status = 'member';
     this.changed();
   }
 
-  private lose(error: unknown): void {
+  private lose({ code }: ServerError): void {
     this.player = null;
-    this.status = error instanceof ServerError && error.code === 'signed-out' ? 'guest' : 'offline';
-    if (this.status === 'offline') this.reconnection = window.setTimeout(() => void this.load(), RECONNECTION_DELAY);
+    this.status = code === 'signed-out' ? 'guest' : 'offline';
+    if (this.status === 'offline') this.reconnectAfter(RECONNECTION_DELAY);
     this.changed();
+  }
+
+  private reconnectAfter(delay: number): void {
+    window.clearTimeout(this.reconnection);
+    this.reconnection = window.setTimeout(() => void this.reconnect(), delay);
   }
 }

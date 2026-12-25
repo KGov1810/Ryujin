@@ -22,13 +22,18 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | Commande | Rôle |
 | --- | --- |
 | `npm test` | Tests des règles et du serveur |
+| `npm run typecheck` | Vérification des types seule |
 | `npm run build` | Vérification des types et construction |
 | `npm run e2e` | Parties complètes dans un navigateur |
 | `npm run balance` | 1 000 parties jouées par des robots sur le premier niveau |
 | `npm run balance:world` | Taux de victoire des cartes, difficulté par difficulté |
 | `npm run balance:dragons` | Force de chaque dragon comparée aux dragons de départ, ajoute son nom pour n'en mesurer qu'un |
+| `npm run balance:souls` | Force de chaque âme comparée au même dragon sans âme |
 | `npm run calibrate` | Nouveau réglage des 40 terrains pour chaque menace (10 minutes environ) |
 | `npm run terrains` | Nouvelle sélection des 40 terrains, puis réglage |
+| `npm run models` | Modèle 3D allégé pour le jeu : ajoute le fichier d'origine et le nom du dragon ou du chasseur |
+| `npm run portraits` | Portraits des dragons à partir de leurs modèles, ajoute un nom pour n'en refaire qu'un |
+| `npm run spells` | Planches des pouvoirs, pour les relire dans `docs/superpowers/captures/spells` |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |
 | `npm run deploy` | Mise en ligne sur Cloudflare, lancée par GitHub |
 

@@ -1,4 +1,6 @@
+import type { Outcome } from '@ryujin/server/protocol';
 import { ServerError } from '../account.ts';
+import type { Verdict } from '../account.ts';
 
 const messages: Record<ServerError['code'], string> = {
   battle: 'Cette partie n’est plus reconnue par le serveur.',
@@ -29,7 +31,31 @@ export function explain(error: unknown): string {
   return messages[error instanceof ServerError ? error.code : 'internal'];
 }
 
-export function explainOutcome(error: unknown): string {
-  if (!(error instanceof ServerError) || error.code !== 'outdated') return explain(error);
-  return 'Ta victoire n’a pas pu être comptée\u00a0: le jeu a été mis à jour. Tu peux rejouer la carte.';
+const keptVictories: Partial<Record<ServerError['code'], string>> = {
+  internal: 'Le serveur a rencontré un problème, mais ta victoire est gardée. Elle repartira toute seule.',
+  offline: 'Pas de réseau, mais ta victoire est gardée. Elle partira dès que possible.',
+  'signed-out': 'Ta session a expiré, mais ta victoire est gardée. Retrouve ta partie avec ton code de récupération.',
+};
+
+export const disputed = 'Cette victoire ne compte pas : le serveur a rejoué ta partie et trouvé une autre fin.';
+
+export function explainOutcome({ code }: ServerError): string {
+  const reason = code === 'outdated' ? 'le jeu a été mis à jour. Tu peux rejouer la carte' : 'le serveur ne reconnaît plus cette partie';
+  return keptVictories[code] ?? `Ta victoire n’a pas pu être comptée : ${reason}.`;
+}
+
+function describeGains({ experience, shards, soul }: Outcome): string {
+  const gains = [`+${experience} d’expérience`, `+${shards} éclats`, ...(soul ? ['une âme scellée !'] : [])];
+  return `Ta victoire est comptée : ${gains.slice(0, -1).join(', ')} et ${gains.at(-1)}${soul ? '' : '.'}`;
+}
+
+export function explainLateVerdict(verdict: Verdict): string {
+  if (verdict instanceof ServerError) return verdict.code === 'offline' || verdict.code === 'internal' ? '' : explainOutcome(verdict);
+  if (!verdict.won) return disputed;
+  return verdict.experience > 0 ? describeGains(verdict) : '';
+}
+
+export function explainRenewal(error: unknown): string {
+  if (!(error instanceof ServerError) || error.code !== 'offline') return explain(error);
+  return 'Le serveur ne répond pas. Ton ancien code ne marche peut-être plus : demandes-en un nouveau dès que la connexion revient.';
 }

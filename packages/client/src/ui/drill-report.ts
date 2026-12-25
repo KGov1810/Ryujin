@@ -31,13 +31,22 @@ export function sureGain(soul: SoulId, fusions: number): number {
   return Math.round(fused * (100 + damage) - 100);
 }
 
-export function measureGain(battle: Battle, seed: number, recording: Recording, { dragon, soul }: { dragon: DragonId; soul: SoulId }): number {
+const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
+export async function measureGain(battle: Battle, seed: number, recording: Recording, { dragon, soul }: { dragon: DragonId; soul: SoulId }): Promise<number> {
   const { souls: worn, fusions } = battle;
   const { doubling, repeating } = souls[soul];
   const tries = Array.from({ length: doubling || repeating ? LUCKY_TRIES : 1 }, (_, i) => seed + i);
-  const dealtWith = (kept: Souls): number => tries.reduce((sum, luck) => sum + dealtBy(rehearse(battle, luck, recording, kept), dragon), 0);
-  const usual = dealtWith(withSoul(worn, [dragon], null));
-  const measured = usual > 0 ? Math.round((100 * dealtWith(worn)) / usual - 100) : 0;
+  const dealtWith = async (kept: Souls): Promise<number> => {
+    let dealt = 0;
+    for (const luck of tries) {
+      await pause();
+      dealt += dealtBy(rehearse(battle, luck, recording, kept), dragon);
+    }
+    return dealt;
+  };
+  const usual = await dealtWith(withSoul(worn, [dragon], null));
+  const measured = usual > 0 ? Math.round((100 * (await dealtWith(worn))) / usual - 100) : 0;
   return Math.max(measured, sureGain(soul, fusions[dragon] ?? 0));
 }
 
@@ -56,8 +65,10 @@ export function giftText({ soul, damage, energy }: Effort): string {
 
 export const gainText = (gain: number): string => `+${formatCount(gain)}\u00a0%`;
 
+export const countLives = (lives: number): string => `${lives} vie${lives > 1 ? 's' : ''}`;
+
 export function bareText({ status, lives, wave }: Ending): string {
-  const ending = status === 'won' ? `victoire avec ${lives} vie${lives > 1 ? 's' : ''}` : `défaite à la vague ${wave}`;
+  const ending = status === 'won' ? `victoire avec ${countLives(lives)}` : `défaite à la vague ${wave}`;
   return `Le même combat sans tes âmes\u00a0: ${ending}.`;
 }
 
@@ -74,8 +85,6 @@ function createRow(effort: Effort, most: number): HTMLLIElement {
   row.append(portrait, badge, facts, create('strong', '', giftText(effort)));
   return row;
 }
-
-const pause = (): Promise<void> => new Promise((resolve) => window.setTimeout(resolve));
 
 export class DrillReport {
   private shown: Battle | null = null;
@@ -98,9 +107,9 @@ export class DrillReport {
     setText(element('report-bare'), bareText(replay(battle.level, seed, battle.ranks, recording, battle.fusions)));
     for (const [i, { dragon, soul, damage }] of efforts.entries()) {
       if (!soul || !hurtsMore(soul) || damage === 0) continue;
-      await pause();
+      const gain = await measureGain(battle, seed, recording, { dragon, soul });
       if (this.shown !== battle) return;
-      setText(rows[i]!.querySelector('strong')!, gainText(measureGain(battle, seed, recording, { dragon, soul })));
+      setText(rows[i]!.querySelector('strong')!, gainText(gain));
     }
   }
 }

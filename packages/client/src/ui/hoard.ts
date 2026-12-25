@@ -3,7 +3,7 @@ import type { SoulId } from '@ryujin/sim';
 import type { OpenRequest, Player } from '@ryujin/server/protocol';
 import { ServerError } from '../account.ts';
 import type { Account } from '../account.ts';
-import { createButton, element, setLabel, setText } from './dom.ts';
+import { createButton, element, setLabel, setText, typeset } from './dom.ts';
 import { describeOdds, describeRecycling, describeSealed, describeWearers, labelHoard, labelRecycling, openableOf, openText, recycleText, sealedText } from './hoard-texts.ts';
 import { explain } from './messages.ts';
 import { CONFIRMATION_DELAY } from './profile.ts';
@@ -32,7 +32,7 @@ class Lot {
 
   constructor(soul: SoulId, choose: (lot: Lot) => void) {
     this.soul = soul;
-    this.row.innerHTML = `<i class="soul-badge"></i><h5>${souls[soul].name}</h5><b></b><p>${effectOf(soul)}</p><small></small>`;
+    this.row.innerHTML = `<i class="soul-badge"></i><h5>${souls[soul].name}</h5><b></b><p>${typeset(effectOf(soul))}</p><small></small>`;
     showSoul(this.row.querySelector('i')!, soul);
     this.count = this.row.querySelector('b')!;
     this.wearers = this.row.querySelector('small')!;

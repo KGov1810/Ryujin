@@ -1,6 +1,7 @@
 import type { ErrorCode } from './protocol.ts';
 
 const MAX_BODY = 256_000;
+const IPV6_GROUPS = 8;
 const COOKIE = '__Host-ryujin';
 const REQUEST_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -68,7 +69,13 @@ export function sessionCookie(token: string, seconds: number): string {
   return `${COOKIE}=${token}; Max-Age=${seconds}; Path=/; HttpOnly; Secure; SameSite=Strict`;
 }
 
+function homeNetworkOf(address: string): string {
+  const [start = [], end = []] = address.split('::').map((half) => half.split(':').filter(Boolean));
+  const skipped = Array.from({ length: Math.max(IPV6_GROUPS - start.length - end.length, 0) }, () => '0');
+  return [...start, ...skipped, ...end].slice(0, IPV6_GROUPS / 2).map((group) => Number.parseInt(group, 16).toString(16)).join(':');
+}
+
 export function addressOf(request: Request): string {
   const address = request.headers.get('cf-connecting-ip') ?? 'local';
-  return address.includes(':') ? address.split(':').slice(0, 4).join(':') : address;
+  return address.includes(':') ? homeNetworkOf(address) : address;
 }

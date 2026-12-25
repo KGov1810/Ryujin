@@ -44,6 +44,7 @@ const press = (page: Page, selector: string, times = 1) =>
 test('the play button wakes a fire dragon that outlives the home screen', async ({ page }) => {
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
+  await expect(page.locator('body')).toHaveAttribute('data-account', 'guest');
   const { screen, elements, horns, end } = await press(page, '#play');
   expect({ screen, elements, horns }).toEqual({ screen: 'play', elements: ['fire'], horns: 2 });
   expect(end).toBeGreaterThan(0);

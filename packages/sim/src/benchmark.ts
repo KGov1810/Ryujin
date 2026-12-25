@@ -1,4 +1,4 @@
-import type { Ranks } from './battle.ts';
+import type { Battle, Ranks } from './battle.ts';
 import { recordPlan, scattered } from './bots.ts';
 import { dragonIds, starterIds } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
@@ -18,6 +18,10 @@ const TRAINING_EVERY = 10;
 const STRIDE = 3;
 const TEAM_SIZES = 7;
 const SOULS_EVERY = 4;
+const FAR_EVERY = 10;
+const MOVES_EVERY = 3;
+const FIRST_FAR_RING = 19;
+const FAR_RINGS = MAX_RANK - FIRST_FAR_RING + 1;
 
 export function spiral(index: number): Hex {
   let ring = 1;
@@ -33,8 +37,16 @@ export function spiral(index: number): Hex {
   return { q: from.q * ring + (to.q - from.q) * along, r: from.r * ring + (to.r - from.r) * along };
 }
 
+const isFar = (game: number): boolean => game % FAR_EVERY === 5;
+
+function farHex(game: number): Hex {
+  const ring = FIRST_FAR_RING + (Math.trunc(game / FAR_EVERY) % FAR_RINGS);
+  return spiral(3 * ring * (ring - 1) + (game % (6 * ring)));
+}
+
 function referenceLevel(game: number): Level {
-  return game % TRAINING_EVERY === 0 ? forestEdge : levelOf(describeCard(spiral(game - 1)));
+  if (game % TRAINING_EVERY === 0) return forestEdge;
+  return levelOf(describeCard(isFar(game) ? farHex(game) : spiral(game - 1)));
 }
 
 const isMixed = (game: number): boolean => game % 2 === 1;
@@ -58,13 +70,14 @@ function referenceSouls(game: number, team: readonly DragonId[]): Souls {
   return Object.fromEntries(team.map((id, i) => [id, soulIds[(Math.trunc(game / SOULS_EVERY) + i) % soulIds.length]!]));
 }
 
+export function playReference(game: number): Battle {
+  const level = referenceLevel(game);
+  const team = referenceTeam(game);
+  return recordPlan(level, game, scattered(level, game, team), { powers: true, calls: game % 4 < 2, moves: game % MOVES_EVERY === 2, ranks: referenceRanks(game, team), fusions: referenceFusions(game, team), souls: referenceSouls(game, team) }).battle;
+}
+
 export function combineFingerprints(firstGame: number, count: number, start = EMPTY_FINGERPRINT): number {
   let combined = start;
-  for (let game = firstGame; game < firstGame + count; game++) {
-    const level = referenceLevel(game);
-    const team = referenceTeam(game);
-    const { battle } = recordPlan(level, game, scattered(level, game, team), { powers: true, calls: game % 4 < 2, ranks: referenceRanks(game, team), fusions: referenceFusions(game, team), souls: referenceSouls(game, team) });
-    combined = mix(combined, battle.fingerprint);
-  }
+  for (let game = firstGame; game < firstGame + count; game++) combined = mix(combined, playReference(game).fingerprint);
   return combined;
 }

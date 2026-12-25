@@ -26,6 +26,11 @@ export async function createGame(page: Page, name: string): Promise<string> {
   return code;
 }
 
+export async function leaveGame(page: Page): Promise<void> {
+  const url = new URL('/api/me', page.url());
+  expect((await page.request.delete(url.href, { headers: { origin: url.origin } })).status()).toBe(204);
+}
+
 export async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
 }
@@ -52,8 +57,7 @@ function winningRecording(card: Card, { seed, ranks, fusions, souls }: Ticket): 
   throw new Error(`No victory found on ${level.id}`);
 }
 
-export async function winCard(page: Page): Promise<Card> {
-  const { ticket, card } = await startCard(page);
+export async function playToVictory(page: Page, { ticket, card }: { ticket: Ticket; card: Card }): Promise<void> {
   await page.evaluate((recording) => {
     const { game } = window.ryujin!;
     for (const { tick, command } of recording) {
@@ -63,8 +67,13 @@ export async function winCard(page: Page): Promise<Card> {
     }
     while (game.battle.status === 'running') game.skip(20);
   }, winningRecording(card, ticket));
+}
+
+export async function winCard(page: Page): Promise<Card> {
+  const started = await startCard(page);
+  await playToVictory(page, started);
   await expect(page.locator('#result-title')).toHaveText('Victoire');
-  return card;
+  return started.card;
 }
 
 function nearestHex({ won }: Player): Hex {

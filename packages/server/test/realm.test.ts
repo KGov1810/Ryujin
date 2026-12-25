@@ -2,7 +2,7 @@ import { describeCard, hexDistance, levelOf, neighbors, replay, rewardOf, RULES,
 import type { Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import type { Outcome, Player } from '../src/protocol.ts';
-import { call, callSlowly, finishBattle, FIRST, friends, INVITE, join, me, OLD_RULES, startBattle, startServer, winningRecording } from './harness.ts';
+import { call, callSlowly, finishBattle, FIRST, friends, INVITE, join, me, OLD_RULES, query, startBattle, startServer, warnings, winningRecording } from './harness.ts';
 
 const LONGEST_BODY = 256_000;
 
@@ -45,6 +45,66 @@ describe('joining', () => {
     expect([status, body.error]).toEqual([409, 'full']);
   });
 
+  it('gives the same place back when the answer was lost on the way', async () => {
+    const id = crypto.randomUUID();
+    const lost = await join('Kévin', INVITE, id);
+    const again = await join('Kévin', INVITE, id);
+    expect(again.status).toBe(201);
+    expect(again.body.player).toEqual(lost.body.player);
+    expect((await query('SELECT id FROM players'))).toHaveLength(1);
+    expect((await me(again.cookie)).body.name).toBe('Kévin');
+    expect((await me(lost.cookie)).status).toBe(200);
+    expect((await call('/api/recover', { body: { code: lost.body.recovery } })).status).toBe(403);
+    expect((await call('/api/recover', { body: { code: again.body.recovery } })).status).toBe(200);
+  });
+
+  it('takes the new name when it is changed before asking again', async () => {
+    const id = crypto.randomUUID();
+    await join('Kévin', INVITE, id);
+    await join('Hana');
+    expect((await join('Hana', INVITE, id)).body.error).toBe('taken');
+    expect((await join('Kévin 2', INVITE, id)).body.player.name).toBe('Kévin 2');
+    expect((await query<{ name: string }>('SELECT name FROM players ORDER BY name')).map(({ name }) => name)).toEqual(['Hana', 'Kévin 2']);
+  });
+
+  it('gives a place back even when the ten places are taken', async () => {
+    const id = crypto.randomUUID();
+    for (let i = 0; i < 9; i++) await join(`Joueur ${i}`);
+    expect((await join('Dernier', INVITE, id)).status).toBe(201);
+    expect((await join('Dernier', INVITE, id)).status).toBe(201);
+    expect((await join('Onzième', INVITE, crypto.randomUUID())).body.error).toBe('full');
+  });
+
+  it('never gives a place back after a day, nor without the invitation', async () => {
+    const id = crypto.randomUUID();
+    await join('Kévin', INVITE, id);
+    expect((await join('Kévin', 'dragons-du-soir-2025', id)).status).toBe(403);
+    await query('UPDATE players SET created_at = created_at - ?', 25 * 60 * 60 * 1000);
+    expect((await join('Kévin', INVITE, id)).body.error).toBe('taken');
+  });
+
+  it.each(['\u3164\u3164', 'a\u3164b', '\u115f\u1160', '\uffa0\uffa0'])('refuses the invisible name %j', async (name) => {
+    expect((await join(name)).body.error).toBe('name');
+  });
+
+  it('counts the tries of a whole home network together', async () => {
+    const tryFrom = (address: string) => call('/api/join', { headers: { 'cf-connecting-ip': address }, body: { name: 'Intrus', invite: 'un essai au hasard' } });
+    for (let i = 1; i <= 10; i++) expect((await tryFrom(`2a01:e0a::${i}:1:2:3`)).status).toBe(403);
+    expect((await tryFrom('2a01:0e0a:0:0:ffff::9')).status).toBe(429);
+    expect((await tryFrom('2a01:e0a:0:1::9')).status).toBe(403);
+    expect((await tryFrom('192.0.2.7')).status).toBe(403);
+  });
+
+  it('forgets the address of a failed try, even when nobody tries again', async () => {
+    await join('Intrus', 'un essai au hasard');
+    expect(await query('SELECT at FROM failures')).toHaveLength(1);
+    await me('');
+    expect(await query('SELECT at FROM failures')).toHaveLength(1);
+    await query('UPDATE failures SET at = at - ?', 16 * 60 * 1000);
+    await me('');
+    expect(await query('SELECT at FROM failures')).toEqual([]);
+  });
+
   it('keeps a member from creating a second player by mistake', async () => {
     const { cookie } = await join('Mika');
     const { status, body } = await call('/api/join', { cookie, body: { name: 'Mika 2', invite: INVITE } });
@@ -85,6 +145,16 @@ describe('recovering', () => {
     expect(renewed.body.recovery).not.toBe(body.recovery);
     expect((await call('/api/recover', { body: { code: body.recovery } })).status).toBe(403);
     expect((await call('/api/recover', { body: { code: renewed.body.recovery } })).status).toBe(200);
+  });
+
+  it('closes the other phones when the code is replaced', async () => {
+    const { body, cookie } = await join('Sora');
+    const thief = await call<Player>('/api/recover', { body: { code: body.recovery } });
+    const { cookie: friend } = await join('Hana');
+    await call('/api/recovery-code', { cookie });
+    expect((await me(thief.cookie)).status).toBe(401);
+    expect((await call('/api/recovery-code', { cookie: thief.cookie })).status).toBe(401);
+    expect([(await me(cookie)).status, (await me(friend)).status]).toEqual([200, 200]);
   });
 });
 
@@ -212,6 +282,27 @@ describe('battles', () => {
     expect(status).toBe(200);
     expect(body).toMatchObject({ won: false, experience: 0, shards: 0 });
     expect((await finishBattle(cookie, ticket.id, winningRecording(ticket))).body.won).toBe(false);
+  });
+
+  it('writes down a victory that replays as a defeat', async () => {
+    const { cookie } = await join('Hana');
+    const { body: ticket } = await startBattle(cookie);
+    await finishBattle(cookie, ticket.id, []);
+    expect(warnings().filter((message) => message.includes(ticket.id))).toEqual([expect.stringMatching(/replays as lost at wave \d+ \([0-9A-F]{8}\)/)]);
+  });
+
+  it('still counts a waiting victory after a whole evening on another phone', async () => {
+    const { cookie } = await join('Hana');
+    const { body: waiting } = await startBattle(cookie);
+    for (let i = 0; i < 40; i++) await startBattle(cookie);
+    expect((await finishBattle(cookie, waiting.id, winningRecording(waiting))).body.won).toBe(true);
+  }, 60_000);
+
+  it('completes the answer about a battle settled by an older game', async () => {
+    const { cookie } = await join('Hana');
+    const { body: ticket } = await startBattle(cookie);
+    await query('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify({ won: true, experience: 33 }), ticket.id);
+    expect((await finishBattle(cookie, ticket.id, [])).body).toMatchObject({ won: true, soul: false, experience: 33, shards: 0, challenge: false });
   });
 
   it('refuses a victory recorded for another battle', async () => {

@@ -2,6 +2,7 @@ import { dragons } from '@ryujin/sim';
 import type { DragonId, Rarity } from '@ryujin/sim';
 import type { Draw } from '@ryujin/server/protocol';
 import { rarityTexts } from './bestiary.ts';
+import { typeset } from './dom.ts';
 import { labelFate } from './summon-texts.ts';
 
 export const portraitOf = (dragon: DragonId): string => `./portraits/${dragon}.webp`;
@@ -11,7 +12,7 @@ export const titleOf = (rarity: Rarity): string => rarityTexts[rarity].charAt(0)
 export function create<K extends keyof HTMLElementTagNameMap>(tag: K, className = '', text = ''): HTMLElementTagNameMap[K] {
   const created = document.createElement(tag);
   if (className) created.className = className;
-  if (text) created.textContent = text;
+  if (text) created.textContent = typeset(text);
   return created;
 }
 

@@ -1,7 +1,7 @@
 import { dragons, soulIds, souls } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { elements } from './bestiary.ts';
-import { createButton, element, setText } from './dom.ts';
+import { createButton, element, setText, typeset } from './dom.ts';
 import type { SoulLine } from './soul-offers.ts';
 import { effectOf, soulShelves } from './soul-texts.ts';
 import type { SoulShelf } from './soul-texts.ts';
@@ -75,7 +75,7 @@ export class SoulPicker {
 
   private createRow(id: SoulId): HTMLButtonElement {
     const row = createButton('soul', () => this.pick(id));
-    row.innerHTML = `<i class="soul-badge"></i><span><b>${souls[id].name} <em></em></b>${effectOf(id)}<small></small></span>`;
+    row.innerHTML = `<i class="soul-badge"></i><span><b>${souls[id].name} <em></em></b>${typeset(effectOf(id))}<small></small></span>`;
     showSoul(row.querySelector('i')!, id);
     return row;
   }

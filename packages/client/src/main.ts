@@ -8,11 +8,13 @@ import './ui/soul-ceremony.css';
 import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
-import type { Ticket } from '@ryujin/server/protocol';
-import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
+import type { Player, Ticket } from '@ryujin/server/protocol';
+import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameHex, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
+import type { Verdict } from './account.ts';
 import type { Game } from './game.ts';
+import { recall, retain } from './session.ts';
 import { openShow } from './theatre/open.ts';
 import type { Show } from './theatre/play.ts';
 import type { Theatre } from './theatre/theatre.ts';
@@ -21,13 +23,13 @@ import { groundOf } from './ui/bestiary.ts';
 import { Collection } from './ui/collection.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
-import { DrillReport } from './ui/drill-report.ts';
+import { countLives, DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Equipment } from './ui/equipment.ts';
 import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
-import { explain, explainOutcome } from './ui/messages.ts';
+import { explain, explainLateVerdict } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
@@ -85,7 +87,9 @@ async function boot(): Promise<void> {
   const canvas = element<HTMLCanvasElement>('scene');
 
   const hud = new Hud({
-    pause: () => setPaused(true),
+    pause: () => {
+      if (game.battle.status === 'running') setPaused(true);
+    },
     speed: () => {
       game.speed = game.speed === 1 ? 2 : 1;
       hud.showSpeed(game.speed, false);
@@ -130,15 +134,18 @@ async function boot(): Promise<void> {
   });
   const report = new DrillReport();
   let ticket: Ticket | null = null;
+  let before: Player | null = null;
   let card: Card | null = null;
   let drill: Drill | null = null;
   let seeded = 0;
+  let isEager = false;
 
   function show(screen: Screen): void {
     document.body.dataset['screen'] = screen;
     if (screen !== 'summon') element<HTMLDialogElement>('ceremony').close();
     if (screen !== 'hoard') element<HTMLDialogElement>('hatching').close();
     for (const name of PANELS) element(name).hidden = name !== screen;
+    element('veil').hidden = true;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
     for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
     atlas.toggleFriends(false);
@@ -169,7 +176,6 @@ async function boot(): Promise<void> {
     const team = teamOf(ranks);
     hud.prepare(card, team, souls);
     game.restart(seed, ranks, fusions, souls);
-    element('veil').hidden = true;
     show('play');
     hud.showSpeed(game.speed, false);
     hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
@@ -182,7 +188,7 @@ async function boot(): Promise<void> {
     show('map');
     atlas.open(account.player, near, arriving);
     layout();
-    void account.friends().then((friends) => atlas.welcome(friends));
+    void account.friends().then((friends) => friends && atlas.welcome(friends));
   }
 
   function openSummon(): void {
@@ -202,8 +208,7 @@ async function boot(): Promise<void> {
   }
 
   function reloadOnce(): boolean {
-    if (sessionStorage.getItem(RELOAD_KEY)) return false;
-    sessionStorage.setItem(RELOAD_KEY, '1');
+    if (recall(RELOAD_KEY) || !retain(RELOAD_KEY, '1')) return false;
     location.reload();
     return true;
   }
@@ -229,12 +234,12 @@ async function boot(): Promise<void> {
 
   async function explore(chosen: Card, button: HTMLButtonElement): Promise<void> {
     const screen = document.body.dataset['screen'];
-    const isGone = (): boolean => document.body.dataset['screen'] !== screen;
+    const isGone = (): boolean => document.body.dataset['screen'] !== screen || (screen === 'map' && !(atlas.chosen && sameHex(atlas.chosen.hex, chosen.hex)));
     button.disabled = true;
     try {
       const { team } = squad;
       const granted = await account.startBattle(chosen.hex, team);
-      sessionStorage.removeItem(RELOAD_KEY);
+      retain(RELOAD_KEY, null);
       if (isGone()) return;
       ticket = granted;
       squad.engage(team);
@@ -253,16 +258,20 @@ async function boot(): Promise<void> {
     }
   }
 
-  async function claimReward(won: boolean): Promise<void> {
+  function claimReward(won: boolean): void {
     profile.hideOutcome();
-    const before = account.player;
-    if (!won || !ticket || !before) return;
+    before = account.player;
+    if (!won || !ticket) return;
     profile.waitForOutcome();
-    try {
-      profile.showOutcome(before, await account.finishBattle(ticket, game.recording));
-    } catch (error) {
-      profile.failOutcome(error);
-    }
+    void account.finishBattle(ticket.id, game.recording);
+  }
+
+  function hearVerdict(battle: string, verdict: Verdict): void {
+    const screen = document.body.dataset['screen'];
+    const isShown = battle === ticket?.id && (screen === 'result' || (screen === 'play' && game.battle.status === 'won'));
+    if (isShown) return profile.showVerdict(before, verdict);
+    const news = explainLateVerdict(verdict);
+    if (news) hud.say(news, 8000);
   }
 
   function begin(): void {
@@ -274,11 +283,11 @@ async function boot(): Promise<void> {
   function finish(status: BattleStatus): void {
     const won = status === 'won';
     controls.cancel();
-    void claimReward(won);
+    claimReward(won);
     window.setTimeout(() => {
       if (document.body.dataset['screen'] !== 'play') return;
       setText(element('result-title'), won ? 'Victoire' : 'Défaite');
-      setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${game.battle.lives} vies sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
+      setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${countLives(game.battle.lives)} sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
       setText(element('replay'), !card ? 'Rejouer' : won ? 'Continuer' : 'Réessayer');
       setText(element('leave'), card ? 'Carte du monde' : drill ? 'Entraînement' : 'Accueil');
@@ -311,11 +320,16 @@ async function boot(): Promise<void> {
     game.resize(window.innerWidth, window.innerHeight, { top, bottom, right: framed ? spaceBeside(element(footer!)) : 0 });
   }
 
-  element('play').addEventListener('click', () => {
+  function play(): void {
+    isEager = account.status === 'loading';
+    element<HTMLButtonElement>('play').disabled = isEager;
+    if (isEager || document.body.dataset['screen'] !== 'home') return;
     drill = null;
     if (account.status === 'member') openMap();
     else train();
-  });
+  }
+
+  element('play').addEventListener('click', play);
   element('open-training').addEventListener('click', () => {
     show('training');
     training.open(account.player?.rank ?? 1);
@@ -337,10 +351,7 @@ async function boot(): Promise<void> {
   element('gains-open').addEventListener('click', openHoard);
   element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
-  element('quit').addEventListener('click', () => {
-    element('veil').hidden = true;
-    leave();
-  });
+  element('quit').addEventListener('click', leave);
   window.addEventListener('resize', layout);
   new ResizeObserver(() => {
     if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')), spaceBeside(element('sheet')));
@@ -355,6 +366,7 @@ async function boot(): Promise<void> {
 
   show('home');
   const account = new Account(() => {
+    if (isEager) play();
     profile.update();
     if (account.player) squad.update(account.player);
     summon.update();
@@ -363,7 +375,7 @@ async function boot(): Promise<void> {
     if (document.body.dataset['screen'] !== 'map') return;
     if (account.player) atlas.refresh(account.player);
     else show('home');
-  }, (error) => hud.say(explainOutcome(error), 8000));
+  }, hearVerdict);
   const profile = new Profile(account, show);
   const summon = new Summon(account);
   const scenery = new Scenery(summon);
@@ -372,7 +384,7 @@ async function boot(): Promise<void> {
   const collection = new Collection(account, equipment, openSummon);
   const squad = new Squad(equipment);
   void account.load();
-  window.addEventListener('online', () => void (account.status === 'member' ? account.flush() : account.load()));
+  window.addEventListener('online', () => void account.reconnect());
   void document.fonts.ready.then(layout);
 
   function loop(now: number): void {

@@ -97,11 +97,12 @@ En jouant 6 cartes par jour, on atteint le niveau 60 en 51 jours environ et on f
 
 ## Compte et sauvegarde
 
-- **Créer sa partie :** tu ouvres le lien d’invitation, tu choisis un pseudo et le jeu affiche ton code de récupération. Tu peux en demander un nouveau quand tu veux.
+- **Créer sa partie :** tu ouvres le lien d’invitation, tu choisis un pseudo et le jeu affiche ton code de récupération. Tu peux en demander un nouveau quand tu veux : l’ancien ne marche plus et tes autres téléphones doivent entrer le nouveau.
+- **Création coupée par le réseau :** pendant un jour, un nouvel essai depuis le même téléphone rend la même partie, avec un nouveau code. Aucune des 10 places n’est perdue.
 - **Sur iPhone :** Safari et l’icône de l’écran d’accueil [ne partagent pas la connexion](https://dzone.com/articles/ios-pwa-installation?fromrel=true). Le jeu proposera donc d’ajouter l’icône avant de créer le compte.
-- **Coupure de réseau :** le résultat d’une carte reste sur le téléphone et part au retour du réseau.
+- **Coupure de réseau :** le résultat d’une carte reste sur le téléphone et part au retour du réseau, sans rien toucher. Le jeu dit toujours ce que devient une victoire : comptée, gardée ou refusée.
 - **Ce que tes amis voient :** ton pseudo, ton niveau et la dernière carte que tu as gagnée.
-- **Données gardées :** ton pseudo et ta progression, rien d’autre. Un bouton efface tout le compte.
+- **Données gardées :** ton pseudo et ta progression, rien d’autre. Un bouton efface tout le compte. Après un mauvais code, l’adresse internet de l’essai est gardée 15 minutes pour bloquer les essais répétés, puis effacée à la première visite qui suit.
 
 ## Choix techniques
 

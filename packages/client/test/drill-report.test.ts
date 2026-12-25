@@ -12,7 +12,7 @@ function drillWith(worn: Souls, crew = team): { battle: Battle; recording: Recor
   return recordPlan(level, SEED, careful(level, SEED, crew), { powers: true, ranks: sameRank(crew, 6), souls: worn });
 }
 
-function gainWith(dragon: DragonId, soul: SoulId, crew = team): number {
+function gainWith(dragon: DragonId, soul: SoulId, crew = team): Promise<number> {
   const { battle, recording } = drillWith({ [dragon]: soul }, crew);
   return measureGain(battle, SEED, recording, { dragon, soul });
 }
@@ -33,22 +33,22 @@ describe('the damage of a training battle', () => {
 });
 
 describe('what a soul adds', () => {
-  it('is measured apart from luck and from the other dragons', () => {
+  it('is measured apart from luck and from the other dragons', async () => {
     for (const dragon of team) {
-      expect(Math.abs(gainWith(dragon, 'force') - souls.force.damage!)).toBeLessThanOrEqual(1);
-      expect(Math.abs(gainWith(dragon, 'ryujin') - sureGain('ryujin', 0))).toBeLessThanOrEqual(1);
+      expect(Math.abs((await gainWith(dragon, 'force')) - souls.force.damage!)).toBeLessThanOrEqual(1);
+      expect(Math.abs((await gainWith(dragon, 'ryujin')) - sureGain('ryujin', 0))).toBeLessThanOrEqual(1);
     }
   });
 
-  it('grows with the rarity', () => {
-    const gains = (['force', 'fury', 'twin', 'ryujin'] as const).map((soul) => gainWith('hibana', soul));
+  it('grows with the rarity', async () => {
+    const gains = await Promise.all((['force', 'fury', 'twin', 'ryujin'] as const).map((soul) => gainWith('hibana', soul)));
     expect(gains).toEqual(gains.toSorted((a, b) => a - b));
     expect(new Set(gains).size).toBe(gains.length);
   });
 
-  it('is never less than what the soul promises, even when its dragon pushes enemies away', () => {
+  it('is never less than what the soul promises, even when its dragon pushes enemies away', async () => {
     for (const dragon of ['hayate', 'kurayami', 'ishigaki'] as const) {
-      expect(gainWith(dragon, 'ryujin', [dragon, 'okibi', 'hibana'])).toBeGreaterThanOrEqual(sureGain('ryujin', 0));
+      expect(await gainWith(dragon, 'ryujin', [dragon, 'okibi', 'hibana'])).toBeGreaterThanOrEqual(sureGain('ryujin', 0));
     }
   });
 

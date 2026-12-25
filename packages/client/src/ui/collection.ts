@@ -77,7 +77,10 @@ export class Collection {
     this.equipment = equipment;
     element('gallery-shelves').append(...shelves.map((shelf) => this.createShelf(shelf)));
     element('dossier-close').addEventListener('click', () => this.close());
-    element('dossier-summon').addEventListener('click', summon);
+    element('dossier-summon').addEventListener('click', () => {
+      this.close();
+      summon();
+    });
     this.fuseButton.addEventListener('click', () => void this.fuse());
     this.slot.addEventListener('click', () => this.equip());
     this.dossier.addEventListener('keydown', ({ key }) => {
@@ -99,7 +102,8 @@ export class Collection {
     this.show();
     if (!this.chosen) return;
     this.describe(this.chosen);
-    if (before && this.owned.get(this.chosen)!.fusions > before.fusions) this.celebrate();
+    const fusions = this.owned.get(this.chosen)?.fusions ?? 0;
+    if (before && fusions > before.fusions) this.celebrate();
   }
 
   private show(): void {
