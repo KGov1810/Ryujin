@@ -1,6 +1,6 @@
 # La carte des tours
 
-**État : principe validé le 24 décembre 2026, images Blender validées le même jour. Le plan de construction est à valider. Rien n'est construit.**
+**État : construite sur `feat/tower-map`, captures du jeu validées le 25 décembre 2026. Le dessin à part de Kévin y est intégré.**
 
 ## Pourquoi
 
@@ -97,7 +97,7 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 - **Hauteur limitée :** une tour ne couvre jamais la plaque de celle de derrière.
 - **Toucher :** toucher le toit choisit cette tour, pas la case située derrière.
 - **Bande du haut sur iPhone :** elle prend le gris de la brume sur la carte, et garde celle du jour ailleurs.
-- **Fichiers réservés :** `game.ts`, `main.ts`, `scene/stage.ts` et `ui/summon-scenery.ts` ne sont pas modifiés tant que Kévin n'a pas sorti le dessin 3D de la page. La carte se construit sans eux.
+- **Fichiers réservés :** `game.ts`, `main.ts`, `scene/stage.ts` et `ui/summon-scenery.ts` ne sont pas modifiés. La carte se construit sans eux.
 - **Chargement :** les modèles arrivent à l'ouverture de la carte. En attendant, ou s'ils ne viennent pas, les plaques sont là et la carte se joue normalement.
 - **Mouvements réduits :** la brume est immobile, et une tour gagnée est allumée tout de suite.
 
@@ -105,7 +105,7 @@ Si l'essai sur iPhone échoue, on passe à l'approche 3 avec les mêmes modèles
 
 Depuis que Kévin dessine la 3D dans un worker, la carte existe en deux exemplaires : `WorldMap` dessine dans le worker, et `MapSight` répond au doigt dans la page.
 
-- La règle du toucher (plaque, puis tour, puis sol) est dans `MapSight`, donc la même des deux côtés.
+- La règle du toucher (plaque, puis tour ou sanctuaire, puis sol) est dans `MapSight`, donc la même des deux côtés.
 - La page ne charge pas les modèles. Le worker lui envoie la hauteur des pièces (`rises`) quand les tours sont là. Avant ce message, seuls les plaques et le sol répondent.
 - La géométrie des tours est dans `stands.ts`, séparée du chargement des modèles (`towers.ts`), pour garder la page légère.
 
@@ -127,6 +127,7 @@ Mesurée avec `map.html?won=60&zoom=24` : 60 tours gagnées, zoom le plus large,
 
 - **La cause principale :** reconstruire la carte tous les deux niveaux bloquait la page. Chaque point du sol était comparé à tous les chemins.
 - **Sans effet mesuré :** le dessin d'une image prend 19 ms avant et après l'allègement des arbres.
+- **Reste à mesurer :** ces essais datent d'avant le dessin à part.
 - **Tout est gardé :** 5 arbres par tour gagnée et silhouettes complètes. L'approche 3 n'est pas nécessaire.
 
 ## Hors sujet
@@ -138,11 +139,12 @@ Mesurée avec `map.html?won=60&zoom=24` : 60 tours gagnées, zoom le plus large,
 ## Validation
 
 1. **Images Blender à valider avant d'écrire du code :** la carte au format iPhone, et une planche des cinq tours avec leurs états. Validées le 24 décembre 2026.
-2. **Plan de construction** à valider.
-3. **Essai sur iPhone** avec les tours les plus lourdes, avant de finir le reste.
-4. **Captures du jeu** à valider : départ, partie avancée, boss, victoire, en 320 × 568, 393 × 852 et 852 × 393.
+2. **Plan de construction :** validé le 24 décembre 2026.
+3. **Essai sur iPhone** avec les tours les plus lourdes : réussi au troisième essai, voir plus haut.
+4. **Captures du jeu** au départ, en partie avancée, au boss et après une victoire, en 320 × 568, 393 × 852 et 852 × 393 : validées le 25 décembre 2026.
 5. Les tests actuels de la carte (`e2e/map.spec.ts`) passent sans être modifiés. Dans `e2e/iphone.spec.ts`, seule la couleur attendue en haut de la carte change. De nouveaux tests vérifient les états, le toucher du toit, la carte sans modèles, les mouvements réduits et la bande du haut.
-6. La suite complète, une seule fois, à la fin.
+6. La suite complète, une fois à la fin : 1 798 tests unitaires et 175 tests dans le navigateur (172 sur Android, 3 sur le moteur de Safari). Deux tests de cette branche ont échoué à cause de leur propre écriture : un trop lent, un qui touchait à côté du toit. Corrigés, puis leurs fichiers relancés avec succès.
+7. L'accueil et un combat, comparés pixel par pixel à `main` : aucune différence.
 
 Le travail se fait sur sa propre branche, `feat/tower-map`, à partir de `main`. Elle ne dépend pas des nouveaux boutons.
 

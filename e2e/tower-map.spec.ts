@@ -198,12 +198,12 @@ async function openEast(page: Page): Promise<void> {
 
 test('a tap on a roof chooses that tower, not the place behind', async ({ page }) => {
   await openEast(page);
-  const { x, y, under } = await spotOf(page, tall, [0, 1.05, -0.2]);
+  const { x, y, under } = await spotOf(page, tall, [0, 0.78, -0.17]);
   expect(under).not.toBe('5,0');
   expect(await page.evaluate(([left, top]) => window.ryujin!.game.map.hexAt(left!, top!), [x, y])).toEqual(tall);
   await tapPlace(page, SANCTUARY);
   await expect(page.locator('#sheet-title')).toHaveText('Ton sanctuaire');
-  const roof = await spotOf(page, tall, [0, 1.05, -0.2]);
+  const roof = await spotOf(page, tall, [0, 0.78, -0.17]);
   await page.locator('#scene').click({ position: roof });
   await expect(page.locator('#sheet-level')).toContainText('Difficulté 5');
 });
@@ -336,7 +336,7 @@ test('towers drawn by a worker answer the finger too', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.ryujin!.game.map.rises?.has('siege-crown') ?? false), { timeout: 30_000 }).toBe(true);
   await page.evaluate(() => window.ryujin!.game.map.glideTo({ q: 0, r: 0 }, true));
   await page.waitForTimeout(500);
-  const { x, y, under } = await spotOf(page, tall, [0, 1.05, -0.2]);
+  const { x, y, under } = await spotOf(page, tall, [0, 0.78, -0.17]);
   expect(under).not.toBe('5,0');
   await page.locator('#scene').click({ position: { x, y } });
   await expect(page.locator('#sheet-level')).toContainText('Difficulté 5');
