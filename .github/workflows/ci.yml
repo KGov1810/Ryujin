@@ -35,11 +35,11 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -48,12 +48,31 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run e2e -- --shard=${{ matrix.shard }}/2
+      - run: npx playwright install --only-shell chromium
+      - run: npm run e2e -- --project=android --shard=${{ matrix.shard }}/8
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
           name: test-results-${{ matrix.shard }}
+          path: test-results
+
+  iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e -- --project=iphone
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: test-results-iphone
           path: test-results
 
   secrets:
@@ -80,7 +99,7 @@ jobs:
           fi
 
   deploy:
-    needs: [verify, e2e, secrets]
+    needs: [verify, e2e, iphone, secrets]
     if: needs.secrets.outputs.ready == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
