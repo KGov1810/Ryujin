@@ -1,6 +1,6 @@
 # Les plaquettes pendant le combat
 
-**État : aspect choisi sur une esquisse le 25 décembre 2026. Ce document attend sa validation. Rien n'est encore construit.**
+**État : validé le 25 décembre 2026. Rien n'est encore construit.**
 
 ## Pourquoi
 
@@ -57,8 +57,9 @@ Pour la fabrication, les dessins des plaquettes servent à nouveau. L'autre voie
 
 - Tout se passe dans le style : `style.css` pour les cartes et le compteur, `souls.css` pour la place du badge. Les classes que `hud.ts` pose déjà suffisent.
 - Deux dessins s'ajoutent dans `packages/client/src/icons/` : la planche laquée rouge et le toit doré. Le reste existe déjà : planches, toits, et `timber.svg` pour le compteur.
-- Le toit et la planche sont deux couches du fond de la carte. Les deux pseudo-éléments sont déjà pris, l'un par le halo, l'autre par le filet.
-- Chaque état change les dessins par des variables. Il ne redéfinit pas `background`, sinon le toit disparaît.
+- Le toit et la planche sont dessinés par `::after`, au-dessus du halo (`::before`) et sous le contenu. Le filet, qui occupait `::after`, passe dans `.card-recharge`, déjà posé sur le portrait. *(Changé en préparant le plan : dans le fond de la carte, le toit reste toujours sous la lueur.)*
+- Chaque état change les dessins par des variables.
+- En paysage, la rangée de cartes a une largeur fixe de 344 px, celle d'aujourd'hui avec trois dragons. Sinon elle se resserre selon la longueur des noms.
 
 ### Contraintes
 
@@ -72,10 +73,10 @@ Pour la fabrication, les dessins des plaquettes servent à nouveau. L'autre voie
 ## Vérification
 
 - Un test : chaque état a son bois et son toit, y compris quand deux états se cumulent (posé et trop cher, prêt et pris dans un filet).
-- Un test : les hauteurs restent celles d'aujourd'hui avec 3, 5 et 9 dragons, en portrait et en paysage.
+- Un test : les hauteurs restent celles d'aujourd'hui avec 3, 4, 5 et 9 dragons, en portrait et en paysage.
 - Un test : le nom et le pouvoir des vingt dragons tiennent dans la carte à neuf dragons, sur 320 × 568.
 - Contraste d'au moins 4,5 pour 1 pour les noms et les prix, dans chaque état, mesuré sur le bois.
-- Captures avec 3, 5 et 9 dragons en 320 × 568, 393 × 852 et 852 × 393, à comparer avec l'esquisse.
+- Captures avec 3, 4, 5 et 9 dragons en 320 × 568, 393 × 852 et 852 × 393, à comparer avec l'esquisse.
 - Fluidité mesurée avant et après, sur le même combat.
 - Toute la suite une seule fois, sur la branche finale.
 - Un combat sur un vrai iPhone avant de fusionner.
