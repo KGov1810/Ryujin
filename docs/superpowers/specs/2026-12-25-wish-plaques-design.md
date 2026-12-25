@@ -1,6 +1,6 @@
 # Les plaquettes de vœux
 
-**État : validé le 25 décembre 2026. Rien n'est encore construit.**
+**État : construit et relu le 25 décembre 2026. Reste un essai sur un vrai iPhone.**
 
 ## Pourquoi
 
@@ -107,3 +107,14 @@ Branche `feat/wish-plaques`, posée sur `feat/training-choices`. Les choix de l'
 ## Laissé au constructeur
 
 Le dessin exact des veines et des rayures, la taille de la fenêtre selon le nombre de colonnes, et la place exacte de l'âme et de la coche sur la plaquette de l'équipe.
+
+## Résultat
+
+Mesuré le 25 décembre 2026, après avoir repris le dernier `main`.
+
+- Types corrects ; 1 865 tests unitaires réussis.
+- 216 tests de navigateur (Chromium, format téléphone) : 213 réussis pendant le passage complet, en quatre parties lancées ensemble, processeur à 98 %. Les trois autres (`account.spec.ts:34`, `apart.spec.ts:133`, `summon-scenery.spec.ts:190`) ont échoué pendant ce passage et réussi relancés seuls, sans rien changer.
+- La relecture a trouvé deux défauts, corrigés avec un test : faire défiler la page depuis la corde changeait la difficulté, et « Dokunuma » était trop serré à 360 px de large. Les tuiles passent donc à quatre colonnes jusqu'à 380 px.
+- Pas encore vérifié : Safari et un vrai iPhone, surtout le défilement qui part de la corde ou de la poignée.
+
+Deux points mineurs restent : un lecteur d'écran peut lire la difficulté deux fois, et Firefox montre sans doute une poignée simple, sans la corde.
