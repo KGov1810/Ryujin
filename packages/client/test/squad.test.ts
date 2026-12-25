@@ -2,7 +2,7 @@ import { dragonIds, teamSize } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { expect, it } from 'vitest';
-import { costWarning, isAllowed, keptTeam, nextPlace, withDragon } from '../src/ui/squad.ts';
+import { costWarning, emptyWarning, isAllowed, keptTeam, nextPlace, withDragon } from '../src/ui/squad.ts';
 
 const owned = (id: DragonId, rank = 1): DragonProgress => ({ id, rank, experience: 0, fusions: 0, spares: 0 });
 
@@ -14,6 +14,8 @@ const player = (part: Partial<Player> = {}): Player => ({
   dragons: [owned('okibi', 9), owned('shizuku', 9), owned('hibana', 9), owned('sango', 6), owned('nichirin', 6)],
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [],
   won: [],
   ...part,
@@ -77,4 +79,8 @@ it('warns when even the cheapest dragon costs more than the first energy', () =>
   expect(costWarning(['tsurara'], 5)).toBe('');
   expect(costWarning(['tsurara'], 3)).toContain('5\u00a0d’énergie');
   expect(costWarning([], 5)).toBe('');
+});
+
+it('names the dragons that come back when the team is empty', () => {
+  expect(emptyWarning(keptTeam(player(), []))).toBe('Ton équipe est vide\u00a0: en revenant à la carte, tu reprends Okibi, Shizuku et Hibana.');
 });

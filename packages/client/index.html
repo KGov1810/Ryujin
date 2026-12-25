@@ -39,16 +39,20 @@
   <button id="map-home" class="chip" type="button" aria-label="Accueil"><i class="back"></i></button>
   <div class="chip wide"><span id="map-name"></span></div>
   <div class="chip" aria-label="Éclats draconiques"><i class="shard"></i><span id="map-shards"></span></div>
+  <button id="map-next" class="chip" type="button">Carte conseillée</button>
+  <div id="map-events" role="group" aria-label="Événements du jour"></div>
   <button id="map-friends" class="chip" type="button" aria-controls="friends" aria-expanded="false" hidden></button>
 </header>
 
 <ul id="friends" hidden></ul>
 
 <section id="sheet" aria-live="polite" hidden>
+  <button id="sheet-close" type="button" aria-label="Fermer"></button>
   <h2 id="sheet-title"></h2>
   <p id="sheet-level" class="for-card"></p>
   <p id="sheet-note"></p>
   <dl class="for-card">
+    <div id="sheet-event"><dt id="sheet-event-name"></dt><dd id="sheet-event-effect"></dd></div>
     <div id="sheet-rule"><dt id="sheet-rule-name"></dt><dd id="sheet-rule-effect"></dd></div>
     <div><dt>Défi</dt><dd><span id="sheet-challenge"></span> <b id="sheet-bonus"></b></dd></div>
     <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <i class="shard"></i> <b id="sheet-shards"></b> éclats</dd></div>
@@ -112,6 +116,7 @@
 </main>
 
 <section id="join" class="panel" hidden>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Ta partie</h2>
   <p id="join-install" class="notice" hidden>Sur iPhone, ajoute d’abord Ryujin à l’écran d’accueil&nbsp;: bouton Partager, puis «&nbsp;Sur l’écran d’accueil&nbsp;». Ouvre ensuite le jeu depuis son icône et tape ton code d’invitation.</p>
   <form id="join-form" class="form">
@@ -122,10 +127,10 @@
     <p id="join-error" class="error" role="alert"></p>
     <button class="button" type="submit">Créer ma partie</button>
   </form>
-  <button class="button plain" type="button" data-home>Retour</button>
 </section>
 
 <section id="recover" class="panel" hidden>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Te revoilà</h2>
   <form id="recover-form" class="form">
     <label for="recover-code">Code de récupération</label>
@@ -133,7 +138,6 @@
     <p id="recover-error" class="error" role="alert"></p>
     <button class="button" type="submit">Retrouver ma partie</button>
   </form>
-  <button class="button plain" type="button" data-home>Retour</button>
 </section>
 
 <section id="code" class="panel" hidden>
@@ -145,15 +149,16 @@
 </section>
 
 <section id="account" class="panel" hidden>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Compte</h2>
   <p class="lead">Un nouveau code de récupération remplace l’ancien. Il faudra entrer le nouveau sur tes autres téléphones.</p>
   <p id="account-error" class="error" role="alert"></p>
   <button id="renew" class="button plain" type="button">Nouveau code</button>
   <button id="erase" class="button danger" type="button">Supprimer mon compte</button>
-  <button class="button plain" type="button" data-home>Retour</button>
 </section>
 
 <section id="training" class="panel" hidden>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Entraînement</h2>
   <div class="form">
     <div class="choice"><h3>Menace</h3><p id="drill-advice"></p></div>
@@ -171,11 +176,10 @@
     </section>
   </div>
   <button id="drill-start" class="button" type="button">Commencer</button>
-  <button class="button plain" type="button" data-home>Retour</button>
 </section>
 
 <section id="summon" class="panel" hidden>
-  <button class="chip" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Invocation</h2>
   <section id="altar" aria-label="Invoquer un dragon">
     <div class="gateway" aria-hidden="true"><i class="halo"></i><i class="gate"></i></div>
@@ -207,7 +211,6 @@
       <div id="history-days"></div>
     </section>
   </div>
-  <button class="button plain" type="button" data-home>Retour</button>
   <dialog id="ceremony" aria-label="Invocation" aria-describedby="ceremony-words">
     <div id="stage" aria-hidden="true">
       <i class="beam"></i>
@@ -233,7 +236,7 @@
 </section>
 
 <section id="hoard" class="panel" hidden>
-  <button class="chip" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Mes âmes</h2>
   <section id="nest" aria-label="Ouvrir une âme scellée">
     <div class="nest-bed" aria-hidden="true"><i></i><img src="./souls/sealed.webp" alt="" loading="lazy" draggable="false"></div>
@@ -258,20 +261,20 @@
     <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucune âme n’est garantie.</p>
     <ul id="hoard-odds"></ul>
   </section>
-  <button class="button plain" type="button" data-home>Retour</button>
   <dialog id="hatching" aria-label="Ouverture" aria-describedby="hatching-words"></dialog>
 </section>
 
 <section id="collection" class="panel" hidden>
   <div id="gallery">
+    <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
     <h2>Collection</h2>
     <div class="gallery-total">
       <p id="gallery-count"></p>
       <div class="bar"><i id="gallery-bar"></i></div>
     </div>
     <div id="gallery-shelves"></div>
-    <div class="gallery-end"><button class="button plain" type="button" data-home>Retour</button></div>
   </div>
+  <button id="dossier-close" class="chip return" type="button" aria-label="Retour à la collection" hidden><i class="back"></i></button>
   <article id="dossier" role="dialog" aria-labelledby="dossier-name" tabindex="-1" hidden>
     <div class="dossier-stage">
       <img id="dossier-portrait" alt="" draggable="false">
@@ -306,7 +309,6 @@
     <footer class="dossier-end">
       <p id="dossier-error" class="error" role="alert"></p>
       <div class="actions">
-        <button id="dossier-close" class="button plain" type="button">Fermer</button>
         <button id="dossier-fuse" class="button" type="button">Fusionner</button>
         <button id="dossier-summon" class="button" type="button">Invoquer</button>
         <p id="dossier-done">Fusion réussie</p>
@@ -316,12 +318,14 @@
 </section>
 
 <section id="squad" class="panel" hidden>
+  <button id="squad-done" class="chip return" type="button" aria-label="Retour à la carte"><i class="back"></i></button>
   <div id="squad-page">
     <header>
       <h2>Ton équipe</h2>
       <div class="threat">
         <div class="choice"><h3 id="squad-threat"></h3><p id="squad-level"></p></div>
         <p id="squad-advice"></p>
+        <p id="squad-event"><b id="squad-event-name"></b> <span id="squad-event-effect"></span></p>
         <p id="squad-rule"><b id="squad-rule-name"></b> <span id="squad-rule-effect"></span></p>
       </div>
     </header>
@@ -334,10 +338,7 @@
   <footer>
     <p id="squad-note" role="status"></p>
     <p id="squad-alert" role="alert"></p>
-    <div id="squad-actions">
-      <button id="squad-soul" class="soul-slot" type="button" hidden><i id="squad-badge" class="soul-badge"></i><b id="squad-soul-name"></b></button>
-      <button id="squad-done" class="button" type="button">C’est bon</button>
-    </div>
+    <button id="squad-soul" class="soul-slot" type="button" hidden><i id="squad-badge" class="soul-badge"></i><b id="squad-soul-name"></b></button>
   </footer>
 </section>
 
@@ -352,6 +353,7 @@
   <div id="gains" role="status" hidden>
     <div class="gains-line"><span><b id="gains-experience"></b> expérience</span><span><i class="shard"></i> <b id="gains-shards"></b> éclats</span></div>
     <div class="bar"><i id="gains-bar"></i></div>
+    <p id="gains-event"></p>
     <p id="gains-challenge"></p>
     <p id="gains-text"></p>
     <div id="gains-soul" hidden>
@@ -367,15 +369,17 @@
 </section>
 
 <dialog id="soul-picker" aria-labelledby="soul-wearer" aria-describedby="soul-invitation">
-  <header>
-    <img id="soul-portrait" alt="" draggable="false">
-    <div><h2 id="soul-wearer"></h2><p id="soul-invitation"></p></div>
-  </header>
-  <div id="soul-shelves"></div>
-  <footer class="actions">
-    <button id="soul-none" class="button plain" type="button">Aucune âme</button>
-    <button id="soul-back" class="button plain" type="button" autofocus>Retour</button>
-  </footer>
+  <button id="soul-back" class="chip return" type="button" aria-label="Retour"><i class="back"></i></button>
+  <div id="soul-sheet" tabindex="-1" autofocus>
+    <header>
+      <img id="soul-portrait" alt="" draggable="false">
+      <div><h2 id="soul-wearer"></h2><p id="soul-invitation"></p></div>
+    </header>
+    <div id="soul-shelves"></div>
+    <footer class="actions">
+      <button id="soul-none" class="button plain" type="button">Aucune âme</button>
+    </footer>
+  </div>
 </dialog>
 
 <output id="meter" hidden></output>

@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { biomes } from '../src/scene/biomes.ts';
 import { buildingOf, sanctuary } from '../src/scene/decor.ts';
+import { SIZE } from '../src/scene/stands.ts';
 import { WorldMap } from '../src/scene/worldmap.ts';
 
 vi.mock('../src/scene/pictures.ts', () => ({
   isPage: false,
   loadPicture: () => new Promise(() => {}),
-  createBoard: () => ({ getContext: () => new Proxy({}, { get: () => () => undefined, set: () => true }) }),
+  createBoard: () => ({ getContext: () => new Proxy({}, { get: () => () => ({}), set: () => true }) }),
 }));
 vi.mock('three/addons/loaders/GLTFLoader.js', () => ({ GLTFLoader: class { loadAsync = () => new Promise(() => {}); } }));
 
@@ -57,7 +58,7 @@ it('keeps the plate of a boss in sight when the way to it opens', () => {
 
 it('chooses the sanctuary under a finger on its gate or its dragons', () => {
   const map = opened([{ q: 0, r: -1 }, { q: 1, r: -1 }]);
-  const points = buildingOf(sanctuary, biomes.forest).clone().scale(0.58, 0.58, 0.58).translate(0, 0.1, -0.15).getAttribute('position');
+  const points = buildingOf(sanctuary, biomes.forest).clone().scale(0.58, 0.58, 0.58).translate(0, 0.1, -0.15).scale(SIZE.sanctuary, SIZE.sanctuary, SIZE.sanctuary).getAttribute('position');
   const missed = Array.from({ length: points.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(points, i).project(map.camera)).filter(({ x, y }) => {
     const hex = map.hexAt(((x + 1) / 2) * 393, ((1 - y) / 2) * 852);
     return !hex || hexKey(hex) !== hexKey(SANCTUARY);

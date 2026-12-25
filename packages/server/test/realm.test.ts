@@ -12,7 +12,7 @@ describe('joining', () => {
   it('creates a player with three dragons and a protected session', async () => {
     const { status, body, cookie, setCookie } = await join('Kévin');
     expect(status).toBe(201);
-    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [] });
+    expect(body.player).toEqual({ name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: starterIds.map((id) => ({ id, rank: 1, experience: 0, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [], events: expect.any(Array), eventsEndIn: 0 });
     expect(body.recovery).toMatch(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
     for (const flag of ['HttpOnly', 'Secure', 'SameSite=Strict', 'Path=/']) expect(setCookie).toContain(flag);
     expect(setCookie).toMatch(/^__Host-/);
@@ -50,7 +50,7 @@ describe('joining', () => {
     const lost = await join('Kévin', INVITE, id);
     const again = await join('Kévin', INVITE, id);
     expect(again.status).toBe(201);
-    expect(again.body.player).toEqual(lost.body.player);
+    expect(again.body.player).toEqual({ ...lost.body.player, events: [] });
     expect((await query('SELECT id FROM players'))).toHaveLength(1);
     expect((await me(again.cookie)).body.name).toBe('Kévin');
     expect((await me(lost.cookie)).status).toBe(200);
@@ -302,7 +302,7 @@ describe('battles', () => {
     const { cookie } = await join('Hana');
     const { body: ticket } = await startBattle(cookie);
     await query('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify({ won: true, experience: 33 }), ticket.id);
-    expect((await finishBattle(cookie, ticket.id, [])).body).toMatchObject({ won: true, soul: false, experience: 33, shards: 0, challenge: false });
+    expect((await finishBattle(cookie, ticket.id, [])).body).toMatchObject({ won: true, soul: false, experience: 33, shards: 0, challenge: false, event: null });
   });
 
   it('refuses a victory recorded for another battle', async () => {

@@ -4,6 +4,7 @@ export * from './benchmark.ts';
 export * from './bots.ts';
 export * from './dragons.ts';
 export * from './enemies.ts';
+export * from './events.ts';
 export * from './fingerprint.ts';
 export * from './forest.ts';
 export { fusedDragon, fusionsOf } from './fusions.ts';

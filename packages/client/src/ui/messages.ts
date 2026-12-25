@@ -6,6 +6,7 @@ const messages: Record<ServerError['code'], string> = {
   battle: 'Cette partie n’est plus reconnue par le serveur.',
   closed: 'Les inscriptions ne sont pas encore ouvertes.',
   code: 'Ce code ne correspond à aucune partie. Vérifie chaque caractère.',
+  event: 'Il est minuit passé : les événements ont changé.',
   full: 'Les 10 places sont déjà prises.',
   fusion: 'Ce dragon n’a pas de doublon à fusionner.',
   internal: 'Le serveur a rencontré un problème. Réessaie dans un instant.',

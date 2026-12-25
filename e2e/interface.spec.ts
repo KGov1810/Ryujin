@@ -4,7 +4,7 @@ import type { Player } from '@ryujin/server/protocol';
 import { openMap, tapPlace, waitForGame } from './explorer.ts';
 
 const SMALL = { width: 320, height: 568 };
-const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, souls: [], won: [] };
+const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 
 async function openAsMember(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));

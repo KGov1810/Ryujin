@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { FusionRequest, Outcome, Player, StartRequest, SummonRequest, Ticket } from '@ryujin/server/protocol';
-import { describeCard, isReachable, levelOf, recordPlan, RULES, skilled, spiral, teamOf } from '@ryujin/sim';
+import { describeCard, isReachable, levelOf, recordPlan, RULES, sameHex, skilled, spiral, teamOf } from '@ryujin/sim';
 import type { Card, Hex, Recording } from '@ryujin/sim';
 import { INVITATION } from './invitation.ts';
 
@@ -37,15 +37,38 @@ export async function waitForGame(page: Page): Promise<void> {
 
 export async function openMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();
+  await expect(page.locator('#map-top')).toBeVisible();
+}
+
+const placeInSight = (page: Page): Promise<{ hex: Hex; x: number; y: number }> =>
+  page.evaluate(() => {
+    const { map } = window.ryujin!.game;
+    const middle = { x: window.innerWidth / 2, y: window.innerHeight / 2 + 55 };
+    const away = ({ x, y }: { x: number; y: number }): number => Math.hypot(x - middle.x, y - middle.y);
+    return map.openPlaces().filter((hex) => map.cardAt(hex).event === null).map((hex) => ({ hex, ...map.screenOf(hex) })).sort((a, b) => away(a) - away(b))[0]!;
+  });
+
+export async function openCard(page: Page): Promise<void> {
+  const fight = page.getByRole('button', { name: 'Combattre' });
+  if (await fight.isVisible()) return;
+  let seen = await placeInSight(page);
+  await expect.poll(async () => {
+    const before = seen;
+    await page.waitForTimeout(200);
+    seen = await placeInSight(page);
+    return Math.hypot(seen.x - before.x, seen.y - before.y);
+  }).toBeLessThan(0.5);
+  await page.locator('#scene').click({ position: seen });
+  await expect(fight).toBeVisible();
 }
 
 export async function startCard(page: Page, button = 'Combattre'): Promise<{ ticket: Ticket; card: Card }> {
+  if (button === 'Combattre') await openCard(page);
   const answer = page.waitForResponse('**/api/battles');
   await page.getByRole('button', { name: button }).click();
   const ticket = (await (await answer).json()) as Ticket;
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
-  return { ticket, card: describeCard(ticket.hex) };
+  return { ticket, card: describeCard(ticket.hex, ticket.event) };
 }
 
 function winningRecording(card: Card, { seed, ranks, fusions, souls }: Ticket): Recording {
@@ -64,6 +87,7 @@ export async function playToVictory(page: Page, { ticket, card }: { ticket: Tick
       game.skip(tick - game.battle.tick);
       if (command.type === 'place') game.place(command.dragon, command.hex);
       if (command.type === 'power') game.unleash(command.dragon);
+      if (command.type === 'free') game.freeDragon(command.dragon);
     }
     while (game.battle.status === 'running') game.skip(20);
   }, winningRecording(card, ticket));
@@ -76,13 +100,13 @@ export async function winCard(page: Page): Promise<Card> {
   return started.card;
 }
 
-function nearestHex({ won }: Player): Hex {
+function nearestHex({ won, events }: Player): Hex {
   const isWon = (hex: Hex): boolean => won.some(([q, r]) => q === hex.q && r === hex.r);
-  for (let place = 0; ; place++) if (isReachable(spiral(place), isWon)) return spiral(place);
+  for (let place = 0; ; place++) if (isReachable(spiral(place), isWon) && !events.some(({ hex }) => sameHex(hex, spiral(place)))) return spiral(place);
 }
 
 export async function winAlone(page: Page, player: Player): Promise<Player> {
-  const ticket = await ask<Ticket>(page, 'battles', { rules: RULES, hex: nearestHex(player), team: player.team });
+  const ticket = await ask<Ticket>(page, 'battles', { rules: RULES, hex: nearestHex(player), event: null, team: player.team });
   const outcome = await ask<Outcome>(page, `battles/${ticket.id}/finish`, { rules: RULES, recording: winningRecording(describeCard(ticket.hex), ticket) });
   expect(outcome.won).toBe(true);
   return outcome.player;

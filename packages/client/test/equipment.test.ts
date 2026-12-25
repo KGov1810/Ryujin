@@ -8,7 +8,7 @@ import { explain } from '../src/ui/messages.ts';
 import type { SoulOffer, SoulPicker } from '../src/ui/soul-picker.ts';
 
 const owned: OwnedSoul[] = [{ id: 4, soul: 'fury', dragon: 'shizuku' }, { id: 5, soul: 'force', dragon: 'okibi' }, { id: 6, soul: 'force', dragon: null }];
-const player: Player = { name: 'Kévin', rank: 9, experience: 0, shards: 0, dragons: [], team: [], sealed: 2, souls: owned, won: [] };
+const player: Player = { name: 'Kévin', rank: 9, experience: 0, shards: 0, dragons: [], team: [], sealed: 2, events: [], eventsEndIn: 3_600_000, souls: owned, won: [] };
 
 let answers: ((error?: ServerError) => void)[];
 let requests: WearRequest[];

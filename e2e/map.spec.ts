@@ -1,10 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { neighbors, SANCTUARY } from '@ryujin/sim';
-import { createGame, openMap, startCard, tapPlace, winCard } from './explorer.ts';
+import { createGame, openCard, openMap, startCard, tapPlace, winCard } from './explorer.ts';
 
 test('a won map opens its neighbors and cannot be played again', async ({ page }, { retry }) => {
   await createGame(page, `Carte ${retry}`);
   await openMap(page);
+  await openCard(page);
   await expect(page.locator('#sheet-level')).toContainText('Difficulté 1');
   const { hex } = await winCard(page);
   await page.getByRole('button', { name: 'Continuer' }).click();
@@ -45,7 +46,8 @@ test('a lost map can be tried again', async ({ page }, { retry }) => {
   expect(again.card).toEqual(card);
   await page.locator('#pause').click();
   await page.getByRole('button', { name: 'Quitter le niveau' }).click();
-  await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();
+  await expect(page.locator('#map-top')).toBeVisible();
+  await expect(page.locator('#sheet')).toBeHidden();
 });
 
 test('the next wave can be called early', async ({ page }, { retry }) => {

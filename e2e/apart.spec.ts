@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Draw, Player } from '@ryujin/server/protocol';
 import { waitForGame } from './explorer.ts';
 
-const player: Player = { name: 'Lointain', rank: 5, experience: 0, shards: 400, dragons: (['okibi', 'shizuku', 'hibana'] as const).map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, souls: [], won: [[1, 0]] };
+const player: Player = { name: 'Lointain', rank: 5, experience: 0, shards: 400, dragons: (['okibi', 'shizuku', 'hibana'] as const).map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [[1, 0]] };
 const MOST_DIFFERENT = 0.01;
 
 async function open(page: Page, search = '?debug'): Promise<void> {
@@ -99,7 +99,7 @@ test('a battle drawn by a worker obeys the finger, the pause and the speed', asy
 test('the map drawn by a worker opens the place under the finger', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();
+  await expect(page.locator('#map-top')).toBeVisible();
   await page.waitForTimeout(1500);
   const home = await page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 1, r: 0 }));
   await page.mouse.click(home.x, home.y);

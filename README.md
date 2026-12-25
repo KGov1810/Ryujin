@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : les âmes de dragon. Elles se gagnent sur les cartes, s'ouvrent, s'équipent et se recyclent. Les 15 s'essaient aussi à l'entraînement. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-4.md](docs/step-4.md) et le suivi dans `tasks/`.
+Étape actuelle : les événements et les biomes. Chaque jour, deux cartes de la carte du monde donnent un bonus. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-5.md](docs/step-5.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 

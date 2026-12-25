@@ -21,9 +21,9 @@ const efforts: Effort[] = ['easy', 'fair', 'hard', 'brutal'];
 
 describe('the plates of the towers', () => {
   it('stay readable at any zoom without filling the screen', () => {
-    expect(plateHeight(17, 844)).toBeCloseTo(24.4, 0);
-    expect(plateHeight(24, 568)).toBe(20);
-    expect(plateHeight(9, 844)).toBe(34);
+    expect(plateHeight(15.5, 844)).toBeCloseTo(21.8, 0);
+    expect(plateHeight(20, 568)).toBe(20);
+    expect(plateHeight(7, 844)).toBe(34);
   });
 
   it('read clearly, even over the palest mist', () => {

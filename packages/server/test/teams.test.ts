@@ -96,7 +96,7 @@ describe('teams', () => {
     const before = (await me(cookie)).body;
     const recording = winningRecording({ ...ticket, ranks: { okibi: 1, shizuku: 1, hibana: 1 }, fusions: {} });
     const { status, body } = await finishBattle(cookie, ticket.id, recording);
-    expect([status, body]).toEqual([200, { won: false, challenge: false, soul: false, experience: 0, shards: 0, player: before }]);
+    expect([status, body]).toEqual([200, { won: false, challenge: false, soul: false, experience: 0, shards: 0, event: null, player: before }]);
   });
 
   it('teaches only the dragons that fought', async () => {

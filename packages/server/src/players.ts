@@ -1,7 +1,9 @@
-import { starterIds } from '@ryujin/sim';
-import type { DragonId, Hex, Progress } from '@ryujin/sim';
+import { drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
+import type { DailyEvent, DragonId, EventId, Hex, Progress } from '@ryujin/sim';
+import { dayOf, timeLeft } from './calendar.ts';
 import type { DragonProgress, Friend, OwnedSoul, Player } from './protocol.ts';
 import type { Row } from './schema.ts';
+import { randomBelow } from './secrets.ts';
 
 interface PlayerRow extends Row {
   name: string;
@@ -17,6 +19,12 @@ interface DragonRow extends Row {
   experience: number;
   fusions: number;
   spares: number;
+}
+
+interface EventRow extends Row {
+  q: number;
+  r: number;
+  event: EventId;
 }
 
 interface FriendRow extends Row {
@@ -45,6 +53,8 @@ export class Players {
       sealed: this.sql.exec<{ total: number }>('SELECT count(*) AS total FROM souls WHERE player = ? AND soul IS NULL', id).one().total,
       souls: this.soulsOf(id),
       won: this.victoriesOf(id),
+      events: this.eventsOf(id),
+      eventsEndIn: timeLeft(Date.now()),
     };
   }
 
@@ -62,6 +72,22 @@ export class Players {
 
   soulsOf(player: string): OwnedSoul[] {
     return this.sql.exec<OwnedSoul & Row>('SELECT id, soul, dragon FROM souls WHERE player = ? AND soul IS NOT NULL AND recycled = 0 ORDER BY id', player).toArray();
+  }
+
+  eventsOf(player: string): DailyEvent[] {
+    const today = dayOf(Date.now());
+    const { rank, day } = this.sql.exec<{ rank: number; day: number | null }>('SELECT rank, events_day AS day FROM players WHERE id = ?', player).one();
+    if (day !== today) this.prepareEvents(player, rank, today);
+    const rows = this.sql.exec<EventRow>('SELECT q, r, event FROM events LEFT JOIN victories USING (player, q, r) WHERE player = ? AND won_at IS NULL ORDER BY events.rowid', player).toArray();
+    return rows.map(({ q, r, event }) => ({ hex: { q, r }, event }));
+  }
+
+  private prepareEvents(player: string, rank: number, today: number): void {
+    const places = reachablePlaces(this.victoriesOf(player).map(([q, r]) => ({ q, r })));
+    const team = Math.min(this.dragonsOf(player).length, teamSize(rank));
+    this.sql.exec('DELETE FROM events WHERE player = ?', player);
+    for (const { hex, event } of drawEvents(places, rank, team, randomBelow)) this.sql.exec('INSERT INTO events (player, q, r, event) VALUES (?, ?, ?, ?)', player, hex.q, hex.r, event);
+    this.sql.exec('UPDATE players SET events_day = ? WHERE id = ?', today, player);
   }
 
   private victoriesOf(player: string): [number, number][] {

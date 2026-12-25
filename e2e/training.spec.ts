@@ -6,7 +6,7 @@ import type { DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { waitForGame } from './explorer.ts';
 
-const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, souls: [], won: [] };
+const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
 const NAME_MARGIN = 2;
@@ -260,7 +260,7 @@ for (const [width, height] of [[320, 568], [393, 852]] as const) {
     await expectToFit(page, page.locator('.wearer'));
     expect(await overflowOf(page, '#training')).toBe(0);
     await wearer(page, 'Dokunuma').click();
-    await expect.poll(async () => (await picker(page).boundingBox())!.y + (await picker(page).boundingBox())!.height).toBe(height);
+    await expect.poll(async () => (await page.locator('#soul-sheet').boundingBox())!.y + (await page.locator('#soul-sheet').boundingBox())!.height).toBe(height);
     await expectToFit(page, page.locator('.soul'));
     expect(await overflowOf(page, '#soul-shelves')).toBe(0);
     for (const button of await page.locator('#soul-picker footer button').all()) {

@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { ErrorCode, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
 import { dragonIds, hexDistance, SANCTUARY, spiral } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
-import { openMap, waitForGame } from './explorer.ts';
+import { openCard, openMap, waitForGame } from './explorer.ts';
 
 const MIN_TAP = 44;
 const starters: DragonId[] = ['okibi', 'shizuku', 'hibana'];
@@ -18,6 +18,8 @@ const playerOf = (rank: number, owned: readonly DragonId[], team: DragonId[], wo
   dragons: owned.map((id, index) => ({ id, rank: Math.max(1, rank - (index % 3)), experience: 0, fusions: index % 6, spares: 0 })),
   team,
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [],
   won,
 });
@@ -43,19 +45,21 @@ async function openAs(page: Page, player: Player): Promise<Server> {
       ranks: Object.fromEntries(fighters.map(({ id, rank }) => [id, rank])),
       fusions: Object.fromEntries(fighters.map(({ id, fusions }) => [id, fusions])),
       souls: {},
+      event: request.event,
     };
     return route.fulfill({ json: ticket });
   });
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await openMap(page);
+  await openCard(page);
   return server;
 }
 
 const opener = (page: Page) => page.locator('#open-squad');
 const recruit = (page: Page, name: string) => page.locator('#squad-dragons').getByRole('button', { name });
 const fight = (page: Page) => page.getByRole('button', { name: 'Combattre' });
-const done = (page: Page) => page.getByRole('button', { name: 'C’est bon' });
+const done = (page: Page) => page.getByRole('button', { name: 'Retour à la carte' });
 
 test('the chosen team is sent to the server and fights', async ({ page }) => {
   const server = await openAs(page, playerOf(9, collection, starters));
@@ -76,10 +80,11 @@ test('the chosen team is sent to the server and fights', async ({ page }) => {
   expect(await page.evaluate(() => window.ryujin!.game.battle.fusions)).toEqual({ okibi: 0, hibana: 2, sango: 4 });
   await page.locator('#pause').click();
   await page.getByRole('button', { name: 'Quitter le niveau' }).click();
+  await openCard(page);
   await expect(opener(page)).toHaveAccessibleName('Équipe : Okibi, Hibana, Sango');
 });
 
-test('a full team refuses one more dragon and an empty one cannot leave', async ({ page }) => {
+test('a full team refuses one more dragon and an empty one tells what comes next', async ({ page }) => {
   await openAs(page, playerOf(9, collection, starters));
   await opener(page).click();
   await recruit(page, 'Kurayami').click();
@@ -89,10 +94,9 @@ test('a full team refuses one more dragon and an empty one cannot leave', async 
   await expect(page.locator('#squad-count')).toHaveText('3 sur 3');
   for (const name of ['Okibi', 'Shizuku', 'Hibana']) await recruit(page, name).click();
   await expect(page.locator('#squad-count')).toHaveText('0 sur 3');
-  await expect(done(page)).toBeDisabled();
+  await expect(page.locator('#squad-alert')).toHaveText('Ton équipe est vide : en revenant à la carte, tu reprends Okibi, Shizuku et Hibana.');
   await recruit(page, 'Kurayami').click();
   await expect(page.locator('#squad-alert')).toContainText('tu commences avec 20 d’énergie');
-  await expect(done(page)).toBeEnabled();
   await recruit(page, 'Okibi').click();
   await expect(page.locator('#squad-alert')).toBeEmpty();
 });
@@ -114,6 +118,7 @@ test('the choice survives the map, a refreshed account and a reload', async ({ p
   await expect(opener(page)).toHaveAccessibleName(chosen);
   await page.reload();
   await openMap(page);
+  await openCard(page);
   await expect(opener(page)).toHaveAccessibleName(chosen);
 });
 

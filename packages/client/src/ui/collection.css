@@ -1,10 +1,7 @@
-#collection { --shade: rgb(30 34 51 / 0.92); --side: 16px; padding: calc(var(--safe-top) + 24px) var(--side) 0; background: var(--shade); font-variant-numeric: lining-nums tabular-nums; }
+#collection { --shade: rgb(30 34 51 / 0.92); --side: 16px; padding: calc(var(--safe-top) + 11px) var(--side) calc(var(--safe-bottom) + 28px); background: var(--shade); font-variant-numeric: lining-nums tabular-nums; }
 #edge:not([hidden]) ~ #collection { background: linear-gradient(rgb(30 34 51 / 0) var(--safe-top), var(--shade) calc(var(--safe-top) + 130px)); }
 
 #gallery { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(100%, 520px); }
-#gallery h2 { font-size: min(16vw, 64px); }
-.gallery-end { position: sticky; bottom: 0; width: calc(100% + 2 * var(--side)); padding: 26px var(--side) calc(var(--safe-bottom) + 18px); background: linear-gradient(rgb(30 34 51 / 0), rgb(30 34 51 / 0.94) 46%); pointer-events: none; }
-.gallery-end .button { pointer-events: auto; }
 .gallery-total { width: min(100%, 320px); }
 #gallery-count { font-size: 20px; line-height: 1.1; }
 #gallery-shelves { width: 100%; }
@@ -60,7 +57,7 @@
 .marks [data-state='waiting'] { border-color: var(--gold); }
 .marks [data-state='done'] { border-color: var(--gold); background: var(--gold); }
 
-#collection:has(#dossier:not([hidden])) { padding-block: calc(var(--safe-top) + 14px) calc(var(--safe-bottom) + 14px); }
+#collection:has(#dossier:not([hidden])) { padding-block: calc(var(--safe-top) + 68px) calc(var(--safe-bottom) + 14px); }
 
 #dossier {
   display: flex;
@@ -139,7 +136,7 @@
 .dossier-end { flex: none; padding: 10px 16px 18px; box-shadow: 0 -10px 14px var(--ink); }
 .dossier-end .actions { margin: 0; }
 .dossier-end .error { max-width: none; }
-#dossier-done { display: none; flex: 1; align-self: center; padding-inline: 6px; color: var(--gold); font-size: 20px; font-weight: 600; text-align: center; white-space: nowrap; }
+#dossier-done { display: none; flex: 1; color: var(--gold); font-size: 20px; font-weight: 600; line-height: 50px; text-align: center; white-space: nowrap; }
 .is-fusing #dossier-fuse[hidden] ~ #dossier-done { display: block; animation: dossier-done 360ms 560ms ease-out both; }
 
 .is-fusing #dossier-double { animation: dossier-melt 560ms ease-in both; }
@@ -189,17 +186,16 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  #collection { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); padding-block: 12px; }
+  #collection { padding-inline: max(16px, env(safe-area-inset-left)) max(16px, env(safe-area-inset-right)); padding-block: 11px 12px; }
   #gallery { display: grid; grid-template: auto auto / 1fr auto 1fr; gap: 0 20px; width: min(100%, 860px); }
-  #gallery h2 { grid-area: 1 / 2; font-size: 48px; }
+  #collection:has(#dossier:not([hidden])) { padding-block: 14px; padding-left: calc(max(12px, env(safe-area-inset-left)) + 60px); }
+  #gallery h2 { grid-area: 1 / 2; }
   .gallery-total { grid-area: 1 / 3; justify-self: end; width: 180px; }
-  .gallery-end { position: static; grid-area: 1 / 1; width: 140px; padding: 0 0 4px; background: none; }
-  .gallery-end .button { min-height: 44px; }
   #gallery-shelves { grid-area: 2 / 1 / auto / span 3; }
   .shelf-tiles { --columns: 6; }
   #dossier { display: grid; grid-template: minmax(0, 1fr) auto / 38% minmax(0, 1fr); width: min(100%, 760px); height: 100%; }
   .dossier-stage { grid-row: span 2; height: auto; }
-  #dossier-name { font-size: 54px; }
+  #dossier-name { font-size: min(6.7vw, 54px); }
   #dossier-text { padding-top: 0; }
   .dossier-facts { border-top: 0; }
 }

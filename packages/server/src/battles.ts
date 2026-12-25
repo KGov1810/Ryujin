@@ -1,7 +1,7 @@
-import { describeCard, formatFingerprint, gainExperience, isDragonId, isReachable, isSoulFound, parseHex, parseRecording, rewardOf, RULES, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
-import type { DragonId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
-import { growDragon, replayExpedition } from './expedition.ts';
-import type { Expedition } from './expedition.ts';
+import { formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
+import type { DragonId, EventId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
+import { gainsOf, growDragon, replayExpedition } from './expedition.ts';
+import type { Expedition, Gains } from './expedition.ts';
 import { Refusal } from './http.ts';
 import type { Players } from './players.ts';
 import type { Outcome, Ticket } from './protocol.ts';
@@ -18,15 +18,15 @@ interface ExpeditionRow extends Row {
   ranks: string;
   fusions: string;
   souls: string;
+  event: EventId | null;
   outcome: string | null;
 }
 
-interface Result extends Reward {
+interface Result extends Gains {
   won: boolean;
-  soul: boolean;
 }
 
-const NOTHING: Result = { won: false, soul: false, experience: 0, shards: 0, challenge: false };
+const NOTHING: Result = { won: false, soul: false, event: null, experience: 0, shards: 0, challenge: false };
 
 export class Battles {
   private readonly storage: DurableObjectStorage;
@@ -42,25 +42,26 @@ export class Battles {
   start(player: string, body: Record<string, unknown>): Ticket {
     this.assertRules(body['rules']);
     const hex = parseHex(body['hex']);
-    const team = body['team'];
-    if (!hex || !Array.isArray(team) || !team.every(isDragonId)) throw new Refusal(422, 'request');
+    const { team, event = null } = body;
+    if (!hex || !Array.isArray(team) || !team.every(isDragonId) || (event !== null && !isEventId(event))) throw new Refusal(422, 'request');
     if (!this.canExplore(player, hex)) throw new Refusal(409, 'unreachable');
-    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ...this.lineUp(player, team), hex };
-    this.sql.exec('INSERT INTO expeditions (id, player, q, r, seed, ranks, fusions, souls, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)', ticket.id, player, hex.q, hex.r, ticket.seed, JSON.stringify(ticket.ranks), JSON.stringify(ticket.fusions), JSON.stringify(ticket.souls), Date.now());
+    if (event !== this.eventOn(player, hex)) throw new Refusal(409, 'event');
+    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ...this.lineUp(player, team), hex, event };
+    this.sql.exec('INSERT INTO expeditions (id, player, q, r, seed, ranks, fusions, souls, event, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ticket.id, player, hex.q, hex.r, ticket.seed, JSON.stringify(ticket.ranks), JSON.stringify(ticket.fusions), JSON.stringify(ticket.souls), event, Date.now());
     this.sql.exec('DELETE FROM expeditions WHERE player = ?1 AND id NOT IN (SELECT id FROM expeditions WHERE player = ?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2)', player, KEPT_BATTLES);
     this.sql.exec('UPDATE players SET team = ? WHERE id = ?', JSON.stringify(team), player);
     return ticket;
   }
 
   finish(player: string, id: string, body: Record<string, unknown>): Outcome {
-    const [row] = this.sql.exec<ExpeditionRow>('SELECT q, r, seed, ranks, fusions, souls, outcome FROM expeditions WHERE id = ? AND player = ?', id, player);
+    const [row] = this.sql.exec<ExpeditionRow>('SELECT q, r, seed, ranks, fusions, souls, event, outcome FROM expeditions WHERE id = ? AND player = ?', id, player);
     if (!row) throw new Refusal(404, 'battle');
     if (row.outcome) return this.describeOutcome(player, { ...NOTHING, ...(JSON.parse(row.outcome) as Partial<Result>) });
     this.assertRules(body['rules']);
     const recording = parseRecording(body['recording']);
     if (!recording) throw new Refusal(422, 'request');
-    const { q, r, seed, ranks, fusions, souls } = row;
-    return this.settle(player, id, { hex: { q, r }, seed, ranks: JSON.parse(ranks) as Ranks, fusions: JSON.parse(fusions) as Fusions, souls: JSON.parse(souls) as Souls }, recording);
+    const { q, r, seed, ranks, fusions, souls, event } = row;
+    return this.settle(player, id, { hex: { q, r }, seed, ranks: JSON.parse(ranks) as Ranks, fusions: JSON.parse(fusions) as Fusions, souls: JSON.parse(souls) as Souls, event }, recording);
   }
 
   private lineUp(player: string, team: DragonId[]): Pick<Ticket, 'ranks' | 'fusions' | 'souls'> {
@@ -81,7 +82,7 @@ export class Battles {
     if (!won) console.warn(`Battle ${id} was sent as a victory but replays as ${battle.status} at wave ${battle.wave} (${formatFingerprint(battle.fingerprint)})`);
     return this.storage.transactionSync(() => {
       const fresh = won && this.canExplore(player, hex);
-      const result: Result = fresh ? { won, soul: isSoulFound(randomBelow), ...rewardOf(describeCard(hex), battle) } : { ...NOTHING, won };
+      const result: Result = fresh ? { won, ...gainsOf(expedition, battle, randomBelow) } : { ...NOTHING, won };
       if (fresh) {
         this.sql.exec('INSERT INTO victories (player, q, r, won_at) VALUES (?, ?, ?, ?)', player, hex.q, hex.r, Date.now());
         this.reward(player, expedition, result);
@@ -108,6 +109,10 @@ export class Battles {
 
   private canExplore(player: string, hex: Hex): boolean {
     return isReachable(hex, (cell) => this.players.hasWon(player, cell));
+  }
+
+  private eventOn(player: string, hex: Hex): EventId | null {
+    return this.players.eventsOf(player).find((daily) => sameHex(daily.hex, hex))?.event ?? null;
   }
 
   private assertRules(rules: unknown): void {

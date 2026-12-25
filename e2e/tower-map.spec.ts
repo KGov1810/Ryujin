@@ -15,6 +15,8 @@ const playerWith = (won: Won, rank = 6): Player => ({
   dragons: [{ id: 'okibi', rank, experience: 0, fusions: 0, spares: 0 }],
   team: ['okibi'],
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [],
   won,
 });

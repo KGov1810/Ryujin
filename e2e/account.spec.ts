@@ -9,11 +9,12 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await expect(page.locator('#player-experience')).toHaveText('0 sur 100 d’expérience');
   await openMap(page);
   await winCard(page);
-  await expect(page.locator('#gains-experience')).toHaveText('+33');
+  await expect(page.locator('#gains-experience')).toHaveText(/^\+(33|41)$/);
+  const progress = `${(await page.locator('#gains-experience').textContent())!.slice(1)} sur 100 d’expérience`;
   await expect(page.locator('#gains-shards')).toHaveText('+12');
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
-  await expect(page.locator('#player-experience')).toHaveText('33 sur 100 d’expérience');
+  await expect(page.locator('#player-experience')).toHaveText(progress);
 
   await page.close();
 
@@ -24,7 +25,7 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await other.getByLabel('Code de récupération').fill(code);
   await other.getByRole('button', { name: 'Retrouver ma partie' }).click();
   await expect(other.locator('#player-name')).toHaveText(name);
-  await expect(other.locator('#player-experience')).toHaveText('33 sur 100 d’expérience');
+  await expect(other.locator('#player-experience')).toHaveText(progress);
   await expect(other.locator('#player-shards')).toHaveText('12');
   await other.reload();
   await expect(other.locator('#player-name')).toHaveText(name);

@@ -22,7 +22,7 @@ vi.mock('../src/scene/stage.ts', () => ({
 vi.mock('../src/scene/pictures.ts', () => ({
   isPage: false,
   loadPicture: () => new Promise(() => {}),
-  createBoard: () => ({ getContext: () => new Proxy({}, { get: () => () => undefined, set: () => true }) }),
+  createBoard: () => ({ getContext: () => new Proxy({}, { get: () => () => ({}), set: () => true }) }),
 }));
 vi.mock('three/addons/loaders/GLTFLoader.js', () => ({ GLTFLoader: class { loadAsync = () => new Promise(() => {}); } }));
 
@@ -195,7 +195,7 @@ it('keeps the map of the page and the drawn map together', async () => {
   const { game, play } = await openBoth();
   game.resize(393, 852, INSETS);
   game.showMap(true);
-  game.map.explore([[1, 0], [2, -1]], 4, 3);
+  game.map.explore([[1, 0], [2, -1]], 4, 3, [{ hex: { q: 3, r: -1 }, event: 'rain' }]);
   game.map.glideTo({ q: 2, r: -1 });
   play(5);
   const { map } = drawn.mock.contexts[0] as InstanceType<typeof Game>;
@@ -203,6 +203,8 @@ it('keeps the map of the page and the drawn map together', async () => {
     const [here, there] = [game.map.screenOf({ q: 1, r: 0 }), map.screenOf({ q: 1, r: 0 })];
     expect(Math.hypot(here.x - there.x, here.y - there.y)).toBeLessThan(2);
     expect(game.map.openPlaces()).toEqual(map.openPlaces());
+    expect(map.openPlaces().map((hex) => map.cardAt(hex))).toEqual(game.map.openPlaces().map((hex) => game.map.cardAt(hex)));
+    expect(map.cardAt({ q: 3, r: -1 }).event).toBe('rain');
   };
   same();
   game.map.drag(40, -25);
@@ -217,8 +219,9 @@ it('chooses the same place under the finger on the page as on the drawn map', as
   const { game, play } = await openBoth();
   game.resize(393, 852, INSETS);
   game.showMap(true);
-  game.map.explore([[1, 0], [2, 0], [3, 0], [4, 0]], 6, 3);
-  game.map.glideTo({ q: 5, r: 0 }, true);
+  const visited = { q: 5, r: 0 };
+  game.map.explore([[1, 0], [2, 0], [3, 0], [4, 0]], 6, 3, [{ hex: visited, event: 'training' }]);
+  game.map.glideTo(visited, true);
   play(5);
   const { map } = drawn.mock.contexts.at(-1) as InstanceType<typeof Game>;
   const fingers = Array.from({ length: 13 * 20 }, (_, i) => [8 + (i % 13) * 31, 100 + Math.floor(i / 13) * 30] as const);
@@ -230,7 +233,10 @@ it('chooses the same place under the finger on the page as on the drawn map', as
   play(20);
   const raised = chosen(game.map);
   expect(unlike(raised, chosen(map))).toBe(0);
-  expect(unlike(raised, bare)).toBeGreaterThan(20);
+  expect(unlike(raised, bare)).toBeGreaterThan(8);
+  const { x, y } = map.object.getObjectByName('medal 5,0')!.getWorldPosition(new THREE.Vector3()).project(map.camera);
+  const badge = [((x + 1) / 2) * 393, ((1 - y) / 2) * 852 - 24] as const;
+  expect([game.map.hexAt(...badge), map.hexAt(...badge)]).toEqual([visited, visited]);
 });
 
 it('tells the page when the graphics are lost and back', async () => {

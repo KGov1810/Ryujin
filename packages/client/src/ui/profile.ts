@@ -5,6 +5,7 @@ import { ServerError } from '../account.ts';
 import type { Account, Verdict } from '../account.ts';
 import { element, setText } from './dom.ts';
 import { disputed, explain, explainOutcome, explainRenewal } from './messages.ts';
+import { eventTexts } from './cards.ts';
 import { chanceText } from './soul-offers.ts';
 import { formatCount } from './summon-texts.ts';
 
@@ -82,21 +83,23 @@ export class Profile {
   private showNews(news: string): void {
     element('gains').hidden = false;
     element('gains').dataset['state'] = 'waiting';
+    setText(element('gains-event'), '');
     setText(element('gains-challenge'), '');
     setText(element('gains-text'), news);
   }
 
-  private showGains(before: Player | null, { experience, shards, player, soul, challenge }: Outcome): void {
+  private showGains(before: Player | null, { experience, shards, player, soul, challenge, event }: Outcome): void {
     const promoted = before !== null && player.rank > before.rank;
     const start = !before || promoted ? 0 : shareOf(before);
     element('gains').hidden = false;
     element('gains').dataset['state'] = 'ready';
     setText(element('gains-challenge'), challenge ? `Défi réussi : +${CHALLENGE_EXPERIENCE} % d’expérience` : 'Défi manqué');
+    setText(element('gains-event'), event ? `${eventTexts[event].name} : ${eventTexts[event].gain}` : '');
     setText(element('gains-experience'), `+${experience}`);
     setText(element('gains-shards'), `+${shards}`);
     element('gains-soul').hidden = !soul;
-    setText(element('gains-odds'), chanceText);
-    setText(element('gains-luck'), soul || experience === 0 ? '' : `Pas d’âme cette fois (${chanceText}).`);
+    setText(element('gains-odds'), chanceText(event));
+    setText(element('gains-luck'), soul || experience === 0 ? '' : `Pas d’âme cette fois (${chanceText(event)}).`);
     setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
     element('gains-bar').style.setProperty('--start', String(start));
     element('gains-bar').style.setProperty('--share', String(shareOf(player)));

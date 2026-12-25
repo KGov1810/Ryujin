@@ -6,8 +6,8 @@ import type { Verdict } from '../src/account.ts';
 import { explainLateVerdict, explainOutcome, explainRenewal } from '../src/ui/messages.ts';
 
 const KEY = 'ryujin.pending';
-const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, souls: [], won: [] };
-const outcome: Outcome = { won: true, challenge: false, soul: true, experience: 33, shards: 12, player: { ...player, shards: 12 } };
+const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, experience: 33, shards: 12, player: { ...player, shards: 12 } };
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 
 let storage: Map<string, string>;
@@ -324,5 +324,34 @@ describe('the words', () => {
   it('warn that the old recovery code may be gone', () => {
     expect(explainRenewal(new ServerError('offline'))).toContain('Ton ancien code ne marche peut-être plus');
     expect(explainRenewal(new ServerError('internal'))).not.toContain('ancien code');
+  });
+});
+
+describe('the events of the day', () => {
+  it('are read again once, a little after midnight', async () => {
+    const account = createAccount();
+    const asked = (): number => vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/me')).length;
+    await account.load();
+    await wait(player.eventsEndIn);
+    account.watchMidnight();
+    expect(asked()).toBe(1);
+    await wait(3000);
+    account.watchMidnight();
+    account.watchMidnight();
+    await wait();
+    account.watchMidnight();
+    expect(asked()).toBe(2);
+    await wait(player.eventsEndIn + 3000);
+    isCut = true;
+    account.watchMidnight();
+    await wait();
+    account.watchMidnight();
+    expect([asked(), account.status, account.player]).toEqual([3, 'member', player]);
+    isCut = false;
+    await wait(RECONNECTION_DELAY);
+    account.watchMidnight();
+    await wait();
+    account.watchMidnight();
+    expect(asked()).toBe(4);
   });
 });

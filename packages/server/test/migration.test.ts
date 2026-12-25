@@ -52,10 +52,11 @@ const FIRST_ONLINE_SCHEMA = `
   );
 `;
 
-const PARENTS_LAST = ['draws', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
-const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]] };
-const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {} };
-const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'"];
+const PARENTS_LAST = ['draws', 'events', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
+const DRAWN = { hex: { q: expect.any(Number), r: expect.any(Number) }, event: expect.any(String) };
+const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], eventsEndIn: 0 };
+const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {}, event: null };
+const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'", 'players ADD COLUMN events_day INTEGER', 'expeditions ADD COLUMN event TEXT'];
 const columnsOf = async (table: string) => (await query<{ name: string }>('SELECT name FROM pragma_table_info(?)', table)).map(({ name }) => name);
 
 async function goBackToTheFirstSchema(): Promise<void> {
@@ -79,15 +80,16 @@ describe('an update of the game', () => {
     expect(await columnsOf('players')).not.toContain('team');
     expect(await columnsOf('dragons')).not.toContain('spares');
     expect(await columnsOf('expeditions')).not.toContain('fusions');
-    for (const table of ['draws', 'souls']) expect(await columnsOf(table), table).toEqual([]);
+    for (const table of ['draws', 'souls', 'events']) expect(await columnsOf(table), table).toEqual([]);
     await restartRealm();
-    expect((await me(cookie)).body).toEqual(KEPT);
+    const { body: kept } = await me(cookie);
+    expect(kept).toEqual(KEPT);
     await restartRealm();
-    expect((await me(cookie)).body).toEqual(KEPT);
-    expect((await call('/api/recover', { body: { code: body.recovery } })).body).toEqual(KEPT);
+    expect((await me(cookie)).body).toEqual(kept);
+    expect((await call('/api/recover', { body: { code: body.recovery } })).body).toEqual(kept);
   });
 
-  it.each([1, 2, 3, 4, 5])('finishes an update stopped after %i new columns', async (count) => {
+  it.each([1, 2, 3, 4, 5, 6, 7])('finishes an update stopped after %i new columns', async (count) => {
     const { cookie } = await join('Hana');
     await goBackToTheFirstSchema();
     for (const column of NEW_COLUMNS.slice(0, count)) await query(`ALTER TABLE ${column}`);
@@ -111,12 +113,13 @@ describe('an update of the game', () => {
     await restartRealm();
     const { status, body } = await finishBattle(cookie, 'before', winningRecording(BEFORE));
     expect(status).toBe(200);
-    expect(body).toMatchObject({ won: true, shards: 12, player: { shards: 262 } });
+    expect(body).toMatchObject({ won: true, shards: 12, event: null, player: { shards: 262 } });
     expect(body.player.dragons.map(({ experience }) => experience)).toEqual(Array(3).fill(30 + body.experience));
     const summoning = await call<Summoning>('/api/summons', { cookie, body: { id: crypto.randomUUID(), count: 1 } });
     expect(summoning.body.player.shards).toBe(162);
+    await query('DELETE FROM events');
     expect((await startBattle(cookie, { q: 2, r: 0 })).status).toBe(201);
     await restartRealm();
-    expect((await me(cookie)).body).toEqual(summoning.body.player);
+    expect((await me(cookie)).body).toEqual({ ...summoning.body.player, events: [] });
   });
 });

@@ -2,8 +2,8 @@ import { dragonIds, dragons, levelOf, MAX_RANK, rarities, teamSize } from '@ryuj
 import type { Card, DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { recall, retain } from '../session.ts';
-import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
-import { noticeOf, ruleTexts } from './cards.ts';
+import { abilityOf, elements, listed, powerTexts, rarityTexts } from './bestiary.ts';
+import { eventTexts, noticeOf, ruleTexts } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
 import type { Equipment } from './equipment.ts';
 import { soulOfText, wornText } from './soul-offers.ts';
@@ -11,7 +11,7 @@ import { soulWornBy } from './soul-stock.ts';
 import { showSoul } from './souls.ts';
 
 const CHOICE_KEY = 'ryujin.team';
-const INVITATION = 'Touche un dragon pour le prendre ou le retirer.';
+const INVITATION = 'Touche un dragon pour le prendre ou le retirer. Ton choix compte dès maintenant.';
 const FULL = 'Ton équipe est pleine\u00a0: retire d’abord un dragon.';
 
 const inOrder = (team: readonly DragonId[]): DragonId[] => dragonIds.filter((id) => team.includes(id));
@@ -44,6 +44,10 @@ export function nextPlace(rank: number): { place: number; rank: number } | null 
 export function costWarning(team: readonly DragonId[], startEnergy: number): string {
   const cheapest = Math.min(...team.map((id) => dragons[id].cost));
   return team.length > 0 && cheapest > startEnergy ? `Équipe chère\u00a0: tu commences avec ${cheapest}\u00a0d’énergie, de quoi poser un seul dragon.` : '';
+}
+
+export function emptyWarning(kept: readonly DragonId[]): string {
+  return `Ton équipe est vide\u00a0: en revenant à la carte, tu reprends ${listed(kept.map((id) => dragons[id].name))}.`;
 }
 
 function readChoice(): DragonId[] | null {
@@ -101,7 +105,7 @@ export class Squad {
 
   open(card: Card, refusal = ''): void {
     const { name, advice } = noticeOf(card);
-    if (refusal || this.choice?.length === 0) this.remember(null);
+    if (refusal) this.remember(null);
     this.startEnergy = levelOf(card).startEnergy;
     this.touched = null;
     for (const part of ['squad-page', 'squad-roster']) element(part).scrollTop = 0;
@@ -113,7 +117,18 @@ export class Squad {
       setText(element('squad-rule-name'), ruleTexts[card.rule].name);
       setText(element('squad-rule-effect'), ruleTexts[card.rule].effect);
     }
+    element('squad-event').hidden = card.event === null;
+    if (card.event) {
+      setText(element('squad-event-name'), eventTexts[card.event].name);
+      setText(element('squad-event-effect'), eventTexts[card.event].effect);
+    }
     setText(this.note, refusal || INVITATION);
+    this.render();
+  }
+
+  close(): void {
+    if (this.choice?.length !== 0) return;
+    this.remember(null);
     this.render();
   }
 
@@ -164,8 +179,7 @@ export class Squad {
     fill(element('squad-dragons'), inOrder(owned.map(({ id }) => id)).map((id) => this.tiles.get(id)!));
     setText(element('squad-count'), `${picked.length} sur ${size}`);
     setText(element('squad-next'), next ? `Une ${next.place}e place s’ouvre au niveau ${next.rank}.` : '');
-    setText(element('squad-alert'), refusal || costWarning(picked, this.startEnergy));
-    element<HTMLButtonElement>('squad-done').disabled = picked.length === 0;
+    setText(element('squad-alert'), refusal || (picked.length > 0 ? costWarning(picked, this.startEnergy) : emptyWarning(this.team)));
     this.slot.hidden = !this.touched;
     if (this.touched) this.describeSoul(this.touched, soulWornBy(stock, this.touched));
   }

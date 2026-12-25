@@ -2,11 +2,11 @@ import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import type { ErrorCode, Outcome, Player, Ticket } from '@ryujin/server/protocol';
 import type { Hex } from '@ryujin/sim';
-import { openMap, playToVictory, startCard, winCard } from './explorer.ts';
+import { openCard, openMap, playToVictory, startCard, winCard } from './explorer.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
-const player: Player = { name: 'Kévin', rank: 3, experience: 20, shards: 100, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, souls: [], won: [] };
-const outcome: Outcome = { won: true, challenge: false, soul: true, experience: 33, shards: 12, player: { ...player, experience: 53, shards: 112, sealed: 1 } };
+const player: Player = { name: 'Kévin', rank: 3, experience: 20, shards: 100, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, experience: 33, shards: 12, player: { ...player, experience: 53, shards: 112, sealed: 1 } };
 const ranks = { okibi: 3, shizuku: 3, hibana: 3 };
 
 const refuse = (route: Route, error: ErrorCode, status = 409) => route.fulfill({ status, json: { error } });
@@ -20,7 +20,7 @@ async function openGame(page: Page, me: (route: Route) => Promise<void> = (route
   await page.route('**/api/battles', (route) => {
     battles += 1;
     const { hex } = route.request().postDataJSON() as { hex: Hex };
-    const ticket: Ticket = { id: `battle-${battles}`, seed: 7, ranks, fusions: {}, souls: {}, hex };
+    const ticket: Ticket = { id: `battle-${battles}`, seed: 7, ranks, fusions: {}, souls: {}, event: null, hex };
     return route.fulfill({ status: 201, json: ticket });
   });
   await page.goto('/?debug&drawing=page');
@@ -80,6 +80,7 @@ test('a victory counts even when the account is lost during the battle', async (
   });
   await page.route('**/finish', (route) => (isCut ? route.abort() : route.fulfill({ json: outcome })));
   await openMap(page);
+  await openCard(page);
   isCut = true;
   await page.route('**/api/battles', (route) => refuse(route, 'internal', 500), { times: 1 });
   await page.getByRole('button', { name: 'Combattre' }).click();
@@ -111,7 +112,7 @@ test('the pause cannot cover the end of a battle nor the map', async ({ page }) 
   await expect(page.locator('body')).toHaveAttribute('data-paused', 'false');
   await expect(page.locator('#veil')).toBeHidden();
   await page.getByRole('button', { name: 'Continuer' }).click();
-  await expect(page.locator('#sheet')).toBeVisible();
+  await expect(page.locator('#map-top')).toBeVisible();
   await expect(page.locator('#veil')).toBeHidden();
 });
 
@@ -126,6 +127,7 @@ test('a battle never starts on another place than the one on the screen', async 
     await route.fallback();
   });
   await openMap(page);
+  await openCard(page);
   await page.getByRole('button', { name: 'Combattre' }).click();
   const answer = page.waitForResponse('**/api/battles');
   await page.evaluate(() => {
@@ -154,7 +156,7 @@ test('Play waits for the account instead of opening the training', async ({ page
   await expect(play).toBeDisabled();
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'home');
   release();
-  await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();
+  await expect(page.locator('#map-top')).toBeVisible();
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(play).toBeEnabled();
 });
@@ -192,11 +194,11 @@ test('a mouse released outside the map lets go of it', async ({ page }) => {
   await openGame(page);
   await openMap(page);
   const home = () => page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 0, r: 0 }));
-  const { y } = (await page.locator('#sheet').boundingBox())!;
+  const { y } = (await page.locator('#map-top').boundingBox())!;
   await page.mouse.move(200, 300);
   await page.mouse.down();
-  await page.mouse.move(200, 340, { steps: 4 });
-  await page.mouse.move(200, y + 40, { steps: 4 });
+  await page.mouse.move(200, 260, { steps: 4 });
+  await page.mouse.move(200, y + 20, { steps: 4 });
   await page.mouse.up();
   await page.waitForTimeout(1500);
   const before = await home();

@@ -1,5 +1,5 @@
 import { canCall, canPlace, canUnleash, createBattle, hexKey } from '@ryujin/sim';
-import type { DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
+import type { DailyEvent, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import { Board } from '../board.ts';
 import type { Insets } from '../scene/camera.ts';
@@ -24,9 +24,9 @@ class RemoteMap extends MapSight {
     super.resize(width, height, bottom, right);
   }
 
-  override explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
-    super.explore(won, rank, team);
-    this.send({ map: ['explore', won, rank, team] });
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = []): void {
+    super.explore(won, rank, team, events);
+    this.send({ map: ['explore', won, rank, team, events] });
   }
 
   override welcome(friends: readonly Friend[]): void {

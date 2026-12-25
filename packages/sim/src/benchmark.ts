@@ -12,7 +12,9 @@ import type { Level } from './levels.ts';
 import { MAX_RANK } from './progression.ts';
 import { soulIds } from './souls.ts';
 import type { Souls } from './souls.ts';
+import { arrivals } from './threats.ts';
 import { describeCard, levelOf, SANCTUARY } from './world.ts';
+import type { Card } from './world.ts';
 
 const TRAINING_EVERY = 10;
 const STRIDE = 3;
@@ -20,6 +22,7 @@ const TEAM_SIZES = 7;
 const SOULS_EVERY = 4;
 const FAR_EVERY = 10;
 const MOVES_EVERY = 3;
+const VISITS_EVERY = 10;
 const FIRST_FAR_RING = 19;
 const FAR_RINGS = MAX_RANK - FIRST_FAR_RING + 1;
 
@@ -44,9 +47,12 @@ function farHex(game: number): Hex {
   return spiral(3 * ring * (ring - 1) + (game % (6 * ring)));
 }
 
+const isVisited = (game: number, { den, difficulty }: Card): boolean => game % VISITS_EVERY === 7 && !den && difficulty >= arrivals.huntsman;
+
 function referenceLevel(game: number): Level {
   if (game % TRAINING_EVERY === 0) return forestEdge;
-  return levelOf(describeCard(isFar(game) ? farHex(game) : spiral(game - 1)));
+  const card = describeCard(isFar(game) ? farHex(game) : spiral(game - 1));
+  return levelOf(isVisited(game, card) ? describeCard(card.hex, 'wanderer') : card);
 }
 
 const isMixed = (game: number): boolean => game % 2 === 1;

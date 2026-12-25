@@ -4,7 +4,7 @@ import type { ErrorCode, OwnedSoul, Player, StartRequest, Ticket, WearRequest } 
 import { buildableCells, dragonIds, levelOf, soulIds, souls, suits } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
-import { openMap, startCard, waitForGame } from './explorer.ts';
+import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
 
 const MIN_TAP = 44;
 const LONGEST_ENTRANCE = 500;
@@ -20,6 +20,8 @@ const playerOf = (part: Partial<Player> = {}): Player => ({
   dragons: (['okibi', 'shizuku', 'hibana', 'sango', 'kurayami'] as const).map((id) => ({ id, rank: 9, experience: 0, fusions: 1, spares: 1 })),
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [own(1, 'fury'), own(2, 'fury'), own(3, 'twin', 'shizuku'), own(4, 'spyglass'), own(5, 'wisdom')],
   won: [],
   ...part,
@@ -52,11 +54,12 @@ async function openAs(page: Page, player: Player): Promise<Server> {
     return route.fulfill({ json: dressed });
   });
   await page.route('**/api/battles', (route) => {
-    const { hex, team } = route.request().postDataJSON() as StartRequest;
+    const { hex, event, team } = route.request().postDataJSON() as StartRequest;
     const ticket: Ticket = {
       id: crypto.randomUUID(),
       seed: 7,
       hex,
+      event,
       ranks: Object.fromEntries(team.map((id) => [id, 9])),
       fusions: {},
       souls: Object.fromEntries(server.player.souls.flatMap(({ dragon, soul }) => (dragon && team.includes(dragon) ? [[dragon, soul]] : []))),
@@ -67,7 +70,7 @@ async function openAs(page: Page, player: Player): Promise<Server> {
     if (!server.luck) return route.abort();
     const { soul, rank } = server.luck;
     server.player = { ...server.player, rank, sealed: server.player.sealed + Number(soul) };
-    return route.fulfill({ json: { won: true, challenge: true, soul, experience: 58, shards: 22, player: server.player } });
+    return route.fulfill({ json: { won: true, challenge: true, event: null, soul, experience: 58, shards: 22, player: server.player } });
   });
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
@@ -190,6 +193,7 @@ test('a refused soul is explained, then the account is read again', async ({ pag
 test('a soul chosen with the team fights with its dragon', async ({ page }) => {
   const server = await openAs(page, playerOf());
   await openMap(page);
+  await openCard(page);
   await page.locator('#open-squad').click();
   await expect(teamSlot(page)).toBeHidden();
   await expect(recruit(page, 'Shizuku')).toHaveAccessibleName('Shizuku, niveau 9, 1 fusion, âme Jumelle');
@@ -221,6 +225,7 @@ test('only a counted victory speaks of souls, and a sealed one is a joy', async 
   const server = await openAs(page, playerOf());
   const result = page.locator('#result');
   await openMap(page);
+  await openCard(page);
   await endBattle(page, 'Combattre', false);
   await expect(result).not.toContainText(/âme/i, { useInnerText: true });
 
@@ -230,12 +235,14 @@ test('only a counted victory speaks of souls, and a sealed one is a joy', async 
 
   server.luck = { soul: false, rank: 9 };
   await page.getByRole('button', { name: 'Continuer' }).click();
+  await openCard(page);
   await endBattle(page, 'Combattre', true);
   await expect(page.locator('#gains-luck')).toHaveText('Pas d’âme cette fois (12 % de chances par victoire).');
   await expect(page.locator('#gains-open')).toBeHidden();
 
   server.luck = { soul: true, rank: 10 };
   await page.getByRole('button', { name: 'Continuer' }).click();
+  await openCard(page);
   await endBattle(page, 'Combattre', true);
   await expect(page.locator('#gains-soul')).toContainText('Une âme scellée ! 12 % de chances par victoire');
   await expect(page.locator('#gains-luck')).toBeHidden();
@@ -281,7 +288,7 @@ test('twenty dragons and fifteen kinds of souls fit every screen', async ({ page
     await expectInside(page, slot(page));
     expect(await overflowOf(page, '#dossier-text')).toBe(0);
     await slot(page).click();
-    await expect.poll(async () => (await picker(page).boundingBox())!.y + (await picker(page).boundingBox())!.height).toBe(viewport.height);
+    await expect.poll(async () => (await page.locator('#soul-sheet').boundingBox())!.y + (await page.locator('#soul-sheet').boundingBox())!.height).toBe(viewport.height);
     await expect(row(page, 'slayer')).toBeInViewport();
     expect(await overflowOf(page, '#soul-shelves')).toBe(0);
     expect(await page.locator('.soul').evaluateAll((rows, smallest) => rows.filter((one) => one.clientHeight < smallest || one.scrollWidth > one.clientWidth).length, MIN_TAP)).toBe(0);
@@ -291,6 +298,7 @@ test('twenty dragons and fifteen kinds of souls fit every screen', async ({ page
   }
   await page.locator('#gallery [data-home]').click();
   await openMap(page);
+  await openCard(page);
   await page.locator('#open-squad').click();
   for (const viewport of SIZES) {
     await page.setViewportSize(viewport);

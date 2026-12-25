@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { dragons, recycledShards, souls, teamSize } from '@ryujin/sim';
 import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
-import { ask, createGame, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
+import { ask, createGame, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
 
 async function leaveMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continuer' }).click();
@@ -53,6 +53,7 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await page.reload();
   await waitForGame(page);
   await openMap(page);
+  await openCard(page);
   await page.locator('#open-squad').click();
   const { name } = dragons[recruit()!.id];
   const crew = page.locator('#squad-dragons');
@@ -90,8 +91,8 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await expect(page.getByRole('button', { name: `${name}. Changer` })).toBeVisible();
   expect((await ask<Player>(page, 'me')).souls).toEqual([{ ...opened[0]!, dragon: 'okibi' }]);
 
-  await page.getByRole('button', { name: 'Fermer' }).click();
-  await page.locator('#gallery').getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
+  await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await openMap(page);
   await winCard(page);
   await expect(page.locator('#gains-shards')).toHaveText('+12');
@@ -104,8 +105,8 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await page.getByRole('button', { name: `${name}. Changer` }).click();
   await page.locator('#soul-none').click();
   await expect(page.getByRole('button', { name: 'Aucune âme. Choisir' })).toBeVisible();
-  await page.getByRole('button', { name: 'Fermer' }).click();
-  await page.locator('#gallery').getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
+  await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await page.getByRole('button', { name: /^Mes âmes/ }).click();
   await page.getByRole('button', { name: /^Recycler/ }).click();
   await page.getByRole('button', { name: /^Confirmer/ }).click();

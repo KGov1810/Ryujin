@@ -1,5 +1,5 @@
 import { RULES } from '@ryujin/sim';
-import type { DragonId, Hex, Recording } from '@ryujin/sim';
+import type { Card, DragonId, Recording } from '@ryujin/sim';
 import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
 import { KeptVictories } from './kept-victories.ts';
@@ -8,6 +8,7 @@ import type { KeptVictory } from './kept-victories.ts';
 const PATIENCE = 12_000;
 const LONGEST_DELAY = 5 * 60 * 1000;
 const NOBODY = '';
+const MIDNIGHT_MARGIN = 2000;
 export const RECONNECTION_DELAY = 6000;
 
 export type Status = 'loading' | 'guest' | 'member' | 'offline';
@@ -54,6 +55,7 @@ export class Account {
   private flushing: Promise<void> | null = null;
   private reconnection = 0;
   private delay = RECONNECTION_DELAY;
+  private midnight = Infinity;
   private readonly keptJoin = new KeptRequest('ryujin.join');
   private readonly keptSummon = new KeptRequest('ryujin.summon');
   private readonly keptOpening = new KeptRequest('ryujin.opening');
@@ -153,8 +155,8 @@ export class Account {
     this.welcome(await call<Player>('POST', 'fusions', request));
   }
 
-  startBattle(hex: Hex, team: DragonId[]): Promise<Ticket> {
-    const request: StartRequest = { rules: RULES, hex, team };
+  startBattle({ hex, event }: Card, team: DragonId[]): Promise<Ticket> {
+    const request: StartRequest = { rules: RULES, hex, event, team };
     return call<Ticket>('POST', 'battles', request);
   }
 
@@ -221,9 +223,26 @@ export class Account {
     }
   }
 
+  watchMidnight(): void {
+    if (this.status !== 'member' || Date.now() < this.midnight) return;
+    this.midnight = Infinity;
+    void this.readEvents();
+  }
+
+  private async readEvents(): Promise<void> {
+    const known = this.player;
+    try {
+      const player = await call<Player>('GET', 'me');
+      if (this.player === known) this.welcome(player);
+    } catch {
+      if (this.player === known) this.midnight = Date.now() + RECONNECTION_DELAY;
+    }
+  }
+
   private welcome(player: Player): void {
     this.player = player;
     this.status = 'member';
+    this.midnight = Date.now() + player.eventsEndIn + MIDNIGHT_MARGIN;
     this.changed();
   }
 

@@ -27,6 +27,7 @@ export interface Piece {
   glow: string | null;
 }
 
+export const SIZE = { tower: 0.68, sanctuary: 0.8 };
 const LAST_OF_FLOOR = [4, 11, 24, 44];
 const NARROWING = 0.86;
 const SQUEEZE = [1, 1, 0.87, 0.76, 0.7];
@@ -37,7 +38,7 @@ const TORCH = { x: 0.22, z: 0.45 };
 const HALF = { tower: 0.5, den: 0.55 };
 const GATE = new THREE.Box3(new THREE.Vector3(-0.66, 0, -0.37), new THREE.Vector3(0.66, 1.17, -0.15));
 const DRAGONS = new THREE.Box3(new THREE.Vector3(-0.93, 0, -0.1), new THREE.Vector3(0.93, 0.95, 0.76));
-const SANCTUARY_BOXES = [GATE, DRAGONS];
+const SANCTUARY_BOXES = [GATE, DRAGONS].map(({ min, max }) => new THREE.Box3(min.multiplyScalar(SIZE.sanctuary), max.multiplyScalar(SIZE.sanctuary)));
 
 export function floorsOf(difficulty: number): number {
   return 1 + LAST_OF_FLOOR.filter((last) => difficulty > last).length;
@@ -66,7 +67,7 @@ function levelsOf({ tower, floors }: Stand, rises: Rises): { levels: Level[]; to
   return { levels, top: at + riseOf(rises, `${tower}-crown`) * width };
 }
 
-export const heightOf = (stand: Stand, rises: Rises): number => levelsOf(stand, rises).top;
+export const heightOf = (stand: Stand, rises: Rises): number => levelsOf(stand, rises).top * SIZE.tower;
 
 const footOf = (hex: Hex): THREE.Vector3 => hexToWorld(hex).add(new THREE.Vector3(0, 0, -SET_BACK));
 
@@ -78,7 +79,7 @@ export function topOf(stand: Stand, rises: Rises): THREE.Vector3 {
 export function piecesOf(stand: Stand, rises: Rises): Piece[] {
   const { levels, top } = levelsOf(stand, rises);
   const { glow } = stand;
-  const leaning = new THREE.Matrix4().makeTranslation(footOf(stand.hex)).multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, -LEAN, 1, 0, 0, 0, 0, 1));
+  const leaning = new THREE.Matrix4().makeTranslation(footOf(stand.hex)).multiply(new THREE.Matrix4().set(1, 0, 0, 0, 0, 1, 0, 0, 0, -LEAN, 1, 0, 0, 0, 0, 1)).scale(new THREE.Vector3(SIZE.tower, SIZE.tower, SIZE.tower));
   const place = (part: PartName, x: number, y: number, z: number, width = 1, height = 1): Piece => ({
     part,
     glow,
@@ -105,7 +106,8 @@ export function towerAt(ray: THREE.Ray, stands: readonly Stand[], rises: Rises):
     const { levels, top } = levelsOf(stand, rises);
     const boxes = levels.map(({ at, width }, i) => {
       const half = (stand.tower === 'den' ? HALF.den : HALF.tower) * width;
-      return new THREE.Box3(new THREE.Vector3(foot.x - half, at, foot.z - half), new THREE.Vector3(foot.x + half, levels[i + 1]?.at ?? top, foot.z + half));
+      const box = new THREE.Box3(new THREE.Vector3(-half, at, -half), new THREE.Vector3(half, levels[i + 1]?.at ?? top, half));
+      return new THREE.Box3(box.min.multiplyScalar(SIZE.tower).add(foot), box.max.multiplyScalar(SIZE.tower).add(foot));
     });
     const distance = nearest(straight, boxes);
     if (distance !== null && (!touched || distance < touched.distance)) touched = { hex: stand.hex, distance };

@@ -1,4 +1,4 @@
-import type { DragonId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording, SoulId, Souls } from '@ryujin/sim';
+import type { DailyEvent, DragonId, EventId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording, SoulId, Souls } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -20,6 +20,8 @@ export interface Player extends Progress {
   sealed: number;
   souls: OwnedSoul[];
   won: [number, number][];
+  events: DailyEvent[];
+  eventsEndIn: number;
 }
 
 export interface Friend {
@@ -35,6 +37,7 @@ export interface Ticket {
   fusions: Fusions;
   souls: Souls;
   hex: Hex;
+  event: EventId | null;
 }
 
 export interface Draw {
@@ -64,6 +67,7 @@ export interface Outcome {
   won: boolean;
   challenge: boolean;
   soul: boolean;
+  event: EventId | null;
   experience: number;
   shards: number;
   player: Player;
@@ -83,6 +87,7 @@ export interface JoinRequest {
 export interface StartRequest {
   rules: string;
   hex: Hex;
+  event: EventId | null;
   team: DragonId[];
 }
 
@@ -118,6 +123,7 @@ export type ErrorCode =
   | 'battle'
   | 'closed'
   | 'code'
+  | 'event'
   | 'full'
   | 'fusion'
   | 'internal'

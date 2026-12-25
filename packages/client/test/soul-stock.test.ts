@@ -86,7 +86,9 @@ describe('the souls of the training', () => {
 
 describe('the words about souls', () => {
   it('tells how to win the first soul, and where the sealed ones wait', () => {
-    expect(plain(chanceText)).toBe('12 % de chances par victoire');
+    expect(plain(chanceText())).toBe('12 % de chances par victoire');
+    expect(plain(chanceText('rain'))).toBe('12 % de chances par victoire');
+    expect(plain(chanceText('spirits'))).toBe('20 % de chances pendant la Nuit des âmes');
     expect(plain(lackText(0))).toBe('Tu n’as pas encore d’âme. Gagne des cartes pour en trouver : 12 % de chances par victoire.');
     expect(plain(lackText(1))).toBe('Tu as 1 âme scellée à ouvrir dans « Mes âmes ».');
     expect(plain(lackText(12))).toBe('Tu as 12 âmes scellées à ouvrir dans « Mes âmes ».');

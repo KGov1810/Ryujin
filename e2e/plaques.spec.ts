@@ -4,7 +4,7 @@ import type { Player } from '@ryujin/server/protocol';
 import { dragonIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { drawingOf } from './drawings.ts';
-import { openMap, waitForGame } from './explorer.ts';
+import { openCard, openMap, waitForGame } from './explorer.ts';
 
 const MIN_TAP = 44;
 const SIZES = [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -77,7 +77,7 @@ function crossingsOf(tile: Locator): Promise<string[]> {
 }
 
 async function openTraining(page: Page, rank = 7): Promise<void> {
-  const player: Player = { name: 'Élève', rank, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, souls: [], won: [] };
+  const player: Player = { name: 'Élève', rank, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
@@ -225,6 +225,8 @@ async function openTeam(page: Page, count: number): Promise<void> {
     dragons: owned.map((id) => ({ id, rank: 60, experience: 0, fusions: 5, spares: 0 })),
     team: owned.slice(0, 3),
     sealed: 0,
+    events: [],
+    eventsEndIn: 3_600_000,
     souls: [{ id: 1, soul: 'fury', dragon: owned[0]! }],
     won: [],
   };
@@ -233,6 +235,7 @@ async function openTeam(page: Page, count: number): Promise<void> {
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await openMap(page);
+  await openCard(page);
   await page.locator('#open-squad').click();
   await expect(page.locator('#squad-dragons .recruit')).toHaveCount(count);
   await page.evaluate(() => document.fonts.ready);

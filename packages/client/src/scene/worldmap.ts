@@ -1,5 +1,5 @@
 import { effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
-import type { Hex } from '@ryujin/sim';
+import type { DailyEvent, Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
@@ -11,12 +11,12 @@ import type { Veil } from './dusk.ts';
 import { distanceToLine } from './ground.ts';
 import type { Marks } from './ground.ts';
 import { Lands } from './lands.ts';
-import { cardOf, isMarked, MapSight, PLATE, plateSpot } from './map-sight.ts';
+import { isMarked, MapSight, MEDAL, PLATE, plateSpot } from './map-sight.ts';
 import type { Place } from './map-sight.ts';
 import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
-import { FLAG_RATIO, flagHeight, flagOf, plateHeight, plateOf, plateRatio } from './plates.ts';
-import { topOf } from './stands.ts';
+import { FLAG_RATIO, flagHeight, flagOf, medalOf, plateHeight, plateOf, plateRatio } from './plates.ts';
+import { SIZE, topOf } from './stands.ts';
 import type { Stand } from './stands.ts';
 import { TowerKit } from './towers.ts';
 import { hexToWorld, worldToHex } from './units.ts';
@@ -25,11 +25,12 @@ import { gainedSince, Unveil } from './unveil.ts';
 const VIEW_RADIUS = 10;
 const BREADTH = { perAspect: 11.2, margin: 4.8 };
 const PLATE_ORDER = 8;
-const FLAG = { above: 0.15, alone: 0.7, order: 9 };
+const MEDAL_ORDER = 9;
+const FLAG = { above: 0.15, alone: 0.7, overMedal: 1.3, order: 10 };
 const treesAt: Record<Place, number> = { home: 0, won: 5, open: 6, far: 6, hidden: 0 };
 const RULE_GLOW = '#a45cff';
 const RING_HEIGHT = 0.08;
-const GLOW = { height: 0.06, before: 0.5 };
+const GLOW = { height: 0.06, before: 0.36, plain: 0.62, rule: 0.5 };
 const FRONT = { depth: 0.18, width: 0.45 };
 const PATH_ROOM = 0.2;
 const FAR_JUMP = 4;
@@ -68,6 +69,7 @@ export class WorldMap extends MapSight {
   private readonly biome: Biome;
   private readonly tiles = new THREE.Group();
   private readonly flags = new THREE.Group();
+  private readonly medals = new THREE.Group();
   private friends: readonly Friend[] = [];
   private readonly choice = choiceRing();
   private plates: readonly Plate[] = [];
@@ -90,7 +92,7 @@ export class WorldMap extends MapSight {
   constructor(biome: Biome) {
     super();
     this.biome = biome;
-    this.object.add(this.skirt, this.tiles, this.choice, this.flags);
+    this.object.add(this.skirt, this.tiles, this.choice, this.medals, this.flags);
     this.object.visible = false;
   }
 
@@ -98,9 +100,9 @@ export class WorldMap extends MapSight {
     return this.lands.placeAt(hex);
   }
 
-  override explore(won: readonly (readonly [number, number])[], rank: number, team: number): void {
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = []): void {
     const before = this.isExplored ? this.won : null;
-    super.explore(won, rank, team);
+    super.explore(won, rank, team, events);
     this.isExplored = true;
     const known = this.won;
     if (!before || known.size !== before.size || [...known].some((key) => !before.has(key))) {
@@ -128,12 +130,23 @@ export class WorldMap extends MapSight {
 
   override welcome(friends: readonly Friend[]): void {
     this.friends = friends.filter(({ hex }) => hex !== null);
-    this.raiseFlags();
+    this.raiseSigns();
   }
 
-  private raiseFlags(): void {
+  private raiseSigns(): void {
+    this.medals.clear();
     this.flags.clear();
     const crowd = new Map<string, number>();
+    for (const { hex, event } of this.events) {
+      if (this.placeAt(hex) !== 'open') continue;
+      const medal = new THREE.Sprite(medalOf(event));
+      medal.name = `medal ${hexKey(hex)}`;
+      medal.position.copy(this.medalSpot(hex));
+      medal.center.set(0.5, 0);
+      medal.renderOrder = MEDAL_ORDER;
+      this.medals.add(medal);
+      crowd.set(hexKey(hex), FLAG.overMedal);
+    }
     for (const friend of this.friends) {
       const hex = friend.hex!;
       const floor = crowd.get(hexKey(hex)) ?? 0;
@@ -152,6 +165,8 @@ export class WorldMap extends MapSight {
   private scaleSigns(): void {
     const pixel = (2 * Math.tan((this.camera.fov * Math.PI) / 360)) / this.size.height;
     const flag = pixel * flagHeight;
+    const medal = pixel * MEDAL.height;
+    for (const { scale } of this.medals.children) scale.set(medal, medal, 1);
     for (const { scale } of this.flags.children) scale.set(flag * FLAG_RATIO, flag, 1);
     const plate = pixel * plateHeight(this.reach, this.size.height);
     for (const { sprite, ratio } of this.plates) sprite.scale.set(plate * ratio, plate, 1);
@@ -277,7 +292,7 @@ export class WorldMap extends MapSight {
     const plates: Plate[] = [];
     for (const { hex, kind } of cells) {
       if (!isMarked(hex, kind) || hexDistance(hex, this.center) > PLATE.radius) continue;
-      const card = cardOf(hex);
+      const card = this.cardAt(hex);
       const sprite = new THREE.Sprite(plateOf(card, effortOf(card.difficulty, this.rank, this.team), kind === 'open'));
       sprite.name = `plate ${hexKey(hex)}`;
       sprite.position.copy(plateSpot(hex));
@@ -291,7 +306,7 @@ export class WorldMap extends MapSight {
     this.flames = this.flamesOf(tiles, stands);
     this.glows = glows;
     this.showGains();
-    this.raiseFlags();
+    this.raiseSigns();
     this.select(this.selected);
   }
 
@@ -305,12 +320,12 @@ export class WorldMap extends MapSight {
     };
     for (const { hex, glow, isWon, hasRule } of stands) {
       const { x, z } = hexToWorld(hex);
-      marks.shadow(x, z, 0.85, 0.45);
+      marks.shadow(x, z, 0.6, 0.45);
       if (!glow) continue;
       const at = new THREE.Vector3(x, GLOW.height, z + GLOW.before);
       const isNew = !isWon && isFresh(hex);
-      add({ at, radius: 0.85, color: glow }, isNew);
-      if (hasRule) add({ at, radius: 0.7, color: RULE_GLOW }, isNew);
+      add({ at, radius: GLOW.plain, color: glow }, isNew);
+      if (hasRule) add({ at, radius: GLOW.rule, color: RULE_GLOW }, isNew);
     }
     return { mesh: Object.assign(halosOf(halos), { frustumCulled: false }), fresh };
   }
@@ -330,7 +345,7 @@ export class WorldMap extends MapSight {
     for (const { hex, kind } of cells) {
       const at = hexToWorld(hex);
       if (kind === 'home') {
-        put(buildingOf(sanctuary, biome), { at: at.clone().add(new THREE.Vector3(0, 0.1, -0.15)), scale: 0.58, turn: 0 }, 0.4);
+        put(buildingOf(sanctuary, biome), { at: at.clone().add(new THREE.Vector3(0, 0.1, -0.15).multiplyScalar(SIZE.sanctuary)), scale: 0.58 * SIZE.sanctuary, turn: 0 }, 0.4);
         continue;
       }
       const random = seeded(Math.abs(hex.q * 7919 + hex.r * 104729) + 5);
@@ -346,7 +361,7 @@ export class WorldMap extends MapSight {
         const angle = ((i + 0.5) / trees) * Math.PI * 2 + (random() - 0.5) * 0.6;
         const radius = 0.72 + random() * 0.14;
         const [x, z] = [Math.sin(angle) * radius, Math.cos(angle) * radius];
-        const spot = { at: at.clone().add(new THREE.Vector3(x, 0, z)), scale: 0.36 + random() * 0.14, turn: random() * 6.28 };
+        const spot = { at: at.clone().add(new THREE.Vector3(x, 0, z)), scale: 0.27 + random() * 0.1, turn: random() * 6.28 };
         const draw = random();
         if (z > FRONT.depth && Math.abs(x) < FRONT.width) continue;
         if (this.lands.trailsBy(hex).some((line) => distanceToLine(spot.at.x, spot.at.z, line) < PATH_ROOM)) continue;

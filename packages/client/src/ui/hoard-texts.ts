@@ -1,8 +1,8 @@
-import { MAX_OPENINGS, ODDS_UNIT, rarities, recycledShards, SOUL_CHANCE, soulOddsOf, souls } from '@ryujin/sim';
+import { MAX_OPENINGS, rarities, recycledShards, soulOddsOf, souls } from '@ryujin/sim';
 import type { Rarity, SoulId } from '@ryujin/sim';
 import type { OwnedSoul } from '@ryujin/server/protocol';
 import { counted, listed } from './bestiary.ts';
-import { wearersText } from './soul-offers.ts';
+import { formatChance, wearersText } from './soul-offers.ts';
 import type { Stock } from './soul-stock.ts';
 import type { SoulShelf } from './soul-texts.ts';
 import { describeShards, formatCount, formatShare } from './summon-texts.ts';
@@ -27,7 +27,7 @@ export function labelHoard(sealed: number, isKept: boolean): string {
 }
 
 export function describeSealed(sealed: number): string {
-  if (sealed === 0) return `Chaque victoire a ${formatShare(SOUL_CHANCE / ODDS_UNIT)} de chances de t’en donner une.`;
+  if (sealed === 0) return `Chaque victoire a ${formatChance()} de chances de t’en donner une.`;
   return sealed === 1 ? 'Ouvre-la pour découvrir son pouvoir.' : 'En ouvrir plusieurs d’un coup ne change pas tes chances.';
 }
 

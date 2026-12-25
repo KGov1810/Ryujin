@@ -1,5 +1,5 @@
-import { dragons, ODDS_UNIT, SOUL_CHANCE, soulIds, souls, suits } from '@ryujin/sim';
-import type { DragonId, SoulId, Souls } from '@ryujin/sim';
+import { dragons, ODDS_UNIT, soulChanceOf, soulIds, souls, suits } from '@ryujin/sim';
+import type { DragonId, EventId, SoulId, Souls } from '@ryujin/sim';
 import { counted, listed } from './bestiary.ts';
 import type { Stock } from './soul-stock.ts';
 import { unfitText } from './soul-texts.ts';
@@ -14,7 +14,8 @@ export interface SoulLine {
 
 const IDLE = 'Sans effet à l’entraînement.';
 
-export const chanceText = `${formatShare(SOUL_CHANCE / ODDS_UNIT)} de chances par victoire`;
+export const formatChance = (event: EventId | null = null): string => formatShare(soulChanceOf(event) / ODDS_UNIT);
+export const chanceText = (event: EventId | null = null): string => `${formatChance(event)} de chances ${event === 'spirits' ? 'pendant la Nuit des âmes' : 'par victoire'}`;
 
 const ofDragon = (dragon: DragonId): string => `${/^[AEIOU]/.test(dragons[dragon].name) ? 'd’' : 'de\u00a0'}${dragons[dragon].name}`;
 
@@ -55,7 +56,7 @@ export function stockLines(stocks: ReadonlyMap<SoulId, Stock>, dragon: DragonId)
 }
 
 export function lackText(sealed: number): string {
-  if (sealed === 0) return `Tu n’as pas encore d’âme. Gagne des cartes pour en trouver\u00a0: ${chanceText}.`;
+  if (sealed === 0) return `Tu n’as pas encore d’âme. Gagne des cartes pour en trouver\u00a0: ${chanceText()}.`;
   return `Tu as ${sealed > 1 ? `${sealed}\u00a0âmes scellées` : '1\u00a0âme scellée'} à ouvrir dans «\u00a0Mes âmes\u00a0».`;
 }
 

@@ -67,6 +67,13 @@ const TABLES = `
     gained_at INTEGER NOT NULL,
     UNIQUE (player, dragon)
   );
+  CREATE TABLE IF NOT EXISTS events (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    q INTEGER NOT NULL,
+    r INTEGER NOT NULL,
+    event TEXT NOT NULL,
+    PRIMARY KEY (player, q, r)
+  );
 `;
 
 const ADDED_COLUMNS = [
@@ -77,6 +84,8 @@ const ADDED_COLUMNS = [
   { table: 'expeditions', column: 'souls', definition: `TEXT NOT NULL DEFAULT '{}'` },
   { table: 'players', column: 'greeted', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'players', column: 'joined_with', definition: 'TEXT' },
+  { table: 'players', column: 'events_day', definition: 'INTEGER' },
+  { table: 'expeditions', column: 'event', definition: 'TEXT' },
 ];
 
 export function prepareSchema(sql: SqlStorage): void {

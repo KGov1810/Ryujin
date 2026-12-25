@@ -19,6 +19,14 @@ describe('the games that tell one version of the rules from another', () => {
     for (let ring = 1; ring <= MAX_RANK; ring++) expect(rings).toContain(ring);
   });
 
+  it('beat or lose to the wandering boss, once he has thrown his net', () => {
+    const visits = battles.filter(({ level }) => level.id.endsWith(':wanderer'));
+    expect(visits.every(({ level }) => ringOf(level) >= 6)).toBe(true);
+    const met = visits.filter(({ wave, level, stats }) => wave === level.waves.length && stats.longestHold > 0);
+    expect(met.length).toBeGreaterThan(10);
+    expect(new Set(met.map(({ status }) => status))).toEqual(new Set(['won', 'lost']));
+  });
+
   it('see late waves far from the sanctuary', () => {
     const far = battles.filter(({ level }) => ringOf(level) > 18);
     expect(far.filter(({ wave, level }) => wave > level.waves.length / 2).length).toBeGreaterThan(10);

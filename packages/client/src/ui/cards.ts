@@ -1,4 +1,6 @@
-import type { Card, ChallengeId, Effort, EnemyKind, RuleId, ThreatId } from '@ryujin/sim';
+import { shardsFor } from '@ryujin/sim';
+import type { Card, ChallengeId, Effort, EnemyKind, EventId, RuleId, ThreatId } from '@ryujin/sim';
+import { formatChance } from './soul-offers.ts';
 
 export const ruleTexts: Readonly<Record<RuleId, { name: string; effect: string }>> = {
   fog: { name: 'Brouillard', effect: 'Tes dragons ont 1 case de portée en moins.' },
@@ -24,6 +26,13 @@ export const challengeTexts: Readonly<Record<ChallengeId, string>> = {
 export const denText = {
   name: 'Tanière du Grand Veneur',
   advice: 'Toutes les 12 secondes, son filet immobilise un dragon : touche vite le dragon pour le libérer. S’il atteint le sanctuaire, tu perds.',
+};
+
+export const eventTexts: Readonly<Record<EventId, { name: string; effect: string; gain: string }>> = {
+  wanderer: { name: 'Boss errant', effect: 'Le Grand Veneur arrive en dernière vague. Touche vite les dragons pris dans son filet.', gain: `${shardsFor(true)} éclats` },
+  rain: { name: 'Pluie d’éclats', effect: 'Tu gagnes 2 fois plus d’éclats.', gain: 'éclats ×2' },
+  spirits: { name: 'Nuit des âmes', effect: `Tu as ${formatChance('spirits')} de chances de gagner une âme, au lieu de ${formatChance()}.`, gain: `${formatChance('spirits')} de chances d’avoir une âme` },
+  training: { name: 'Entraînement', effect: 'Toi et tes dragons gagnez 2 fois plus d’expérience.', gain: 'expérience ×2' },
 };
 
 export const highlandText = 'Rocher haut : portée +1.';

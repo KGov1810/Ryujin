@@ -19,6 +19,8 @@ const player: Player = {
   dragons: [keep('okibi', 12, 2, 1), keep('shizuku', 12, 5), keep('hibana', 11), keep('wakaba', 9, 0, 3), keep('kurayami', 9, 4, 1)],
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [],
   won: [],
 };
@@ -124,13 +126,13 @@ test('the sheet of an owned dragon tells everything, then gives the place back',
   await expect(page.locator('#dossier-missing')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Invoquer' })).toBeHidden();
 
-  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await expect(sheet).toBeHidden();
   expect(await page.locator('#collection').evaluate((panel) => panel.scrollTop)).toBe(scroll);
   await tile(page, 'Kurayami').click();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
-  await page.getByRole('button', { name: 'Retour' }).click();
+  await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#home')).toBeVisible();
 });
 
@@ -177,7 +179,7 @@ test('a fusion spends the duplicate, lights a mark and strengthens the dragon', 
   await expect(fuseButton(page)).toBeHidden();
   expect(requests).toEqual([{ dragon: 'okibi' }]);
 
-  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await expect(tile(page, 'Okibi').locator('.collectible-badge')).toBeHidden();
   await expect(tile(page, 'Okibi').locator('[data-state=done]')).toHaveCount(3);
 });
@@ -191,7 +193,7 @@ test('the fifth fusion is the last one, and explains the shards', async ({ page 
   await expect(page.locator('#dossier-next')).toBeHidden();
   await expect(fuseButton(page)).toBeHidden();
   expect(await marks(page)).toEqual(Array(5).fill('done'));
-  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await tile(page, 'Shizuku').click();
   await expect(page.locator('#dossier-spares')).toContainText('10 éclats');
   await expect(page.locator('#dossier-done')).toBeHidden();
@@ -213,7 +215,7 @@ test('a refused fusion is explained and changes nothing', async ({ page }) => {
   await expect(page.locator('#dossier-error')).toHaveText('Ce dragon n’a pas de doublon à fusionner.');
   await expect(fuseButton(page)).toBeHidden();
   await expect(page.locator('#dossier.is-fusing')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Fermer' }).click();
+  await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await tile(page, 'Wakaba').click();
   await expect(page.locator('#dossier-error')).toBeEmpty();
 });

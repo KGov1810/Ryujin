@@ -126,7 +126,7 @@ async function boot(): Promise<void> {
   const { game } = theatre;
 
   const controls = new Controls(game, hud, canvas);
-  const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')));
+  const atlas = new Atlas(game.map, canvas, (chosen) => void explore(chosen, element<HTMLButtonElement>('explore')), measureMap);
   const picker = new SoulPicker();
   const training = new Training(picker, (chosen) => {
     drill = chosen;
@@ -147,7 +147,8 @@ async function boot(): Promise<void> {
     for (const name of PANELS) element(name).hidden = name !== screen;
     element('veil').hidden = true;
     for (const name of ['top', 'bottom']) element(name).hidden = screen !== 'play';
-    for (const name of ['map-top', 'sheet']) element(name).hidden = screen !== 'map';
+    element('map-top').hidden = screen !== 'map';
+    if (screen !== 'map') element('sheet').hidden = true;
     atlas.toggleFriends(false);
     element('goals').hidden = screen !== 'play' || !card;
     game.showMap(screen === 'map');
@@ -181,14 +182,23 @@ async function boot(): Promise<void> {
     hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
   }
 
-  function openMap(near: Hex | null = null): void {
+  function openMap(near: Hex | null = null, isChosen = false): void {
     if (!account.player) return show('home');
     const arriving = document.body.dataset['screen'] !== 'map';
     hud.hush();
     show('map');
-    atlas.open(account.player, near, arriving);
+    const { player } = account;
+    noticeMidnight(() => atlas.open(player, near, arriving, isChosen));
     layout();
+    if (player.won.length === 0 && !atlas.chosen) hud.say('Touche une tour pour voir sa carte.', 5000);
     void account.friends().then((friends) => friends && atlas.welcome(friends));
+  }
+
+  function noticeMidnight(update: () => void): void {
+    const before = atlas.chosen;
+    update();
+    const after = atlas.chosen;
+    if (before && after && sameHex(before.hex, after.hex) && before.event !== after.event) hud.say(explain(new ServerError('event')), 5000);
   }
 
   function openSummon(): void {
@@ -238,18 +248,18 @@ async function boot(): Promise<void> {
     button.disabled = true;
     try {
       const { team } = squad;
-      const granted = await account.startBattle(chosen.hex, team);
+      const granted = await account.startBattle(chosen, team);
       retain(RELOAD_KEY, null);
       if (isGone()) return;
       ticket = granted;
       squad.engage(team);
-      const place = describeCard(ticket.hex);
+      const place = describeCard(ticket.hex, ticket.event);
       drill = null;
       start(levelOf(place), ticket.ranks, { card: place, seed: ticket.seed, fusions: ticket.fusions, souls: ticket.souls });
     } catch (error) {
       if (isGone()) return;
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
-      openMap(chosen.hex);
+      openMap(chosen.hex, true);
       hud.say(explain(error), 5000);
       if (error instanceof ServerError && error.code !== 'offline') void account.load();
       if (error instanceof ServerError && error.code === 'team') chooseTeam(chosen, explain(error));
@@ -298,14 +308,13 @@ async function boot(): Promise<void> {
     }, 900);
   }
 
-  function spaceUnder(panel: HTMLElement): number {
-    const { left, top } = panel.getBoundingClientRect();
-    return left > window.innerWidth / 3 ? 20 : window.innerHeight - top + 6;
-  }
+  const isBeside = (panel: HTMLElement): boolean => !panel.hidden && panel.offsetLeft > window.innerWidth / 3;
+  const spaceUnder = (panel: HTMLElement): number => (panel.hidden || isBeside(panel) ? 20 : window.innerHeight - panel.offsetTop + 6);
+  const spaceBeside = (panel: HTMLElement): number => (isBeside(panel) ? window.innerWidth - panel.offsetLeft : 0);
 
-  function spaceBeside(panel: HTMLElement): number {
-    const { left } = panel.getBoundingClientRect();
-    return left > window.innerWidth / 3 ? window.innerWidth - left : 0;
+  function measureMap(): void {
+    const sheet = element('sheet');
+    if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(sheet), spaceBeside(sheet));
   }
 
   function layout(): void {
@@ -341,7 +350,10 @@ async function boot(): Promise<void> {
     collection.open();
   });
   element('open-squad').addEventListener('click', () => atlas.chosen && chooseTeam(atlas.chosen));
-  element('squad-done').addEventListener('click', () => openMap(atlas.chosen?.hex ?? null));
+  element('squad-done').addEventListener('click', () => {
+    squad.close();
+    openMap(atlas.chosen?.hex ?? null, true);
+  });
   element('replay').addEventListener('click', () => {
     if (!card) return train();
     if (game.battle.status === 'won') return openMap(card.hex);
@@ -352,10 +364,11 @@ async function boot(): Promise<void> {
   element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
   element('quit').addEventListener('click', leave);
-  window.addEventListener('resize', layout);
-  new ResizeObserver(() => {
-    if (document.body.dataset['screen'] === 'map') game.map.resize(window.innerWidth, window.innerHeight, spaceUnder(element('sheet')), spaceBeside(element('sheet')));
-  }).observe(element('sheet'));
+  window.addEventListener('resize', () => {
+    layout();
+    atlas.keepInSight();
+  });
+  new ResizeObserver(measureMap).observe(element('sheet'));
   document.addEventListener('visibilitychange', () => document.hidden && pauseBattle());
   document.addEventListener('gesturestart', (event) => event.preventDefault());
 
@@ -373,7 +386,8 @@ async function boot(): Promise<void> {
     hoard.update();
     collection.update();
     if (document.body.dataset['screen'] !== 'map') return;
-    if (account.player) atlas.refresh(account.player);
+    const { player } = account;
+    if (player) noticeMidnight(() => atlas.refresh(player));
     else show('home');
   }, hearVerdict);
   const profile = new Profile(account, show);
@@ -390,6 +404,7 @@ async function boot(): Promise<void> {
   function loop(now: number): void {
     theatre.update(now, { hero: heroRoom(), summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
     if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) document.body.classList.remove('is-loading');
+    account.watchMidnight();
     if (debug) measure(theatre);
     requestAnimationFrame(loop);
   }

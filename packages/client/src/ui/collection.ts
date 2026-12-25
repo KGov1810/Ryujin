@@ -65,6 +65,7 @@ export class Collection {
   private readonly panel = element('collection');
   private readonly gallery = element('gallery');
   private readonly dossier = element('dossier');
+  private readonly back = element('dossier-close');
   private readonly fuseButton = element<HTMLButtonElement>('dossier-fuse');
   private readonly slot = element<HTMLButtonElement>('dossier-soul');
   private owned = new Map<DragonId, DragonProgress>();
@@ -76,14 +77,14 @@ export class Collection {
     this.account = account;
     this.equipment = equipment;
     element('gallery-shelves').append(...shelves.map((shelf) => this.createShelf(shelf)));
-    element('dossier-close').addEventListener('click', () => this.close());
+    this.back.addEventListener('click', () => this.close());
     element('dossier-summon').addEventListener('click', () => {
       this.close();
       summon();
     });
     this.fuseButton.addEventListener('click', () => void this.fuse());
     this.slot.addEventListener('click', () => this.equip());
-    this.dossier.addEventListener('keydown', ({ key }) => {
+    this.panel.addEventListener('keydown', ({ key }) => {
       if (key === 'Escape') this.close();
     });
     this.show();
@@ -136,7 +137,7 @@ export class Collection {
     for (const name of ['dossier-portrait', 'dossier-double']) element<HTMLImageElement>(name).src = portraitOf(id);
     this.describe(id);
     this.gallery.hidden = true;
-    this.dossier.hidden = false;
+    this.back.hidden = this.dossier.hidden = false;
     element('dossier-text').scrollTop = 0;
     this.dossier.focus({ preventScroll: true });
   }
@@ -145,7 +146,7 @@ export class Collection {
     if (!this.chosen) return;
     const { button } = this.tiles.get(this.chosen)!;
     this.chosen = null;
-    this.dossier.hidden = true;
+    this.back.hidden = this.dossier.hidden = true;
     this.gallery.hidden = false;
     this.panel.scrollTop = this.scroll;
     button.focus({ preventScroll: true });

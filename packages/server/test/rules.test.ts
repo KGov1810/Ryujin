@@ -2,7 +2,7 @@ import { careful, describeCard, dragonIds, dragons, dragonsOfRarity, drawDragon,
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { drawDragons } from '../src/drawing.ts';
-import { growDragon, replayExpedition } from '../src/expedition.ts';
+import { gainsOf, growDragon, replayExpedition } from '../src/expedition.ts';
 
 const secrets = '../src/secrets.ts';
 const { randomBelow } = (await import(secrets)) as { randomBelow(bound: number): number };
@@ -48,11 +48,16 @@ describe('odds', () => {
     }
   }, 60_000);
 
-  it('finds a soul in twelve victories out of a hundred, over a million real victories', () => {
+  it('finds a soul in twelve victories out of a hundred, twenty in the night of the souls, over a million real victories', () => {
     const VICTORIES = 1_000_000;
     let found = 0;
-    for (let i = 0; i < VICTORIES; i++) found += isSoulFound(randomBelow) ? 1 : 0;
+    let foundAtNight = 0;
+    for (let i = 0; i < VICTORIES; i++) {
+      found += isSoulFound(randomBelow) ? 1 : 0;
+      foundAtNight += isSoulFound(randomBelow, 'spirits') ? 1 : 0;
+    }
     expect(Math.abs(found / VICTORIES - 0.12)).toBeLessThan(0.002);
+    expect(Math.abs(foundAtNight / VICTORIES - 0.2)).toBeLessThan(0.002);
   }, 60_000);
 
   it('keeps the promised rates of the souls', () => {
@@ -98,15 +103,15 @@ describe('drawing', () => {
 });
 
 describe('expeditions', () => {
-  it('replays a battle with the ranks, the fusions and the souls it was started with', () => {
+  it.each([null, 'wanderer', 'rain'] as const)('replays a battle with the ranks, the fusions, the souls and the event it was started with (%s)', (event) => {
     const hex = { q: 1, r: 0 };
     const [ranks, fusions, souls] = [sameRank(starterIds, 4), { okibi: 5, shizuku: 2, hibana: 0 }, { okibi: 'force', hibana: 'fury' } as const];
-    const level = levelOf(describeCard(hex));
+    const level = levelOf(describeCard(hex, event));
     const { battle, recording } = recordPlan(level, 77, careful(level, 77), { powers: true, ranks, fusions, souls });
-    const replayed = replayExpedition({ hex, seed: 77, ranks, fusions, souls }, recording);
+    const replayed = replayExpedition({ hex, seed: 77, ranks, fusions, souls, event }, recording);
     expect(replayed).toEqual(battle);
     expect(replayed).toMatchObject({ ranks, fusions, souls });
-    expect(replayExpedition({ hex, seed: 77, ranks: starterRanks, fusions: {}, souls: {} }, []).status).toBe('lost');
+    expect(replayExpedition({ hex, seed: 77, ranks: starterRanks, fusions: {}, souls: {}, event }, []).status).toBe('lost');
   });
 });
 
@@ -120,5 +125,19 @@ describe('growth', () => {
     ['never goes under the first rank', { rank: 1, experience: 90 }, 0, 2, { rank: 1, experience: 90 }],
   ])('%s', (_name, dragon, experience, playerRank, expected) => {
     expect(growDragon(dragon, experience, playerRank)).toEqual(expected);
+  });
+});
+
+describe('the gains of a victory', () => {
+  const hex = { q: 3, r: 0 };
+  const level = levelOf(describeCard(hex));
+  const ranks = sameRank(starterIds, 12);
+  const { battle } = recordPlan(level, 7, careful(level, 7), { powers: true, ranks });
+  const gains = (event: 'spirits' | 'rain' | null) => gainsOf({ hex, seed: 7, ranks, fusions: {}, souls: {}, event }, battle, () => 1500);
+
+  it('follow the event of the battle, soul included', () => {
+    expect(battle.status).toBe('won');
+    expect([gains(null).soul, gains('rain').soul, gains('spirits').soul]).toEqual([false, false, true]);
+    expect(gains('rain')).toMatchObject({ event: 'rain', shards: 2 * gains(null).shards, experience: gains(null).experience });
   });
 });

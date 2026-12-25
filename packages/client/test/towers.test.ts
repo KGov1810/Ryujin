@@ -116,8 +116,15 @@ describe('a tower', () => {
   });
 
   it('never hides the middle of a place behind it', () => {
-    for (const tower of towerIds) for (const floors of [1, 2, 3, 4, 5]) expect(heightOf(standOf({ tower, floors }), rises)).toBeLessThan(2.4);
+    for (const tower of towerIds) for (const floors of [1, 2, 3, 4, 5]) expect(heightOf(standOf({ tower, floors }), rises)).toBeLessThan(1.6);
   });
+});
+
+it('leaves more room between two towers than the width of one', () => {
+  const [left, right] = [standOf({ hex: { q: 0, r: 0 } }), standOf({ hex: { q: 1, r: 0 } })];
+  const apart = hexToWorld(right.hex).x - hexToWorld(left.hex).x;
+  const touched = Array.from({ length: 200 }, (_, i) => towerAt(rayTo(new THREE.Vector3((i / 200) * apart, 0.1, -0.05)), [left, right], rises));
+  expect(touched.filter((stand) => stand === null).length).toBeGreaterThan(touched.filter((stand) => stand !== null).length);
 });
 
 describe('a finger on the map', () => {

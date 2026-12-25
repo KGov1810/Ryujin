@@ -1,5 +1,6 @@
 import { dragonIds, dragons } from './dragons.ts';
 import type { DragonId, Rarity } from './dragons.ts';
+import type { EventId } from './events.ts';
 import { soulIds, souls } from './souls.ts';
 import type { SoulId } from './souls.ts';
 
@@ -10,6 +11,7 @@ export const FUSION_DAMAGE = 10;
 export const ODDS_UNIT = 10_000;
 export const HISTORY_LENGTH = 100;
 export const SOUL_CHANCE = 1200;
+export const SPIRITS_SOUL_CHANCE = 2000;
 export const MAX_OPENINGS = 10;
 
 export const rarities: readonly Rarity[] = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
@@ -21,7 +23,7 @@ export type Fusions = Partial<Record<DragonId, number>>;
 
 export type Fate = 'new' | 'spare' | 'shards';
 
-type Below = (bound: number) => number;
+export type Below = (bound: number) => number;
 
 export const soulsOfRarity = (rarity: Rarity): SoulId[] => soulIds.filter((id) => souls[id].rarity === rarity);
 
@@ -52,7 +54,9 @@ export function drawSoul(below: Below): SoulId {
   return pool[below(pool.length)]!;
 }
 
-export const isSoulFound = (below: Below): boolean => below(ODDS_UNIT) < SOUL_CHANCE;
+export const soulChanceOf = (event: EventId | null): number => (event === 'spirits' ? SPIRITS_SOUL_CHANCE : SOUL_CHANCE);
+
+export const isSoulFound = (below: Below, event: EventId | null = null): boolean => below(ODDS_UNIT) < soulChanceOf(event);
 
 export function fateOf(owned: { fusions: number; spares: number } | undefined): Fate {
   if (!owned) return 'new';

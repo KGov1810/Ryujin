@@ -1,7 +1,8 @@
-import type { Card, Effort, ThreatId } from '@ryujin/sim';
+import { hasBoss } from '@ryujin/sim';
+import type { Card, Effort, EventId, ThreatId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
-import { createBoard } from './pictures.ts';
+import { createBoard, loadPicture } from './pictures.ts';
 
 export interface PlateLook {
   fill: string;
@@ -11,13 +12,15 @@ export interface PlateLook {
 }
 
 const FLAG = { width: 256, height: 88 };
-const PLATE = { height: 104, border: 7, corner: 24, units: 0.32, least: 20, most: 34 };
+const PLATE = { height: 104, border: 7, corner: 24, units: 0.26, least: 20, most: 34 };
+const SIGN = { depthTest: false, transparent: true, fog: false, sizeAttenuation: false };
 const VIEW = 2 * Math.tan(Math.PI / 10);
 export const flagHeight = 38;
 export const FLAG_RATIO = FLAG.width / FLAG.height;
 export const rings: Record<Effort, string> = { easy: '#8fdc7c', fair: '#ffd84a', hard: '#ff9838', brutal: '#ff5140' };
 const plates = new Map<string, THREE.SpriteMaterial>();
 const flags = new Map<string, THREE.SpriteMaterial>();
+const medals = new Map<EventId, THREE.SpriteMaterial>();
 
 const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
   horde: (pen) => {
@@ -77,7 +80,29 @@ function antlers(pen: CanvasRenderingContext2D): void {
 function pictureOf(canvas: HTMLCanvasElement, opacity = 1): THREE.SpriteMaterial {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  return new THREE.SpriteMaterial({ map: texture, depthTest: false, transparent: true, fog: false, sizeAttenuation: false, opacity });
+  return new THREE.SpriteMaterial({ ...SIGN, map: texture, opacity });
+}
+
+export function medalOf(event: EventId): THREE.SpriteMaterial {
+  const known = medals.get(event);
+  if (known) return known;
+  const material = new THREE.SpriteMaterial({ ...SIGN, visible: false });
+  medals.set(event, material);
+  loadPicture(`./events/${event}.webp`).then(
+    (map) => {
+      Object.assign(map, { colorSpace: THREE.SRGBColorSpace, flipY: false });
+      map.repeat.setY(-1);
+      map.offset.setY(1);
+      material.map = map;
+      material.visible = true;
+      material.needsUpdate = true;
+    },
+    (error: unknown) => {
+      medals.delete(event);
+      console.warn('The badge of an event did not load', error);
+    },
+  );
+  return material;
 }
 
 export function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
@@ -106,8 +131,8 @@ export function flagOf({ name, rank }: Friend): THREE.SpriteMaterial {
   return material;
 }
 
-export function plateLook({ rule, den }: Card, effort: Effort, isReachable: boolean): PlateLook {
-  return { fill: den ? '#7a1420' : rule ? '#4a2d7a' : '#1e2233', ink: '#ffffff', border: rings[effort], opacity: isReachable ? 1 : 0.72 };
+export function plateLook(card: Card, effort: Effort, isReachable: boolean): PlateLook {
+  return { fill: hasBoss(card) ? '#7a1420' : card.rule ? '#4a2d7a' : '#1e2233', ink: '#ffffff', border: rings[effort], opacity: isReachable ? 1 : 0.72 };
 }
 
 export const plateHeight = (distance: number, screenHeight: number): number => THREE.MathUtils.clamp((PLATE.units * screenHeight) / (VIEW * distance), PLATE.least, PLATE.most);
@@ -115,8 +140,9 @@ export const plateHeight = (distance: number, screenHeight: number): number => T
 export const plateRatio = ({ difficulty }: Card): number => (difficulty > 99 ? 2.3 : 1.9);
 
 export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE.SpriteMaterial {
-  const { difficulty, threat, rule, den } = card;
-  const key = `${difficulty}:${den ? 'den' : threat}:${effort}:${rule !== null}:${isReachable}`;
+  const { difficulty, threat, rule } = card;
+  const sign = hasBoss(card) ? 'boss' : threat;
+  const key = `${difficulty}:${sign}:${effort}:${rule !== null}:${isReachable}`;
   const known = plates.get(key);
   if (known) return known;
   const { fill, ink, border, opacity } = plateLook(card, effort, isReachable);
@@ -134,11 +160,11 @@ export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE
   pen.fillStyle = pen.strokeStyle = ink;
   pen.font = '600 84px Grenze, serif';
   pen.textAlign = 'center';
-  pen.textBaseline = 'middle';
-  pen.fillText(String(difficulty), (width - height * 0.72) / 2, height * 0.53);
+  const { actualBoundingBoxAscent: above, actualBoundingBoxDescent: below } = pen.measureText(String(difficulty));
+  pen.fillText(String(difficulty), (width - height * 0.72) / 2, (height + above - below) / 2);
   pen.translate(width - height * 0.5, height / 2);
   pen.scale(1.3, 1.3);
-  (den ? antlers : glyphs[threat])(pen);
+  (sign === 'boss' ? antlers : glyphs[sign])(pen);
   const material = pictureOf(canvas, opacity);
   plates.set(key, material);
   return material;

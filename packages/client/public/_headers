@@ -14,6 +14,9 @@
 /effects/*
   Cache-Control: public, no-cache
 
+/events/*
+  Cache-Control: public, no-cache
+
 /souls/*
   Cache-Control: public, no-cache
 

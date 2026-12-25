@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, rewardFor, ruleIds, SANCTUARY, trainingLevel } from '../src/index.ts';
+import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, reachablePlaces, rewardFor, ruleIds, SANCTUARY, spiral, trainingLevel } from '../src/index.ts';
 import type { Card, EnemyKind, Hex, ThreatId } from '../src/index.ts';
 
 const around = (radius: number): Hex[] => {
@@ -7,7 +7,7 @@ const around = (radius: number): Hex[] => {
   for (let q = -radius; q <= radius; q++) for (let r = -radius; r <= radius; r++) if (hexDistance({ q, r }, SANCTUARY) <= radius && (q || r)) cells.push({ q, r });
   return cells;
 };
-const world = around(25).map(describeCard);
+const world = around(25).map((hex) => describeCard(hex));
 
 function sizesOf(card: Card): Partial<Record<EnemyKind, number>> {
   const sizes: Partial<Record<EnemyKind, number>> = {};
@@ -17,7 +17,7 @@ function sizesOf(card: Card): Partial<Record<EnemyKind, number>> {
 
 describe('the world', () => {
   it('is the same for everyone and depends only on the place', () => {
-    expect(around(6).map(describeCard)).toEqual(world.filter(({ hex }) => hexDistance(hex, SANCTUARY) <= 6));
+    expect(around(6).map((hex) => describeCard(hex))).toEqual(world.filter(({ hex }) => hexDistance(hex, SANCTUARY) <= 6));
     expect(describeCard({ q: 5000, r: -9000 }).difficulty).toBe(9000);
   });
 
@@ -128,6 +128,13 @@ describe('exploring', () => {
     expect(isReachable(first, won(first))).toBe(false);
     expect(isReachable({ q: 2, r: 0 }, won(first))).toBe(true);
     expect(isReachable({ q: 3, r: 0 }, won(first))).toBe(false);
+  });
+
+  it.each([0, 1, 5, 6, 40, 126])('lists each place next to the sanctuary or to one of %i won maps once', (count) => {
+    const cells = Array.from({ length: count }, (_, i) => spiral(i * 3));
+    const places = reachablePlaces(cells);
+    const inOrder = (a: Hex, b: Hex) => a.q - b.q || a.r - b.r;
+    expect(places.toSorted(inOrder)).toEqual(around(20).filter((hex) => isReachable(hex, won(...cells))).toSorted(inOrder));
   });
 });
 

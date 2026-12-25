@@ -41,6 +41,8 @@ const explorer: Player = {
   dragons: [{ id: 'okibi', rank: 6, experience: 0, fusions: 0, spares: 0 }],
   team: ['okibi'],
   sealed: 0,
+  events: [],
+  eventsEndIn: 3_600_000,
   souls: [],
   won: wayTo(den.hex).map(({ q, r }) => [q, r]),
 };
@@ -114,7 +116,7 @@ test('friends show on the map without revealing the lands around them', async ({
   await expect(page.locator('#sheet-note')).toContainText('cachées par la brume');
   await expect(page.getByRole('button', { name: 'Combattre' })).toBeHidden();
   await tapPlace(page, faraway);
-  await expect(page.locator('#sheet-title')).toHaveText('Aiko');
+  await expect(page.locator('#sheet')).toBeHidden();
   await button.click();
   await list.getByRole('button', { name: /toi/ }).click();
   await tapPlace(page, den.hex);

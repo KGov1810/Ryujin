@@ -7,7 +7,7 @@ export type ThreatId = 'horde' | 'stampede' | 'raid' | 'siege';
 type Stage = 'opening' | 'early' | 'middle' | 'late' | 'finale';
 
 export const FIRST_RAID = 3;
-export const arrivals = { bearer: 3, healer: 5, colossus: 7 } as const satisfies Partial<Record<EnemyKind, number>>;
+export const arrivals = { bearer: 3, healer: 5, huntsman: 6, colossus: 7 } as const satisfies Partial<Record<EnemyKind, number>>;
 
 const group = (enemy: EnemyKind, count: number, every: number): WaveGroup => ({ enemy, count, every });
 

@@ -1,6 +1,6 @@
 # Ryujin : document de conception
 
-Version du 24 décembre 2026. Plan en cours : [étape 4](step-4.md).
+Version du 25 décembre 2026. Plan en cours : [étape 5](step-5.md).
 
 ## L’essentiel
 
@@ -208,11 +208,11 @@ La carte du monde est infinie, avec ton sanctuaire au centre. Elle mélange 5 bi
 
 ### Les événements
 
-Chaque jour à minuit, 2 cartes que tu peux atteindre reçoivent un événement. Le bonus est affiché sur la carte avant de jouer.
+Chaque jour à minuit, 2 cartes que tu peux atteindre reçoivent un événement, jamais sur une carte « très difficile ». Le bonus est affiché sur la carte avant de jouer, et disparaît à minuit.
 
 | Événement | Effet |
 | --- | --- |
-| Boss errant | Un boss en dernière vague, 60 éclats à la victoire |
+| Boss errant | Un boss en dernière vague, 60 éclats à la victoire. À partir de la difficulté 6 |
 | Pluie d’éclats | Éclats draconiques ×2 |
 | Nuit des âmes | 20 % de chances d’obtenir une âme |
 | Entraînement | Exp ×2 pour le personnage et les dragons |
