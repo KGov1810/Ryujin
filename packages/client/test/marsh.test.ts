@@ -111,3 +111,17 @@ it('moves less in the marsh than the petals of the forest', () => {
   for (const level of levels) expect(trianglesOf(biomes.marsh.soil!.stir(level))).toBeLessThan(trianglesOf(petals));
   discard(object);
 });
+
+it('keeps violet for the vial', () => {
+  const { plants, shrubs, rocks, tufts, soil } = biomes.marsh;
+  for (const geometry of [...[plants, shrubs, rocks, tufts].flatMap((kind) => kind().map((plant) => plant.geometry)), soil!.pond()]) {
+    const color = geometry.getAttribute('color');
+    for (let i = 0; i < color.count; i++) expect(Math.min(color.getX(i), color.getZ(i)) - color.getY(i)).toBeLessThan(0.02);
+  }
+});
+
+it('keeps the road far lighter than the ground around it', () => {
+  const lightOf = (value: string): number => new THREE.Color(value).toArray().reduce((sum, part, i) => sum + part * [0.2126, 0.7152, 0.0722][i]!, 0);
+  const { ground, wild, rock, path } = biomes.marsh;
+  for (const other of [...ground, wild, rock]) expect(lightOf(other)).toBeLessThan(lightOf(path) * 0.5);
+});

@@ -57,15 +57,15 @@ const soil = `
   moss = mix(moss, (uGroundLight + vec3(0.12, 0.09, 0.0)) * (0.7 + 0.8 * fine.r), 0.75 * smoothstep(0.2, 0.32, vWorld.y));
   moss = mix(moss, uRock * (0.55 + 0.6 * fine.b), smoothstep(0.06, 0.2, 1.0 - vUpright) * smoothstep(0.72, 0.8, away));
   moss *= (1.0 - 0.42 * smoothstep(0.92, 0.66, away)) * (1.0 - 0.45 * smoothstep(0.12, 0.44, soaked));
-  vec3 water = mix(uWild, ${paint('#6ba392')}, 0.6 * smoothstep(0.36, 0.68, cloud + grit * 0.5));
-  water += ${paint('#dfe6c4')} * (0.22 * smoothstep(0.7, 1.0, sin(vWorld.z * 9.0 + vWorld.x * 0.8 + fine.b * 14.0)) * smoothstep(0.42, 0.58, cloud - grit) + 0.1 * smoothstep(0.05, 0.0, abs(soaked - 0.54)));
-  water = mix(water, ${paint('#a9c26a')}, fine.a * 0.8);
+  vec3 water = mix(uWild, ${paint('#1f5a5c')}, 0.6 * smoothstep(0.36, 0.68, cloud + grit * 0.5));
+  water += ${paint('#9fe6d8')} * (0.22 * smoothstep(0.7, 1.0, sin(vWorld.z * 9.0 + vWorld.x * 0.8 + fine.b * 14.0)) * smoothstep(0.42, 0.58, cloud - grit) + 0.1 * smoothstep(0.05, 0.0, abs(soaked - 0.54)));
+  water = mix(water, ${paint('#3f7a5a')}, fine.a * 0.8);
   vec3 paving = uPath * mix(0.52, 1.0, smoothstep(0.0, 0.75, fine.g)) * (0.72 + 0.5 * fine.g) * (0.9 + 0.2 * cloud);
   paving = mix(paving, paving * vec3(0.66, 0.78, 0.52), smoothstep(0.36, 0.62, away));
   float swirl = sin(vWorld.x * 2.6 + vWorld.z * 4.4 + fine.b * 15.0);
-  vec3 mire = mix(${paint('#412b20')}, ${paint('#735139')}, smoothstep(0.4, 0.66, fine.b)) * (0.88 + 0.2 * fine.g);
-  mire = mix(mire, ${paint('#383129')} + ${paint('#a9b8a4')} * 0.35 * smoothstep(-0.2, 0.9, swirl), smoothstep(0.39, 0.35, fine.b));
-  mire += ${paint('#e8e2c4')} * (0.2 * smoothstep(0.018, 0.0, abs(fine.b - 0.38)) + 0.12 * smoothstep(0.72, 1.0, swirl));
+  vec3 mire = mix(${paint('#4a3320')}, ${paint('#7d5a38')}, smoothstep(0.4, 0.66, fine.b)) * (0.88 + 0.2 * fine.g);
+  mire = mix(mire, ${paint('#2a2a1e')} + ${paint('#7fb0a0')} * 0.35 * smoothstep(-0.2, 0.9, swirl), smoothstep(0.39, 0.35, fine.b));
+  mire += ${paint('#c8ffe0')} * (0.2 * smoothstep(0.018, 0.0, abs(fine.b - 0.38)) + 0.12 * smoothstep(0.72, 1.0, swirl));
   paving = mix(paving, mire, mud);
   float blades = away + (fine.r - 0.5) * 0.12 - mud * (0.06 + grit * 1.1);
   vec3 land = mix(moss, water, smoothstep(0.42, 0.5, soaked));
@@ -84,26 +84,14 @@ function roots(tree: Sculpt, count: number, height: number, reach: number, look:
   return tree;
 }
 
-interface Mangrove {
+interface Tree {
   bark: string;
   dark: string;
   light: string;
   moss: [string, string];
 }
 
-function mangrove({ bark, dark, light, moss }: Mangrove): THREE.BufferGeometry {
-  const look = { color: fade('#241c17', bark, -0.1, 0.7) };
-  const tree = new Sculpt().add(limb([[0, 0.4, 0, 0.075], [0.04, 0.85, 0.02, 0.065], [-0.04, 1.3, 0, 0.04]], 5, 2), look);
-  roots(tree, 6, 0.52, 0.58, look);
-  crown(tree, [[0, 1.5, -0.04, 0.42], [0.4, 1.3, 0.12, 0.3], [-0.38, 1.34, 0.1, 0.31]], { dark, light }, 10, 0, 17);
-  for (let i = 0; i < 12; i++) {
-    const angle = i * 0.5236 + 0.3;
-    hanging(tree, [Math.sin(angle) * 0.66, 1.34, Math.cos(angle) * 0.56], 0.34, 0.56 + (i % 3) * 0.16, angle, moss);
-  }
-  return tree.build();
-}
-
-function cypress({ bark, dark, light, moss }: Mangrove): THREE.BufferGeometry {
+function cypress({ bark, dark, light, moss }: Tree): THREE.BufferGeometry {
   const look = { color: fade('#241c17', bark, -0.1, 0.8) };
   const tree = new Sculpt().add(limb([[0, -0.1, 0, 0.24], [0, 0.22, 0, 0.12], [0.02, 0.9, 0, 0.07], [0, 1.5, 0, 0.03]], 5, 3), look);
   roots(tree, 3, 0.34, 0.4, look);
@@ -113,6 +101,27 @@ function cypress({ bark, dark, light, moss }: Mangrove): THREE.BufferGeometry {
     hanging(tree, [Math.sin(angle) * 0.42, 1.05, Math.cos(angle) * 0.42], 0.28, 0.46, angle, moss);
   }
   return tree.build();
+}
+
+function snag({ bark, moss }: Pick<Tree, 'bark' | 'moss'>): THREE.BufferGeometry {
+  const look = { color: fade('#14110f', bark, -0.1, 1.6) };
+  const tree = new Sculpt().add(limb([[0, -0.1, 0, 0.24], [0.06, 0.4, 0.03, 0.13], [-0.1, 0.95, 0, 0.1], [0.08, 1.5, -0.05, 0.07], [0.02, 2.1, 0.05, 0.02]], 6, 3), look);
+  roots(tree, 5, 0.36, 0.6, look);
+  for (const [y, turn, reach, up] of [[0.8, 0.4, 0.8, 0.5], [1.1, 2.5, 0.75, 0.55], [1.35, 4.3, 0.7, 0.4], [1.6, 5.6, 0.5, 0.45]] as const) {
+    const [x, z] = [Math.sin(turn), Math.cos(turn)];
+    tree.add(limb([[0, y, 0, 0.06], [x * reach * 0.5, y + up * 0.2, z * reach * 0.5, 0.045], [x * reach * 0.8, y + up * 0.8, z * reach * 0.8, 0.028], [x * reach * 1.1, y + up, z * reach * 1.1, 0.008]], 4, 3), look);
+    hanging(tree, [x * reach * 0.62, y + up * 0.45, z * reach * 0.62], 0.36, 0.7, turn, moss);
+  }
+  return tree.build();
+}
+
+function lamps(): THREE.BufferGeometry {
+  const g = new Sculpt();
+  for (const [x, z, size, tall] of [[0, 0, 0.26, 0.62], [0.3, 0.14, 0.17, 0.38], [-0.24, 0.2, 0.13, 0.26]] as const) {
+    g.add(limb([[x, -0.05, z, size * 0.3], [x + 0.03, tall * 0.5, z, size * 0.17], [x, tall, z, size * 0.2]], 5, 2), { color: '#a9cbb8', glow: 0.25 });
+    g.add(new THREE.SphereGeometry(size, 9, 3, 0, Math.PI * 2, 0, Math.PI / 2), { color: ({ y }) => new THREE.Color('#5affd0').lerp(new THREE.Color('#17766f'), smooth(tall, tall + size * 0.7, y)), glow: 0.9 }, { at: [x, tall - 0.02, z], scale: [1, 0.75, 1] });
+  }
+  return g.build();
 }
 
 const cattails = kept(() => {
@@ -127,16 +136,10 @@ const cattails = kept(() => {
   for (let i = 0; i < 9; i++) {
     const [turn, lean, tall] = [i * 2.4, 0.18 + (i % 3) * 0.17, 0.95 - (i % 4) * 0.12];
     const blade = new THREE.ConeGeometry(0.06, tall, 3, 1, true).scale(1, 1, 0.5).translate(0, tall / 2, 0).rotateX(lean).rotateY(turn);
-    clump.add(blade, { color: fade('#2f5a3c', '#bccb68', 0, 0.8) }, { at: [Math.sin(turn) * 0.1, -0.02, Math.cos(turn) * 0.1] });
+    clump.add(blade, { color: fade('#173630', '#7f9a62', 0, 0.8) }, { at: [Math.sin(turn) * 0.1, -0.02, Math.cos(turn) * 0.1] });
   }
   return clump.build();
 });
-
-const orchids = (): THREE.BufferGeometry =>
-  new Sculpt()
-    .leaves(new THREE.Vector3(0, 0.18, 0), new THREE.Vector3(0.32, 0.28, 0.32), 20, 0.21, '#5b4a96', '#d0b8f4', 0, 8)
-    .leaves(new THREE.Vector3(0.32, 0.12, 0.12), new THREE.Vector3(0.22, 0.2, 0.22), 12, 0.17, '#5b4a96', '#d0b8f4', 0, 15)
-    .build();
 
 function mushroom(g: Sculpt, x: number, y: number, z: number, size: number): Sculpt {
   return g
@@ -144,8 +147,8 @@ function mushroom(g: Sculpt, x: number, y: number, z: number, size: number): Scu
     .add(new THREE.SphereGeometry(size, 7, 2, 0, Math.PI * 2, 0, Math.PI / 2), { color: ({ y: at }) => new THREE.Color('#3fb7a0').lerp(new THREE.Color('#c9ffe2'), smooth(y + size * 0.8, y + size * 1.5, at)), glow: 0.8 }, { at: [x, y + size * 0.85, z], scale: [1, 0.7, 1] });
 }
 
-const STONE = '#8f9a90';
-const MOSS = '#6f9a4e';
+const STONE = '#5f6c6a';
+const MOSS = '#456b4c';
 
 function mushroomRock(): THREE.BufferGeometry {
   const look = { color: mossy(STONE, MOSS, 0.5) };
@@ -164,12 +167,12 @@ function mossyStone(): THREE.BufferGeometry {
 
 function lilies(pads: [x: number, z: number, radius: number, turn: number][], flowers: [x: number, z: number, size: number][]): THREE.BufferGeometry {
   const g = new Sculpt();
-  pads.forEach(([x, z, radius, turn], i) => g.add(new THREE.CircleGeometry(radius, 9, turn, 5.6), { color: ({ x: px, z: pz }) => new THREE.Color('#4d8a4a').lerp(new THREE.Color('#a3c662'), smooth(0, radius, Math.hypot(px - x, pz - z))) }, { at: [x, 0.02 + i * 0.004, z], turn: [-Math.PI / 2, 0, 0] }));
+  pads.forEach(([x, z, radius, turn], i) => g.add(new THREE.CircleGeometry(radius, 9, turn, 5.6), { color: ({ x: px, z: pz }) => new THREE.Color('#1f4d42').lerp(new THREE.Color('#5f8f62'), smooth(0, radius, Math.hypot(px - x, pz - z))) }, { at: [x, 0.02 + i * 0.004, z], turn: [-Math.PI / 2, 0, 0] }));
   for (const [x, z, size] of flowers) {
     for (const [ring, petals] of [[1, 6], [0.62, 5]] as const) {
       for (let i = 0; i < petals; i++) {
         const angle = (i / petals) * Math.PI * 2 + ring;
-        g.add(new THREE.ConeGeometry(size * 0.3, size * ring * 1.1, 3, 1, true), { color: ({ y }) => new THREE.Color('#e58fb4').lerp(new THREE.Color('#fff1f4'), smooth(0.03, 0.05 + size, y)) }, { at: [x + Math.sin(angle) * size * 0.5 * ring, 0.05 + (1 - ring) * size * 0.9, z + Math.cos(angle) * size * 0.5 * ring], turn: [Math.cos(angle) * 0.9 * ring, 0, -Math.sin(angle) * 0.9 * ring] });
+        g.add(new THREE.ConeGeometry(size * 0.3, size * ring * 1.1, 3, 1, true), { color: ({ y }) => new THREE.Color('#8fd6c4').lerp(new THREE.Color('#f2fff8'), smooth(0.03, 0.05 + size, y)) }, { at: [x + Math.sin(angle) * size * 0.5 * ring, 0.05 + (1 - ring) * size * 0.9, z + Math.cos(angle) * size * 0.5 * ring], turn: [Math.cos(angle) * 0.9 * ring, 0, -Math.sin(angle) * 0.9 * ring] });
       }
     }
     g.add(new THREE.OctahedronGeometry(size * 0.24), { color: '#ffd35c' }, { at: [x, 0.06 + size * 0.45, z] });
@@ -236,10 +239,10 @@ function stir(level: Level): THREE.Mesh {
           float shine = smoothstep(0.34, 0.16, length(vAt - vec2(-0.3, 0.36)));
           float body = isWhole * smoothstep(1.0, 0.9, away) * 0.55;
           float light = mix(rim * (1.0 - vLife.x) * 2.4, max(rim * 0.7, shine), isWhole);
-          gl_FragColor = vec4(mix(${paint('#4a3322')}, ${paint('#e6ecd2')}, light) * max(body, light), max(body, light));
+          gl_FragColor = vec4(mix(${paint('#241c17')}, ${paint('#e6ecd2')}, light) * max(body, light), max(body, light));
         } else {
           float glow = pow(1.0 - away, 2.2) * 0.75 + smoothstep(0.22, 0.1, away);
-          gl_FragColor = vec4(${paint('#ffe27a')} * glow * smoothstep(0.05, 0.5, sin(vLife.x * 3.1416)), 0.0);
+          gl_FragColor = vec4(${paint('#8dffc4')} * glow * smoothstep(0.05, 0.5, sin(vLife.x * 3.1416)), 0.0);
         }
         #include <colorspace_fragment>
       }`,
@@ -249,31 +252,31 @@ function stir(level: Level): THREE.Mesh {
 
 export const marsh: Biome = {
   id: 'marsh',
-  ground: ['#3a7050', '#86a856'],
-  wild: '#1f5150',
-  bloom: '#fff2b8',
-  path: '#cdbfa2',
-  rock: '#77807a',
-  mist: '#d4d6b3',
-  sky: '#d4d6b3',
-  sun: { color: '#ffdca0', intensity: 2.7 },
-  shade: { sky: '#dcebe0', ground: '#5d7054', intensity: 1.4 },
-  crafts: { stone: '#b9bfb0', moss: '#6f9550', timber: '#33291f', lacquer: '#bf3f2c', roof: '#2b3a3b', gold: '#f3c559', flame: '#ffb04a', magic: '#8fe9ff' },
+  ground: ['#27463f', '#4f6f4a'],
+  wild: '#0e2a30',
+  bloom: '#7fe8c4',
+  path: '#b4b6a6',
+  rock: '#4d5a5a',
+  mist: '#31565a',
+  sky: '#31565a',
+  sun: { color: '#d6efe9', intensity: 2.5 },
+  shade: { sky: '#a9d3d0', ground: '#34504c', intensity: 1.25 },
+  crafts: { stone: '#8b9890', moss: '#4f7350', timber: '#241d1a', lacquer: '#a8362b', roof: '#1f2b2e', gold: '#f3c559', flame: '#ffb04a', magic: '#8fe9ff' },
   plants: kept(() => [
-    { geometry: mangrove({ bark: '#7a6350', dark: '#3f7d45', light: '#c6df78', moss: ['#7a55c4', '#dcb4ff'] }), share: 0.34 },
-    { geometry: cypress({ bark: '#6b5a4a', dark: '#1d4b41', light: '#5c9268', moss: ['#1d4b41', '#8fae86'] }), share: 0.36 },
-    { geometry: cattails(), share: 0.3 },
+    { geometry: snag({ bark: '#6a635c', moss: ['#16332f', '#5f8a78'] }), share: 0.4 },
+    { geometry: cypress({ bark: '#6b5a4a', dark: '#0f2f30', light: '#336a5c', moss: ['#16332f', '#5f8a78'] }), share: 0.34 },
+    { geometry: cattails(), share: 0.26 },
   ]),
   shrubs: kept(() => [
     { geometry: cattails(), share: 0.6 },
-    { geometry: orchids(), share: 0.4 },
+    { geometry: lamps(), share: 0.4 },
   ]),
   rocks: kept(() => [
     { geometry: mushroomRock(), share: 0.3 },
     { geometry: mossyStone(), share: 0.7 },
   ]),
   tufts: kept(() => [
-    { geometry: new Sculpt().card(new THREE.PlaneGeometry(0.46, 0.46).translate(0, 0.19, 0).rotateX(-0.45).rotateY(-0.4), BLADES, '#3f7044', '#b8cc74').card(new THREE.PlaneGeometry(0.4, 0.36).translate(0, 0.14, 0).rotateX(-0.45).rotateY(0.5), BLADES, '#3f7044', '#b8cc74').build(), share: 1 },
+    { geometry: new Sculpt().card(new THREE.PlaneGeometry(0.46, 0.46).translate(0, 0.19, 0).rotateX(-0.45).rotateY(-0.4), BLADES, '#234c40', '#7fa06a').card(new THREE.PlaneGeometry(0.4, 0.36).translate(0, 0.14, 0).rotateX(-0.45).rotateY(0.5), BLADES, '#234c40', '#7fa06a').build(), share: 1 },
   ]),
   particle: null,
   soil: {
