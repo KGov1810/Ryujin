@@ -147,26 +147,27 @@ for (const drawing of ['page', 'worker']) {
     expect(page.workers()).toHaveLength(drawing === 'page' ? 0 : 1);
     await expect.poll(() => page.evaluate(() => (window.ryujin!.game.map.rises?.size ?? 0) > 0), { timeout: 30_000 }).toBe(true);
     await badge(page, 'Boss errant').click();
-    await page.waitForTimeout(3000);
-    const at = await page.evaluate((cell) => {
-      const map = window.ryujin!.game.map as unknown as { camera: THREE.Camera; medalSpot(hex: Hex): THREE.Vector3 };
-      const spot = map.medalSpot(cell).project(map.camera);
-      return { x: ((spot.x + 1) / 2) * window.innerWidth, y: ((1 - spot.y) / 2) * window.innerHeight };
-    }, visited);
-    const drawn = await page.screenshot({ clip: { x: at.x - 21, y: at.y - 42, width: 42, height: 42 } });
-    const { upright, upsideDown } = await page.evaluate(async (data) => {
-      const pixels = async (source: string, flip: number): Promise<Uint8ClampedArray> => {
-        const image = Object.assign(new Image(), { src: source });
-        await image.decode();
-        const pen = Object.assign(document.createElement('canvas'), { width: 42, height: 42 }).getContext('2d')!;
-        if (flip < 0) pen.setTransform(1, 0, 0, -1, 0, 42);
-        pen.drawImage(image, 0, 0, 42, 42);
-        return pen.getImageData(8, 8, 26, 26).data;
-      };
-      const seen = await pixels(`data:image/png;base64,${data}`, 1);
-      const away = async (flip: number): Promise<number> => (await pixels('./events/wanderer.webp', flip)).reduce((sum, value, i) => sum + Math.abs(value - seen[i]!), 0);
-      return { upright: await away(1), upsideDown: await away(-1) };
-    }, drawn.toString('base64'));
-    expect(upright * 2).toBeLessThan(upsideDown);
+    await expect(async () => {
+      const at = await page.evaluate((cell) => {
+        const map = window.ryujin!.game.map as unknown as { camera: THREE.Camera; medalSpot(hex: Hex): THREE.Vector3 };
+        const spot = map.medalSpot(cell).project(map.camera);
+        return { x: ((spot.x + 1) / 2) * window.innerWidth, y: ((1 - spot.y) / 2) * window.innerHeight };
+      }, visited);
+      const drawn = await page.screenshot({ clip: { x: at.x - 21, y: at.y - 42, width: 42, height: 42 } });
+      const { upright, upsideDown } = await page.evaluate(async (data) => {
+        const pixels = async (source: string, flip: number): Promise<Uint8ClampedArray> => {
+          const image = Object.assign(new Image(), { src: source });
+          await image.decode();
+          const pen = Object.assign(document.createElement('canvas'), { width: 42, height: 42 }).getContext('2d')!;
+          if (flip < 0) pen.setTransform(1, 0, 0, -1, 0, 42);
+          pen.drawImage(image, 0, 0, 42, 42);
+          return pen.getImageData(8, 8, 26, 26).data;
+        };
+        const seen = await pixels(`data:image/png;base64,${data}`, 1);
+        const away = async (flip: number): Promise<number> => (await pixels('./events/wanderer.webp', flip)).reduce((sum, value, i) => sum + Math.abs(value - seen[i]!), 0);
+        return { upright: await away(1), upsideDown: await away(-1) };
+      }, drawn.toString('base64'));
+      expect(upright * 2).toBeLessThan(upsideDown);
+    }).toPass({ timeout: 45_000 });
   });
 }

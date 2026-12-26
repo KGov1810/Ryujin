@@ -5,6 +5,8 @@ import { expect, test } from './test.ts';
 
 const den = Array.from({ length: 4000 }, (_, index) => describeCard(spiral(index))).find((card) => card.den && card.biome === 'marsh')!;
 
+const FLIGHT_FRAMES = 14;
+
 function sideBySide(card: Card): [Hex, Hex] {
   const level = levelOf(card);
   const battle = createBattle(level, 1);
@@ -47,13 +49,17 @@ test('the vial of the marsh boss slows the dragons that stand together, and show
   }
   await expect(cards[2]!).not.toHaveClass(/is-dulled/);
 
-  await page.evaluate(() => (window.ryujin!.game.paused = false));
-  await expect.poll(slowed).toEqual(['okibi', 'hibana']);
-  await page.evaluate(() => {
+  await page.evaluate((frames) => {
     const { game } = window.ryujin!;
+    let now = performance.now();
+    game.frame(now);
+    game.paused = false;
+    for (let i = 0; i < frames; i++) game.frame((now += 50));
     game.paused = true;
-    game.retreat('hibana');
-  });
+    game['previousFrame'] = performance.now();
+  }, FLIGHT_FRAMES);
+  expect(await slowed()).toEqual(['okibi', 'hibana']);
+  await page.evaluate(() => window.ryujin!.game.retreat('hibana'));
   await expect.poll(slowed).toEqual(['okibi']);
   await expect(cards[1]!).not.toHaveClass(/is-dulled/);
   await page.evaluate(() => {
