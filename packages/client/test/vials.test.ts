@@ -120,7 +120,7 @@ it('forgets a dragon that is taken back, even when it returns', async () => {
 
 it('leaves nothing behind when the battle restarts', async () => {
   const { vials, effects, flask, puddles, show, marked, cells } = await createVials();
-  const cover = vi.spyOn(effects.spreads, 'cover');
+  const emit = vi.spyOn(effects.sparks, 'emit');
   const battle = battleOf([VIAL.ticks, VIAL.ticks]);
   show(battle, 0.5);
   vials.cast(['hibana'], hand, cells[0]!);
@@ -128,7 +128,7 @@ it('leaves nothing behind when the battle restarts', async () => {
   vials.clear();
   expect([marked(), puddles.count, flask.visible]).toEqual([[], 0, false]);
   show(battleOf(), 1);
-  expect(cover).not.toHaveBeenCalled();
+  expect(emit.mock.calls.map(([{ look }]) => look)).not.toContain('shard');
 });
 
 it('breaks at once and leaves still puddles when animations are reduced', async () => {

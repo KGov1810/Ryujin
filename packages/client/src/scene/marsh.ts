@@ -252,15 +252,15 @@ function stir(level: Level): THREE.Mesh {
 
 export const marsh: Biome = {
   id: 'marsh',
-  ground: ['#27463f', '#4f6f4a'],
-  wild: '#0e2a30',
+  ground: ['#1c3530', '#41603d'],
+  wild: '#0d262b',
   bloom: '#7fe8c4',
-  path: '#b4b6a6',
-  rock: '#4d5a5a',
+  path: '#d6d0bd',
+  rock: '#455151',
   mist: '#31565a',
   sky: '#31565a',
-  sun: { color: '#d6efe9', intensity: 2.5 },
-  shade: { sky: '#a9d3d0', ground: '#34504c', intensity: 1.25 },
+  sun: { color: '#d6efe9', intensity: 3 },
+  shade: { sky: '#a9d3d0', ground: '#34504c', intensity: 1.6 },
   crafts: { stone: '#8b9890', moss: '#4f7350', timber: '#241d1a', lacquer: '#a8362b', roof: '#1f2b2e', gold: '#f3c559', flame: '#ffb04a', magic: '#8fe9ff' },
   plants: kept(() => [
     { geometry: snag({ bark: '#6a635c', moss: ['#16332f', '#5f8a78'] }), share: 0.4 },
