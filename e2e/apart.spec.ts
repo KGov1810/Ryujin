@@ -112,8 +112,10 @@ test('the map drawn by a worker opens the place under the finger', async ({ page
   await page.mouse.down();
   await page.mouse.move(150, 260, { steps: 5 });
   await page.mouse.up();
-  const moved = await page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 1, r: 0 }));
-  expect(Math.hypot(moved.x - home.x, moved.y - home.y)).toBeGreaterThan(20);
+  await expect.poll(async () => {
+    const moved = await page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 1, r: 0 }));
+    return Math.hypot(moved.x - home.x, moved.y - home.y);
+  }).toBeGreaterThan(20);
   const next = await page.evaluate(() => window.ryujin!.game.map.screenOf({ q: 2, r: 0 }));
   await page.mouse.click(next.x, next.y);
   await expect(page.getByRole('button', { name: 'Combattre' })).toBeVisible();

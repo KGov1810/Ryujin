@@ -27,7 +27,7 @@ test('the vial of the marsh boss slows the dragons that stand together, and show
   }, { card: den.hex, cells: sideBySide(den) });
   const slowed = () => page.evaluate(() => {
     const { game } = window.ryujin!;
-    return (['okibi', 'hibana'] as const).filter((id) => game['vials'].has(id) && game['views'].get(id)!['pace'] < 1);
+    return (['okibi', 'hibana'] as const).filter((id) => game['vials'].has(id) && (game['views'].get(id)?.['pace'] ?? 1) < 1);
   });
 
   const vial = await page.evaluate(() => {
