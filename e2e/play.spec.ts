@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { forestEdge, formatFingerprint, parseRecording, replay, starterRanks } from '@ryujin/sim';
+import { expect, test } from './test.ts';
 
 const hexAt = (column: number, row: number) => ({ q: column - (row - (row & 1)) / 2, r: row });
 

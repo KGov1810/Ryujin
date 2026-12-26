@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { ErrorCode, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
 import { dragonIds, hexDistance, SANCTUARY, spiral } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { openCard, openMap, waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
 const starters: DragonId[] = ['okibi', 'shizuku', 'hibana'];

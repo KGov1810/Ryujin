@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Outcome, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
 import { describeCard, isReachable, rewardFor, sameHex, spiral } from '@ryujin/sim';
 import type { DailyEvent, Hex } from '@ryujin/sim';
 import type * as THREE from 'three';
 import { openMap, playToVictory, startCard, waitForGame } from './explorer.ts';
+import { expect, SHARP, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const won: Hex[] = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }, { q: 4, r: 0 }, { q: 5, r: 0 }];
@@ -127,7 +127,7 @@ test('the map changes its events by itself at midnight', async ({ page }) => {
 });
 
 for (const drawing of ['page', 'worker']) {
-  test(`the badge of a tower stands upright when the ${drawing} draws it`, async ({ page }) => {
+  test(`the badge of a tower stands upright when the ${drawing} draws it`, SHARP, async ({ page }) => {
     await openAs(page, player, drawing === 'page' ? '?debug&drawing=page' : '?debug');
     expect(page.workers()).toHaveLength(drawing === 'page' ? 0 : 1);
     await expect.poll(() => page.evaluate(() => (window.ryujin!.game.map.rises?.size ?? 0) > 0), { timeout: 30_000 }).toBe(true);

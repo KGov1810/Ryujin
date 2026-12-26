@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { createGame, leaveGame, openMap, winCard } from './explorer.ts';
 import { INVITATION } from './invitation.ts';
+import { expect, test } from './test.ts';
 
 test('a victory is rewarded and the game follows its player to another phone', async ({ page, browser }, { retry }) => {
   const name = `Kévin ${retry}`;

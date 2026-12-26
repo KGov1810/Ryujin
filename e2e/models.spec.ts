@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 async function placeOkibi(page: Page): Promise<void> {
   await waitForGame(page);

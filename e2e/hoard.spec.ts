@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { ErrorCode, OpenRequest, OwnedSoul, Player, RecycleRequest } from '@ryujin/server/protocol';
 import { rarities, recycledShards, soulIds, souls } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { createGame, waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const CALM = 600;
 const MIN_TAP = 44;

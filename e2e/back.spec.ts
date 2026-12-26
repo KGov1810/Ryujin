@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { dragonIds, soulIds } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const SIDE = 12;
 const DROP = 10;

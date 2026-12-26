@@ -1,5 +1,5 @@
-import { createBattle, dragonIds, forestEdge, fromOffset, sameRank, step } from '../src/index.ts';
-import type { Battle, BattleEvent, Command, DragonId, Enemy, EnemyKind, Hex, Level } from '../src/index.ts';
+import { createBattle, describeCard, dragonIds, forestEdge, fromOffset, levelOf, playPlan, sameRank, spiral, step, usualCompany } from '../src/index.ts';
+import type { Battle, BattleEvent, Command, DragonId, Enemy, EnemyKind, Hex, Level, Strategy } from '../src/index.ts';
 
 export const COLUMNS = 14;
 export const row = Array.from({ length: COLUMNS }, (_, column) => fromOffset(column, 2));
@@ -30,3 +30,10 @@ export function advanceTo(battle: Battle, progress: number): Enemy {
 export const put = (dragon: DragonId, hex: Hex): Command => ({ type: 'place', dragon, hex });
 export const unleash = (dragon: DragonId): Command => ({ type: 'power', dragon });
 export const lostBy = (enemy: Enemy): number => enemy.maxHealth - enemy.health;
+
+export function isWonAt(place: number, seed: number, strategy: Strategy, ahead = 0): boolean {
+  const card = describeCard(spiral(place));
+  const level = levelOf(card);
+  const { team, ranks, fusions } = usualCompany(card.difficulty + ahead);
+  return playPlan(level, seed, strategy(level, seed, team), true, ranks, fusions).status === 'won';
+}

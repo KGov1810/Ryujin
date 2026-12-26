@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { describeCard, hexDistance, isReachable, neighbors, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
 import { openMap, tapPlace } from './explorer.ts';
+import { expect, SHARP, test } from './test.ts';
 
 type Won = Player['won'];
 
@@ -124,7 +124,7 @@ test('towers that arrive late leave the choice and the camera alone', async ({ p
   expect(after.at.y).toBeCloseTo(before.at.y, 0);
 });
 
-test('the mist is pale grey over a dark forest', async ({ page }) => {
+test('the mist is pale grey over a dark forest', SHARP, async ({ page }) => {
   await openHome(page, playerWith([]));
   await openMap(page);
   await towersReady(page);
@@ -235,7 +235,7 @@ test('a tap on the ground still chooses its place', async ({ page }) => {
 const win = (page: Page, won: Won): Promise<void> => page.evaluate((places) => window.ryujin!.game.map.explore(places, 6, 1), won);
 const shareOf = (page: Page): Promise<number> => page.evaluate(() => (window.ryujin!.game.map as unknown as { unveil: { share: { value: number } } }).unveil.share.value);
 
-test('draws the mist back after a victory, while the map stays in use', async ({ page }) => {
+test('draws the mist back after a victory, while the map stays in use', SHARP, async ({ page }) => {
   await openHome(page, playerWith([]));
   await openMap(page);
   await towersReady(page);
@@ -261,7 +261,7 @@ test('nothing moves back when the map opens on past victories', async ({ page })
   expect(await shareOf(page)).toBe(1);
 });
 
-test('the band of the status bar matches the mist below it', async ({ page }) => {
+test('the band of the status bar matches the mist below it', SHARP, async ({ page }) => {
   await openHome(page, playerWith([]));
   await openMap(page);
   await towersReady(page);
@@ -295,7 +295,7 @@ test('the map plays without its towers, and asks for them again', async ({ page 
   await towersReady(page);
 });
 
-test('the mist stands still with reduced motion', async ({ page }) => {
+test('the mist stands still with reduced motion', SHARP, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openHome(page, playerWith([]));
   await openMap(page);
@@ -315,7 +315,7 @@ test('the mist stands still with reduced motion', async ({ page }) => {
   expect((await picture()) === before).toBe(true);
 });
 
-test('the towers come back after the phone took its graphics away', async ({ page }) => {
+test('the towers come back after the phone took its graphics away', SHARP, async ({ page }) => {
   await openHome(page, playerWith([]));
   await openMap(page);
   await towersReady(page);

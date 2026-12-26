@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { dragons, recycledShards, souls, teamSize } from '@ryujin/sim';
 import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
 import { ask, createGame, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 async function leaveMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Continuer' }).click();

@@ -44,7 +44,7 @@ Ajoute `?debug` à l'adresse du jeu pour afficher les images par seconde.
 - `packages/sim` : règles du combat, en nombres entiers pour donner le même résultat sur tous les téléphones
 - `packages/client` : 3D, interface et commandes tactiles
 - `packages/server` : comptes, sauvegardes et vérification des victoires, sur Cloudflare
-- `e2e` : parties complètes, sur les moteurs de Chrome et de Safari
+- `e2e` : parties complètes, sur les moteurs de Chrome et de Safari. Pour aller plus vite, la 3D y est dessinée en tout petit : un test qui regarde l'image la demande nette avec `SHARP` (`e2e/test.ts`)
 
 ## Mise en ligne
 

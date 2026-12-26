@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Draw, Player } from '@ryujin/server/protocol';
 import { dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
+import { expect, SHARP, test } from './test.ts';
 
 const FILES = '**/summon/*.{glb,webp}';
 const ROOF_IN_OPENINGS = 1.71;
@@ -98,7 +98,7 @@ const lookAtGate = (page: Page) => page.evaluate(async () => {
   return { ...spot(0), width: spot(1).x - spot(-1).x, ball: { x: ball.x, y: ball.y } };
 });
 
-test('the sanctuary is asked for once, when the summon opens, and the battle comes back the same', async ({ page }) => {
+test('the sanctuary is asked for once, when the summon opens, and the battle comes back the same', SHARP, async ({ page }) => {
   const asked = filesAskedBy(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await visit(page, [drawOf('okibi')]);

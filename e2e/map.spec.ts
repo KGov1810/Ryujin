@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
 import { neighbors, SANCTUARY } from '@ryujin/sim';
 import { createGame, openCard, openMap, startCard, tapPlace, winCard } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 test('a won map opens its neighbors and cannot be played again', async ({ page }, { retry }) => {
   await createGame(page, `Carte ${retry}`);

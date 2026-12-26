@@ -1,7 +1,7 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Draw, Player } from '@ryujin/server/protocol';
 import { waitForGame } from './explorer.ts';
+import { expect, SHARP, test } from './test.ts';
 
 const player: Player = { name: 'Lointain', rank: 5, experience: 0, shards: 400, dragons: (['okibi', 'shizuku', 'hibana'] as const).map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [[1, 0]] };
 const MOST_DIFFERENT = 0.01;
@@ -130,7 +130,7 @@ test('the sanctuary drawn by a worker welcomes a summon, then gives the terrain 
   await expect(page.locator('body')).not.toHaveClass(/has-sanctuary/);
 });
 
-test('both ways of drawing give the same picture', async ({ page }) => {
+test('both ways of drawing give the same picture', SHARP, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await removeChance(page);
   const steps: [string, () => Promise<void>][] = [

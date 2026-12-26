@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Friend, Player } from '@ryujin/server/protocol';
 import { canPlace, createBattle, describeCard, fromOffset, hexDistance, levelOf, neighbors, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Card, Hex } from '@ryujin/sim';
 import { openMap, tapPlace, waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den)!;
 

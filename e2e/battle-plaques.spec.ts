@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { dragonIds, dragons, sameRank } from '@ryujin/sim';
 import { drawingOf } from './drawings.ts';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const SIZES = [3, 4, 5, 9] as const;
 const tints = { '#f3d79f': 'fresh', '#8d7a60': 'old', '#e4644d': 'lacquer', '#e0503a': 'bright', '#7d3a30': 'dull', '#ffe489': 'gold' };

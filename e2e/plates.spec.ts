@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { hexDistance, spiral } from '@ryujin/sim';
 import type * as THREE from 'three';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const won = Array.from({ length: 331 }, (_, place) => spiral(place)).filter((hex) => hexDistance(hex, { q: 0, r: 0 }) > 0 && (hex.r === 0 || hex.q === 0)).map(({ q, r }): [number, number] => [q, r]);

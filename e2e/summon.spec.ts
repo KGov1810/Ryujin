@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Chronicle, Draw, ErrorCode, Player, SummonRequest } from '@ryujin/server/protocol';
 import { dragonIds, dragons, rarities, recycledShards } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const CALM = 600;
 const MIN_TAP = 44;

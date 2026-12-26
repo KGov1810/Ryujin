@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import type { Page, Route } from '@playwright/test';
 import type { ErrorCode, Outcome, Player, Ticket } from '@ryujin/server/protocol';
 import type { Hex } from '@ryujin/sim';
 import { openCard, openMap, playToVictory, startCard, winCard } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const player: Player = { name: 'Kévin', rank: 3, experience: 20, shards: 100, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };

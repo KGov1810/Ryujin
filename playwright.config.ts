@@ -13,7 +13,7 @@ export default defineConfig({
   timeout: 240_000,
   expect: { timeout: 15_000 },
   retries: process.env['CI'] ? 1 : 0,
-  workers: 1,
+  workers: process.env['CI'] ? 3 : 2,
   fullyParallel: true,
   use: { baseURL: `http://localhost:${port}`, screenshot: 'only-on-failure' },
   webServer: {

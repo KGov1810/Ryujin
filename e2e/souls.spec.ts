@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { ErrorCode, OwnedSoul, Player, StartRequest, Ticket, WearRequest } from '@ryujin/server/protocol';
 import { buildableCells, dragonIds, levelOf, soulIds, souls, suits } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
 const LONGEST_ENTRANCE = 500;

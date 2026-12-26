@@ -1,8 +1,8 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { buildableCells, forestEdge, sameRank } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
+import { expect, SHARP, test } from './test.ts';
 
 const team: DragonId[] = ['okibi', 'hibana', 'nichirin', 'kurayami'];
 const cells = buildableCells(forestEdge);
@@ -39,7 +39,7 @@ test('the phone draws a battle, by a worker or by the page', async ({ page }) =>
   await expect.poll(() => page.evaluate(() => window.ryujin!.game.battle.tick)).toBeGreaterThan(5);
 });
 
-test('the scenery stands still with four dragons, without changing the picture', async ({ page }) => {
+test('the scenery stands still with four dragons, without changing the picture', SHARP, async ({ page }) => {
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await start(page, team.slice(0, 3));

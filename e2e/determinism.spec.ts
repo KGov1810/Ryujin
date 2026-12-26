@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './test.ts';
 
 test('a thousand games end exactly like the reference', async ({ page }) => {
   await page.goto('/');

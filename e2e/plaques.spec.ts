@@ -1,10 +1,10 @@
-import { expect, test } from '@playwright/test';
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { dragonIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { drawingOf } from './drawings.ts';
 import { openCard, openMap, waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
 const SIZES = [{ width: 320, height: 568 }, { width: 360, height: 740 }, { width: 393, height: 852 }, { width: 852, height: 393 }];

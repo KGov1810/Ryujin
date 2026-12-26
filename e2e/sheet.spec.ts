@@ -1,9 +1,9 @@
-import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { describeCard, hexDistance, isReachable, neighbors, sameHex, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const won: Hex[] = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 0, r: 1 }];
