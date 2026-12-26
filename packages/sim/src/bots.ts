@@ -5,7 +5,7 @@ import { enemies, NET } from './enemies.ts';
 import { fusedDamage, fusionsOf } from './fusions.ts';
 import type { Fusions } from './gacha.ts';
 import type { DragonId } from './dragons.ts';
-import { hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
+import { hexDistance, hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex, Point } from './hex.ts';
 import { buildableCells } from './levels.ts';
 import type { Level } from './levels.ts';
@@ -13,7 +13,7 @@ import { strengthen, teamSize } from './progression.ts';
 import { createRandom } from './random.ts';
 import { powerCostOf, rangeOf } from './reach.ts';
 import type { Recording } from './replay.ts';
-import { CELL_LENGTH, enemyPosition, roadCells, routeLength } from './routes.ts';
+import { CELL_LENGTH, enemyPosition, footingOf, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
 import type { Souls } from './souls.ts';
 import { HEALTH_UNIT } from './wounds.ts';
@@ -69,7 +69,7 @@ function routeShares(level: Level): [Route, number][] {
 }
 
 function milestones(level: Level, route: Route): Point[] {
-  return Array.from({ length: Math.trunc(routeLength(level, route) / CELL_LENGTH) + 1 }, (_, i) => enemyPosition(level, i * CELL_LENGTH, route));
+  return Array.from({ length: Math.trunc(routeLength(level, route) / CELL_LENGTH) + 1 }, (_, i) => i * CELL_LENGTH).flatMap((at) => Array<Point>(100 / footingOf(level, at, route)).fill(enemyPosition(level, at, route)));
 }
 
 export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
@@ -93,11 +93,13 @@ function rankCells(level: Level, dragon: DragonId, friends: Plan): Hex[] {
     .map(({ hex }) => hex);
 }
 
-function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isGoodEnough: (cells: number) => number): Plan {
+function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isGoodEnough: (cells: number) => number, suits: (plan: Plan, hex: Hex) => boolean = () => true): Plan {
   const random = createRandom(seed ^ 0x2545f491);
   const plan: Plan = [];
   const add = (dragon: DragonId): void => {
-    const ranked = rankCells(level, dragon, plan);
+    const cells = rankCells(level, dragon, plan);
+    const suitable = cells.filter((hex) => suits(plan, hex));
+    const ranked = suitable.length > 0 ? suitable : cells;
     plan.push({ dragon, hex: ranked[random.below(isGoodEnough(ranked.length))]! });
   };
   const order = team.filter((id) => !dragons[id].holds);
@@ -109,6 +111,8 @@ function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isG
 export const casual: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, (cells) => Math.ceil(cells / 2));
 
 export const skilled: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, () => GOOD_CELLS);
+
+export const spread: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, () => GOOD_CELLS, (plan, hex) => plan.every((friend) => hexDistance(friend.hex, hex) > 1));
 
 export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
   const plan: Plan = [];

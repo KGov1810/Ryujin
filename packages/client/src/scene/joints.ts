@@ -1,5 +1,7 @@
 import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
+import { V } from '../models/parts.ts';
+import { CAGE } from './cager.ts';
 
 export type Point = readonly [number, number, number];
 export type Walker = Exclude<EnemyKind, 'glider'>;
@@ -32,6 +34,7 @@ export interface Rig {
   neck: Point;
   waist: readonly [number, number];
   soft: number;
+  bowed?: true;
   legs: readonly Leg[];
   arms: Record<Side, Arm>;
   volumes: readonly Volume[];
@@ -39,6 +42,8 @@ export interface Rig {
   cloth?: (at: THREE.Vector3) => number;
   cane?: { side: Side; base: Point };
 }
+
+export const CAPTIVE = 0.6;
 
 const { smoothstep, clamp } = THREE.MathUtils;
 const at = (point: Point): THREE.Vector3 => new THREE.Vector3(...point);
@@ -61,6 +66,10 @@ function plate(part: Part, center: Point, facing: Point, radius: number, depth: 
     return Math.max(Math.abs(height) / depth, offset.addScaledVector(normal, -height).length() / radius);
   };
   return { part, away };
+}
+
+function crate(part: Part, center: Point, half: Point): Volume {
+  return { part, away: ({ x, y, z }) => Math.max(...[x, y, z].map((value, i) => Math.abs(value - center[i]!) / half[i]!)) };
 }
 
 const mirror = ([x, y, z]: Point): Point => [-x, y, z];
@@ -428,6 +437,67 @@ const huntsman: Rig = {
   ],
 };
 
+const isInside = ({ x, y, z }: THREE.Vector3, center: Point, half: Point, share: number): boolean => [x, y, z].every((value, i) => Math.abs(value - center[i]!) < half[i]! * share);
+
+const cagerLeg = boot(0.15, 0.24, 0.02, 0.22);
+const cagerArm: Arm = { shoulder: [0.3, 0.72, 0.14], elbow: [0.38, 0.5, 0.28], hand: [0.37, 0.54, 0.46] };
+const cager: Rig = {
+  center: [0, 0.44, 0.02],
+  home: 0.06,
+  neck: [0, 0.78, 0.3],
+  waist: [0.22, 0.6],
+  soft: 0.02,
+  bowed: true,
+  legs: [cagerLeg, mirrorLeg(cagerLeg)],
+  arms: { left: cagerArm, right: mirrorArm(cagerArm) },
+  cane: { side: 'left', base: [0.38, 0, 0.5] },
+  cloth: (spot) => (isInside(spot, CAGE.center, CAGE.half, 0.92) ? CAPTIVE : isInside(spot, CAGE.center, CAGE.half, 1.25) ? 1 : 0),
+  volumes: [
+    rod('body', [0, 0.36, 0.02], [0, 0.62, 0.13], 0.3),
+    plate('body', [0, 0.2, -0.02], [0, 1, 0], 0.4, 0.015),
+    ...[1, -1].map((side) => rod('body', [side * 0.15, 0.46, 0.44], [side * 0.18, 0.78, 0.34], 0.07)),
+    crate('body', CAGE.center, CAGE.half),
+    rod('head', [0, 0.86, 0.38], [0, 0.55, 0.49], 0.15, 0.03),
+    plate('head', [0, 0.97, 0.36], [0, 1, 0], 0.44, 0.13),
+    ...boots(cagerLeg, 0.15),
+    ...armOf('left', cagerArm, 0.09),
+    ...armOf('right', mirrorArm(cagerArm), 0.09),
+    rod('gear left', [0.38, 0, 0.5], [0.37, 1.18, 0.48], 0.05),
+  ],
+};
+
+const apothecaryLeg = boot(0.22, 0.42, 0.1, 0.36);
+const apothecaryArm: Arm = { shoulder: [0.56, 1.64, 0.08], elbow: [0.7, 1.32, 0.24], hand: [0.78, 1.12, 0.42] };
+const RACK = { center: [0, 1.88, -0.54], half: [0.78, 0.9, 0.24] } as const;
+const apothecary: Rig = {
+  center: [0, 0.62, 0.06],
+  home: 0.06,
+  neck: [0, 1.8, 0.24],
+  waist: [0.6, 1.02],
+  soft: 0.06,
+  bowed: true,
+  legs: [apothecaryLeg, mirrorLeg(apothecaryLeg)],
+  arms: { left: apothecaryArm, right: mirrorArm(apothecaryArm) },
+  cane: { side: 'left', base: [0.82, -0.04, 0.42] },
+  cloth: ({ x, y, z }) => (y > 1.1 ? (isInside(V(x, y, z), RACK.center, RACK.half, 1.2) ? 1 : 0) : between(y, 1.1, 0.1) * between(z, 0.6, -0.5)),
+  volumes: [
+    rod('body', [0, 0.9, 0], [0, 1.6, 0.08], 0.42),
+    plate('body', [0, 0.12, -0.04], [0, 1, 0], 0.9, 0.03),
+    plate('body', [0, 1.5, 0.12], [0, 1, 0], 0.72, 0.12),
+    crate('body', RACK.center, RACK.half),
+    rod('head', [0, 1.95, 0.3], [0, 1.6, 1.05], 0.25, 0.12),
+    plate('head', [0, 2.2, 0.26], [0, 1, -0.2], 0.62, 0.14),
+    rod('head', [0, 2.3, 0.2], [0.18, 3, -0.4], 0.34, 0.14),
+    ...[1, -1].map((side) => plate(side > 0 ? 'boot left' : 'boot right', [side * 0.22, 0.21, 0.1], [0, 1, 0], 0.23, 0.26)),
+    ...armOf('left', apothecaryArm, 0.17),
+    ...armOf('right', mirrorArm(apothecaryArm), 0.17),
+    rod('gear left', [0.82, -0.04, 0.42], [0.82, 2.68, 0.42], 0.07),
+    rod('gear left', [0.82, 2.7, 0.42], [1.22, 2.7, 0.42], 0.14),
+    rod('gear left', [1.22, 2.1, 0.42], [1.22, 2.6, 0.42], 0.22),
+    rod('gear right', [-0.76, 1.3, 0.5], [-0.76, 1.6, 0.5], 0.17),
+  ],
+};
+
 export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   soldier: { built: builtSoldier, sculpted: soldier },
   runner: { built: builtRunner, sculpted: runner },
@@ -436,6 +506,8 @@ export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   healer: { built: builtHealer, sculpted: healer },
   colossus: { built: builtColossus, sculpted: colossus },
   huntsman: { built: huntsman },
+  cager: { built: cager },
+  apothecary: { built: apothecary },
 };
 
 function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, soft: number): number {
@@ -472,7 +544,7 @@ export function weigh(spot: THREE.Vector3, rig: Rig): number[] {
     body[0] = 1;
   }
   if (kind === 'head') {
-    body[1] = quadruped ? between(spot.z, rig.neck[2] - soft, rig.neck[2] + soft * 2) : between(spot.y, rig.neck[1] - soft, rig.neck[1] + soft);
+    body[1] = rig.bowed ? 1 : quadruped ? between(spot.z, rig.neck[2] - soft, rig.neck[2] + soft * 2) : between(spot.y, rig.neck[1] - soft, rig.neck[1] + soft);
   }
   if (kind === 'cloth' && !quadruped && spot.y > rig.neck[1] + soft) body[1] = 1;
   if (kind === 'cloth' || kind === 'body' || kind === 'head') body[2] = rig.cloth?.(spot) ?? 0;

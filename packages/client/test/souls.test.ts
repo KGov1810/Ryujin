@@ -38,7 +38,7 @@ describe('the text of a soul', () => {
     for (const id of ['mist', 'embers', 'fury', 'twin'] as const) expect(effectOf(id)).not.toContain('pouvoir');
     expect(souls.huntress.prey!.kinds).toEqual(['runner', 'glider']);
     expect(effectOf('huntress')).toContain('coureurs et aux planeurs');
-    expect(souls.slayer.prey!.kinds).toEqual(['colossus', 'huntsman']);
+    expect(souls.slayer.prey!.kinds).toEqual(['colossus', 'huntsman', 'apothecary']);
     expect(effectOf('slayer')).toContain('colosses et au boss');
   });
 
@@ -92,6 +92,11 @@ describe('the stored training', () => {
 
   it('keeps nine dragons at most', () => {
     expect(read({ team: dragonIds }).team).toEqual(dragonIds.slice(0, 9));
+  });
+
+  it('keeps the terrain, and does without one that is missing or unknown', () => {
+    for (const biome of ['forest', 'marsh']) expect(read({ biome }).biome).toBe(biome);
+    for (const part of [{}, { biome: null }, { biome: 'desert' }, { biome: 'toString' }, { biome: ['marsh'] }, { biome: 1 }]) expect(read(part)).not.toHaveProperty('biome');
   });
 
   it('ignores a team it does not know and a text it cannot read', () => {

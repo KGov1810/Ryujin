@@ -1,8 +1,9 @@
-import { effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
+import { biomeAt, effortOf, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex } from '@ryujin/sim';
 import type { DailyEvent, Hex } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
+import { biomes } from './biomes.ts';
 import type { Biome } from './biomes.ts';
 import { buildingOf, choose, discard, sanctuary, scatter } from './decor.ts';
 import type { Spot } from './decor.ts';
@@ -277,7 +278,8 @@ export class WorldMap extends MapSight {
     const marks = this.lands.marksAround(this.center, VIEW_RADIUS);
     yield;
     const { past } = this;
-    const veil: Veil = past ? { marks, past: past.marksAround(this.center, VIEW_RADIUS), share: this.unveil.share } : { marks, past: marks, share: { value: 1 } };
+    const air = this.lands.airOver(marks);
+    const veil: Veil = past ? { marks, past: past.marksAround(this.center, VIEW_RADIUS), air, share: this.unveil.share } : { marks, past: marks, air, share: { value: 1 } };
     const { x, z, width, depth } = marks.area;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), duskGround(this.biome, veil));
     ground.position.set(x + width / 2, 0, z + depth / 2);
@@ -333,7 +335,6 @@ export class WorldMap extends MapSight {
   private plant(cells: readonly { hex: Hex; kind: Place }[], veil: Veil): THREE.Object3D[] {
     const { biome } = this;
     const { marks } = veil;
-    const [flowering, evergreen] = biome.plants();
     const groups = new Map<THREE.BufferGeometry, Spot[]>();
     const put = (geometry: THREE.BufferGeometry, spot: Spot, shade: number): void => {
       const spots = groups.get(geometry);
@@ -357,6 +358,8 @@ export class WorldMap extends MapSight {
         continue;
       }
       const trees = treesAt[kind];
+      const local = biomes[biomeAt(hex)];
+      const [tamed, wild] = local.plants();
       for (let i = 0; i < trees; i++) {
         const angle = ((i + 0.5) / trees) * Math.PI * 2 + (random() - 0.5) * 0.6;
         const radius = 0.72 + random() * 0.14;
@@ -365,8 +368,8 @@ export class WorldMap extends MapSight {
         const draw = random();
         if (z > FRONT.depth && Math.abs(x) < FRONT.width) continue;
         if (this.lands.trailsBy(hex).some((line) => distanceToLine(spot.at.x, spot.at.z, line) < PATH_ROOM)) continue;
-        if (kind === 'won') put((draw < 0.62 ? flowering! : draw < 0.8 ? choose(biome.shrubs(), random()) : choose(biome.rocks(), random())).geometry, spot, 0.45);
-        else put((draw < 0.72 ? evergreen! : choose(biome.plants().slice(1), random())).geometry, spot, 0.45);
+        if (kind === 'won') put((draw < 0.62 ? tamed! : draw < 0.8 ? choose(local.shrubs(), random()) : choose(local.rocks(), random())).geometry, spot, 0.45);
+        else put((draw < 0.72 ? wild! : choose(local.plants().slice(1), random())).geometry, spot, 0.45);
       }
     }
     const materials = duskProps(veil);

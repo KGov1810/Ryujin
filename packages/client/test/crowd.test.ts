@@ -1,5 +1,5 @@
-import { createBattle, forestEdge } from '@ryujin/sim';
-import type { Battle, EnemyKind } from '@ryujin/sim';
+import { createBattle, enemies, enemyPosition, forestEdge, step } from '@ryujin/sim';
+import type { Battle, BattleEvent, EnemyKind, RuleId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { beforeEach, expect, it, vi } from 'vitest';
 
@@ -157,6 +157,98 @@ it('remembers the height of a glider that dies, and lays its shadow on the land'
   expect(crowd.heightOf(1)).toBeGreaterThan(1);
 });
 
+it.each(['huntsman', 'apothecary'] as const)('leaves the health of the %s to the bar at the top of the screen', async (boss) => {
+  const { show, meshes } = await createCrowd();
+  show(battleWith(boss, 'soldier'));
+  expect(meshes.at(-1)!.count).toBe(1);
+});
+
+const CAGES = [3000, 9000];
+
+async function breakCages(rule?: RuleId) {
+  const { crowd, meshes } = await createCrowd();
+  const { toWorld } = await import('../src/scene/units.ts');
+  const battle = createBattle({ ...forestEdge, ...(rule ? { rule } : {}), waves: [{ delay: 1, groups: [{ enemy: 'cager', count: 2, every: 1 }] }] }, 1);
+  const advance = (elapsed: number): BattleEvent[] => {
+    crowd.remember(battle);
+    const events = step(battle, []);
+    crowd.follow(battle, events);
+    crowd.update(battle, 1, elapsed, 1, camera);
+    return events;
+  };
+  while (battle.enemies.length < 2) advance(0);
+  battle.enemies.forEach((enemy, i) => (enemy.progress = CAGES[i]!));
+  advance(0);
+  const cages = battle.enemies.map(({ id }) => crowd.originOf(id)!);
+  for (const enemy of battle.enemies) enemy.health = 0;
+  advance(0);
+  const kind = Object.keys(enemies).indexOf('swarm');
+  const matrix = new THREE.Matrix4();
+  const hounds = (): THREE.Vector3[] => Array.from({ length: meshes[kind]!.count }, (_, slot) => (meshes[kind]!.getMatrixAt(slot, matrix), new THREE.Vector3().setFromMatrixPosition(matrix)));
+  const road = (): THREE.Vector3[] => battle.enemies.map(({ progress, route }) => toWorld(enemyPosition(battle.level, progress, route), -0.12));
+  return { battle, cages, hounds, road, advance };
+}
+
+it('lets the hounds out of the very cage that breaks, then drops them on the road', async () => {
+  const { battle, cages, hounds, road, advance } = await breakCages();
+  expect(cages[0]!.distanceTo(cages[1]!)).toBeGreaterThan(3);
+  expect(battle.enemies.map(({ kind }) => kind)).toEqual(Array(8).fill('swarm'));
+  for (const [i, hound] of hounds().entries()) expect(hound.distanceTo(cages[Math.trunc(i / 4)]!)).toBeLessThan(0.01);
+  const heights: number[] = [];
+  for (let i = 0; i < 14; i++) {
+    advance(TICK);
+    heights.push(hounds()[0]!.y);
+  }
+  expect(Math.max(...heights)).toBeGreaterThan(cages[0]!.y);
+  hounds().forEach((hound, i) => expect(hound.distanceTo(road()[i]!)).toBeLessThan(0.3));
+});
+
+it('lets out twice as many hounds on a map of packs', async () => {
+  const { cages, hounds } = await breakCages('pack');
+  expect(hounds()).toHaveLength(16);
+  for (const [i, hound] of hounds().entries()) expect(hound.distanceTo(cages[Math.trunc(i / 8)]!)).toBeLessThan(0.01);
+});
+
+it('puts the hounds on the road at once when animations are reduced', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+  const { hounds, road } = await breakCages();
+  hounds().forEach((hound, i) => expect(hound.distanceTo(road()[i]!)).toBeLessThan(0.3));
+});
+
+it('raises the hand of the apothecary just before he throws, when two dragons stand side by side', async () => {
+  const { crowd, meshes } = await createCrowd();
+  const battle = battleWith('apothecary');
+  const body = meshes[Object.keys(enemies).indexOf('apothecary')]!;
+  const handAt = (tick: number): number => {
+    battle.tick = tick;
+    crowd.update(battle, 0, 0.016, 1, camera);
+    return -body.geometry.getAttribute('jolt').getX(0);
+  };
+  const { every } = enemies.apothecary.vial!;
+  expect(handAt(every - 1)).toBeCloseTo(0);
+  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 } as const;
+  battle.dragons = [placed];
+  expect(handAt(every - 1)).toBeCloseTo(0);
+  battle.dragons = [placed, { ...placed, id: 'shizuku', hex: { q: 1, r: 0 } }];
+  const hand = [0, 100, every - 12, every - 6, every - 1, every, every + 2, every + 4, every + 100].map(handAt);
+  expect(hand[3]).toBeCloseTo(0.5);
+  expect(hand[4]).toBeGreaterThan(0.9);
+  expect(hand[5]).toBe(1);
+  expect(hand[6]).toBeCloseTo(0.5);
+  for (const rest of [0, 1, 2, 7, 8]) expect(hand[rest]).toBeCloseTo(0);
+});
+
+it('keeps the hand of the apothecary still when animations are reduced', async () => {
+  vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
+  const { crowd, meshes } = await createCrowd();
+  const battle = battleWith('apothecary');
+  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 } as const;
+  battle.dragons = [placed, { ...placed, id: 'shizuku', hex: { q: 1, r: 0 } }];
+  battle.tick = enemies.apothecary.vial!.every - 1;
+  crowd.update(battle, 0, 0.016, 1, camera);
+  expect(meshes[Object.keys(enemies).indexOf('apothecary')]!.geometry.getAttribute('jolt').getX(0)).toBeCloseTo(0);
+});
+
 const TICK = 0.05;
 
 async function createWalk(...kinds: EnemyKind[]) {
@@ -242,7 +334,7 @@ it('stops every motion when animations are reduced', async () => {
   expect([read('stride', 0), read('jolt', 0)]).toEqual(before);
 });
 
-const walkers = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus', 'huntsman'] as const;
+const walkers = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus', 'huntsman', 'cager', 'apothecary'] as const;
 
 it.each(walkers)('moves the planted foot of a %s back exactly as fast as it walks', async (kind) => {
   const { gaits } = await import('../src/scene/hunters.ts');
@@ -319,7 +411,7 @@ it('sends to the graphics card only the hunters in play', async () => {
   const { show, meshes } = await createCrowd();
   const battle = battleWith('soldier', 'soldier', 'soldier');
   const buffersOf = (mesh: THREE.InstancedMesh): THREE.BufferAttribute[] => [mesh.instanceMatrix, mesh.instanceColor!, mesh.geometry.getAttribute('stride') as THREE.BufferAttribute, mesh.geometry.getAttribute('jolt') as THREE.BufferAttribute];
-  const [soldiers, others] = [meshes[0]!, meshes.slice(1, 8)];
+  const [soldiers, others] = [meshes[0]!, meshes.slice(1, Object.keys(enemies).length)];
   const versions = (): number[] => others.flatMap(buffersOf).map(({ version }) => version);
   const before = versions();
   const sent = (): void => {

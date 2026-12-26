@@ -1,17 +1,17 @@
+import { biomeRules } from './biomes.ts';
 import type { EventId } from './events.ts';
-import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
-import { forest } from './forest.ts';
-import { hexDistance, hexKey, neighbors, sameHex } from './hex.ts';
+import { hexDistance, hexKey, neighbors, SANCTUARY, sameHex } from './hex.ts';
 import type { Hex } from './hex.ts';
 import type { Biome, Level, Wave } from './levels.ts';
 import { ruleIds, ruleOf } from './modifiers.ts';
 import type { ChallengeId, RuleId } from './modifiers.ts';
 import { growthOf, MAX_RANK, STARTING_TEAM, teamSize } from './progression.ts';
-import { createRandom } from './random.ts';
 import type { Random } from './random.ts';
+import { biomeAt, randomOf } from './regions.ts';
 import { parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from './terrains.ts';
-import { arrivals, denFinale, groupsOf, threatensFrom } from './threats.ts';
-import type { ThreatId } from './threats.ts';
+import type { Terrain } from './terrains.ts';
+import { arrivals, groupsOf, threatensFrom } from './threats.ts';
+import type { Locals, ThreatId } from './threats.ts';
 
 export interface Card {
   hex: Hex;
@@ -27,9 +27,6 @@ export interface Card {
 
 export type Effort = 'easy' | 'fair' | 'hard' | 'brutal';
 
-export const SANCTUARY: Hex = { q: 0, r: 0 };
-
-const WORLD_SEED = 20261222;
 const LIVES = 20;
 const EARLY_HEALTH = [122, 146, 147, 142];
 const HEALTH = 113;
@@ -46,26 +43,19 @@ const FIRST_SPECIAL_CELLS = 2;
 const FIRST_RULES = 3;
 const DEN_BLOCK = { q: 5, r: 4 };
 const DEN_DELAY = 260;
-const DEN_STRENGTH = 135;
-const WANDERER_STRENGTH = 128;
 const MIN_WAVES = 5;
 const MAX_WAVES = 8;
-const relief: Record<RuleId, number> = { fog: 62, march: 88, pack: 98, twin: 97, famine: 100, fury: 97 };
 const HEALTH_BY_WAVE = [100, 122, 145, 171, 200, 248, 302, 364];
 
-const parsed = forest.map(({ rows }) => parseTerrain(rows));
-
-function randomOf(hex: Hex, purpose: number): Random {
-  return createRandom(mix(mix(mix(mix(EMPTY_FINGERPRINT, WORLD_SEED), hex.q), hex.r), purpose));
-}
+const parsed = Object.fromEntries(Object.entries(biomeRules).map(([biome, { terrains }]) => [biome, terrains.map(({ rows }) => parseTerrain(rows))])) as Record<Biome, Terrain[]>;
 
 function pick<T>(random: Random, items: readonly T[]): T {
   return items[random.below(items.length)]!;
 }
 
-function terrainOf(hex: Hex, random: Random): number {
+function terrainOf(hex: Hex, { length }: { length: number }, random: Random): number {
   const color = (((hex.q - hex.r) % NEIGHBOR_COLORS) + NEIGHBOR_COLORS) % NEIGHBOR_COLORS;
-  const choices = Math.trunc((forest.length - color + NEIGHBOR_COLORS - 1) / NEIGHBOR_COLORS);
+  const choices = Math.trunc((length - color + NEIGHBOR_COLORS - 1) / NEIGHBOR_COLORS);
   return color + NEIGHBOR_COLORS * random.below(choices);
 }
 
@@ -91,15 +81,16 @@ function isDen(hex: Hex, difficulty: number): boolean {
 export function describeCard(hex: Hex, event: EventId | null = null): Card {
   const random = randomOf(hex, 1);
   const difficulty = hexDistance(hex, SANCTUARY);
-  const terrain = terrainOf(hex, random);
+  const biome = biomeAt(hex);
+  const terrain = terrainOf(hex, biomeRules[biome].terrains, random);
   const threat = pick(random, threatensFrom(difficulty));
   const den = isDen(hex, difficulty);
-  if (den || event === 'wanderer') return { hex, difficulty, biome: 'forest', terrain, threat, rule: null, challenge: 'untangled', den, event };
+  if (den || event === 'wanderer') return { hex, difficulty, biome, terrain, threat, rule: null, challenge: biomeRules[biome].dare, den, event };
   const rule = difficulty >= FIRST_RULES && random.below(2) === 0 ? pick(random, ruleIds.filter((id) => id !== 'pack' || threat !== 'horde')) : null;
   const challenges: ChallengeId[] = ['untouched', 'steadfast', 'powerful', 'burst', 'duo', 'swift'];
   if (threat === 'raid') challenges.push('grounded', 'grounded');
   if (difficulty >= arrivals.colossus) challenges.push('toppled', 'toppled');
-  return { hex, difficulty, biome: 'forest', terrain, threat, rule, challenge: pick(random, challenges), den, event };
+  return { hex, difficulty, biome, terrain, threat, rule, challenge: pick(random, challenges), den, event };
 }
 
 function waveCount(difficulty: number): number {
@@ -123,12 +114,12 @@ export function effortOf(difficulty: number, rank: number, team = teamSize(rank)
   return ratio <= 125 ? 'hard' : 'brutal';
 }
 
-export function wavesOf(threat: ThreatId, difficulty: number, strength: number, swarm: number, random: Random): Wave[] {
+export function wavesOf(threat: ThreatId, difficulty: number, strength: number, swarm: number, random: Random, locals?: Locals): Wave[] {
   const last = waveCount(difficulty) - 1;
   return Array.from({ length: last + 1 }, (_, i) => ({
     delay: i === 0 ? 100 : 200,
     health: Math.trunc((HEALTH_BY_WAVE[Math.trunc((i * (MAX_WAVES - 1)) / last)]! * strength) / 100),
-    groups: groupsOf(threat, i, last, difficulty, random).map((g) => (g.enemy === 'swarm' ? { ...g, count: g.count * swarm } : g)),
+    groups: groupsOf(threat, i, last, difficulty, random, locals).map((g) => (g.enemy === 'swarm' ? { ...g, count: g.count * swarm } : g)),
   }));
 }
 
@@ -136,39 +127,44 @@ export function hasBoss({ den, event }: Card): boolean {
   return den || event === 'wanderer';
 }
 
-function strengthOf({ den, event }: Card): number {
-  if (den) return DEN_STRENGTH;
-  return event === 'wanderer' ? WANDERER_STRENGTH : 100;
+function strengthOf({ biome, den, event }: Card): number {
+  const { strength } = biomeRules[biome];
+  if (den) return strength.den;
+  return event === 'wanderer' ? strength.wanderer : 100;
 }
 
 export function levelOf(card: Card): Level {
-  const { hex, difficulty, rule, threat, event } = card;
+  const { hex, difficulty, biome, rule, threat, event } = card;
   const effects = ruleOf(rule ?? undefined);
-  const { toughness, twinToughness } = forest[card.terrain]!;
-  const { path, detour, obstacles, highlands, circles } = parsed[card.terrain]!;
+  const { name, terrains, relief, locals, finale } = biomeRules[biome];
+  const { toughness, twinToughness } = terrains[card.terrain]!;
+  const { path, detour, mud, obstacles, highlands, circles } = parsed[biome][card.terrain]!;
+  const road = new Set((rule === 'twin' ? [...path, ...detour] : path).map(hexKey));
+  const wet = mud.filter((cell) => road.has(hexKey(cell)));
   const tough = (rule === 'twin' ? twinToughness : toughness)[threat];
   const health = Math.trunc((healthOf(difficulty) * strengthOf(card)) / 100);
-  const strength = Math.trunc((health * tough * effects.health * (rule ? relief[rule] : 100)) / 1_000_000);
-  const waves = wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3));
-  const finale: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * health * toughness.siege) / 10_000), groups: [...denFinale] };
+  const strength = Math.trunc((health * tough * effects.health * relief[rule ?? 'none']) / 1_000_000);
+  const waves = wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3), locals);
+  const last: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * health * toughness.siege * relief.none) / 1_000_000), groups: [...finale] };
   return {
-    id: `forest:${hex.q}:${hex.r}${event === 'wanderer' ? ':wanderer' : ''}`,
-    name: 'La forêt',
-    biome: card.biome,
+    id: `${biome}:${hex.q}:${hex.r}${event === 'wanderer' ? ':wanderer' : ''}`,
+    name,
+    biome,
     lives: LIVES,
     startEnergy: START_ENERGY + effects.energy,
     columns: TERRAIN_COLUMNS,
     rows: TERRAIN_ROWS,
     path,
     ...(rule === 'twin' ? { detour } : {}),
+    ...(wet.length > 0 ? { mud: wet } : {}),
     obstacles,
     ...(difficulty >= FIRST_SPECIAL_CELLS ? { highlands, circles } : {}),
     ...(rule ? { rule } : {}),
-    waves: hasBoss(card) ? [...waves.slice(0, -1), finale] : waves,
+    waves: hasBoss(card) ? [...waves.slice(0, -1), last] : waves,
   };
 }
 
-export function trainingLevel(threat: ThreatId, difficulty: number, place: number): Level {
-  const card: Card = { hex: { q: place, r: 0 }, difficulty, biome: 'forest', terrain: place % forest.length, threat, rule: null, challenge: 'untouched', den: false, event: null };
-  return { ...levelOf(card), id: `training:${threat}:${difficulty}:${place}` };
+export function trainingLevel(threat: ThreatId, difficulty: number, place: number, biome: Biome = 'forest'): Level {
+  const card: Card = { hex: { q: place, r: 0 }, difficulty, biome, terrain: place % biomeRules[biome].terrains.length, threat, rule: null, challenge: 'untouched', den: false, event: null };
+  return { ...levelOf(card), id: `training:${biome}:${threat}:${difficulty}:${place}` };
 }

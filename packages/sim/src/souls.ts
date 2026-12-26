@@ -41,7 +41,7 @@ export const souls: Readonly<Record<SoulId, SoulDefinition>> = {
   embers: { id: 'embers', name: 'Braises', rarity: 'uncommon', embers: { share: 50, ticks: 60 } },
   spyglass: { id: 'spyglass', name: 'Longue-vue', rarity: 'rare', range: 1, damage: 12 },
   fury: { id: 'fury', name: 'Fureur', rarity: 'rare', doubling: 32 },
-  slayer: { id: 'slayer', name: 'Tueuse de géants', rarity: 'rare', damage: 20, prey: { kinds: ['colossus', 'huntsman'], damage: 50 } },
+  slayer: { id: 'slayer', name: 'Tueuse de géants', rarity: 'rare', damage: 20, prey: { kinds: ['colossus', 'huntsman', 'apothecary'], damage: 50 } },
   twin: { id: 'twin', name: 'Jumelle', rarity: 'epic', repeating: 35 },
   pack: { id: 'pack', name: 'Meute', rarity: 'epic', pack: { range: 2, damage: 12 } },
   ryujin: { id: 'ryujin', name: 'Ryujin', rarity: 'legendary', fusions: 5, damage: 20 },

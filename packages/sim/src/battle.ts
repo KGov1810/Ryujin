@@ -1,7 +1,7 @@
 import { dragonIds, dragons, starterIds } from './dragons.ts';
 import type { Burn, DragonDefinition, DragonId, Touch } from './dragons.ts';
-import { enemies, NET } from './enemies.ts';
-import type { EnemyKind } from './enemies.ts';
+import { enemies, NET, VIAL } from './enemies.ts';
+import type { EnemyKind, Vial } from './enemies.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
 import { definitionOf } from './fusions.ts';
 import type { Fusions } from './gacha.ts';
@@ -16,7 +16,7 @@ import { createRandom } from './random.ts';
 import { powerCostOf, powerRangeOf, rangeOf } from './reach.ts';
 import { landRocks, throwRocks } from './rocks.ts';
 import type { Rock, Volley } from './rocks.ts';
-import { enemyPosition, progressAt, roadCells, routeLengths } from './routes.ts';
+import { enemyPosition, footingOf, progressAt, roadCells, routeLengths } from './routes.ts';
 import type { Route } from './routes.ts';
 import { densestGroup, isWalking, livingEnemies, selectTargets } from './targets.ts';
 import type { Candidate } from './targets.ts';
@@ -34,6 +34,7 @@ const ECHO_DELAY = 2;
 const ECHO_SHARE = 8;
 const SPAWN_JITTER = 5;
 export const PACE = 100;
+const BROOD_GAP = 220;
 const STOP_BEFORE = 450;
 
 export type Ranks = Partial<Record<DragonId, number>>;
@@ -82,6 +83,7 @@ export interface PlacedDragon {
   hex: Hex;
   cooldown: number;
   held: number;
+  dulled: number;
   attacks: number;
   fury: number;
   focus: number;
@@ -98,6 +100,7 @@ export type BattleEvent =
   | { type: 'leak'; enemy: number }
   | { type: 'net'; dragon: DragonId; from: Point }
   | { type: 'free'; dragon: DragonId }
+  | { type: 'vial'; dragons: DragonId[]; from: Point; at: Point }
   | { type: 'end'; status: BattleStatus };
 
 interface Spawn {
@@ -116,6 +119,7 @@ export interface BattleStats {
   calls: number;
   freed: number;
   longestHold: number;
+  widestVial: number;
   leaks: Record<EnemyKind, number>;
   dealt: Partial<Record<DragonId, number>>;
   spared: Partial<Record<DragonId, number>>;
@@ -144,6 +148,7 @@ export interface Battle {
   kills: Record<EnemyKind, number>;
   spawns: Spawn[];
   spawned: number;
+  hatched: number;
   ahead: number;
   stats: BattleStats;
   buildable: Set<string>;
@@ -208,8 +213,9 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     kills: countEnemies(),
     spawns: scheduleSpawns(level, seed),
     spawned: 0,
+    hatched: 0,
     ahead: 0,
-    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, leaks: countEnemies(), dealt: {}, spared: {} },
+    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, widestVial: 0, leaks: countEnemies(), dealt: {}, spared: {} },
     buildable: new Set(buildableCells(level).map(hexKey)),
     road: new Set(roadCells(level).map(hexKey)),
     guards: team.filter((id) => dragons[id].holds),
@@ -264,7 +270,7 @@ export function canCall(battle: Battle): boolean {
 function place(battle: Battle, dragon: DragonId, hex: Hex): void {
   if (canPlace(battle, dragon, hex) !== 'ok') return;
   battle.energy -= dragons[dragon].cost;
-  battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY * PACE, held: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 });
+  battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY * PACE, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 });
   if (!battle.stats.placed.includes(dragon)) battle.stats.placed.push(dragon);
   battle.fingerprint = mix(mix(battle.fingerprint, hex.q), hex.r);
 }
@@ -353,6 +359,29 @@ function rechargePowers(battle: Battle): void {
   for (const id of dragonIds) if (battle.recharge[id] > 0) battle.recharge[id] -= 1;
 }
 
+function arrive(battle: Battle, id: number, { kind, route, health }: Pick<Spawn, 'kind' | 'route' | 'health'>, progress: number): Enemy {
+  return {
+    id,
+    kind,
+    route,
+    health,
+    maxHealth: health,
+    progress,
+    burnTicks: 0,
+    burnDamage: 0,
+    burnedBy: null,
+    slowTicks: 0,
+    slowPercent: 0,
+    poisonTicks: 0,
+    poisonDamage: 0,
+    poisonStacks: 0,
+    poisonedBy: null,
+    stunTicks: 0,
+    heldBy: null,
+    born: battle.tick,
+  };
+}
+
 function spawnDue(battle: Battle, events: BattleEvent[]): void {
   let next = battle.spawns[battle.spawned];
   while (next && next.tick <= battle.tick + battle.ahead) {
@@ -361,26 +390,7 @@ function spawnDue(battle: Battle, events: BattleEvent[]): void {
       events.push({ type: 'wave', wave: next.wave });
     }
     battle.spawned += 1;
-    battle.enemies.push({
-      id: battle.spawned,
-      kind: next.kind,
-      route: next.route,
-      health: next.health,
-      maxHealth: next.health,
-      progress: 0,
-      burnTicks: 0,
-      burnDamage: 0,
-      burnedBy: null,
-      slowTicks: 0,
-      slowPercent: 0,
-      poisonTicks: 0,
-      poisonDamage: 0,
-      poisonStacks: 0,
-      poisonedBy: null,
-      stunTicks: 0,
-      heldBy: null,
-      born: battle.tick,
-    });
+    battle.enemies.push(arrive(battle, battle.spawned, next, 0));
     next = battle.spawns[battle.spawned];
   }
 }
@@ -423,8 +433,8 @@ function isStopped(battle: Battle, enemy: Enemy, walls: readonly Zone[]): boolea
 
 function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly Barrier[]): void {
   const { speed: base, steady } = enemies[enemy.kind];
-  const speed = Math.trunc((base * pace) / 100);
   const from = enemy.progress;
+  const speed = Math.trunc((base * pace * footingOf(battle.level, from, enemy.route)) / 10_000);
   enemy.progress += enemy.slowTicks > 0 ? Math.trunc((speed * (100 - enemy.slowPercent)) / 100) : speed;
   if (steady) return;
   for (const barrier of barriers) {
@@ -497,15 +507,39 @@ function throwNets(battle: Battle, events: BattleEvent[]): void {
   }
 }
 
+export function splashOf({ dragons: placed }: Battle, { range, least }: Vial): { at: Point; splashed: PlacedDragon[] } {
+  let best = { at: { x: 0, z: 0 }, splashed: [] as PlacedDragon[] };
+  for (const { hex } of placed) {
+    const at = toPlane(hex);
+    const splashed = placed.filter((other) => squaredDistance(at, toPlane(other.hex)) <= squaredReach(range));
+    if (splashed.length >= least && splashed.length > best.splashed.length) best = { at, splashed };
+  }
+  return best;
+}
+
+function throwVials(battle: Battle, events: BattleEvent[]): void {
+  for (const thrower of battle.enemies) {
+    const { vial } = enemies[thrower.kind];
+    const age = battle.tick - thrower.born;
+    if (!vial || thrower.health <= 0 || age === 0 || age % vial.every !== 0) continue;
+    const { at, splashed } = splashOf(battle, vial);
+    if (splashed.length === 0) continue;
+    for (const placed of splashed) placed.dulled = vial.ticks;
+    battle.stats.widestVial = Math.max(battle.stats.widestVial, splashed.length);
+    battle.fingerprint = mix(battle.fingerprint, splashed.length);
+    events.push({ type: 'vial', dragons: splashed.map(({ id }) => id), from: enemyPosition(battle.level, thrower.progress, thrower.route), at });
+  }
+}
+
 function struggle(battle: Battle, placed: PlacedDragon): void {
   placed.held -= 1;
   placed.focus = 0;
   battle.stats.longestHold = Math.max(battle.stats.longestHold, NET.hold - placed.held);
 }
 
-export function paceOf(battle: Battle, { hex, id, fury }: PlacedDragon): number {
+function hasteOf(battle: Battle, { hex, id, fury }: PlacedDragon): number {
   let bonus = fury > 0 ? (dragons[id].power.fury?.percent ?? 0) : 0;
-  if (battle.singers.length === 0) return PACE + bonus;
+  if (battle.singers.length === 0) return bonus;
   const at = toPlane(hex);
   if (battle.haste.ticks > 0) bonus = Math.max(bonus, battle.haste.percent);
   for (const other of battle.dragons) {
@@ -513,7 +547,12 @@ export function paceOf(battle: Battle, { hex, id, fury }: PlacedDragon): number 
     if (!aura || other.id === id || other.held > 0 || squaredDistance(toPlane(other.hex), at) > squaredReach(rangeOf(battle, other.id, other.hex))) continue;
     bonus = Math.max(bonus, aura);
   }
-  return PACE + bonus;
+  return bonus;
+}
+
+export function paceOf(battle: Battle, placed: PlacedDragon): number {
+  const pace = PACE + hasteOf(battle, placed);
+  return placed.dulled > 0 ? Math.trunc((pace * (100 - VIAL.percent)) / 100) : pace;
 }
 
 function keepFocus(battle: Battle, placed: PlacedDragon, first: Candidate, candidates: readonly Candidate[]): Candidate {
@@ -585,6 +624,7 @@ function attack(battle: Battle, events: BattleEvent[]): void {
   let candidates: Candidate[] | undefined;
   for (const placed of battle.dragons) {
     if (placed.fury > 0) placed.fury -= 1;
+    if (placed.dulled > 0) placed.dulled -= 1;
     if (placed.held > 0) {
       struggle(battle, placed);
       continue;
@@ -625,7 +665,18 @@ function energyOf(battle: Battle, { kind }: Enemy, at: Point): number {
   return (energy + harvested) * worth;
 }
 
+function release(battle: Battle, { kind, route, maxHealth, progress }: Enemy): Enemy[] {
+  const { brood, health } = enemies[kind];
+  if (!brood) return [];
+  const share = Math.trunc((maxHealth * enemies[brood.enemy].health) / health);
+  return Array.from({ length: brood.count * ruleOf(battle.level.rule).swarm }, (_, i) => {
+    battle.hatched += 1;
+    return arrive(battle, battle.spawns.length + battle.hatched, { kind: brood.enemy, route, health: share }, Math.max(0, progress - i * BROOD_GAP));
+  });
+}
+
 function collectDefeated(battle: Battle, events: BattleEvent[]): void {
+  const released: Enemy[] = [];
   for (const enemy of battle.enemies) {
     if (enemy.health > 0) continue;
     battle.kills[enemy.kind] += 1;
@@ -633,9 +684,10 @@ function collectDefeated(battle: Battle, events: BattleEvent[]): void {
     const energy = energyOf(battle, enemy, at);
     battle.energy += energy;
     bury(battle, enemy, at);
+    released.push(...release(battle, enemy));
     events.push({ type: 'death', enemy: enemy.id, kind: enemy.kind, at, energy });
   }
-  battle.enemies = battle.enemies.filter((e) => e.health > 0);
+  battle.enemies = [...battle.enemies.filter((e) => e.health > 0), ...released];
   if (battle.bloom > 0) battle.bloom -= 1;
 }
 
@@ -665,6 +717,7 @@ export function step(battle: Battle, commands: readonly Command[]): BattleEvent[
   landRocks(battle, events);
   attack(battle, events);
   throwNets(battle, events);
+  throwVials(battle, events);
   collectDefeated(battle, events);
   updateStatus(battle, events);
   updateFingerprint(battle);

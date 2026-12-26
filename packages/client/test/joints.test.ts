@@ -8,15 +8,15 @@ import type { Rig } from '../src/scene/joints.ts';
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 
-const { rigs, joint, weigh } = await import('../src/scene/joints.ts');
+const { CAPTIVE, rigs, joint, weigh } = await import('../src/scene/joints.ts');
 const { gaits } = await import('../src/scene/hunters.ts');
 
 type Walker = Exclude<EnemyKind, 'glider'>;
 type At = [number, number, number];
 
 const walkers = Object.keys(rigs) as Walker[];
-const sculpted = walkers.filter((kind) => kind !== 'huntsman');
-const order: EnemyKind[] = ['soldier', 'swarm', 'runner', 'glider', 'bearer', 'healer', 'colossus', 'huntsman'];
+const sculpted = walkers.filter((kind) => rigs[kind].sculpted);
+const order: EnemyKind[] = ['soldier', 'swarm', 'runner', 'glider', 'bearer', 'healer', 'colossus', 'huntsman', 'cager', 'apothecary'];
 const shapes = new Map<string, THREE.BufferGeometry>();
 
 async function sculpture(kind: Walker): Promise<THREE.BufferGeometry> {
@@ -99,6 +99,11 @@ const held: [string, string, At, number[]][] = [
   ['built colossus', 'top of the club', [0.78, 1.47, 0.97], LEFT],
   ['built huntsman', 'tip of the spear', [0.8, 2.88, 0.55], LEFT],
   ['built huntsman', 'net', [-1.1, 0.86, 0.42], RIGHT],
+  ['built cager', 'head of the stick', [0.37, 1.2, 0.48], LEFT],
+  ['built apothecary', 'foot of the staff', [0.87, -0.04, 0.42], LEFT],
+  ['built apothecary', 'crook of the staff', [1.02, 2.86, 0.42], LEFT],
+  ['built apothecary', 'hanging cauldron', [1.35, 1.98, 0.42], LEFT],
+  ['built apothecary', 'cork of the vial', [-0.76, 1.62, 0.5], RIGHT],
 ];
 
 it.each(held)('%s: the %s follows its hand entirely', (shape, _, at, arms) => {
@@ -112,6 +117,8 @@ const weapons: [string, At, At, number, number[]][] = [
   ['built soldier', [0.24, 0.02, 0.08], [0.24, 1.35, 0.08], 0.06, LEFT],
   ['built huntsman', [0.8, 1.2, 0.36], [0.8, 2.88, 0.55], 0.12, LEFT],
   ['built huntsman', [-0.8, 0.56, 0.42], [-0.8, 0.9, 0.42], 0.31, RIGHT],
+  ['built apothecary', [0.82, 1.4, 0.42], [0.82, 2.64, 0.42], 0.06, LEFT],
+  ['built apothecary', [1.22, 1.98, 0.42], [1.22, 2.6, 0.42], 0.23, LEFT],
 ];
 
 it.each(weapons)('%s: a weapon is moved as one rigid piece', (shape, from, to, radius, arms) => {
@@ -137,6 +144,8 @@ const chests: [string, At][] = [
   ['sculpted colossus', [0, 1.3, -0.75]],
   ['built soldier', [0.065, 0.62, -0.135]],
   ['built huntsman', [0, 1.5, -0.46]],
+  ['built cager', [0, 0.6, -0.15]],
+  ['built apothecary', [0, 1.7, -0.35]],
 ];
 
 it.each(chests)('%s: the chest follows neither arm nor leg', (shape, at) => {
@@ -144,6 +153,36 @@ it.each(chests)('%s: the chest follows neither arm nor leg', (shape, at) => {
   expect([legs, arms]).toEqual([[0, 0, 0, 0], [0, 0, 0, 0]]);
   expect(body[0]).toBe(1);
   expect(body[1]).toBe(0);
+});
+
+it('carries the cage on the back in one piece, and lets the hounds move inside', () => {
+  const position = shapes.get('built cager')!.getAttribute('position');
+  const spot = new THREE.Vector3();
+  const loose = new Set<number>();
+  for (let i = 0; i < position.count; i++) {
+    spot.fromBufferAttribute(position, i);
+    if (spot.y < 0.68 || spot.z > -0.18) continue;
+    const { legs, arms, body } = weightsAt('built cager', i);
+    expect([...legs, ...arms, body[0], body[1]]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 0]);
+    loose.add(Math.round(body[2]! * 100) / 100);
+  }
+  expect([...loose].sort()).toEqual([CAPTIVE, 1]);
+});
+
+it('carries the rack of vials above the coat, apart from the head', () => {
+  const { legs, arms, body } = weightsAt('built apothecary', nearest('built apothecary', [0.68, 2.72, -0.56]));
+  expect([...legs, ...arms, ...body]).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 1, 0]);
+});
+
+const heads: [string, string, At][] = [
+  ['built apothecary', 'tip of the hat', [0.15, 3.05, -0.4]],
+  ['built apothecary', 'tip of the beak', [0, 1.5, 1.13]],
+  ['built cager', 'rim of the hat', [0, 0.87, 0.75]],
+  ['built cager', 'beard', [0, 0.55, 0.48]],
+];
+
+it.each(heads)('%s: the %s follows the head, even below the shoulders', (shape, _, at) => {
+  expect(weightsAt(shape, nearest(shape, at)).body[1]).toBe(1);
 });
 
 const footed = all.filter((shape) => shape !== 'built healer');

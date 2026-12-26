@@ -1,4 +1,5 @@
 export * from './battle.ts';
+export * from './biomes.ts';
 export * from './challenges.ts';
 export * from './benchmark.ts';
 export * from './bots.ts';
@@ -12,10 +13,12 @@ export * from './gacha.ts';
 export type { Ghost } from './ghosts.ts';
 export * from './hex.ts';
 export * from './levels.ts';
+export * from './marsh.ts';
 export * from './modifiers.ts';
 export * from './progression.ts';
 export * from './reach.ts';
 export * from './reference.ts';
+export { biomeAt, regionOf } from './regions.ts';
 export * from './replay.ts';
 export * from './rewards.ts';
 export type { Rock } from './rocks.ts';

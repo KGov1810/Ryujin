@@ -20,6 +20,8 @@ const FLIGHT_HEIGHT = 0.1;
 const TREE_STEP = 1.28;
 const LOST_IN_MIST = 0.82;
 const PETALS = 70;
+const AFLOAT = 60;
+const FLOODED = 0.5;
 const WIDER = 0.8;
 const SIDE = 3;
 
@@ -63,14 +65,16 @@ function mistOver(level: Level, land: Land): (x: number, z: number) => number {
 export function createTerrain(level: Level, biome: Biome): Terrain {
   const object = new THREE.Group();
   const random = seeded(level.path.reduce((sum, { q, r }) => Math.imul(sum, 31) + q * 7 + r, 17));
-  const land = createGround(level);
+  const { soil } = biome;
+  const land = createGround(level, soil?.relief);
   const plaza = plazaOf(level);
   const gates = [level.path[0]!, ...(level.detour ?? []).slice(0, 1)].map((hex) => hexToWorld(hex, PATH_LEVEL).add(V(0, 0, -0.95)));
   const mist = mistOver(level, land);
+  const wild = soil?.wild(level, land) ?? ((x: number, z: number): number => smooth(-0.1, 1.3, land.edge(x, z) + noise(x, z) * 0.7));
   const marks = new Marks(AREA, 4, (x, z) => ({
     path: land.edge(x, z) > 2 && z > 0 ? Infinity : land.pathDistance(x, z),
     shade: 0,
-    wild: smooth(-0.1, 1.3, land.edge(x, z) + noise(x, z) * 0.7),
+    wild: wild(x, z),
     mist: mist(x, z),
   }));
   const props = propMaterials(marks);
@@ -94,7 +98,8 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
 
   level.obstacles.forEach((hex, i) => {
     const { x, z } = hexToWorld(hex);
-    if (i % 3 === 0) put(biome.rocks()[0]!.geometry, x, z, 1.12);
+    if (soil && wild(x, z) > FLOODED) put(soil.pond(), x, z, 1.12);
+    else if (i % 3 === 0) put(biome.rocks()[0]!.geometry, x, z, 1.12);
     else put(biome.plants()[i % 3 === 1 ? 0 : 1]!.geometry, x, z, 0.92);
     put(some(biome.shrubs()), x + 0.5, z + 0.3, 0.5);
     put(some(biome.rocks()), x - 0.5, z + 0.25, 0.4);
@@ -128,8 +133,16 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
   for (let i = 0; i < 420; i++) {
     const [x, z] = [random() * 13.6 - 1.2, random() * 18 - 1.4];
     const away = land.pathDistance(x, z);
+    if (soil && wild(x, z) > FLOODED) continue;
     if (away > 0.7 && away < 0.86) put(random() < 0.86 || Math.hypot(x - plaza.x, z - plaza.z) < 1.7 ? some(biome.tufts()) : biome.rocks()[1]!.geometry, x, z, 0.5 + random() * 0.3, random() * 0.6 - 0.3, 0);
     else if (away > 0.9 && noise(x * 0.8, z * 0.8) > 0.55 && !(level.circles ?? []).some((hex) => hexToWorld(hex).distanceTo(V(x, 0, z)) < 0.9)) put(some(biome.tufts()), x, z, 0.6 + random() * 0.4, random() * 0.6 - 0.3, 0);
+  }
+
+  if (soil) {
+    for (let i = 0; i < AFLOAT; i++) {
+      const [x, z] = [random() * 17 - 2.9, random() * 24 - 4.5];
+      if (land.edge(x, z) > 1.1 && isClear(x, z, 1.5)) put(soil.pond(), x, z, 0.7 + random() * 0.5, undefined, 0);
+    }
   }
 
   for (const hex of level.highlands ?? []) {
@@ -173,6 +186,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
   const wisps = wispsOf(wispSpots(level, biome, land, random), level.rule === 'fog' ? 0.62 : 0.5);
   object.add(glow, wisps);
   if (biome.particle) object.add(drift(biome.particle, V(-3, 0, -5), V(18, 6, 26), PETALS));
+  if (soil) object.add(soil.stir(level));
   const flight = flightLine(level, land);
   if (flight) object.add(flight);
 

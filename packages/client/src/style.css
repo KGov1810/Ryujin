@@ -317,8 +317,9 @@ button.chip { transition: transform 120ms var(--press), filter 120ms var(--press
 #sheet dt { font-weight: 600; color: var(--cream); }
 #sheet dd { margin: 0; }
 #sheet dd b { font-weight: 600; }
-#sheet-challenge { display: inline-block; }
-#sheet-challenge::first-letter { text-transform: uppercase; }
+#sheet-challenge, #sheet-ground-effect { display: inline-block; }
+:is(#sheet-challenge, #sheet-ground-effect)::first-letter { text-transform: uppercase; }
+#sheet-ground-effect { text-wrap: balance; }
 #sheet :is(#sheet-rule, #sheet-event) { display: block; padding: 6px 10px 8px; border-radius: 10px; background: #4a3372; }
 #sheet #sheet-event { background: #6b4708; }
 #sheet:not([data-place='open']) .for-card { display: none; }
@@ -524,6 +525,17 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 .card.is-held .card-recharge { background: repeating-linear-gradient(45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px), repeating-linear-gradient(-45deg, rgb(240 223 180 / 0.8) 0 2px, transparent 2px 13px); }
 .card.is-held .card-recharge::before { display: none; }
 .card.is-held :is(.card-cost, .card-timer) { visibility: hidden; }
+
+.card.is-dulled .card-recharge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 22% 80%, #ffdcff 0 2px, transparent 2.6px),
+    radial-gradient(circle at 66% 70%, #ffdcff 0 2.4px, transparent 3px),
+    radial-gradient(66% 24% at 24% 104%, #c43bf2 97%, transparent),
+    radial-gradient(66% 32% at 80% 104%, #a52bd6 97%, transparent);
+}
 
 .card:is(.is-selected, .is-ready:not(.is-held))::before {
   content: '';
@@ -795,7 +807,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .choice label { margin: 0; font-size: inherit; }
 .choice p { color: #c3c9d6; text-align: right; text-wrap: balance; }
 .choice output { font-size: 26px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
-#drill-threats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; margin-top: 8px; }
+:is(#drill-threats, #drill-biomes) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; margin-top: 8px; }
 
 .option {
   min-height: 46px;
@@ -806,8 +818,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
   font-size: 19px;
 }
 
-#drill-threats .button { --corner: 16px; width: 100%; min-height: 50px; padding-inline: 6px; font-size: 20px; }
-#drill-threats [aria-pressed='true'] { border-image-source: url('./icons/lacquer.svg'); background: var(--torii); color: #ffffff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+:is(#drill-threats, #drill-biomes) .button { --corner: 16px; width: 100%; min-height: 50px; padding-inline: 6px; font-size: 20px; }
+:is(#drill-threats, #drill-biomes) [aria-pressed='true'] { border-image-source: url('./icons/lacquer.svg'); background: var(--torii); color: #ffffff; text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
 
 #drill-difficulty {
   --handle: 46px;
@@ -897,6 +909,8 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .recruit[aria-pressed='true']:nth-child(3n) { --plank: url('./icons/plank-fresh-3.svg'); }
 .recruit[aria-pressed='true']::before { background-image: url('./icons/eaves-bright.svg'); }
 .recruit[aria-pressed='true'] img { background: radial-gradient(circle at 50% 45%, var(--glow) -30%, var(--deep) 70%); box-shadow: 0 0 0 1.5px #3d2208, 0 0 0 3px rgb(255 240 201 / 0.5); filter: none; }
+#drill-ground { margin-top: 8px; font-size: 17px; line-height: 1.2; color: #c3c9d6; }
+#drill-ground:empty { display: none; }
 #drill-note { min-height: 4.8em; margin-top: 10px; font-size: 17px; line-height: 1.25; }
 
 #code-value {

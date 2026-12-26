@@ -27,6 +27,7 @@ export interface Gait {
   lag: number;
   recoil: number;
   upright: number;
+  hurl?: number;
 }
 
 const calmArms = { poise: [0, 0], swing: [0, 0], heave: [0, 0], fold: [0, 0], grip: [0, 0], steady: [0, 0] } as const satisfies Partial<Gait>;
@@ -39,6 +40,8 @@ export const gaits: Record<Walker, Gait> = {
   healer: { reach: 0.16, duty: 0.6, crouch: 0.03, lift: 0.045, heel: 0.3, bob: 0.018, sway: 0.015, lean: 0.04, nod: 0.02, twist: 0.12, tilt: 0.03, poise: [0, 0], swing: [0.18, 0.4], heave: [0, 0.03], fold: [0, 0.25], grip: [0, 0], steady: [0, 0], lag: 0.3, recoil: 0.35, upright: 0 },
   colossus: { reach: 0.26, duty: 0.64, crouch: 0.07, lift: 0.15, heel: 0.45, bob: 0.055, sway: 0.11, lean: 0.05, nod: 0.05, twist: 0.16, tilt: 0.13, poise: [0, 0], swing: [0.2, 0.32], heave: [0.05, 0.05], fold: [0.12, 0.2], grip: [0.12, 0], steady: [0.2, 0], lag: 0.9, recoil: 0.16, upright: 0.6 },
   huntsman: { reach: 0.26, duty: 0.62, crouch: 0, lift: 0.08, heel: 0.15, bob: 0.075, sway: 0.1, lean: 0.03, nod: 0.04, twist: 0.2, tilt: 0.09, poise: [0, 0], swing: [0.28, 0.16], heave: [0.03, 0], fold: [0.05, 0.05], grip: [0.35, 0], steady: [0, 0], lag: 0.8, recoil: 0.15, upright: 0.2 },
+  cager: { reach: 0.15, duty: 0.66, crouch: 0.04, lift: 0.06, heel: 0.35, bob: 0.04, sway: 0.06, lean: 0.05, nod: 0.05, twist: 0.1, tilt: 0.12, poise: [0, 0], swing: [0.16, 0.12], heave: [0.05, 0.03], fold: [0.12, 0.08], grip: [0, 0], steady: [0, 0], lag: 0.7, recoil: 0.2, upright: 0.4 },
+  apothecary: { reach: 0.21, duty: 0.66, crouch: 0, lift: 0.07, heel: 0.15, bob: 0.055, sway: 0.07, lean: 0.05, nod: 0.06, twist: 0.13, tilt: 0.07, poise: [0, 0], swing: [0.14, 0.14], heave: [0.06, 0], fold: [0.12, 0.05], grip: [0.15, 0], steady: [0.3, 0], lag: 0.6, recoil: 0.14, upright: 0.2, hurl: 2.5 },
 };
 
 export const spanOf = (kind: Walker): number => (2 * gaits[kind].reach) / gaits[kind].duty;
@@ -76,7 +79,7 @@ function armConstants({ right, left }: Record<'right' | 'left', Arm>): string[] 
 function constants(rig: Rig, gait: Gait): string {
   const pairs = (['poise', 'swing', 'heave', 'fold', 'grip', 'steady'] as const).map((name) => many(name.toUpperCase(), gait[name]));
   const single = (['reach', 'duty', 'lift', 'heel', 'bob', 'sway', 'lean', 'nod', 'twist', 'tilt', 'lag', 'recoil', 'upright'] as const).map((name) => one(name.toUpperCase(), gait[name]));
-  return [...single, ...pairs, one('CENTER', rig.center), one('HOME', rig.home), one('TREAD', rig.tread ?? 0.02), one('NECK', rig.neck), one('WAIST', rig.waist[0]), one('HEIGHT', rig.center[1] - gait.crouch), ...(rig.legs.length > 0 ? legConstants(rig.legs) : []), ...armConstants(rig.arms), one('BASE', rig.cane?.base ?? [0, 0, 0])].join('\n');
+  return [...single, ...pairs, one('HURL', gait.hurl ?? 0), one('CENTER', rig.center), one('HOME', rig.home), one('TREAD', rig.tread ?? 0.02), one('NECK', rig.neck), one('WAIST', rig.waist[0]), one('HEIGHT', rig.center[1] - gait.crouch), ...(rig.legs.length > 0 ? legConstants(rig.legs) : []), ...armConstants(rig.arms), one('BASE', rig.cane?.base ?? [0, 0, 0])].join('\n');
 }
 
 const turns = `
@@ -185,14 +188,31 @@ const cloths: Partial<Record<Walker, string>> = {
     p.z += body.z * (sin(jolt.w * 2.0 + at.x * 3.0) * 0.07 + cos(2.0 * beat - 1.4) * 0.04 - 0.05);
     p.x += body.z * (sin(jolt.w * 1.6 + at.y * 3.0) * 0.05 - sin(beat - 1.2) * 0.05);
   `,
+  cager: `
+    vec3 strap = vec3(0.0, 0.74, -0.12);
+    float caged = step(0.3, body.z);
+    float walked = 1.0 - 0.8 * jolt.z;
+    p.y += caged * step(body.z, 0.8) * abs(sin(jolt.w * 5.0 + floor(at.x * 3.0) * 2.1 + floor(at.z * 3.0) * 1.3)) * 0.045;
+    nod(p, n, strap, caged * (0.05 * cos(2.0 * beat - 1.5) * walked + 0.02 * sin(jolt.w * 1.7)));
+    roll(p, n, strap, caged * (0.1 * sin(beat - 1.1) * walked + 0.02 * sin(jolt.w * 2.3)));
+  `,
+  apothecary: `
+    float shelved = step(1.1, at.y);
+    p.z += (1.0 - shelved) * body.z * (sin(jolt.w * 2.0 + at.x * 3.0) * 0.06 + cos(2.0 * beat - 1.4) * 0.04 - 0.04);
+    p.x += (1.0 - shelved) * body.z * (sin(jolt.w * 1.6 + at.y * 3.0) * 0.04 - sin(beat - 1.2) * 0.04);
+    roll(p, n, vec3(0.0, 1.1, -0.5), shelved * body.z * 0.05 * sin(beat - 1.3) * (1.0 - 0.8 * jolt.z));
+  `,
 };
+
+const longCoat = `
+  p += up * smoothstep(1.0, 0.1, at.y) * step(legs.x + legs.y + arms.x + arms.y, 0.5) * (at.y - dot(p, up));
+  p.xz = mix(p.xz, stand.xz, (legs.x + legs.y) * smoothstep(0.15, 0.5, at.y) * 0.6);
+`;
 
 const hems: Partial<Record<Walker, string>> = {
   healer: 'p += up * body.z * step(legs.x + legs.y, 0.7) * (at.y - dot(p, up));',
-  huntsman: `
-    p += up * smoothstep(1.0, 0.1, at.y) * step(legs.x + legs.y + arms.x + arms.y, 0.5) * (at.y - dot(p, up));
-    p.xz = mix(p.xz, stand.xz, (legs.x + legs.y) * smoothstep(0.15, 0.5, at.y) * 0.6);
-  `,
+  huntsman: longCoat,
+  apothecary: longCoat,
 };
 
 const cane = (side: number): string => `
@@ -219,7 +239,7 @@ void wield(inout vec3 p, inout vec3 n, int i, vec3 weight, float beat) {
   float awake = 1.0 - 0.6 * jolt.y;
   float swing = side * cos(beat - LAG) * awake;
   float fold = FOLD[i] * (0.5 + swing * 0.5);
-  float raise = POISE[i] + SWING[i] * swing + HEAVE[i] * cos(2.0 * beat - LAG - 0.6);
+  float raise = POISE[i] + SWING[i] * swing + HEAVE[i] * cos(2.0 * beat - LAG - 0.6) + (i == 0 ? HURL * max(0.0, -jolt.x) : 0.0);
   float wrist = -STEADY[i] * (raise - POISE[i] + fold) + GRIP[i] * side * cos(beat - LAG - 0.9) * awake + jolt.x * RECOIL * (0.7 - 1.6 * STEADY[i]) + jolt.y * 0.12 * sin(jolt.w * 5.0 - 1.4 + side);
   nod(p, n, HAND[i], wrist * weight.z);
   nod(p, n, ELBOW[i], (fold + jolt.x * RECOIL * 0.3) * weight.y);
@@ -229,7 +249,7 @@ void wield(inout vec3 p, inout vec3 n, int i, vec3 weight, float beat) {
 void bow(inout vec3 p, inout vec3 n, float weight, float beat) {
   vec3 waist = vec3(CENTER.x, WAIST, CENTER.z);
   float still = 1.0 - 0.5 * jolt.z;
-  nod(p, n, waist, (-LEAN * (1.0 - jolt.z) + NOD * still * cos(2.0 * beat - 0.7) + RECOIL * jolt.x + 0.15 * jolt.y * sin(jolt.w * 5.0) + 0.02 * jolt.z * sin(jolt.w * 2.0)) * weight);
+  nod(p, n, waist, (-LEAN * (1.0 - jolt.z) + NOD * still * cos(2.0 * beat - 0.7) + RECOIL * abs(jolt.x) + 0.15 * jolt.y * sin(jolt.w * 5.0) + 0.02 * jolt.z * sin(jolt.w * 2.0)) * weight);
   spin(p, n, waist, (TWIST * still * cos(beat - 0.25) + 0.12 * jolt.y * sin(jolt.w * 3.0)) * weight);
   roll(p, n, waist, (0.17 * jolt.y * cos(jolt.w * 5.0) - TILT * still * sin(beat - 0.3)) * weight);
 }
@@ -247,7 +267,7 @@ vec3 pose(vec3 at, inout vec3 n) {
   }` : ''}
   if (arms.x + arms.y > 0.0) wield(p, n, arms.x > arms.y ? 0 : 1, vec3(max(arms.x, arms.y), arms.zw), beat);
   if (body.y > 0.0) {
-    nod(p, n, NECK, (-NOD * 0.7 * cos(2.0 * beat - 0.7) - RECOIL * 0.5 * jolt.x + 0.2 * jolt.y * sin(jolt.w * 5.0 - 1.1)) * body.y);
+    nod(p, n, NECK, (-NOD * 0.7 * cos(2.0 * beat - 0.7) - RECOIL * 0.5 * abs(jolt.x) + 0.2 * jolt.y * sin(jolt.w * 5.0 - 1.1)) * body.y);
     spin(p, n, NECK, -0.85 * TWIST * cos(beat - 0.25) * body.y);
     roll(p, n, NECK, (0.7 * TILT * sin(beat - 0.3) + 0.2 * jolt.y * cos(jolt.w * 5.0 - 1.1)) * body.y);
   }

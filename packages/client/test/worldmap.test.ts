@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { biomes } from '../src/scene/biomes.ts';
 import { buildingOf, sanctuary } from '../src/scene/decor.ts';
+import { plateOf } from '../src/scene/plates.ts';
 import { SIZE } from '../src/scene/stands.ts';
 import { WorldMap } from '../src/scene/worldmap.ts';
 
@@ -54,6 +55,25 @@ it('keeps the plate of a boss in sight when the way to it opens', () => {
   expect([map.placeAt(den), plate(map, den)]).toEqual(['far', true]);
   map.explore(pairs(way), 6, 3);
   expect([map.placeAt(den), plate(map, den)]).toEqual(['open', true]);
+});
+
+it('plants the trees of the marsh there, and nowhere else', () => {
+  const planted = (map: WorldMap): Set<THREE.BufferGeometry> => {
+    const shapes = new Set<THREE.BufferGeometry>();
+    map.object.traverse((node) => node instanceof THREE.Mesh && shapes.add(node.geometry));
+    return shapes;
+  };
+  const tree = biomes.marsh.plants()[1]!.geometry;
+  expect(planted(opened([{ q: 1, r: 0 }])).has(tree)).toBe(false);
+  const place = Array.from({ length: 200 }, (_, index) => spiral(index)).find((hex) => describeCard(hex).biome === 'marsh')!;
+  const shore = neighbors(place).find((hex) => describeCard(hex).biome === 'forest')!;
+  expect(planted(opened([shore], place)).has(tree)).toBe(true);
+});
+
+it('gives the bosses of two biomes two different plates', () => {
+  const card = describeCard({ q: 1, r: 0 }, 'wanderer');
+  expect(plateOf({ ...card, biome: 'marsh' }, 'fair', true)).not.toBe(plateOf({ ...card, biome: 'forest' }, 'fair', true));
+  expect(plateOf({ ...card, biome: 'marsh', event: null }, 'fair', true)).toBe(plateOf({ ...card, biome: 'forest', event: null }, 'fair', true));
 });
 
 it('chooses the sanctuary under a finger on its gate or its dragons', () => {

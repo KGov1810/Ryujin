@@ -1,5 +1,5 @@
 import { hasBoss } from '@ryujin/sim';
-import type { Card, Effort, EventId, ThreatId } from '@ryujin/sim';
+import type { Biome, Card, Effort, EventId, ThreatId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import * as THREE from 'three';
 import { createBoard, loadPicture } from './pictures.ts';
@@ -22,7 +22,9 @@ const plates = new Map<string, THREE.SpriteMaterial>();
 const flags = new Map<string, THREE.SpriteMaterial>();
 const medals = new Map<EventId, THREE.SpriteMaterial>();
 
-const glyphs: Record<ThreatId, (pen: CanvasRenderingContext2D) => void> = {
+const glyphs: Record<ThreatId | Biome, (pen: CanvasRenderingContext2D) => void> = {
+  forest: antlers,
+  marsh: vial,
   horde: (pen) => {
     for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
       pen.beginPath();
@@ -74,6 +76,16 @@ function antlers(pen: CanvasRenderingContext2D): void {
   pen.moveTo(-7, 4);
   pen.lineTo(7, 4);
   pen.lineTo(0, 20);
+  pen.fill();
+}
+
+function vial(pen: CanvasRenderingContext2D): void {
+  pen.beginPath();
+  pen.roundRect(-10, -19, 20, 6, 3);
+  pen.roundRect(-5, -15, 10, 14, 1);
+  pen.fill();
+  pen.beginPath();
+  pen.arc(0, 7, 12.5, 0, Math.PI * 2);
   pen.fill();
 }
 
@@ -140,8 +152,8 @@ export const plateHeight = (distance: number, screenHeight: number): number => T
 export const plateRatio = ({ difficulty }: Card): number => (difficulty > 99 ? 2.3 : 1.9);
 
 export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE.SpriteMaterial {
-  const { difficulty, threat, rule } = card;
-  const sign = hasBoss(card) ? 'boss' : threat;
+  const { difficulty, threat, rule, biome } = card;
+  const sign = hasBoss(card) ? biome : threat;
   const key = `${difficulty}:${sign}:${effort}:${rule !== null}:${isReachable}`;
   const known = plates.get(key);
   if (known) return known;
@@ -164,7 +176,7 @@ export function plateOf(card: Card, effort: Effort, isReachable: boolean): THREE
   pen.fillText(String(difficulty), (width - height * 0.72) / 2, (height + above - below) / 2);
   pen.translate(width - height * 0.5, height / 2);
   pen.scale(1.3, 1.3);
-  (sign === 'boss' ? antlers : glyphs[sign])(pen);
+  glyphs[sign](pen);
   const material = pictureOf(canvas, opacity);
   plates.set(key, material);
   return material;

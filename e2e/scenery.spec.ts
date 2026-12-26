@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
-import { buildableCells, forestEdge, sameRank } from '@ryujin/sim';
-import type { DragonId } from '@ryujin/sim';
+import { buildableCells, forestEdge, hexKey, sameRank, trainingLevel } from '@ryujin/sim';
+import type { DragonId, Level } from '@ryujin/sim';
 import { waitForGame } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
@@ -8,6 +8,7 @@ const team: DragonId[] = ['okibi', 'hibana', 'nichirin', 'kurayami'];
 const cells = buildableCells(forestEdge);
 
 const start = (page: Page, dragons: DragonId[]) => page.evaluate((ranks) => window.ryujin!.start(1, ranks), sameRank(dragons, 1));
+const wetland = trainingLevel('horde', 8, 0, 'marsh');
 const isStill = (page: Page) => page.evaluate(() => window.ryujin!.game.stage.isStill);
 
 const compare = (page: Page, isShaken = false) => page.evaluate((shaken) => {
@@ -72,4 +73,73 @@ test('the scenery stands still with four dragons, without changing the picture',
   });
   await page.waitForTimeout(1000);
   expect((await compare(page)).changed).toBeLessThan(0.005);
+});
+
+const enter = (page: Page, level: Level) => page.evaluate((chosen) => {
+  const { game } = window.ryujin!;
+  const { battle } = game;
+  game.open(chosen);
+  game.restart(1, battle.ranks);
+}, level);
+
+test('the scenery of the marsh stands still too', SHARP, async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await start(page, team);
+  await enter(page, wetland);
+  await expect.poll(() => isStill(page)).toBe(true);
+  const calm = await compare(page);
+  expect(calm.changed).toBeLessThan(0.005);
+  expect(calm.saved).toBeGreaterThan(20);
+});
+
+test('mud darkens its cells of the road and no other', SHARP, async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await start(page, team.slice(0, 3));
+  await enter(page, wetland);
+  await page.waitForTimeout(500);
+  const light = await page.evaluate((path) => {
+    const { game } = window.ryujin!;
+    const { stage, rig } = game;
+    const gl = stage.renderer.getContext();
+    stage.render(rig.camera, 0);
+    return path.map((hex) => {
+      const { x, y } = game.screenOf(hex);
+      const [scale, side] = [stage.sharpness, 16];
+      const pixels = new Uint8Array(side * side * 4);
+      gl.readPixels(Math.round(x * scale - side / 2), Math.round(gl.drawingBufferHeight - y * scale - side / 2), side, side, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return pixels.reduce((sum, value, i) => sum + (i % 4 < 3 ? value : 0), 0) / (side * side * 3);
+    });
+  }, wetland.path.slice(1, -1));
+  const muddy = new Set(wetland.mud!.map(hexKey));
+  const lightOf = (wanted: boolean) => light.filter((_, i) => muddy.has(hexKey(wetland.path[i + 1]!)) === wanted);
+  expect(lightOf(true)).toHaveLength(muddy.size);
+  expect(Math.max(...lightOf(true))).toBeLessThan(Math.min(...lightOf(false)) * 0.75);
+});
+
+test('the forest looks the same after a battle in the marsh', SHARP, async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await start(page, team.slice(0, 3));
+  await page.waitForTimeout(500);
+  const seen = await page.evaluate(({ forest, marsh }) => {
+    const { game } = window.ryujin!;
+    const { stage, rig } = game;
+    const gl = stage.renderer.getContext();
+    const { drawingBufferWidth: width, drawingBufferHeight: height } = gl;
+    const draw = (level: Level) => {
+      game.open(level);
+      stage.render(rig.camera, 0);
+      const pixels = new Uint8Array(width * height * 4);
+      gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
+      return { pixels, programs: stage.renderer.info.programs!.length };
+    };
+    const differing = (a: Uint8Array, b: Uint8Array) => a.filter((value, i) => Math.abs(value - b[i]!) > 24).length / a.length;
+    const [before, wet, after] = [draw({ ...forest, id: 'before' }), draw(marsh), draw({ ...forest, id: 'after' })];
+    return { changed: differing(before.pixels, wet.pixels), kept: differing(before.pixels, after.pixels), left: after.programs - before.programs };
+  }, { forest: forestEdge, marsh: wetland });
+  expect(seen.changed).toBeGreaterThan(0.25);
+  expect(seen.kept).toBe(0);
+  expect(seen.left).toBeLessThanOrEqual(0);
 });

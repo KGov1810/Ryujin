@@ -1,4 +1,4 @@
-import { enemies, enemyPosition, PACE, ruleOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import { enemies, enemyPosition, footingOf, PACE, ruleOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle } from '@ryujin/sim';
 import * as THREE from 'three';
 import type { Walk } from './casts/spell.ts';
@@ -8,7 +8,7 @@ export function walkOf({ level, enemies: crowd }: Battle, id: number, at: THREE.
   const enemy = crowd.find((other) => other.id === id);
   if (!enemy || enemy.stunTicks > 0 || enemy.heldBy) return () => at.clone();
   const { progress, route, kind, slowTicks, slowPercent } = enemy;
-  const full = (enemies[kind].speed * ruleOf(level.rule).speed) / PACE;
+  const full = (enemies[kind].speed * ruleOf(level.rule).speed * footingOf(level, progress, route)) / (100 * PACE);
   const pace = (slowTicks > 0 ? (full * (100 - slowPercent)) / 100 : full) * TICKS_PER_SECOND * speed;
   return (seconds) => toWorld(enemyPosition(level, Math.trunc(progress + pace * seconds), route), at.y);
 }

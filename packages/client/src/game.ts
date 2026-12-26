@@ -1,8 +1,9 @@
-import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemies, enemyPosition, hexKey, neighbors, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
 import * as THREE from 'three';
 import { Board } from './board.ts';
 import { biomeOf } from './scene/biomes.ts';
+import { breakCage } from './scene/cager.ts';
 import type { Insets } from './scene/camera.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
@@ -21,7 +22,8 @@ import type { Shot } from './scene/strikes.ts';
 import { discard } from './scene/decor.ts';
 import { createTerrain, heightAt } from './scene/terrain.ts';
 import type { Terrain } from './scene/terrain.ts';
-import { hexToWorld, toWorld } from './scene/units.ts';
+import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
+import { Vials } from './scene/vials.ts';
 import { walkOf } from './scene/walk.ts';
 import { WorldMap } from './scene/worldmap.ts';
 import { Zones } from './scene/zones.ts';
@@ -52,6 +54,7 @@ export class Game extends Board {
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
   private readonly nets = new Nets();
+  private readonly vials = new Vials(this.effects);
   private readonly zones = new Zones();
   private readonly views = new Map<DragonId, DragonView>();
   private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
@@ -82,7 +85,7 @@ export class Game extends Board {
     this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
     void this.effects.load();
     this.terrain = this.build(level);
-    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.zones.object);
+    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
     this.stage.renderer.compile(this.stage.scene, this.rig.camera);
@@ -110,6 +113,7 @@ export class Game extends Board {
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.nets.clear();
+    this.vials.clear();
     this.effects.clear();
     void this.effects.load();
     this.crowd.clear();
@@ -255,6 +259,8 @@ export class Game extends Board {
     if (!isCalm()) this.terrain.update(this.time);
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const [id, view] of this.views) this.views.set(id, view.renewed());
+    this.vials.update(this.battle, alpha, this.paused ? 0 : visible, this.time, this.rise);
+    for (const [id, view] of this.views) view.dull(this.vials.has(id));
     if (!isCalm()) this.aimDragons();
     for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
@@ -289,7 +295,7 @@ export class Game extends Board {
     const commands = this.commands.splice(0);
     for (const command of commands) this.recording.push({ tick: this.battle.tick, command });
     const events = step(this.battle, commands);
-    this.crowd.follow(this.battle);
+    this.crowd.follow(this.battle, events);
     this.syncDragons();
     for (const event of events) {
       this.play(event);
@@ -321,12 +327,26 @@ export class Game extends Board {
     if (event.type === 'attack') this.playAttack(event);
     if (event.type === 'power') this.playPower(event);
     if (event.type === 'impact') this.playImpact(event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
-    if (event.type === 'death') this.effects.puff(toWorld(event.at, this.crowd.heightOf(event.enemy)), event.energy);
+    if (event.type === 'death') this.playDeath(event);
     if (event.type === 'net') this.nets.cast(event.dragon, toWorld(event.from, HUNTER_HAND), this.views.get(event.dragon)!.object.position);
+    if (event.type === 'vial') this.playVial(event);
     if (event.type === 'leak') {
       this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
       this.rig.jolt();
     }
+  }
+
+  private playDeath({ enemy, kind, at, energy }: Extract<BattleEvent, { type: 'death' }>): void {
+    this.effects.puff(toWorld(at, this.crowd.heightOf(enemy)), energy);
+    if (enemies[kind].brood) breakCage(this.effects, this.crowd.originOf(enemy) ?? toWorld(at, HUNTER_HAND), this.terrain.height);
+  }
+
+  private playVial({ dragons: splashed, from, at }: Extract<BattleEvent, { type: 'vial' }>): void {
+    const thrower = this.battle.enemies.find(({ kind }) => enemies[kind].vial);
+    const target = toWorld(at);
+    const center = worldToHex(target.x, target.z);
+    const cells = [center, ...neighbors(center)].map((hex) => hexToWorld(hex, this.rise(hex)));
+    this.vials.cast(splashed, (thrower && this.crowd.originOf(thrower.id)) ?? toWorld(from, HUNTER_HAND), cells);
   }
 
   private playAttack({ dragon, targets, at, fierce }: Extract<BattleEvent, { type: 'attack' }>): void {

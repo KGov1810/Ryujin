@@ -54,6 +54,7 @@
   <dl class="for-card">
     <div id="sheet-event"><dt id="sheet-event-name"></dt><dd id="sheet-event-effect"></dd></div>
     <div id="sheet-rule"><dt id="sheet-rule-name"></dt><dd id="sheet-rule-effect"></dd></div>
+    <div id="sheet-ground"><dt id="sheet-ground-name"></dt><dd><span id="sheet-ground-effect"></span></dd></div>
     <div><dt>Défi</dt><dd><span id="sheet-challenge"></span> <b id="sheet-bonus"></b></dd></div>
     <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <i class="shard"></i> <b id="sheet-shards"></b> éclats</dd></div>
   </dl>
@@ -163,6 +164,9 @@
   <div class="form">
     <div class="choice"><h3>Menace</h3><p id="drill-advice"></p></div>
     <div id="drill-threats" role="group" aria-label="Menace"></div>
+    <div class="choice"><h3>Terrain</h3></div>
+    <div id="drill-biomes" role="group" aria-label="Terrain"></div>
+    <p id="drill-ground" role="status"></p>
     <div class="choice"><h3><label for="drill-difficulty">Difficulté</label></h3><output id="drill-level" for="drill-difficulty"></output></div>
     <input id="drill-difficulty" type="range" min="1" max="20" step="1">
     <div class="choice"><h3>Dragons</h3><p id="drill-count"></p></div>

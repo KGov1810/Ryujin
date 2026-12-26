@@ -8,6 +8,7 @@ export interface Point {
   z: number;
 }
 
+export const SANCTUARY: Hex = { q: 0, r: 0 };
 export const HALF_WIDTH = 866;
 export const CELL_WIDTH = HALF_WIDTH * 2;
 export const ROW_HEIGHT = 1500;

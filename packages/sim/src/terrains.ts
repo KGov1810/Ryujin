@@ -14,6 +14,7 @@ export interface TerrainDefinition {
 export interface Terrain {
   path: Hex[];
   detour: Hex[];
+  mud: Hex[];
   obstacles: Hex[];
   highlands: Hex[];
   circles: Hex[];
@@ -38,12 +39,13 @@ export function parseTerrain(rows: readonly string[]): Terrain {
   const [start] = cellsMarked(rows, 'S');
   const [secondStart] = cellsMarked(rows, 's');
   if (!start || !secondStart) throw new Error('A terrain needs two entrances, S and s');
-  const path = follow(start, cellsMarked(rows, '#G'));
-  const branch = follow(secondStart, cellsMarked(rows, '+'));
+  const path = follow(start, cellsMarked(rows, '#~G'));
+  const branch = follow(secondStart, cellsMarked(rows, '+='));
   const junction = path.findIndex((hex) => hexDistance(hex, branch[branch.length - 1]!) === 1);
   return {
     path,
     detour: [...branch, ...path.slice(junction)],
+    mud: cellsMarked(rows, '~='),
     obstacles: cellsMarked(rows, 'o'),
     highlands: cellsMarked(rows, '^'),
     circles: cellsMarked(rows, '*'),
@@ -53,13 +55,13 @@ export function parseTerrain(rows: readonly string[]): Terrain {
 export function findTerrainProblems(rows: readonly string[]): string[] {
   const problems: string[] = [];
   if (rows.length !== TERRAIN_ROWS || rows.some((line) => line.length !== TERRAIN_COLUMNS)) return [`needs ${TERRAIN_ROWS} rows of ${TERRAIN_COLUMNS} cells`];
-  if (rows.some((line) => /[^.#SGs+o^*]/.test(line))) problems.push('has an unknown mark');
+  if (rows.some((line) => /[^.#~SGs+=o^*]/.test(line))) problems.push('has an unknown mark');
   for (const mark of 'SGs') if (cellsMarked(rows, mark).length !== 1) problems.push(`needs exactly one ${mark}`);
   if (problems.length > 0) return problems;
   const { path, detour } = parseTerrain(rows);
   const [goal] = cellsMarked(rows, 'G');
-  const branch = [...cellsMarked(rows, 's'), ...cellsMarked(rows, '+')];
-  if (!sameHex(path[path.length - 1]!, goal!) || path.length !== cellsMarked(rows, 'S#G').length) problems.push('has a broken main path');
+  const branch = [...cellsMarked(rows, 's'), ...cellsMarked(rows, '+=')];
+  if (!sameHex(path[path.length - 1]!, goal!) || path.length !== cellsMarked(rows, 'S#~G').length) problems.push('has a broken main path');
   if (path[0]!.r !== 0 || branch[0]!.r !== 0) problems.push('has an entrance away from the top row');
   if (goal!.r !== TERRAIN_ROWS - 1) problems.push('has a sanctuary away from the bottom row');
   for (const [name, route] of [['main path', path], ['second path', detour]] as const) {

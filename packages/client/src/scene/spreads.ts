@@ -19,7 +19,7 @@ const RISE = 1.6;
 
 export const HALF_STROKE = 0.54;
 
-const looks = ['water', 'scorch'] as const;
+const looks = ['water', 'scorch', 'brew'] as const;
 
 export type SpreadLook = (typeof looks)[number];
 
@@ -218,14 +218,16 @@ const fragmentShader = `
     float dark;
     float key;
 
-    if (vLook.x < 0.5) {
-      field += ((big - 0.5) * 0.85 + (mid - 0.5) * 0.42 + (small - 0.5) * 0.1) * room - 0.36 - max(0.0, ground - 0.05) * 3.0 - ground * 0.6;
+    float brew = step(1.5, vLook.x);
+    if (vLook.x < 0.5 || brew > 0.5) {
+      field += ((big - 0.5) * 0.85 + (mid - 0.5) * 0.42 + (small - 0.5) * 0.1) * room - 0.36 - (max(0.0, ground - 0.05) * 3.0 + ground * 0.6) * (1.0 - brew);
       float open = mix(smoothstep(0.0, 1.0, (vClock.x / vFrom.w - late + (mid - 0.5) * 0.1) / ${(1 - TRAVEL).toFixed(2)}), 1.0, calm);
       field -= (1.0 - open) * 1.85;
       float ebb = vClock.y;
       float ripple = (noise(p * 1.9 + vec2(1.3, -0.7) * vClock.x) - 0.5) * 0.05;
       float level = field + (ripple - smoothstep(0.0, 0.65, ebb) * 0.8 - smoothstep(0.4, 1.0, ebb)) * still;
       result = water(p, level, shore, pixel, slope, still);
+      result.rgb = mix(result.rgb, mix(vec3(0.3, 0.03, 0.48), vec3(1.0, 0.72, 1.0), result.r) + vec3(0.42, 0.06, 0.34) * result.g * (1.0 - result.r), brew);
       result.a *= mix(1.0, smoothstep(0.0, 0.3, vClock.x), calm);
       float dry = vClock.z;
       float damp = smoothstep(-0.07, 0.1, field + (small - 0.5) * 0.14);

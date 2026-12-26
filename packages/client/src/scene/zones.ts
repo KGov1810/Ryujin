@@ -345,7 +345,7 @@ export class Zones {
       if (fury && placed.fury > 0) this.addSpikes(center, fury.ticks / TICKS_PER_SECOND, secondsLeft(placed.fury));
       if (battle.haste.ticks > 0) this.addMoon(center, ECLIPSE, secondsLeft(battle.haste.ticks));
       const isBlooming = battle.bloom > 0 && dragons[placed.id].power.bloom !== undefined;
-      if (!isBlooming && (placed.fury > 0 || battle.haste.ticks > 0 || paceOf(battle, placed) === PACE)) continue;
+      if (!isBlooming && (placed.fury > 0 || battle.haste.ticks > 0 || paceOf(battle, placed) <= PACE)) continue;
       const radius = SONG_RADIUS + (isCalm() ? 0 : Math.sin(time * 3 + center.x) * 0.08);
       this.put(this.songs, center.setY(center.y + 0.07), new THREE.Quaternion(), new THREE.Vector3(radius, 1, radius), isBlooming ? BLOOM : SONG);
     }

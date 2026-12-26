@@ -402,7 +402,7 @@ describe('fury on dragons that do not hurt at once', () => {
 describe('slayer', () => {
   it('hurts everyone a little more, and the biggest much more', () => {
     expect(strikeOf('hibana', 'slayer')).toBe(raised(strikeOf('hibana'), souls.slayer.damage!));
-    for (const kind of ['colossus', 'huntsman'] as const) expect(strikeOf('hibana', 'slayer', kind)).toBe(raised(raised(strikeOf('hibana', undefined, kind), souls.slayer.damage!), souls.slayer.prey!.damage));
+    for (const kind of ['colossus', 'huntsman', 'apothecary'] as const) expect(strikeOf('hibana', 'slayer', kind)).toBe(raised(raised(strikeOf('hibana', undefined, kind), souls.slayer.damage!), souls.slayer.prey!.damage));
   });
 });
 

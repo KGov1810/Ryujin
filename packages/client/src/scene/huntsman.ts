@@ -7,7 +7,7 @@ const LEATHER = '#5a3d2b';
 const SKIN = '#d8a784';
 const HORN = '#e8dfc8';
 
-function part(geometry: THREE.BufferGeometry, color: string, at: [number, number, number], turn: [number, number, number] = [0, 0, 0]): THREE.Mesh {
+export function part(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation, at: [number, number, number], turn: [number, number, number] = [0, 0, 0]): THREE.Mesh {
   const piece = mesh(geometry, solid(color));
   piece.position.set(...at);
   piece.rotation.set(...turn);

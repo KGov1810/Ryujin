@@ -4,6 +4,7 @@ import { createRandom } from '../packages/sim/src/random.ts';
 import type { Random } from '../packages/sim/src/random.ts';
 import { findTerrainProblems, TERRAIN_COLUMNS, TERRAIN_ROWS } from '../packages/sim/src/terrains.ts';
 
+const LEAST_MUD = 4;
 const grid: Hex[] = Array.from({ length: TERRAIN_ROWS * TERRAIN_COLUMNS }, (_, i) => fromOffset(i % TERRAIN_COLUMNS, Math.trunc(i / TERRAIN_COLUMNS)));
 const inside = new Set(grid.map(hexKey));
 const touches = (hex: Hex, cells: readonly Hex[]): number => cells.filter((cell) => hexDistance(cell, hex) === 1).length;
@@ -28,7 +29,17 @@ function walk(random: Random, start: Hex, isGoal: (hex: Hex) => boolean, limit: 
   return null;
 }
 
-export function growTerrain(seed: number, shortest: number, longest: number): string[] | null {
+function soak(random: Random, trail: readonly Hex[], patches: number, marks: Map<string, string>, mark: string): void {
+  let from = 2 + random.below(3);
+  for (let patch = 0; patch < patches; patch++) {
+    const size = 2 + random.below(3);
+    if (from + size > trail.length - 2) return;
+    for (const hex of trail.slice(from, from + size)) marks.set(hexKey(hex), mark);
+    from += size + 3 + random.below(Math.max(1, Math.trunc(trail.length / patches) - 5));
+  }
+}
+
+export function growTerrain(seed: number, shortest: number, longest: number, isWet = false): string[] | null {
   const random = createRandom(seed);
   const start = fromOffset(random.below(TERRAIN_COLUMNS), 0);
   const path = walk(random, start, (hex) => hex.r === TERRAIN_ROWS - 1, longest + 1, 2 + random.below(9), [], (hex) => hex.r > 0);
@@ -62,6 +73,11 @@ export function growTerrain(seed: number, shortest: number, longest: number): st
     take(2, '*', (hex) => nearPath(1, 2)(hex) && apart('*')(hex)) &&
     take(6 + random.below(4), 'o', (hex) => apart('o')(hex) || random.below(3) === 0);
   if (!placed) return null;
+  if (isWet) {
+    soak(random, path, 2, marks, '~');
+    soak(random, branch, 1, marks, '=');
+    if ([...marks.values()].filter((mark) => mark === '~').length < LEAST_MUD) return null;
+  }
   const rows = Array.from({ length: TERRAIN_ROWS }, (_, row) => Array.from({ length: TERRAIN_COLUMNS }, (_, column) => marks.get(hexKey(fromOffset(column, row))) ?? '.').join(''));
   return findTerrainProblems(rows).length === 0 ? rows : null;
 }

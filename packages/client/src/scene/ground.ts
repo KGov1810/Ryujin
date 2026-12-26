@@ -63,7 +63,7 @@ function linesOf(level: Level): Point[][] {
   });
 }
 
-export function createGround(level: Level): Land {
+export function createGround(level: Level, relief = HILLS.height): Land {
   const lines = linesOf(level);
   const plaza = plazaOf(level);
   const highlands = (level.highlands ?? []).map((hex) => hexToWorld(hex));
@@ -80,7 +80,7 @@ export function createGround(level: Level): Land {
     return Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) + Math.min(Math.max(dx, dz), 0);
   };
   const sink = (x: number, z: number, rise: number): number => THREE.MathUtils.lerp(PATH_LEVEL, rise, smooth(PATH_FLAT, PATH_BANK, pathDistance(x, z)));
-  const hills = (x: number, z: number): number => smooth(HILLS.from, HILLS.to, edge(x, z)) * (0.2 + noise(x * 0.35, z * 0.35)) * HILLS.height;
+  const hills = (x: number, z: number): number => smooth(HILLS.from, HILLS.to, edge(x, z)) * (0.2 + noise(x * 0.35, z * 0.35)) * relief;
   const height = (x: number, z: number): number => {
     let rise = hills(x, z);
     for (const mesa of highlands) {

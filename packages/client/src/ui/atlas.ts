@@ -2,7 +2,7 @@ import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, s
 import type { Card, DailyEvent, Hex } from '@ryujin/sim';
 import type { Friend, Player } from '@ryujin/server/protocol';
 import type { MapSight } from '../scene/map-sight.ts';
-import { challengeTexts, denText, effortTexts, eventTexts, noticeOf, ruleTexts } from './cards.ts';
+import { biomeTexts, challengeTexts, effortTexts, eventTexts, noticeOf, ruleTexts } from './cards.ts';
 import { createButton, element, setLabel, setText } from './dom.ts';
 import { formatCount } from './summon-texts.ts';
 
@@ -164,9 +164,13 @@ export class Atlas {
     this.card = place === 'open' ? this.map.cardAt(hex) : null;
     if (place === 'home') this.describe('Ton sanctuaire', 'Gagne les cartes qui l’entourent pour dévoiler le monde.');
     if (place === 'won') this.describe('Carte gagnée', 'Tes dragons gardent cet endroit. Explore plus loin.');
-    if (place === 'far') this.describe(describeCard(hex).den ? denText.name : 'Terre inconnue', 'Gagne une carte voisine pour y accéder.');
+    if (place === 'far') this.describe(this.nameFromAfar(describeCard(hex)), 'Gagne une carte voisine pour y accéder.');
     if (this.card) this.describeCard(this.card);
     this.show(hex);
+  }
+
+  private nameFromAfar({ biome, den }: Card): string {
+    return den ? biomeTexts[biome].den.name : biomeTexts[biome].unknown;
   }
 
   private describe(title: string, note: string): void {
@@ -176,22 +180,28 @@ export class Atlas {
   }
 
   private describeCard(card: Card): void {
-    const { difficulty, rule, challenge, event } = card;
+    const { difficulty, biome, rule, challenge, event } = card;
     const effort = effortOf(difficulty, this.rank, this.team);
     const reward = rewardFor(card, false);
     const { name, advice } = noticeOf(card);
+    const { ground } = biomeTexts[biome];
     this.describe(name, effort === 'brutal' ? `${advice} Gagne d’abord des niveaux sur des cartes plus proches.` : advice);
     element('sheet-level').dataset['effort'] = effort;
     setText(element('sheet-level'), `Difficulté ${difficulty} : ${effortTexts[effort]}`);
     element('sheet-event').hidden = event === null;
     if (event) {
       setText(element('sheet-event-name'), `${eventTexts[event].name}, jusqu’à minuit`);
-      setText(element('sheet-event-effect'), eventTexts[event].effect);
+      setText(element('sheet-event-effect'), eventTexts[event].effect(biome));
     }
     element('sheet-rule').hidden = rule === null;
     if (rule) {
       setText(element('sheet-rule-name'), ruleTexts[rule].name);
       setText(element('sheet-rule-effect'), ruleTexts[rule].effect);
+    }
+    element('sheet-ground').hidden = ground === null;
+    if (ground) {
+      setText(element('sheet-ground-name'), ground.name);
+      setText(element('sheet-ground-effect'), ground.effect);
     }
     setText(element('sheet-challenge'), challengeTexts[challenge]);
     setText(element('sheet-bonus'), `(+${CHALLENGE_EXPERIENCE} % d’expérience)`);

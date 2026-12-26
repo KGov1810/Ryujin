@@ -1,6 +1,6 @@
 export type RuleId = 'fog' | 'march' | 'pack' | 'twin' | 'famine' | 'fury';
 
-export type ChallengeId = 'untouched' | 'steadfast' | 'powerful' | 'burst' | 'duo' | 'swift' | 'grounded' | 'toppled' | 'untangled';
+export type ChallengeId = 'untouched' | 'steadfast' | 'powerful' | 'burst' | 'duo' | 'swift' | 'grounded' | 'toppled' | 'untangled' | 'apart';
 
 export interface RuleDefinition {
   range: number;
@@ -36,3 +36,4 @@ export const TARGETS_FOR_CHALLENGE = 8;
 export const DRAGONS_FOR_CHALLENGE = 2;
 export const CALLS_FOR_CHALLENGE = 3;
 export const HOLD_FOR_CHALLENGE = 40;
+export const SPLASHED_FOR_CHALLENGE = 2;

@@ -9,7 +9,9 @@ type Stage = 'opening' | 'early' | 'middle' | 'late' | 'finale';
 export const FIRST_RAID = 3;
 export const arrivals = { bearer: 3, healer: 5, huntsman: 6, colossus: 7 } as const satisfies Partial<Record<EnemyKind, number>>;
 
-const group = (enemy: EnemyKind, count: number, every: number): WaveGroup => ({ enemy, count, every });
+export type Locals = Readonly<Partial<Record<Stage, readonly WaveGroup[]>>>;
+
+export const group = (enemy: EnemyKind, count: number, every: number): WaveGroup => ({ enemy, count, every });
 
 const templates: Readonly<Record<ThreatId, Record<Stage, WaveGroup[][]>>> = {
   horde: {
@@ -58,14 +60,12 @@ function reinforce(threat: ThreatId, stage: Stage, difficulty: number, random: R
   return groups;
 }
 
-export const denFinale: readonly WaveGroup[] = [group('huntsman', 1, 1), group('swarm', 30, 26), group('soldier', 6, 110)];
-
 export function threatensFrom(difficulty: number): ThreatId[] {
   return difficulty < FIRST_RAID ? ['horde', 'stampede', 'siege'] : ['horde', 'stampede', 'raid', 'siege'];
 }
 
-export function groupsOf(threat: ThreatId, index: number, last: number, difficulty: number, random: Random): WaveGroup[] {
+export function groupsOf(threat: ThreatId, index: number, last: number, difficulty: number, random: Random, locals: Locals = {}): WaveGroup[] {
   const stage = stageOf(index, last);
   const choices = templates[threat][stage];
-  return [...choices[random.below(choices.length)]!, ...reinforce(threat, stage, difficulty, random)];
+  return [...choices[random.below(choices.length)]!, ...reinforce(threat, stage, difficulty, random), ...(locals[stage] ?? [])];
 }

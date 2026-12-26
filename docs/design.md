@@ -45,7 +45,8 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 | Porte-bouclier | Armure : 50 % de dégâts en moins | ×1,5 | 2 | 2 |
 | Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
 | Colosse | Lent, repoussé 2 fois moins | ×6 | 5 | 5 |
-| Boss | Un pouvoir propre à chaque zone | ×14 | 15 | 20, la partie est perdue |
+| Porte-cage (marais) | Quand il tombe, 4 nuées s’échappent de sa cage | ×1,6 | 1 | 4 |
+| Boss | Un pouvoir propre à chaque biome | ×10 à ×14 | 15 | 20, la partie est perdue |
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
 
@@ -205,6 +206,15 @@ Ton personnage et tes dragons montent jusqu’au niveau 60. En jouant 6 cartes p
 ### La carte
 
 La carte du monde est infinie, avec ton sanctuaire au centre. Elle mélange 5 biomes : la forêt, le marais, le récif, le volcan et le ciel d’orage. Gagner une carte dévoile ses voisines, et la difficulté augmente avec la distance au sanctuaire. Une carte gagnée ne se rejoue pas. Le monde est le même pour tous les joueurs, mais chacun fait sa propre exploration.
+
+La forêt est seule jusqu’à la difficulté 5. Plus loin, le monde est découpé en régions d’environ 40 cartes. Trois marais touchent la première forêt : il y en a toujours un à moins de 7 cartes.
+
+| Biome | Terrain | Ennemi | Boss |
+| --- | --- | --- | --- |
+| Forêt | Aucune particularité | Aucun | Le Grand Veneur : son filet immobilise un dragon, touche-le pour le libérer |
+| Marais | La vase : les ennemis à pied y avancent 2 fois moins vite | Porte-cage | L’Apothicaire : toutes les 10 secondes, sa fiole ralentit de 75 % pendant 8 secondes les dragons placés côte à côte |
+
+Le défi d’une tanière suit son boss : libérer chaque dragon en moins de 2 secondes en forêt, ne jamais laisser la fiole toucher 3 dragons au marais.
 
 ### Les événements
 

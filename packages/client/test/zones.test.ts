@@ -322,6 +322,15 @@ it('rings the dragons near a singer and hangs a moon over all of them during the
   expect([songs.count, moons.count]).toEqual([0, 2]);
 });
 
+it('draws no song under a dragon slowed by a vial', async () => {
+  const { show, songs } = await createZones();
+  const battle = battleOf('okibi');
+  step(battle, [{ type: 'place', dragon: 'okibi', hex: firstPlace(battle, 'okibi') }]);
+  battle.dragons[0]!.dulled = 40;
+  show(battle);
+  expect(songs.count).toBe(0);
+});
+
 it('never draws more instances than it has room for', async () => {
   const { show, leaves } = await createZones();
   const battle = battleOf('wakaba');

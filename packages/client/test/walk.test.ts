@@ -4,8 +4,8 @@ import { expect, it } from 'vitest';
 import { toWorld } from '../src/scene/units.ts';
 import { walkOf } from '../src/scene/walk.ts';
 
-function meet(kind: EnemyKind): Battle {
-  const battle = createBattle(forestEdge, 1, sameRank(['okibi'], 1));
+function meet(kind: EnemyKind, level = forestEdge): Battle {
+  const battle = createBattle(level, 1, sameRank(['okibi'], 1));
   for (const spawn of battle.spawns) Object.assign(spawn, { kind, route: kind === 'glider' ? 'air' : 'path' });
   while ((battle.enemies[0]?.progress ?? 0) < 3000) step(battle, []);
   return battle;
@@ -22,6 +22,16 @@ it.each([['soldier', 1], ['soldier', 2], ['runner', 1], ['runner', 2], ['glider'
     const enemy = later.enemies.find((other) => other.id === id)!;
     expect(walk(seconds).distanceTo(toWorld(enemyPosition(later.level, enemy.progress, enemy.route), 0.4))).toBeLessThan(0.05);
   }
+});
+
+it.each([['soldier', 1], ['runner', 2]] as const)('knows that a %s walks slowly in the mud', (kind, speed) => {
+  const battle = meet(kind, { ...forestEdge, mud: forestEdge.path.slice(2, 8) });
+  const { id, progress, route } = battle.enemies[0]!;
+  const walk = walkOf(battle, id, toWorld(enemyPosition(battle.level, progress, route), 0.4), speed);
+  for (let tick = 0; tick < 1.5 * speed * TICKS_PER_SECOND; tick++) step(battle, []);
+  const enemy = battle.enemies.find((other) => other.id === id)!;
+  expect(enemy.progress - progress).toBeLessThan(2500);
+  expect(walk(1.5).distanceTo(toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4))).toBeLessThan(0.05);
 });
 
 it('waits for an enemy who cannot move, or who is gone', () => {

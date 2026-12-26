@@ -1,6 +1,6 @@
 # Étape 5 : les événements et les biomes
 
-Version du 25 décembre 2026. Voir aussi le [document de conception](design.md).
+Version du 26 décembre 2026. Voir aussi le [document de conception](design.md).
 
 Chaque jour, deux cartes de ta carte du monde donnent plus que d’habitude. Puis le monde change de visage : après la forêt viennent le marais, le récif, le volcan et le ciel d’orage, chacun avec son terrain, son ennemi et son boss.
 
@@ -32,7 +32,7 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 
 - Les deux événements du jour sont toujours différents.
 - Une tanière de boss n’en reçoit jamais : elle a déjà son boss.
-- Le boss errant remplace la règle spéciale de la carte pour la journée. Le défi devient celui d’une tanière : libérer chaque dragon en moins de 2 secondes.
+- Le boss errant remplace la règle spéciale de la carte pour la journée. Le défi devient celui d’une tanière du même biome.
 - Un combat commencé avant minuit garde son événement, même s’il finit après.
 - Si minuit passe pendant que tu regardes une carte, son événement disparaît et le jeu te prévient.
 - Une carte gagnée ou perdue avec un événement n’est pas remplacée avant le lendemain. Une carte perdue peut être retentée.
@@ -41,7 +41,7 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 
 | Biome | Terrain | Ennemi | Boss |
 | --- | --- | --- | --- |
-| Marais | La vase ralentit les ennemis à pied | Éclate en 4 nuées quand il meurt | Sa fiole ralentit les dragons groupés |
+| Marais | La vase ralentit les ennemis à pied | Éclate en 4 nuées quand il meurt | Sa fiole ralentit les dragons placés côte à côte |
 | Récif | La marée inonde des cases pendant 5 s : leurs dragons s’arrêtent d’attaquer | Passe sous l’eau, intouchable un instant | Renvoie un dragon dans ta main, à reposer gratuitement |
 | Volcan | La lave coule sur le chemin et brûle les ennemis | Une armure qui casse après plusieurs coups | Donne une armure aux ennemis proches |
 | Ciel d’orage | Une case foudroyée rend son dragon 2 fois plus rapide un instant | Un ballon qui largue des soldats | Il vole : ni Ishigaki ni les ronces ne l’arrêtent |
@@ -52,6 +52,14 @@ Rien n’attend après lui : je livre une version simple, qu’il remplace quand
 
 1. Les symboles des 4 événements.
 2. Pour chaque biome, le marais en premier : le décor, les tours de la carte et le boss.
+
+| Marais | Fichier dans `packages/client/src/scene` |
+| --- | --- |
+| Décor du combat, eau et vase | `marsh.ts` |
+| Couleurs sur la carte du monde | `marsh-dusk.ts` |
+| L’Apothicaire | `apothecary.ts` |
+| Le Porte-cage | `cager.ts` |
+| La fiole et ses flaques | `vials.ts` |
 
 ## Choix techniques
 

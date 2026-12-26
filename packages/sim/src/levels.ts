@@ -15,7 +15,7 @@ export interface Wave {
   groups: WaveGroup[];
 }
 
-export type Biome = 'forest';
+export type Biome = 'forest' | 'marsh';
 
 export interface Level {
   id: string;
@@ -27,6 +27,7 @@ export interface Level {
   rows: number;
   path: Hex[];
   detour?: Hex[];
+  mud?: Hex[];
   obstacles: Hex[];
   highlands?: Hex[];
   circles?: Hex[];

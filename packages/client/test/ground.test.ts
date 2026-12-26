@@ -1,11 +1,14 @@
-import { buildableCells, forest, forestEdge, isHighland, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
-import type { Hex, Level } from '@ryujin/sim';
+import { buildableCells, forest, forestEdge, isHighland, marsh, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
+import type { Hex, Level, TerrainDefinition } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
+import { biomeOf } from '../src/scene/biomes.ts';
 import { createGround, HIGHLAND_RISE, PATH_LEVEL } from '../src/scene/ground.ts';
 import { hexToWorld } from '../src/scene/units.ts';
 
 const HUNTER_LANE = 0.45;
-const terrains: Level[] = forest.map(({ rows }, i) => ({ ...forestEdge, id: `terrain-${i}`, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...parseTerrain(rows) }));
+const levelsOf = (biome: Level['biome'], definitions: readonly TerrainDefinition[]): Level[] => definitions.map(({ rows }, i) => ({ ...forestEdge, id: `${biome}-${i}`, biome, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...parseTerrain(rows) }));
+const terrains = levelsOf('forest', forest);
+const wetlands = levelsOf('marsh', marsh).map((level): [string, Level] => [level.id, level]);
 const levels: [string, Level][] = [forestEdge, ...terrains].map((level) => [level.id, level]);
 
 const routes = (level: Level): Hex[][] => [level.path, ...(level.detour ? [level.detour] : [])];
@@ -29,8 +32,8 @@ it('covers the first level and the 40 generated terrains', () => {
   expect(terrains.every(({ detour }) => detour!.length > 0)).toBe(true);
 });
 
-describe.each(levels)('the ground of %s', (_, level) => {
-  const land = createGround(level);
+describe.each([...levels, ...wetlands])('the ground of %s', (_, level) => {
+  const land = createGround(level, biomeOf(level).soil?.relief);
 
   it('is level at the centre of every cell where a dragon can stand', () => {
     for (const hex of buildableCells(level)) {

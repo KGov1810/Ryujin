@@ -24,6 +24,26 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Affichage :** un médaillon au-dessus de la tour, et un bouton par événement en haut de la carte. Les 4 images sont dans `packages/client/public/events`. Pour en changer une, remplacer le fichier.
 - **Référence :** environ une partie de contrôle sur douze a un boss errant.
 
+### Livraison 2 : le marais
+
+- **Régions :** `packages/sim/src/regions.ts`. Les cœurs des régions sont sur un quadrillage de 43 cases, décalés au hasard d'une case. Une carte appartient au cœur le plus proche, d'où des bords naturels. Trois couleurs alternent, donc deux marais ne se touchent jamais.
+- **Suite prévue :** le tableau `settlers` donne les biomes de chaque couleur. Le second de la couleur du marais et la troisième couleur sont encore de la forêt : ils deviendront le volcan, le récif et le ciel d'orage à la livraison 3. Les marais, eux, ne bougeront plus.
+- **Règles d'un biome :** `packages/sim/src/biomes.ts`, des données seulement. Terrains, ennemis ajoutés aux vagues, dernière vague des tanières, défi des tanières et réglages de difficulté.
+- **Forêt inchangée :** 1 669 niveaux et 271 combats comparés à la version en ligne, aucune différence. Un test garde la somme des 90 premières cartes.
+- **Vase :** `~` et `=` dans les terrains. La vitesse est divisée par 2 (`MUD_PACE`) d'un milieu de case à l'autre. Les ennemis volants l'ignorent.
+- **Porte-cage :** champ `brood` de l'ennemi. Les nuées libérées ont un numéro après ceux des vagues, et la règle « Meute » les double aussi.
+- **Fiole :** champ `vial` du boss. Elle vise l'endroit où le plus de dragons sont côte à côte, et rien n'est lancé si tous sont seuls. Reprendre puis reposer un dragon enlève l'effet.
+- **Équilibre mesuré**, difficulté 6 à 60, joueur simulé qui joue bien, à niveau égal : carte ordinaire 40 % (forêt 40 %), tanière 47 % (forêt 45 %), boss errant 58 % (forêt 58 %).
+- **Écarter ses dragons est le bon choix :** contre un Apothicaire errant de difficulté 6 à 19, un joueur simulé gagne environ 8 combats sur 10 avec ses dragons écartés, et 5 sur 10 avec ses dragons côte à côte. À haut niveau, avec 7 à 9 dragons, l'écart disparaît faute de place.
+- **Ordre des terrains :** choisi pour qu'aucune carte du marais, jusqu'à la difficulté 13, ne soit presque impossible à niveau égal.
+- **Test des deux façons de dessiner :** il compare aussi le marais. Il ne regarde que la 3D, avec une horloge régulière : sur une machine lente, le jeu baissait sa netteté pendant le test, d'où un échec de temps en temps sur GitHub.
+- **Décor de combat :** `packages/client/src/scene/marsh.ts` contient tout le style du marais : couleurs, plantes, eau, vase, lucioles. `Biome.soil` donne au marais son propre programme de sol, la forêt garde le sien. La vase ne demande ni maillage ni texture en plus.
+- **Ennemis :** `cager.ts` et `apothecary.ts` pour les modèles, `vials.ts` pour la fiole et les flaques sous les dragons ralentis.
+- **Carte du monde :** `marsh-dusk.ts` pour les couleurs du soir. Une petite texture à deux canaux (brume et part de marais) suffit. Sans marais en vue, l'image est identique à celle d'avant.
+- **Coût, même terrain :** 37 à 45 appels de dessin contre 45 à 49 en forêt, 77 000 à 84 000 triangles contre 82 000 à 85 000, et 9 % de temps en moins. Un test refuse qu'un terrain du marais dépasse la forêt.
+- **Tirs prévus d'avance :** `footingOf` donne la vitesse sur la vase, au moteur comme aux animations.
+- **Entraînement :** choix « Forêt » ou « Marais », gardé avec les autres choix.
+
 ### Carte du monde
 
 - **Fiche :** `Atlas.shown` est la case dont la fiche est ouverte. Toucher la même tour, la brume, la croix ou déplacer la carte la ferme.

@@ -7,7 +7,7 @@ import { FAR, Marks } from '../src/scene/ground.ts';
 import { groundMaterial, propMaterials } from '../src/scene/materials.ts';
 
 const marksOf = (): Marks => new Marks({ x: 0, z: 0, width: 4, depth: 4 }, 2, () => ({ path: FAR, shade: 0, wild: 0, mist: 0 }));
-const veil: Veil = { marks: marksOf(), past: marksOf(), share: { value: 0.3 } };
+const veil: Veil = { marks: marksOf(), past: marksOf(), air: new THREE.Texture(), share: { value: 0.3 } };
 const picture = new THREE.Texture();
 const day = [groundMaterial(biomes.forest, veil.marks), ...propMaterials(veil.marks)];
 const dusk = [duskGround(biomes.forest, veil), ...duskProps(veil), duskTowers(veil, picture, picture)];
@@ -44,6 +44,46 @@ describe('the light of the map', () => {
       expect(uniforms['uPast']!.value).toBe(veil.past.texture);
       expect(uniforms['uMarks']!.value).toBe(veil.marks.texture);
     }
+  });
+});
+
+it('frees every picture of a map that is replaced', () => {
+  const old: Veil = { marks: marksOf(), past: marksOf(), air: new THREE.Texture(), share: { value: 1 } };
+  const freed: string[] = [];
+  for (const [name, texture] of [['marks', old.marks.texture], ['past', old.past.texture], ['air', old.air]] as const) texture.addEventListener('dispose', () => freed.push(name));
+  duskGround(biomes.forest, old).dispose();
+  expect(freed.toSorted()).toEqual(['air', 'marks', 'past']);
+});
+
+describe('the ground of the marsh', () => {
+  const [ground, ...others] = dusk.map(compiled);
+  const { code, uniforms } = ground!;
+  const colors = ['uGround', 'uGroundLight', 'uWild', 'uBloom', 'uPath'];
+
+  it('takes the place of the colours that paint the forest', () => {
+    for (const color of colors) {
+      const change = code.indexOf(`#define ${color} `);
+      expect(change, color).toBeGreaterThan(code.indexOf('void main() {', code.indexOf('uniform vec3')));
+      expect(code.slice(change).match(new RegExp(`\\b${color}\\b`, 'g'))!.length, color).toBeGreaterThan(1);
+    }
+  });
+
+  it('lays its water over the painted ground, before the light', () => {
+    const [painted, water, light] = ['diffuseColor.rgb = mix(paving', 'if (marshHere > 0.0)', 'reflectedLight.directDiffuse ='].map((part) => code.lastIndexOf(part));
+    expect(code).toContain('vec4 marks = texture2D(uMarks, vMarks);');
+    expect(painted).toBeGreaterThan(code.indexOf('#define uPath '));
+    expect(water).toBeGreaterThan(painted!);
+    expect(light).toBeGreaterThan(water!);
+  });
+
+  it('tints the mist of every surface, and stays out of the battle', () => {
+    expect(uniforms['uAir']!.value).toBe(veil.air);
+    for (const other of others) {
+      expect(other.uniforms['uAir']!.value).toBe(veil.air);
+      expect(other.code).toContain('airAt(vMarks)');
+      expect(other.code).not.toContain('marshHere');
+    }
+    for (const material of day) expect(compiled(material).code).not.toContain('uAir');
   });
 });
 

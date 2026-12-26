@@ -83,11 +83,13 @@ export class Hud {
       const dragon = battle.dragons.find((d) => d.id === id);
       const placed = dragon !== undefined;
       const held = placed && dragon.held > 0;
+      const dulled = placed && !held && dragon.dulled > 0;
       const { name, cost, power } = dragons[id];
       const price = placed ? powerCostOf(battle, id) : cost;
       const recharge = placed ? battle.recharge[id] : 0;
       card.classList.toggle('is-placed', placed);
       card.classList.toggle('is-held', held);
+      card.classList.toggle('is-dulled', dulled);
       card.classList.toggle('is-short', battle.energy < price);
       card.classList.toggle('is-ready', canUnleash(battle, id) === 'ok');
       setVariable(card, '--recharge', String(Math.ceil((recharge / power.recharge) * RECHARGE_STEPS) / RECHARGE_STEPS));
@@ -96,7 +98,7 @@ export class Hud {
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
       const soul = battle.souls[id];
       const worn = soul ? `, âme ${souls[soul].name}` : '';
-      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
+      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}` : `${name}, coûte ${price} d’énergie${worn}`);
     }
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }
@@ -186,11 +188,15 @@ export class Hud {
   }
 
   private showBoss(battle: Battle): void {
-    const hunter = battle.enemies.find(({ kind }) => enemies[kind].net);
+    const hunter = battle.enemies.find(({ kind }) => enemies[kind].steady);
     this.boss.hidden = !hunter;
     if (!hunter) return;
-    const { every } = enemies[hunter.kind].net!;
-    setText(element('boss-net'), `Filet dans ${Math.ceil((every - ((battle.tick - hunter.born) % every)) / TICKS_PER_SECOND)} s`);
+    const { net, vial } = enemies[hunter.kind];
+    const { every } = (net ?? vial)!;
+    const name = enemyTexts[hunter.kind]?.name ?? '';
+    setLabel(this.boss, name);
+    setText(this.boss.querySelector('strong')!, name);
+    setText(element('boss-net'), `${net ? 'Filet' : 'Fiole'} dans ${Math.ceil((every - ((battle.tick - hunter.born) % every)) / TICKS_PER_SECOND)} s`);
     element('boss-bar').style.setProperty('--left', String(Math.max(0, hunter.health / hunter.maxHealth)));
   }
 

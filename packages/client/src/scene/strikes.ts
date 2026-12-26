@@ -1,4 +1,4 @@
-import { dragons, enemies, enemyPosition, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, squaredDistance, toPlane } from '@ryujin/sim';
+import { dragons, enemies, enemyPosition, footingOf, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, squaredDistance, toPlane } from '@ryujin/sim';
 import type { Battle, Candidate, DragonId, PlacedDragon, Point } from '@ryujin/sim';
 import * as THREE from 'three';
 
@@ -330,7 +330,7 @@ function whereabouts(battle: Battle, ticks: number): Candidate[] {
   return livingEnemies(battle).flatMap(({ enemy, at }) => {
     const { kind, route, progress, heldBy, stunTicks, slowTicks, slowPercent } = enemy;
     const { flies, steady } = enemies[kind];
-    const speed = Math.trunc((enemies[kind].speed * pace) / 100);
+    const speed = Math.trunc((enemies[kind].speed * pace * footingOf(battle.level, progress, route)) / 10_000);
     const walled = !flies && !steady && walls.some((wall) => squaredDistance(wall.at, at) <= wall.radius ** 2);
     const steps = heldBy || walled ? 0 : Math.max(0, ticks - stunTicks);
     const slowed = Math.min(steps, Math.max(0, slowTicks - stunTicks));

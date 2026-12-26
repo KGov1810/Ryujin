@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildableCells, describeCard, effortOf, forest, healthOf, hexDistance, isReachable, levelOf, neighbors, reachablePlaces, rewardFor, ruleIds, SANCTUARY, spiral, trainingLevel } from '../src/index.ts';
-import type { Card, EnemyKind, Hex, ThreatId } from '../src/index.ts';
+import { biomeAt, biomeRules, buildableCells, describeCard, effortOf, healthOf, hexDistance, isReachable, levelOf, neighbors, reachablePlaces, rewardFor, ruleIds, SANCTUARY, spiral, trainingLevel } from '../src/index.ts';
+import type { Biome, Card, EnemyKind, Hex, ThreatId } from '../src/index.ts';
 
 const around = (radius: number): Hex[] => {
   const cells: Hex[] = [];
@@ -26,13 +26,13 @@ describe('the world', () => {
   });
 
   it('never puts the same terrain on two neighbors', () => {
-    for (const { hex, terrain } of world) for (const near of neighbors(hex)) if (near.q || near.r) expect(describeCard(near).terrain).not.toBe(terrain);
+    for (const { hex, biome, terrain } of world) for (const near of neighbors(hex)) if (near.q || near.r) expect(describeCard(near)).not.toMatchObject({ biome, terrain });
   });
 
   it('uses every terrain, every rule and every challenge', () => {
-    expect(new Set(world.map((c) => c.terrain)).size).toBe(forest.length);
+    for (const [biome, { terrains }] of Object.entries(biomeRules)) expect(new Set(world.filter((c) => c.biome === biome).map((c) => c.terrain)).size).toBe(terrains.length);
     expect(new Set(world.flatMap((c) => c.rule ?? [])).size).toBe(ruleIds.length);
-    expect(new Set(world.map((c) => c.challenge)).size).toBe(9);
+    expect(new Set(world.map((c) => c.challenge)).size).toBe(10);
     expect(new Set(world.map((c) => c.threat)).size).toBe(4);
   });
 
@@ -76,7 +76,7 @@ describe('the world', () => {
       expect(Boolean(level.detour)).toBe(card.rule === 'twin');
       expect((level.highlands?.length ?? 0) + (level.circles?.length ?? 0) > 0).toBe(card.difficulty >= 2);
       expect(buildableCells(level).length).toBeGreaterThan(25);
-      expect(level.biome).toBe('forest');
+      expect(level.biome).toBe(biomeAt(card.hex));
     }
   });
 });
@@ -157,15 +157,18 @@ describe('rewards', () => {
 describe('training', () => {
   it('gives the same battle for the same choices, on every terrain', () => {
     expect(trainingLevel('raid', 12, 7)).toEqual(trainingLevel('raid', 12, 7));
-    const paths = Array.from({ length: forest.length }, (_, place) => JSON.stringify(trainingLevel('horde', 3, place).path));
-    expect(new Set(paths).size).toBe(forest.length);
+    for (const biome of Object.keys(biomeRules) as Biome[]) {
+      const { length } = biomeRules[biome].terrains;
+      const paths = Array.from({ length }, (_, place) => JSON.stringify(trainingLevel('horde', 3, place, biome).path));
+      expect(new Set(paths).size).toBe(length);
+    }
   });
 
   it('offers every threat at every difficulty, without a special rule', () => {
     for (const threat of ['horde', 'stampede', 'raid', 'siege'] as const) {
       for (let difficulty = 1; difficulty <= 20; difficulty++) {
         const { id, rule, waves } = trainingLevel(threat, difficulty, 3);
-        expect(id).toBe(`training:${threat}:${difficulty}:3`);
+        expect(id).toBe(`training:forest:${threat}:${difficulty}:3`);
         expect(rule).toBeUndefined();
         expect(waves.every(({ groups }) => groups.length > 0)).toBe(true);
       }

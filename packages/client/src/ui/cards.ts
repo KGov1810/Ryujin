@@ -1,5 +1,5 @@
 import { shardsFor } from '@ryujin/sim';
-import type { Card, ChallengeId, Effort, EnemyKind, EventId, RuleId, ThreatId } from '@ryujin/sim';
+import type { Biome, Card, ChallengeId, Effort, EnemyKind, EventId, RuleId, ThreatId } from '@ryujin/sim';
 import { formatChance } from './soul-offers.ts';
 
 export const ruleTexts: Readonly<Record<RuleId, { name: string; effect: string }>> = {
@@ -21,18 +21,42 @@ export const challengeTexts: Readonly<Record<ChallengeId, string>> = {
   grounded: 'ne laisser passer aucun planeur',
   toppled: 'ne laisser passer aucun colosse',
   untangled: 'libérer chaque dragon en moins de 2 secondes',
+  apart: 'ne jamais laisser une fiole toucher 3 dragons',
 };
 
-export const denText = {
-  name: 'Tanière du Grand Veneur',
-  advice: 'Toutes les 12 secondes, son filet immobilise un dragon : touche vite le dragon pour le libérer. S’il atteint le sanctuaire, tu perds.',
+export interface BiomeTexts {
+  name: string;
+  within: string;
+  unknown: string;
+  ground: { name: string; effect: string } | null;
+  den: { name: string; advice: string };
+  wanderer: string;
+}
+
+export const biomeTexts: Readonly<Record<Biome, BiomeTexts>> = {
+  forest: {
+    name: 'Forêt',
+    within: 'en forêt',
+    unknown: 'Terre inconnue',
+    ground: null,
+    den: { name: 'Tanière du Grand Veneur', advice: 'Toutes les 12 secondes, son filet immobilise un dragon : touche vite le dragon pour le libérer. S’il atteint le sanctuaire, tu perds.' },
+    wanderer: 'Le Grand Veneur arrive en dernière vague. Touche vite les dragons pris dans son filet.',
+  },
+  marsh: {
+    name: 'Marais',
+    within: 'au marais',
+    unknown: 'Marais inconnu',
+    ground: { name: 'Vase', effect: 'les ennemis à pied avancent 2 fois moins vite.' },
+    den: { name: 'Tanière de l’Apothicaire', advice: 'Toutes les 10 secondes, sa fiole ralentit les dragons placés côte à côte : écarte-les. S’il atteint le sanctuaire, tu perds.' },
+    wanderer: 'L’Apothicaire arrive en dernière vague. Écarte tes dragons pour éviter sa fiole.',
+  },
 };
 
-export const eventTexts: Readonly<Record<EventId, { name: string; effect: string; gain: string }>> = {
-  wanderer: { name: 'Boss errant', effect: 'Le Grand Veneur arrive en dernière vague. Touche vite les dragons pris dans son filet.', gain: `${shardsFor(true)} éclats` },
-  rain: { name: 'Pluie d’éclats', effect: 'Tu gagnes 2 fois plus d’éclats.', gain: 'éclats ×2' },
-  spirits: { name: 'Nuit des âmes', effect: `Tu as ${formatChance('spirits')} de chances de gagner une âme, au lieu de ${formatChance()}.`, gain: `${formatChance('spirits')} de chances d’avoir une âme` },
-  training: { name: 'Entraînement', effect: 'Toi et tes dragons gagnez 2 fois plus d’expérience.', gain: 'expérience ×2' },
+export const eventTexts: Readonly<Record<EventId, { name: string; effect: (biome: Biome) => string; gain: string }>> = {
+  wanderer: { name: 'Boss errant', effect: (biome) => biomeTexts[biome].wanderer, gain: `${shardsFor(true)} éclats` },
+  rain: { name: 'Pluie d’éclats', effect: () => 'Tu gagnes 2 fois plus d’éclats.', gain: 'éclats ×2' },
+  spirits: { name: 'Nuit des âmes', effect: () => `Tu as ${formatChance('spirits')} de chances de gagner une âme, au lieu de ${formatChance()}.`, gain: `${formatChance('spirits')} de chances d’avoir une âme` },
+  training: { name: 'Entraînement', effect: () => 'Toi et tes dragons gagnez 2 fois plus d’expérience.', gain: 'expérience ×2' },
 };
 
 export const highlandText = 'Rocher haut : portée +1.';
@@ -45,7 +69,7 @@ export const threatTexts: Readonly<Record<ThreatId, { name: string; advice: stri
   siege: { name: 'Siège', advice: 'Des ennemis très résistants\u00a0: concentre tes attaques au même endroit.' },
 };
 
-export const noticeOf = ({ den, threat }: Card): { name: string; advice: string } => (den ? denText : { name: `${threatTexts[threat].name} en forêt`, advice: threatTexts[threat].advice });
+export const noticeOf = ({ den, threat, biome }: Card): { name: string; advice: string } => (den ? biomeTexts[biome].den : { name: `${threatTexts[threat].name} ${biomeTexts[biome].within}`, advice: threatTexts[threat].advice });
 
 export const effortTexts: Readonly<Record<Effort, string>> = {
   easy: 'facile',
@@ -60,4 +84,6 @@ export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trai
   healer: { name: 'Guérisseurs', trait: 'ils soignent les ennemis proches.' },
   colossus: { name: 'Colosse', trait: 'très résistant, il prend 5 vies s’il passe.' },
   huntsman: { name: 'Le Grand Veneur', trait: 'libère tes dragons de ses filets et ne le laisse pas passer !' },
+  cager: { name: 'Porte-cages', trait: 'quand l’un d’eux tombe, 4 nuées s’échappent de sa cage.' },
+  apothecary: { name: 'L’Apothicaire', trait: 'écarte tes dragons les uns des autres et ne le laisse pas passer !' },
 };

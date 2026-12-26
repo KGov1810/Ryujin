@@ -1,7 +1,7 @@
 import { dragonIds, dragons, effortOf, soulIds, souls, starterIds, suits } from '@ryujin/sim';
-import type { DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
+import type { Biome, DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
-import { effortTexts, threatTexts } from './cards.ts';
+import { biomeTexts, effortTexts, threatTexts } from './cards.ts';
 import { createButton, element, setLabel, setText, setVariable } from './dom.ts';
 import { trialLines } from './soul-offers.ts';
 import type { SoulPicker } from './soul-picker.ts';
@@ -10,6 +10,7 @@ import { portraitOf } from './summon-tiles.ts';
 
 export interface Drill {
   threat: ThreatId;
+  biome: Biome;
   difficulty: number;
   place: number;
   team: DragonId[];
@@ -21,6 +22,7 @@ const MAX_TEAM = 9;
 const MAX_DIFFICULTY = 20;
 const PLACES = 1000;
 const threats = Object.keys(threatTexts) as ThreatId[];
+const biomes = Object.keys(biomeTexts) as Biome[];
 
 type Choice = Omit<Drill, 'place'>;
 
@@ -40,10 +42,11 @@ export function withSoul(worn: Souls, team: readonly DragonId[], soul: SoulId | 
 
 export function parseChoice(stored: string): Partial<Choice> {
   try {
-    const { threat, difficulty, team, souls: worn } = JSON.parse(stored) as Partial<Choice>;
+    const { threat, biome, difficulty, team, souls: worn } = JSON.parse(stored) as Partial<Choice>;
     const known = dragonIds.filter((id) => Array.isArray(team) && team.includes(id)).slice(0, MAX_TEAM);
     return {
       ...(threats.includes(threat!) ? { threat: threat! } : {}),
+      ...(biomes.includes(biome!) ? { biome: biome! } : {}),
       ...(Number.isInteger(difficulty) ? { difficulty: Math.min(MAX_DIFFICULTY, Math.max(1, difficulty!)) } : {}),
       ...(known.length > 0 ? { team: known, souls: keptSouls(known, worn ?? {}) } : {}),
     };
@@ -70,13 +73,14 @@ function saveChoice(choice: Choice): void {
 
 export class Training {
   private readonly threatButtons = new Map<ThreatId, HTMLButtonElement>();
+  private readonly biomeButtons = new Map<Biome, HTMLButtonElement>();
   private readonly dragonButtons = new Map<DragonId, HTMLButtonElement>();
   private readonly wearers = new Map<DragonId, HTMLButtonElement>();
   private readonly picker: SoulPicker;
   private readonly slider = element<HTMLInputElement>('drill-difficulty');
   private readonly note = element('drill-note');
   private rank = 1;
-  private choice: Choice = { threat: 'horde', difficulty: 1, team: [...starterIds], souls: {} };
+  private choice: Choice = { threat: 'horde', biome: 'forest', difficulty: 1, team: [...starterIds], souls: {} };
 
   constructor(picker: SoulPicker, start: (drill: Drill) => void) {
     this.picker = picker;
@@ -84,6 +88,11 @@ export class Training {
       const button = createButton('button plain', () => this.change({ threat: id }));
       button.textContent = threatTexts[id].name;
       this.threatButtons.set(id, button);
+    }
+    for (const id of biomes) {
+      const button = createButton('button plain', () => this.change({ biome: id }));
+      button.textContent = biomeTexts[id].name;
+      this.biomeButtons.set(id, button);
     }
     for (const id of dragonIds) {
       const button = createButton('recruit', () => this.toggle(id));
@@ -93,6 +102,7 @@ export class Training {
       this.wearers.set(id, this.createWearer(id));
     }
     element('drill-threats').append(...this.threatButtons.values());
+    element('drill-biomes').append(...this.biomeButtons.values());
     element('drill-dragons').append(...this.dragonButtons.values());
     element('drill-souls').prepend(...this.wearers.values());
     element('drill-everyone').addEventListener('click', () => this.offerSouls(this.choice.team));
@@ -147,10 +157,13 @@ export class Training {
   private change(part: Partial<Choice>): void {
     this.choice = { ...this.choice, ...part };
     saveChoice(this.choice);
-    const { threat, difficulty, team, souls: worn } = this.choice;
+    const { threat, biome, difficulty, team, souls: worn } = this.choice;
+    const { ground } = biomeTexts[biome];
     for (const [id, button] of this.threatButtons) button.setAttribute('aria-pressed', String(id === threat));
+    for (const [id, button] of this.biomeButtons) button.setAttribute('aria-pressed', String(id === biome));
     for (const [id, button] of this.dragonButtons) button.setAttribute('aria-pressed', String(team.includes(id)));
     setText(element('drill-advice'), threatTexts[threat].advice);
+    setText(element('drill-ground'), ground ? `${ground.name} : ${ground.effect}` : '');
     this.showDifficulty(difficulty);
     setText(element('drill-count'), `${team.length} sur ${MAX_TEAM}`);
     element<HTMLButtonElement>('drill-start').disabled = team.length === 0;

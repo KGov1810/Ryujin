@@ -158,6 +158,8 @@
   #sheet-note, #sheet dl { font-size: 15px; }
   #sheet-note { margin-top: 3px; }
   #sheet dl { gap: 3px; margin: 4px 0 6px; }
+  #sheet dl:has(#sheet-ground:not([hidden])) { gap: 1px; }
+  #sheet dl:has(#sheet-ground:not([hidden])) :is(#sheet-rule, #sheet-event) { padding-block: 2px 4px; }
   #sheet .button { min-height: 46px; }
   #open-squad { min-height: 44px; margin-bottom: 7px; padding-block: 4px 5px; }
   #squad { display: grid; align-items: stretch; grid-template: minmax(0, 1fr) auto / minmax(260px, 40%) minmax(0, 1fr); }

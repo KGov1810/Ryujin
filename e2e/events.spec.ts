@@ -7,7 +7,7 @@ import { openMap, playToVictory, startCard, waitForGame } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
-const won: Hex[] = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: 0 }, { q: 4, r: 0 }, { q: 5, r: 0 }];
+const won: Hex[] = [{ q: 1, r: -1 }, { q: 2, r: -2 }, { q: 3, r: -3 }, { q: 4, r: -4 }, { q: 5, r: -5 }];
 const open = Array.from({ length: 200 }, (_, place) => spiral(place)).filter((hex) => isReachable(hex, (cell) => won.some((place) => sameHex(place, cell))) && !describeCard(hex).den);
 const visited = open.find((hex) => describeCard(hex).difficulty === 6)!;
 const rained = open.find((hex) => describeCard(hex).difficulty === 4)!;
@@ -54,6 +54,21 @@ test('the events of the day show on their towers and lead to their cards', async
   await expect(page.locator('#sheet-challenge')).toHaveText('libérer chaque dragon en moins de 2 secondes');
   await page.locator('#open-squad').click();
   await expect(page.locator('#squad-event')).toContainText('Boss errant');
+});
+
+test('the boss that wanders in the marsh is the Apothecary', async ({ page }) => {
+  const damp = { q: 6, r: 0 };
+  expect(describeCard(damp)).toMatchObject({ biome: 'marsh', difficulty: 6, den: false });
+  await openAs(page, { ...player, won: [[1, 0], [2, 0], [3, 0], [4, 0], [5, 0]], events: [{ hex: damp, event: 'wanderer' }] });
+  await badge(page, 'Boss errant, difficulté 6').click();
+  await expect(page.locator('#sheet-event')).toContainText('L’Apothicaire arrive en dernière vague');
+  await expect(page.locator('#sheet-challenge')).toHaveText('ne jamais laisser une fiole toucher 3 dragons');
+  await page.locator('#open-squad').click();
+  await expect(page.locator('#squad-threat')).toContainText('au marais');
+  await expect(page.locator('#squad-event')).toContainText('L’Apothicaire arrive en dernière vague');
+  await page.locator('#squad-done').click();
+  await startCard(page);
+  expect(await page.evaluate(() => window.ryujin!.game.battle.level.waves.at(-1)!.groups.map(({ enemy }) => enemy))).toContain('apothecary');
 });
 
 test('a finger on the badge of a tower chooses that tower', async ({ page }) => {

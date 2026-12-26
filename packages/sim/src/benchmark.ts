@@ -5,7 +5,7 @@ import type { DragonId } from './dragons.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
 import { MAX_FUSIONS } from './gacha.ts';
 import type { Fusions } from './gacha.ts';
-import { neighbors } from './hex.ts';
+import { neighbors, SANCTUARY } from './hex.ts';
 import type { Hex } from './hex.ts';
 import { forestEdge } from './levels.ts';
 import type { Level } from './levels.ts';
@@ -13,7 +13,7 @@ import { MAX_RANK } from './progression.ts';
 import { soulIds } from './souls.ts';
 import type { Souls } from './souls.ts';
 import { arrivals } from './threats.ts';
-import { describeCard, levelOf, SANCTUARY } from './world.ts';
+import { describeCard, levelOf } from './world.ts';
 import type { Card } from './world.ts';
 
 const TRAINING_EVERY = 10;

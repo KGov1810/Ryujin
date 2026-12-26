@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeCard, drawEvents, effortOf, eventIds, hasBoss, hexDistance, hexKey, isEventId, isSoulFound, levelOf, ODDS_UNIT, recordPlan, rewardFor, SANCTUARY, skilled, soulChanceOf, spiral, teamSize, trainingLevel, usualCompany } from '../src/index.ts';
+import { biomeRules, describeCard, drawEvents, effortOf, eventIds, hasBoss, hexDistance, hexKey, isEventId, isSoulFound, levelOf, ODDS_UNIT, recordPlan, rewardFor, SANCTUARY, skilled, soulChanceOf, spiral, teamSize, trainingLevel, usualCompany } from '../src/index.ts';
 import type { Card, DailyEvent, Hex } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
@@ -70,14 +70,14 @@ describe('the events of a day', () => {
 
 describe('the wandering boss', () => {
   it('changes the rule and the challenge of the card, nothing else', () => {
-    for (const card of wanderers.slice(0, 400)) expect(card).toEqual({ ...describeCard(card.hex), rule: null, challenge: 'untangled', event: 'wanderer' });
+    for (const card of wanderers.slice(0, 400)) expect(card).toEqual({ ...describeCard(card.hex), rule: null, challenge: biomeRules[card.biome].dare, event: 'wanderer' });
     expect(wanderers.some(({ den }) => den)).toBe(false);
   });
 
   it('ends the battle like a den, on another level than the plain card', () => {
     for (const card of wanderers.slice(0, 200)) {
       const [level, plain] = [levelOf(card), levelOf(describeCard(card.hex))];
-      const bosses = level.waves.map(({ groups }) => groups.some(({ enemy }) => enemy === 'huntsman'));
+      const bosses = level.waves.map(({ groups }) => groups.some(({ enemy }) => enemy === (card.biome === 'marsh' ? 'apothecary' : 'huntsman')));
       expect(bosses).toEqual(level.waves.map((_, i) => i === level.waves.length - 1));
       expect(level.waves).toHaveLength(plain.waves.length);
       expect(level.rule).toBeUndefined();
@@ -139,7 +139,7 @@ describe('the rewards of an event', () => {
 });
 
 describe('the balance of the wandering boss', () => {
-  const rings = Array.from({ length: 35 }, (_, i) => wanderers.filter(({ difficulty }) => difficulty === 6 + i));
+  const rings = Array.from({ length: 35 }, (_, i) => wanderers.filter(({ biome, difficulty }) => biome === 'forest' && difficulty === 6 + i));
   const games = 10 * rings.length;
   const winRate = (frees: boolean): number => {
     let wins = 0;
@@ -153,7 +153,7 @@ describe('the balance of the wandering boss', () => {
     return wins / games;
   };
 
-  it('lets a good player of the same level win about six times out of ten, and far less when he never frees his dragons', () => {
+  it('lets a good player of the same level win about six times out of ten in the forest, and far less when he never frees his dragons', () => {
     const rate = winRate(true);
     expect(rate).toBeGreaterThan(0.5);
     expect(rate).toBeLessThan(0.72);

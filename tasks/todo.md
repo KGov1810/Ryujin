@@ -8,13 +8,13 @@
 
 **Vérification :** `npm test`, `npm run e2e -- events`
 
-- [ ] Point de contrôle : une carte avec événement gagnée sur iPhone
+- [x] Point de contrôle : une carte avec événement gagnée sur iPhone
 
 ## Livraison 2 : le marais
 
-- [ ] Tâche 4 : régions du monde et règles par biome, forêt inchangée
-- [ ] Tâche 5 : vase, ennemi, terrains et boss du marais, gagnables de la difficulté 6 à 60
-- [ ] Tâche 6 : décor, tours et modèles du marais, aussi fluides que la forêt
+- [x] Tâche 4 : régions du monde et règles par biome, forêt inchangée
+- [x] Tâche 5 : vase, ennemi, terrains et boss du marais, gagnables de la difficulté 6 à 60
+- [x] Tâche 6 : décor, tours et modèles du marais, aussi fluides que la forêt
 - [ ] Point de contrôle : une carte du marais et son boss gagnés sur iPhone
 
 ## Livraison 3 : récif, volcan et ciel d'orage
@@ -30,4 +30,4 @@
 - [x] Les numéros sont centrés dans leur plaque
 - [x] Les tours de la carte du monde sont plus espacées
 - [x] Une seule façon de revenir en arrière : la flèche en haut à gauche
-- [ ] Point de contrôle : carte moins dense et retours en arrière validés sur iPhone
+- [x] Point de contrôle : carte moins dense et retours en arrière validés sur iPhone

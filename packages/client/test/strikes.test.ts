@@ -150,8 +150,8 @@ it.each(dragonIds)('%s stays above the ground and keeps its shape', async (id) =
   expect(distorted / edges).toBeLessThan(0.04);
 });
 
-function battleOf(id: DragonId, soul?: SoulId): Battle {
-  const battle = createBattle(forestEdge, 3, sameRank([id], 1), {}, soul ? { [id]: soul } : {});
+function battleOf(id: DragonId, soul?: SoulId, level = forestEdge): Battle {
+  const battle = createBattle(level, 3, sameRank([id], 1), {}, soul ? { [id]: soul } : {});
   battle.energy = 1000;
   const cells: Iterable<string> = dragons[id].holds ? battle.road : battle.buildable;
   const hex = [...cells].map((key): Hex => {
@@ -162,8 +162,10 @@ function battleOf(id: DragonId, soul?: SoulId): Battle {
   return battle;
 }
 
-it.each(['okibi', 'hayate', 'nichirin', 'suigin', 'kazan'] as const)('foresees the shots of %s without touching the battle', (id) => {
-  const battle = battleOf(id);
+const wet = { ...forestEdge, mud: forestEdge.path.slice(1, -1) };
+
+it.each([['okibi', 400, forestEdge], ['hayate', 400, forestEdge], ['nichirin', 400, forestEdge], ['suigin', 400, forestEdge], ['kazan', 400, forestEdge], ['okibi', 20, wet], ['hibana', 20, wet]] as const)('foresees the shots of %s to less than %i, without touching the battle', (id, closeness, level) => {
+  const battle = battleOf(id, undefined, level);
   const ahead = 3;
   const forecasts: (Shot | undefined)[] = [];
   let shots = 0;
@@ -177,7 +179,7 @@ it.each(['okibi', 'hayate', 'nichirin', 'suigin', 'kazan'] as const)('foresees t
     shots += 1;
     const forecast = forecasts.at(-ahead);
     const [at] = event.at;
-    if (forecast?.tick === battle.tick && Math.hypot(forecast.at.x - at!.x, forecast.at.z - at!.z) < 400) foreseen += 1;
+    if (forecast?.tick === battle.tick && Math.hypot(forecast.at.x - at!.x, forecast.at.z - at!.z) < closeness) foreseen += 1;
   }
   expect(shots).toBeGreaterThan(5);
   expect(foreseen / shots).toBeGreaterThan(0.8);

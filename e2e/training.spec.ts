@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { buildableCells, dragonIds, dragons, hexDistance, roadCells, sameRank, soulIds, souls, trainingLevel } from '@ryujin/sim';
-import type { DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
+import type { Biome, DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
@@ -54,8 +54,8 @@ const overflowOf = (page: Page, selector: string): Promise<number> => page.locat
 async function begin(page: Page): Promise<Level> {
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
-  const [, threat, difficulty, place] = (await page.evaluate(() => window.ryujin!.game.battle.level.id)).split(':');
-  return trainingLevel(threat as ThreatId, Number(difficulty), Number(place));
+  const [, biome, threat, difficulty, place] = (await page.evaluate(() => window.ryujin!.game.battle.level.id)).split(':');
+  return trainingLevel(threat as ThreatId, Number(difficulty), Number(place), biome as Biome);
 }
 
 async function dragTo(page: Page, dragon: DragonId, hex: Hex): Promise<void> {
@@ -83,7 +83,7 @@ test('nine dragons fit a small phone and fight at the player level', async ({ pa
     const { battle } = window.ryujin!.game;
     return { level: battle.level.id, ranks: Object.values(battle.ranks) };
   });
-  expect(level).toMatch(/^training:siege:12:/);
+  expect(level).toMatch(/^training:forest:siege:12:/);
   expect(ranks).toEqual(Array(9).fill(7));
   const cards = page.locator('#tray .card');
   await expect(cards).toHaveCount(9);
@@ -152,6 +152,46 @@ test('training can be left before placing a dragon, and remembers the choices', 
   await expect(recruit(page, 'Tsukikage')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByRole('button', { name: 'Cavalcade' })).toHaveAttribute('aria-pressed', 'true');
 });
+
+test('training in the marsh opens a marsh level, and is remembered', async ({ page }) => {
+  await openTraining(page);
+  const [forest, marsh] = ['Forêt', 'Marais'].map((name) => page.locator('#drill-biomes').getByRole('button', { name }));
+  await expect(forest!).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#drill-ground')).toBeHidden();
+  await marsh!.click();
+  await expect(forest!).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('#drill-ground')).toHaveText('Vase\u00a0: les ennemis à pied avancent 2 fois moins vite.');
+  const level = await begin(page);
+  expect(level.biome).toBe('marsh');
+  expect(await page.evaluate(() => window.ryujin!.game.battle.level)).toEqual(level);
+
+  await page.reload();
+  await waitForGame(page);
+  await page.getByRole('button', { name: 'Entraînement', exact: true }).click();
+  await expect(marsh!).toHaveAttribute('aria-pressed', 'true');
+  await forest!.click();
+  await expect(page.locator('#drill-ground')).toBeHidden();
+  expect((await begin(page)).biome).toBe('forest');
+});
+
+for (const [width, height] of [[320, 568], [393, 852], [812, 375]] as const) {
+  test(`the terrains fit a screen of ${width}×${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openTraining(page);
+    const buttons = page.locator('#drill-biomes button');
+    await expect(buttons).toHaveText(['Forêt', 'Marais']);
+    await buttons.last().click();
+    const boxes = await buttons.evaluateAll((all) => all.map((button) => ({ ...button.getBoundingClientRect().toJSON(), spare: button.clientWidth - button.scrollWidth }) as DOMRect & { spare: number }));
+    for (const { x, right, height: tall, spare } of boxes) {
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(right).toBeLessThanOrEqual(width);
+      expect(tall).toBeGreaterThanOrEqual(MIN_TAP);
+      expect(spare).toBeGreaterThanOrEqual(0);
+    }
+    expect(boxes[0]!.y).toBe(boxes[1]!.y);
+    expect(await overflowOf(page, '#training')).toBe(0);
+  });
+}
 
 test('training asks for at least one dragon and earns nothing', async ({ page }) => {
   let results = 0;

@@ -120,7 +120,7 @@ export class Squad {
     element('squad-event').hidden = card.event === null;
     if (card.event) {
       setText(element('squad-event-name'), eventTexts[card.event].name);
-      setText(element('squad-event-effect'), eventTexts[card.event].effect);
+      setText(element('squad-event-effect'), eventTexts[card.event].effect(card.biome));
     }
     setText(this.note, refusal || INVITATION);
     this.render();

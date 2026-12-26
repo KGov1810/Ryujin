@@ -154,7 +154,7 @@ export function ball(radius: number, detail: number, rough = 0, seed = 1): THREE
   return whole;
 }
 
-const fade = (dark: string, light: string, from: number, to: number): Tint => ({ y }) => color(dark).lerp(color(light), THREE.MathUtils.smoothstep(y, from, to));
+export const fade = (dark: string, light: string, from: number, to: number): Tint => ({ y }) => color(dark).lerp(color(light), THREE.MathUtils.smoothstep(y, from, to));
 
 export const mossy = (stone: string, moss: string, reach = 0.68): Tint => ({ x, y, z }, normal) =>
   color(stone)
@@ -169,7 +169,7 @@ interface TreeColors {
 
 type Clump = [x: number, y: number, z: number, radius: number];
 
-function crown(tree: Sculpt, clumps: Clump[], { dark, light }: { dark: string; light: string }, cards: number, tile: number, seed: number): Sculpt {
+export function crown(tree: Sculpt, clumps: Clump[], { dark, light }: { dark: string; light: string }, cards: number, tile: number, seed: number): Sculpt {
   const core = color(dark).lerp(color(light), 0.25);
   clumps.forEach(([x, y, z, radius], i) => {
     tree.add(ball(radius * 0.86, 0), { color: () => core.clone() }, { at: [x, y, z], scale: [1, 0.8, 1] });

@@ -1,3 +1,4 @@
+import { VIAL } from '@ryujin/sim';
 import type { DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { dragonModels } from '../models/roster.ts';
@@ -17,6 +18,7 @@ const LANDING = 0.45;
 const UNLEASH = 0.75;
 const IDLE_TURN = 14;
 const QUICK_TURN = 35;
+const STICKY = '#c49ae8';
 const mouths: Record<DragonId, THREE.Vector3> = {
   okibi: new THREE.Vector3(0, 1.45, 1.25),
   shizuku: new THREE.Vector3(0, 1.35, 1.25),
@@ -122,6 +124,7 @@ export class DragonView {
   private landing = LANDING;
   private breath = 0;
   private readonly rhythm = Math.random() * 6;
+  private pace = 1;
 
   constructor(id: DragonId) {
     this.id = id;
@@ -196,6 +199,12 @@ export class DragonView {
     this.landing = 0;
   }
 
+  dull(isDulled: boolean): void {
+    if (isDulled === (this.pace < 1)) return;
+    this.pace = isDulled ? 1 - VIAL.percent / 100 : 1;
+    for (const material of this.materials as (THREE.MeshLambertMaterial | THREE.MeshBasicMaterial)[]) material.color.set(isDulled ? STICKY : '#ffffff');
+  }
+
   face(point: THREE.Vector3): void {
     this.target = Math.atan2(point.x - this.object.position.x, point.z - this.object.position.z);
   }
@@ -203,7 +212,7 @@ export class DragonView {
   aim(point: THREE.Vector3 | null, delay = 0): void {
     if (isCalm()) return;
     if (point) this.face(point);
-    for (const strike of this.strikes) strike.aim(point && delay);
+    for (const strike of this.strikes) strike.aim(point && delay * this.pace);
   }
 
   attack(point: THREE.Vector3): void {
@@ -229,7 +238,7 @@ export class DragonView {
     this.heading.follow(angleTo(this.target, this.heading.value), rate, elapsed);
     this.landing = Math.max(0, this.landing - elapsed);
     this.fury = Math.max(0, this.fury - elapsed);
-    for (const strike of this.strikes) strike.advance(elapsed);
+    for (const strike of this.strikes) strike.advance(elapsed * this.pace);
     if (this.sky) {
       this.sky.fury.value = this.rage;
       if (!isCalm()) this.sky.time.value = time + this.rhythm;

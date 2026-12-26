@@ -27,6 +27,13 @@ describe('the games that tell one version of the rules from another', () => {
     expect(new Set(met.map(({ status }) => status))).toEqual(new Set(['won', 'lost']));
   });
 
+  it('walk through the marsh, free its hounds and receive its vials', () => {
+    const marshes = battles.filter(({ level }) => level.biome === 'marsh');
+    expect(marshes.filter(({ hatched }) => hatched > 0).length).toBeGreaterThan(100);
+    expect(marshes.filter(({ stats }) => stats.widestVial > 1).length).toBeGreaterThan(2);
+    expect(new Set(marshes.map(({ status }) => status))).toEqual(new Set(['won', 'lost']));
+  });
+
   it('see late waves far from the sanctuary', () => {
     const far = battles.filter(({ level }) => ringOf(level) > 18);
     expect(far.filter(({ wave, level }) => wave > level.waves.length / 2).length).toBeGreaterThan(10);

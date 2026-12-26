@@ -158,7 +158,7 @@ function drawGlow(ragged: boolean): THREE.DataTexture {
   return texture;
 }
 
-function kept<T>(make: () => T): () => T {
+export function kept<T>(make: () => T): () => T {
   let value: T | undefined;
   return () => (value ??= make());
 }
@@ -233,6 +233,7 @@ const groundColor = `
 const freeWith = (material: THREE.Material, marks: Marks): void => material.addEventListener('dispose', () => marks.texture.dispose());
 
 export function groundMaterial(biome: Biome, marks: Marks, zoom = 1, mood?: Mood): THREE.MeshLambertMaterial {
+  const soil = mood ? undefined : biome.soil;
   const material = new THREE.MeshLambertMaterial({ fog: !mood });
   const tint = (value: string): { value: THREE.Color } => ({ value: new THREE.Color(value) });
   material.onBeforeCompile = (shader) => {
@@ -241,10 +242,10 @@ export function groundMaterial(biome: Biome, marks: Marks, zoom = 1, mood?: Mood
     shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUpright;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvUpright = objectNormal.y;');
     shader.fragmentShader = shader.fragmentShader
       .replace('#include <common>', '#include <common>\nvarying float vUpright;\nuniform float uZoom;\nuniform vec3 uGround, uGroundLight, uWild, uBloom, uPath, uRock;')
-      .replace('#include <color_fragment>', groundColor);
+      .replace('#include <color_fragment>', soil?.color ?? groundColor);
     mood?.adapt(shader);
   };
-  material.customProgramCacheKey = () => keyOf('ground', mood);
+  material.customProgramCacheKey = () => (soil ? `ground-${soil.name}` : keyOf('ground', mood));
   freeWith(material, marks);
   return material;
 }
