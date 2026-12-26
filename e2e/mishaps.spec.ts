@@ -1,7 +1,7 @@
 import type { Page, Route } from '@playwright/test';
 import type { ErrorCode, Outcome, Player, Ticket } from '@ryujin/server/protocol';
 import type { Hex } from '@ryujin/sim';
-import { openCard, openMap, playToVictory, startCard, winCard } from './explorer.ts';
+import { openCard, openMap, playToVictory, startCard, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
@@ -222,4 +222,21 @@ test('the game opens in a browser that blocks its storage', async ({ page }) => 
   await openGame(page);
   await openMap(page);
   await startCard(page);
+});
+
+test('the page starts again only when its graphics stay away, not when they come back between two cuts', async ({ page }) => {
+  await openGame(page);
+  await waitForGame(page);
+  let loads = 0;
+  page.on('load', () => (loads += 1));
+  const context = (action: 'forceContextLoss' | 'forceContextRestore') => page.evaluate((name) => window.ryujin!.game.stage.renderer[name](), action);
+  await context('forceContextLoss');
+  await expect(page.locator('body')).toHaveClass(/is-loading/);
+  await context('forceContextRestore');
+  await expect(page.locator('body')).not.toHaveClass(/is-loading/);
+  await page.waitForTimeout(2000);
+  await context('forceContextLoss');
+  await page.waitForTimeout(2800);
+  expect(loads).toBe(0);
+  await expect.poll(() => loads).toBe(1);
 });

@@ -104,6 +104,7 @@ async function boot(): Promise<void> {
     },
   });
 
+  let rescue = 0;
   const theatre = await openShow(canvas, forestEdge, {
     changed: (battle) => {
       hud.update(battle);
@@ -119,7 +120,8 @@ async function boot(): Promise<void> {
     lost: () => {
       document.body.classList.add('is-loading');
       pauseBattle();
-      window.setTimeout(reloadIfLost, RESTORE_DELAY);
+      window.clearTimeout(rescue);
+      rescue = window.setTimeout(reloadIfLost, RESTORE_DELAY);
     },
     sanctuary: (state) => scenery.show(state),
   });
