@@ -73,7 +73,7 @@ test('the vial of the marsh boss slows the dragons that stand together, and show
     const { game } = window.ryujin!;
     const flask = game['vials']['flask'];
     const from = game.stage.scene.position.clone();
-    game['vials'].cast(['okibi'], from, [from]);
+    game['vials'].cast(['okibi'], from, from);
     game['vials'].update(game.battle, 0, 0.1, 1, () => 0);
     const flying = flask.visible;
     game.restart(1, game.battle.ranks);

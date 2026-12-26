@@ -1,4 +1,4 @@
-import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemies, enemyPosition, hexKey, neighbors, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemies, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
 import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
 import * as THREE from 'three';
 import { Board } from './board.ts';
@@ -345,8 +345,7 @@ export class Game extends Board {
     const thrower = this.battle.enemies.find(({ kind }) => enemies[kind].vial);
     const target = toWorld(at);
     const center = worldToHex(target.x, target.z);
-    const cells = [center, ...neighbors(center)].map((hex) => hexToWorld(hex, this.rise(hex)));
-    this.vials.cast(splashed, (thrower && this.crowd.originOf(thrower.id)) ?? toWorld(from, HUNTER_HAND), cells);
+    this.vials.cast(splashed, (thrower && this.crowd.originOf(thrower.id)) ?? toWorld(from, HUNTER_HAND), hexToWorld(center, this.rise(center)));
   }
 
   private playAttack({ dragon, targets, at, fierce }: Extract<BattleEvent, { type: 'attack' }>): void {
