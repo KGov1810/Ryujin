@@ -1,6 +1,7 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import type { Outcome, Player, QuestLog, Ticket } from '@ryujin/server/protocol';
-import { describeCard } from '@ryujin/sim';
+import { describeCard, questIds } from '@ryujin/sim';
+import { drawingOf } from './drawings.ts';
 import { createGame, openMap, playToVictory, startCard, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -48,6 +49,12 @@ const strip = (page: Page) => page.locator('#open-quests');
 const news = (page: Page) => page.locator('#quest-news');
 const line = (page: Page, title: string) => page.locator('.quest').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 const overflowOf = (page: Page, selector: string) => page.locator(selector).evaluate((panel) => panel.scrollWidth - panel.clientWidth);
+const cutLines = (page: Page) => page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
+
+async function openEyesOf(page: Page, row: Locator): Promise<number> {
+  const doll = await drawingOf(page, await row.evaluate((part) => getComputedStyle(part, '::before').backgroundImage));
+  return doll.match(/r=.5\.8/g)?.length ?? 0;
+}
 
 const goHome = (page: Page) => page.getByRole('button', { name: 'Accueil', exact: true }).click();
 
@@ -62,6 +69,19 @@ test('Home counts the quests of the day, and the ones finished since the last vi
   await strip(page).click();
   await expect(news(page)).toBeHidden();
   expect(server.seen).toBe(1);
+});
+
+test('a lantern lights up for each quest of the day', async ({ page }) => {
+  await openAs(page);
+  const lanterns = await page.locator('#quest-pips i').evaluateAll((pips) => pips.map((pip) => getComputedStyle(pip).backgroundImage));
+  expect(await Promise.all(lanterns.map(async (image) => (await drawingOf(page, image)).includes('#e2402c')))).toEqual([false, true, false]);
+});
+
+test('a guest sees no empty sign', async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await expect(page.locator('#open-join')).toBeVisible();
+  for (const sign of ['.profile', '#open-quests']) await expect(page.locator(sign)).toBeHidden();
 });
 
 test('without network the finished quests stay announced', async ({ page }) => {
@@ -87,12 +107,49 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(page.locator('.quest')).toHaveCount(11);
 });
 
+test('a reward is drawn, and still reads as words', async ({ page }) => {
+  await openAs(page);
+  await strip(page).click();
+  const gain = line(page, 'Atteindre le niveau 20').locator('.quest-gain');
+  await expect(gain).toHaveText('+50 éclats, 1 âme');
+  await expect(line(page, 'Battre le boss de chaque biome').locator('.quest-gain')).toHaveText('+50 éclats chacun');
+  for (const unit of ['.is-shard', '.is-soul']) expect(await gain.locator(unit).evaluate((part) => getComputedStyle(part).backgroundImage), unit).toMatch(/^url/);
+});
+
+test('the doll opens its eyes as a success moves on', async ({ page }) => {
+  const done = [...quests.done, ...questIds.filter((id) => id.startsWith('souls-'))];
+  await openAs(page, { ...player, quests: { ...quests, done } });
+  await strip(page).click();
+  const eyes: number[] = [];
+  for (const title of ['Fusionner un dragon épique', 'Fusionner 10 fois des dragons rares']) eyes.push(await openEyesOf(page, line(page, title)));
+  eyes.push(await openEyesOf(page, page.locator('#quest-success .is-done')));
+  expect(eyes).toEqual([0, 1, 2]);
+});
+
+test('a player who finished everything sees every stamp', async ({ page }) => {
+  const daily = quests.daily.map((quest) => ({ ...quest, progress: quest.goal }));
+  await openAs(page, { ...player, quests: { ...quests, daily, done: [...questIds], news: quiet } });
+  await strip(page).click();
+  const counts = page.locator('.quest-count');
+  await expect(counts).toHaveText(Array.from({ length: 11 }, () => 'Terminé'));
+  const stamps = await counts.evaluateAll((parts) => parts.map((part) => getComputedStyle(part).backgroundImage));
+  expect(new Set(stamps).size).toBe(1);
+  expect(await drawingOf(page, stamps[0]!)).toContain('#c42a22');
+  expect(await page.locator('.quest').evaluateAll((rows) => rows.filter((row) => row.querySelector('.bar')!.getBoundingClientRect().left !== row.querySelector('h4')!.getBoundingClientRect().left).length)).toBe(0);
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    expect(await overflowOf(page, '#quests')).toBe(0);
+    expect(await cutLines(page), `at ${phone.width}`).toEqual([]);
+  }
+});
+
 test('everything fits on the smallest phone and sideways', async ({ page }) => {
   await openAs(page);
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
     await expect(strip(page)).toBeInViewport({ ratio: 1 });
     expect((await strip(page).boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+    expect((await strip(page).locator('b').boundingBox())!.height, `one line at ${phone.width}`).toBeLessThan(35);
     for (const name of ['Jouer', 'Entraînement', 'Mon compte']) await expect(page.getByRole('button', { name, exact: true }), `${name} at ${phone.width}`).toBeInViewport({ ratio: 1 });
     await strip(page).click();
     expect(await overflowOf(page, '#quests')).toBe(0);
