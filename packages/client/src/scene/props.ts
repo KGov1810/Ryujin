@@ -93,6 +93,11 @@ export class Sculpt {
     return this;
   }
 
+  carve(carving: Carving): this {
+    this.solids.push(carved(carving));
+    return this;
+  }
+
   build(): THREE.BufferGeometry {
     const parts = [...this.solids, ...this.foliage];
     const whole = mergeGeometries(parts);

@@ -4,15 +4,14 @@ import { seeded, V } from '../models/parts.ts';
 import type { Biome, Setting, Weather } from './biomes.ts';
 import { cloudSea, skyOf, VAPOUR } from './clouds.ts';
 import { Drops } from './drops.ts';
-import { smooth } from './ground.ts';
 import { Lightning } from './lightning.ts';
 import { paint } from './marsh.ts';
 import { breeze, kept } from './materials.ts';
-import { ball, fade, limb, mossy, Sculpt } from './props.ts';
+import { carved, limb, Sculpt } from './props.ts';
+import { stormProps } from './storm-props.ts';
 import { hexToWorld } from './units.ts';
 
-const STONE = '#a9a7d0';
-const LICHEN = '#cbd9ab';
+const STONE = '#4c566c';
 const FLAGS = ['#4f86e0', '#fbf6ea', '#e2503f', '#58b27a', '#f6c84c'] as const;
 
 const soil = `
@@ -35,14 +34,14 @@ const soil = `
   vec3 paving = uPath * mix(0.5, 1.0, smoothstep(0.0, 0.7, slab.g)) * (0.74 + 0.46 * slab.g) * (0.92 + 0.16 * broad.b);
   paving = mix(paving, paving * vec3(0.7, 0.72, 0.86), smoothstep(0.42, 0.62, away));
   vec3 land = mix(paving, grass, smoothstep(0.6, 0.66, away + (fine.r - 0.5) * 0.12)) * (1.0 - 0.6 * marks.g);
-  land += ${paint('#ffd9a0')} * 0.3 * smoothstep(0.035, 0.0, abs(brink - 0.46)) * (0.4 + 0.6 * slab.b);
+  land += ${paint('#cfe0ff')} * 0.22 * smoothstep(0.035, 0.0, abs(brink - 0.46)) * (0.4 + 0.6 * slab.b);
   if (brink > 0.46) {
     vec2 bank = vWorld.xz * 0.072 + vec2(0.4, 0.1);
     float heap = textureLod(uDetail, bank, 1.6).b;
     float turned = heap - textureLod(uDetail, bank + vec2(0.02, -0.022), 1.6).b;
     float ridges = textureLod(uDetail, vec2(vWorld.x * 0.34, vWorld.z * 0.045 + 0.2), 0.5).b;
     float down = clamp((brink - 0.5) * 2.5, 0.0, 1.0);
-    vec3 wall = mix(${paint('#4c4488')}, uRock, smoothstep(0.36, 0.66, ridges + grit * 0.22)) * mix(1.0, 0.42, down) + ${paint(VAPOUR.heart)} * 0.22 * down * down;
+    vec3 wall = mix(${paint('#2b344d')}, uRock, smoothstep(0.36, 0.66, ridges + grit * 0.22)) * mix(1.0, 0.42, down) + ${paint(VAPOUR.heart)} * 0.22 * down * down;
     vec3 cloud = mix(${paint(VAPOUR.deep)}, ${paint(VAPOUR.middle)}, smoothstep(0.36, 0.66, heap));
     cloud = mix(cloud, ${paint(VAPOUR.light)}, 0.55 * smoothstep(0.02, 0.12, turned));
     cloud = mix(cloud, ${paint(VAPOUR.gold)}, 0.5 * smoothstep(0.08, 0.14, turned) * smoothstep(0.42, 0.6, heap));
@@ -53,33 +52,19 @@ const soil = `
   diffuseColor.rgb = land;
 `;
 
-const NEEDLES = { dark: '#1f5558', light: '#93c99c' };
+const NEEDLES = ['#12302f', '#5d9484'] as const;
 
-function pad(tree: Sculpt, [x, y, z, radius]: [number, number, number, number], seed: number): Sculpt {
-  return tree
-    .add(ball(radius * 0.8, 1, 0.16, seed), { color: ({ y: up }) => new THREE.Color(NEEDLES.dark).lerp(new THREE.Color(NEEDLES.light), 0.55 * smooth(y, y + radius * 0.3, up)) }, { at: [x, y, z], scale: [1, 0.34, 0.92] })
-    .leaves(V(x, y, z), V(radius * 0.92, radius * 0.26, radius * 0.84), 17, radius * 0.4, NEEDLES.dark, NEEDLES.light, 1, seed);
-}
-
-function bentPine(): THREE.BufferGeometry {
-  const bark = { color: fade('#33263c', '#86697a', -0.1, 1) };
-  const tree = new Sculpt()
-    .add(limb([[0, -0.1, 0, 0.16], [-0.12, 0.3, 0.02, 0.11], [0.06, 0.66, 0, 0.09], [0.4, 0.92, 0.02, 0.07], [0.46, 1.28, 0, 0.05], [0.8, 1.52, 0, 0.02]], 5, 7), bark)
-    .add(limb([[0, 0.5, 0, 0.06], [-0.26, 0.76, 0.1, 0.04], [-0.46, 0.86, 0.12, 0.02]], 4, 2), bark);
-  const pads: [number, number, number, number][] = [[-0.5, 0.92, 0.14, 0.4], [0.5, 1.04, 0.36, 0.36], [0.16, 1.3, -0.24, 0.4], [0.84, 1.6, 0, 0.5]];
-  pads.forEach((at, i) => pad(tree, at, 13 + i * 6));
-  return tree.build();
-}
+const bentPine = (): THREE.BufferGeometry =>
+  new Sculpt()
+    .carve(stormProps.pine)
+    .leaves(V(0.44, 0.8, 0.36), V(0.36, 0.1, 0.24), 5, 0.17, ...NEEDLES, 1, 13)
+    .leaves(V(0.66, 1.28, -0.36), V(0.38, 0.1, 0.25), 5, 0.17, ...NEEDLES, 1, 19)
+    .leaves(V(0.02, 1.22, -0.05), V(0.34, 0.11, 0.25), 5, 0.17, ...NEEDLES, 1, 25)
+    .leaves(V(0.98, 1.46, 0), V(0.44, 0.11, 0.27), 7, 0.18, ...NEEDLES, 1, 31)
+    .build();
 
 function shrineOfFlags(): THREE.BufferGeometry {
-  const lime = { color: fade('#b9b3dc', '#fffaf0', 0, 0.5) };
-  const g = new Sculpt()
-    .add(new THREE.CylinderGeometry(0.44, 0.52, 0.16, 4), { color: mossy('#c4c1e0', LICHEN, 0.9) }, { at: [0, 0.04, 0], turn: [0, 0.4, 0] })
-    .add(new THREE.CylinderGeometry(0.36, 0.4, 0.14, 4), lime, { at: [0, 0.19, 0], turn: [0, 0.4, 0] })
-    .add(new THREE.SphereGeometry(0.28, 12, 5, 0, Math.PI * 2, 0, Math.PI * 0.55), lime, { at: [0, 0.32, 0], scale: [1, 1.1, 1] })
-    .add(new THREE.CylinderGeometry(0.285, 0.285, 0.05, 12, 1, true), { color: '#d8483a' }, { at: [0, 0.38, 0] })
-    .add(new THREE.BoxGeometry(0.17, 0.12, 0.17), { color: '#ffc545' }, { at: [0, 0.68, 0], turn: [0, 0.4, 0] })
-    .add(new THREE.ConeGeometry(0.1, 0.42, 8), { color: '#ffd05e', glow: 0.35 }, { at: [0, 0.94, 0] });
+  const g = new Sculpt().carve(stormProps.shrine);
   for (let string = 0; string < 3; string++) {
     const angle = string * 2.094 + 0.5;
     const [across, ahead] = [Math.sin(angle), Math.cos(angle)];
@@ -93,45 +78,10 @@ function shrineOfFlags(): THREE.BufferGeometry {
   return g.build();
 }
 
-function islet(): THREE.BufferGeometry {
-  const g = new Sculpt()
-    .add(limb([[0, 1.62, 0, 0.5], [0.02, 1.36, 0, 0.56], [0.06, 0.98, 0, 0.34], [0.02, 0.56, 0, 0.16], [0.06, 0.24, 0, 0.015]], 7, 6), { color: ({ x, y }) => new THREE.Color('#4d4590').lerp(new THREE.Color(STONE), smooth(0.5, 1.5, y + Math.sin(x * 9) * 0.12)) })
-    .add(ball(0.55, 1, 0.12, 5), { color: fade('#8f8cc2', '#a8d69c', 1.6, 1.7) }, { at: [0, 1.62, 0], scale: [1, 0.36, 1] });
-  return pad(g.add(limb([[0.05, 1.66, 0, 0.05], [-0.06, 1.94, 0, 0.035], [0.16, 2.14, 0, 0.02]], 4, 2), { color: '#5f4a60' }), [0.14, 2.18, 0, 0.32], 29).build();
-}
-
-const mote = (): THREE.BufferGeometry =>
+const islet = (): THREE.BufferGeometry =>
   new Sculpt()
-    .add(limb([[0, 0.94, 0, 0.02], [0, 0.88, 0, 0.2], [0.02, 0.72, 0, 0.25], [0.02, 0.5, 0, 0.13], [0.05, 0.26, 0, 0.01]], 5, 5), { color: ({ y }) => new THREE.Color('#544c98').lerp(new THREE.Color('#c3bfe6'), smooth(0.4, 0.92, y)) })
-    .build();
-
-function spire(): THREE.BufferGeometry {
-  const look = { color: ({ y }: THREE.Vector3, normal: THREE.Vector3) => new THREE.Color('#5d53a3').lerp(new THREE.Color(STONE), smooth(0, 1.1, y)).lerp(new THREE.Color(LICHEN), 0.7 * smooth(0.5, 0.9, normal.y)) };
-  return new Sculpt()
-    .add(limb([[0, -0.2, 0, 0.5], [0.05, 0.5, 0, 0.36], [0, 1.15, 0.04, 0.22], [0.08, 1.62, 0, 0.03]], 6, 5), look)
-    .add(limb([[0.5, -0.2, 0.12, 0.3], [0.52, 0.36, 0.14, 0.2], [0.56, 0.86, 0.12, 0.02]], 5, 3), look)
-    .build();
-}
-
-const cairn = (): THREE.BufferGeometry =>
-  new Sculpt()
-    .add(ball(0.5, 1, 0.34, 4), { color: mossy(STONE, LICHEN, 0.62) }, { at: [0, 0.14, 0], scale: [1, 0.8, 0.9] })
-    .add(ball(0.32, 1, 0.3, 9), { color: mossy('#bab6dc', LICHEN, 0.75) }, { at: [0.06, 0.56, 0], scale: [1.1, 0.62, 0.95], turn: [0, 1, 0.12] })
-    .add(ball(0.24, 1, 0.3, 12), { color: mossy(STONE, LICHEN, 0.7) }, { at: [0.48, 0.05, 0.24] })
-    .build();
-
-const slate = (): THREE.BufferGeometry => new Sculpt().add(ball(0.4, 1, 0.36, 21), { color: mossy(STONE, LICHEN, 0.72) }, { at: [0, 0.05, 0], scale: [1.15, 0.56, 0.82] }).build();
-
-function tussock(seed: number, dark: string, light: string, size: number): THREE.BufferGeometry {
-  const g = new Sculpt().add(ball(0.42, 1, 0.34, seed), { color: mossy(STONE, LICHEN, 0.8) }, { at: [0, 0, 0], scale: [1.15, 0.5, 0.9] });
-  for (const [x, z, turn] of [[-0.12, 0.1, -0.4], [0.14, 0.02, 0.5], [0, -0.12, 0.1]] as const) g.card(new THREE.PlaneGeometry(size, size * 0.8).translate(0, size * 0.3, 0).rotateX(-0.45).rotateY(turn).translate(x, 0.14, z), 2, dark, light);
-  return g.build();
-}
-
-const windswept = (): THREE.BufferGeometry =>
-  new Sculpt()
-    .card(new THREE.PlaneGeometry(0.5, 0.34).translate(0.06, 0.12, 0).rotateX(-0.45).rotateY(-0.35), 2, '#8f9f72', '#f1efc0')
-    .card(new THREE.PlaneGeometry(0.42, 0.28).translate(0.06, 0.1, 0).rotateX(-0.45).rotateY(0.3), 2, '#8f9f72', '#f1efc0')
+    .carve(stormProps.isle)
+    .leaves(V(0.1, 2.22, -0.02), V(0.28, 0.1, 0.21), 5, 0.14, ...NEEDLES, 1, 29)
     .build();
 
 const GLOWS = 7;
@@ -155,9 +105,9 @@ function skyLife(level: Level): THREE.Mesh {
     looksOf.push(looks[look], random());
     new THREE.Color(color).toArray(colors, colors.length);
   };
-  for (let i = 0; i < GLOWS; i++) add('glow', V(-2.4 + ((i * 5.3 + random() * 2) % 16), 0.5, -3.4 - random() * 4.2), [1.7 + random() * 0.9, 0, 0], '#8f80ff');
-  for (let i = 0; i < HAZE; i++) add('haze', V(-3 + ((i * 6.1 + random() * 2) % 18), 0.45 + random() * 0.4, i % 3 ? -2.9 - random() * 3.4 : 18.4 + random() * 1.6), [1.3 + random() * 0.9, 0, 0], '#b3a9ee');
-  for (let i = 0; i < RAIN; i++) add('rain', V(random() * 17 - 2.6, 0, -2.5 - random() * 4.5), [0.012, 0.34, 0], '#dcd8ff');
+  for (let i = 0; i < GLOWS; i++) add('glow', V(-2.4 + ((i * 5.3 + random() * 2) % 16), 0.5, -3.4 - random() * 4.2), [1.7 + random() * 0.9, 0, 0], '#86aaff');
+  for (let i = 0; i < HAZE; i++) add('haze', V(-3 + ((i * 6.1 + random() * 2) % 18), 0.45 + random() * 0.4, i % 3 ? -2.9 - random() * 3.4 : 18.4 + random() * 1.6), [1.3 + random() * 0.9, 0, 0], '#dde5f3');
+  for (let i = 0; i < RAIN; i++) add('rain', V(random() * 17 - 2.6, 0, -2.5 - random() * 4.5), [0.012, 0.34, 0], '#dbe8ff');
   for (const hex of [level.path[0]!, ...(level.detour ?? []).slice(0, 1)]) {
     const gate = hexToWorld(hex).add(V(0, 0, -0.95));
     for (const side of FLAGPOLES) {
@@ -249,31 +199,30 @@ function weather({ level, effects, crowd, rise }: Setting): Weather {
 
 export const storm: Biome = {
   id: 'storm',
-  ground: ['#7d9f8c', '#cadba6'],
-  wild: '#5b5398',
-  bloom: '#fdfbff',
-  path: '#dcdeec',
+  ground: ['#122324', '#29413e'],
+  wild: '#39455f',
+  bloom: '#7f9c98',
+  path: '#a4adbd',
   rock: STONE,
   mist: VAPOUR.mist,
   sky: VAPOUR.mist,
-  sun: { color: '#ffeccc', intensity: 2.8 },
-  shade: { sky: '#d6d6f4', ground: '#6a62a0', intensity: 1.45 },
-  crafts: { stone: '#c6c3de', moss: '#b4ba84', timber: '#352b42', lacquer: '#c63a30', roof: '#2d2f55', gold: '#ffd05e', flame: '#ffab45', magic: '#8fe9ff' },
+  sun: { color: '#f6f4fa', intensity: 4.4 },
+  shade: { sky: '#d3dcf2', ground: '#64708c', intensity: 3 },
+  crafts: { stone: '#8f9ab0', moss: '#5f8a7c', timber: '#2f2a3a', lacquer: '#c63a30', roof: '#28324c', gold: '#ffd05e', flame: '#ffab45', magic: '#8fe9ff' },
   plants: kept(() => [
     { geometry: bentPine(), share: 0 },
     { geometry: shrineOfFlags(), share: 0 },
     { geometry: islet(), share: 0.6 },
-    { geometry: spire(), share: 0.4 },
+    { geometry: carved(stormProps.spire), share: 0.4 },
   ]),
   shrubs: kept(() => [
-    { geometry: tussock(3, '#7d9a72', '#e6eeb8', 0.5), share: 0.62 },
-    { geometry: tussock(8, '#6d4fa6', '#dcb4f4', 0.42), share: 0.38 },
+    { geometry: carved(stormProps.tussock), share: 1 },
   ]),
   rocks: kept(() => [
-    { geometry: cairn(), share: 0.3 },
-    { geometry: slate(), share: 0.7 },
+    { geometry: carved(stormProps.cairn), share: 0.3 },
+    { geometry: carved(stormProps.slate), share: 0.7 },
   ]),
-  tufts: kept(() => [{ geometry: windswept(), share: 1 }]),
+  tufts: kept(() => [{ geometry: carved(stormProps.tuft), share: 1 }]),
   particle: null,
   soil: {
     name: 'storm',
@@ -281,7 +230,7 @@ export const storm: Biome = {
     relief: 0,
     gaps: 0.9,
     wild: skyOf,
-    pond: kept(mote),
+    pond: kept(() => carved(stormProps.mote)),
     stir: (level) => new THREE.Group().add(cloudSea(level), skyLife(level)),
   },
   weather,

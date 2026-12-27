@@ -1,19 +1,18 @@
 import { fromOffset } from '@ryujin/sim';
 import type { Level } from '@ryujin/sim';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeded, V } from '../models/parts.ts';
 import { SCENERY } from './backdrop.ts';
 import { createGround, noise, plazaOf, smooth } from './ground.ts';
 import type { Land } from './ground.ts';
 import { paint } from './marsh.ts';
 import { kept } from './materials.ts';
-import { ball } from './props.ts';
+import { carved } from './props.ts';
+import { stormProps } from './storm-props.ts';
 import { mistOver } from './terrain.ts';
 import { hexToWorld } from './units.ts';
 
 type Spot = [x: number, z: number];
-type Heap = [x: number, y: number, z: number, radius: number, detail: number];
 
 const BRINK = { cells: 1.12, frayed: 0.55, road: 0.92, gate: 1.7, plaza: 2.15, ledge: 0.62 };
 const RIM = 0.5;
@@ -29,12 +28,8 @@ const LOST = 0.72;
 const SMALLEST = 0.55;
 const GIRTH = 1.22;
 const OVERHANG = 0.1;
-const PLUMP = 0.82;
-const UNDERGROUND = 0;
-const BURIED = 1;
-const FOLD = { from: 1.02, to: 1.5, ground: 0.42 };
 
-export const VAPOUR = { deep: '#2b2560', middle: '#6f69b0', light: '#d6cbff', gold: '#ffd9a2', heart: '#a596ff', mist: '#625e9a' };
+export const VAPOUR = { deep: '#2c3650', middle: '#8794b0', light: '#eef3fb', gold: '#ffe9c8', heart: '#8fb4ff', mist: '#6d7a96' };
 
 const nearest = (places: readonly Spot[], x: number, z: number): number => Math.sqrt(places.reduce((least, [px, pz]) => Math.min(least, (px - x) ** 2 + (pz - z) ** 2), Infinity));
 
@@ -79,42 +74,20 @@ export function skyOf(level: Level, land: Land): (x: number, z: number) => numbe
   };
 }
 
-function dome(heaps: readonly Heap[], own: Heap, seed: number): THREE.BufferGeometry {
-  const [x, y, z, radius, detail] = own;
-  const others = heaps.filter((heap) => heap !== own);
-  const whole = ball(radius, detail, 0.05, seed).rotateY(seed).scale(1, PLUMP, 1).translate(x, y, z);
-  const [position, index] = [whole.getAttribute('position'), whole.getIndex()!];
-  const awayFrom = ([hx, hy, hz, size]: Heap, corner: number): number => Math.hypot(position.getX(corner) - hx, (position.getY(corner) - hy) / PLUMP, position.getZ(corner) - hz) / size;
-  const seen: number[] = [];
-  for (let i = 0; i < index.count; i += 3) {
-    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    const isBuried = others.some((heap) => corners.every((corner) => awayFrom(heap, corner) < BURIED));
-    if (!isBuried && corners.some((corner) => position.getY(corner) > UNDERGROUND)) seen.push(...corners);
-  }
-  const folds = Float32Array.from({ length: position.count }, (_, corner) => {
-    const open = Math.min(...others.map((heap) => smooth(FOLD.from, FOLD.to, awayFrom(heap, corner))), smooth(0, FOLD.ground, position.getY(corner)));
-    return 1 - open;
-  });
-  return whole.setIndex(seen).setAttribute('fold', new THREE.BufferAttribute(folds, 1));
-}
-
-const cumulus = kept(() => {
-  const heaps: Heap[] = [[0, 0.18, 0, 0.74, 2], [0.72, 0, 0.18, 0.5, 2], [-0.68, 0.04, 0.2, 0.54, 2], [0.1, 0, -0.62, 0.5, 1], [0.32, 0.46, 0.12, 0.42, 1]];
-  return mergeGeometries(heaps.map((heap, i) => dome(heaps, heap, i * 7 + 3)));
-});
+const cumulus = kept(() => carved(stormProps.cloud));
 
 const vertexShader = `
   attribute vec2 air;
-  attribute float fold;
+  attribute vec3 color;
   varying vec3 vWorld;
   varying vec3 vOut;
   varying vec2 vAir;
-  varying float vFold;
+  varying vec3 vTint;
   void main() {
-    vFold = fold;
+    vTint = color;
     vec4 world = instanceMatrix * vec4(position, 1.0);
     vWorld = world.xyz;
-    vOut = mat3(instanceMatrix) * normal;
+    vOut = mat3(instanceMatrix) * normalize(normal + 1.1 * normalize(position * vec3(1.0, 1.5, 1.0)));
     vAir = air;
     gl_Position = projectionMatrix * viewMatrix * world;
   }
@@ -124,7 +97,7 @@ const fragmentShader = `
   varying vec3 vWorld;
   varying vec3 vOut;
   varying vec2 vAir;
-  varying float vFold;
+  varying vec3 vTint;
 
   vec3 swell(vec3 p) {
     vec3 s = sin(p);
@@ -138,12 +111,13 @@ const fragmentShader = `
     vec3 facing = normalize(normalize(vOut) + lumps * 0.4);
     float sun = dot(facing, vec3(0.5, 0.72, -0.48));
     float high = smoothstep(-0.1, 1.2, vWorld.y);
-    float open = 1.0 - vFold;
     float rim = 1.0 - max(0.0, dot(facing, look));
-    vec3 color = mix(${paint(VAPOUR.deep)}, ${paint(VAPOUR.middle)}, open * (0.45 + 0.55 * smoothstep(-0.5, 0.6, sun)));
-    color = mix(color, ${paint(VAPOUR.light)}, open * smoothstep(0.35, 1.0, sun) * (0.35 + 0.5 * high));
-    color = mix(color, ${paint(VAPOUR.gold)}, open * smoothstep(0.15, 0.8, sun) * (0.05 + 0.95 * smoothstep(0.35, 0.75, rim)) * (0.35 + 0.65 * high));
-    color += ${paint(VAPOUR.heart)} * vFold * vFold * (0.2 + 0.85 * vAir.y);
+    float light = smoothstep(-0.45, 0.95, sun);
+    vec3 color = mix(${paint(VAPOUR.deep)}, ${paint(VAPOUR.middle)}, smoothstep(0.0, 0.45, light));
+    color = mix(color, ${paint(VAPOUR.light)}, smoothstep(0.35, 0.95, light) * (0.45 + 0.55 * high));
+    color = mix(vTint, color, 0.7);
+    color = mix(color, ${paint(VAPOUR.gold)}, 0.5 * smoothstep(0.3, 0.85, sun) * smoothstep(0.4, 0.8, rim) * high);
+    color += ${paint(VAPOUR.heart)} * 0.55 * vAir.y * smoothstep(0.4, 0.02, vTint.b);
     float veil = clamp(vAir.x - vAir.x * (1.0 - vAir.x) * 0.9 * smoothstep(0.3, 2.2, vWorld.y), 0.0, 1.0);
     gl_FragColor = vec4(mix(color, ${paint(VAPOUR.mist)}, veil), 1.0);
     #include <colorspace_fragment>
