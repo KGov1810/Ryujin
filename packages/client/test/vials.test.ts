@@ -42,18 +42,20 @@ async function createVials(rise = 0) {
 it('flies from the hand in an arc, and breaks on its target', async () => {
   const { vials, effects, flask, show, cells } = await createVials();
   const cover = vi.spyOn(effects.spreads, 'cover');
+  const emit = vi.spyOn(effects.sparks, 'emit');
+  const shards = (): number => emit.mock.calls.filter(([{ look }]) => look === 'shard').length;
   const battle = battleOf([VIAL.ticks, VIAL.ticks]);
-  vials.cast(['okibi', 'shizuku'], hand, cells);
+  vials.cast(['okibi', 'shizuku'], hand, cells[0]!);
   show(battle, 0.01);
   expect(flask.visible).toBe(true);
   expect(flask.position.distanceTo(hand)).toBeLessThan(0.8);
   show(battle, 0.2);
   expect(flask.position.y).toBeGreaterThan(hand.y + 0.5);
-  expect(cover).not.toHaveBeenCalled();
+  expect(shards()).toBe(0);
   show(battle, 0.5);
   expect(flask.visible).toBe(false);
-  expect(cover).toHaveBeenCalledOnce();
-  expect(cover.mock.calls[0]!.slice(0, 2)).toEqual(['brew', cells]);
+  expect(shards()).toBeGreaterThan(0);
+  expect(cover).not.toHaveBeenCalled();
 });
 
 it('lights the hand that throws, the flask all along its way, and the splash', async () => {
@@ -61,7 +63,7 @@ it('lights the hand that throws, the flask all along its way, and the splash', a
   const emit = vi.spyOn(effects.sparks, 'emit');
   const lights = (): THREE.Vector3[] => emit.mock.calls.splice(0).filter(([{ look }]) => look === 'sun').map(([{ at }]) => at.clone());
   const battle = battleOf([VIAL.ticks]);
-  vials.cast(['okibi'], hand, cells);
+  vials.cast(['okibi'], hand, cells[0]!);
   expect(lights().map((at) => at.distanceTo(hand))).toEqual([0]);
   for (show(battle, 0.01); flask.visible; show(battle, 0.01)) expect(lights().map((at) => at.distanceTo(flask.position))).toEqual([0]);
   const [splash] = lights();
@@ -71,7 +73,7 @@ it('lights the hand that throws, the flask all along its way, and the splash', a
 it('marks the splashed dragons once the vial breaks, and them only', async () => {
   const { vials, puddles, show, marked, cells } = await createVials();
   const battle = battleOf([VIAL.ticks, VIAL.ticks]);
-  vials.cast(['okibi', 'shizuku'], hand, cells);
+  vials.cast(['okibi', 'shizuku'], hand, cells[0]!);
   show(battle, 0.3);
   expect([marked(), puddles.count]).toEqual([[], 0]);
   show(battle, 0.4);
@@ -82,7 +84,7 @@ it('keeps the mark of a dragon that a second vial is about to hit', async () => 
   const { vials, show, marked, cells } = await createVials();
   const battle = battleOf([5, VIAL.ticks]);
   show(battle, 0.1);
-  vials.cast(['okibi', 'shizuku', 'hibana'], hand, cells);
+  vials.cast(['okibi', 'shizuku', 'hibana'], hand, cells[0]!);
   battle.dragons[2]!.dulled = VIAL.ticks;
   show(battle, 0.1);
   expect(marked()).toEqual(['okibi', 'shizuku']);
@@ -130,15 +132,15 @@ it('forgets a dragon that is taken back, even when it returns', async () => {
 
 it('leaves nothing behind when the battle restarts', async () => {
   const { vials, effects, flask, puddles, show, marked, cells } = await createVials();
-  const cover = vi.spyOn(effects.spreads, 'cover');
+  const emit = vi.spyOn(effects.sparks, 'emit');
   const battle = battleOf([VIAL.ticks, VIAL.ticks]);
   show(battle, 0.5);
-  vials.cast(['hibana'], hand, cells);
+  vials.cast(['hibana'], hand, cells[0]!);
   show(battle, 0.1);
   vials.clear();
   expect([marked(), puddles.count, flask.visible]).toEqual([[], 0, false]);
   show(battleOf(), 1);
-  expect(cover).not.toHaveBeenCalled();
+  expect(emit.mock.calls.map(([{ look }]) => look)).not.toContain('shard');
 });
 
 it('breaks at once and leaves still puddles when animations are reduced', async () => {
@@ -146,13 +148,21 @@ it('breaks at once and leaves still puddles when animations are reduced', async 
   const { vials, effects, flask, puddles, show, marked, shareOf, cells } = await createVials();
   const cover = vi.spyOn(effects.spreads, 'cover');
   const battle = battleOf([VIAL.ticks]);
-  vials.cast(['okibi'], hand, cells);
-  expect([flask.visible, cover.mock.calls.length]).toEqual([false, 1]);
+  vials.cast(['okibi'], hand, cells[0]!);
+  expect([flask.visible, cover.mock.calls.length]).toEqual([false, 0]);
   show(battle);
   expect([marked(), shareOf(0)]).toEqual([['okibi'], 1]);
   const { uTime } = (puddles.material as THREE.ShaderMaterial).uniforms;
   show(battle, 0.5);
   expect(uTime!.value).toBe(0);
+});
+
+it('leaves a gap between the puddles of two neighbours', async () => {
+  const { puddles, show, cells } = await createVials();
+  show(battleOf([VIAL.ticks, VIAL.ticks]), 1);
+  const matrix = new THREE.Matrix4();
+  const widths = [0, 1].map((slot) => (puddles.getMatrixAt(slot, matrix), matrix.elements[0]!));
+  expect(widths[0]! + widths[1]!).toBeLessThan(cells[0]!.distanceTo(cells[1]!));
 });
 
 it('is ready to be drawn before the first throw, and costs nothing until then', async () => {

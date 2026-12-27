@@ -17,17 +17,15 @@ const FLASK = 1.9;
 const FLASH_HEIGHT = 0.9;
 const TUMBLE = 9;
 const LANDING_HEIGHT = 0.5;
-const RADIUS = 1.02;
-const ON_ROCK = 0.84;
+const RADIUS = 0.82;
+const ON_ROCK = 0.7;
 const LIFT = 0.05;
 const SPILLING = 0.3;
 const DRYING = 0.5;
-const SPLASH = { reach: 2.7, width: 2.05, grow: 0.28, hold: 1.5, ebb: 0.9, fade: 1.6 };
 const DROPS = [BREW, '#f2a6ff', '#8f1fd0'] as const;
 
 interface Flight {
   dragons: readonly DragonId[];
-  cells: readonly THREE.Vector3[];
   from: THREE.Vector3;
   to: THREE.Vector3;
   age: number;
@@ -88,8 +86,9 @@ const fragmentShader = `
       p += 0.8 * vec2(sin(p.y * 1.3 + uTime * 0.7), cos(p.x * 1.1 - uTime * 0.6));
       float swirl = 0.5 + 0.25 * sin(p.x * 1.7 + p.y) + 0.25 * sin(p.y * 1.9 - p.x * 0.8 + uTime * 0.5);
       color = mix(vec3(0.38, 0.06, 0.56), vec3(0.72, 0.16, 0.94), smoothstep(0.3, 0.72, swirl));
-      color = mix(color, vec3(0.97, 0.66, 1.0), smoothstep(0.09, 0.05, body) * smoothstep(0.0, 0.03, body) * 0.9 + smoothstep(0.74, 0.8, swirl) * 0.45);
-      alpha = smoothstep(0.0, 0.025, body) * 0.88 * smoothstep(0.0, 0.3, vState.x);
+      float rim = smoothstep(0.09, 0.05, body) * smoothstep(0.0, 0.03, body);
+      color = mix(color, vec3(0.97, 0.66, 1.0), rim * 0.9 + smoothstep(0.74, 0.8, swirl) * 0.45);
+      alpha = smoothstep(0.0, 0.025, body) * mix(0.5, 0.9, rim) * smoothstep(0.0, 0.3, vState.x);
     }
     if (alpha < 0.01) discard;
     gl_FragColor = vec4(color, alpha);
@@ -128,9 +127,9 @@ export class Vials {
     return this.soaked.has(dragon);
   }
 
-  cast(dragons: readonly DragonId[], from: THREE.Vector3, cells: readonly THREE.Vector3[]): void {
+  cast(dragons: readonly DragonId[], from: THREE.Vector3, target: THREE.Vector3): void {
     this.break();
-    this.flight = { dragons, cells, from: from.clone(), to: cells[0]!.clone().setY(cells[0]!.y + LANDING_HEIGHT), age: 0 };
+    this.flight = { dragons, from: from.clone(), to: target.clone().setY(target.y + LANDING_HEIGHT), age: 0 };
     this.effects.sparks.emit({ look: 'sun', at: from, color: DROPS[1], size: 3.6, span: 0.35 });
     if (isCalm()) this.break();
   }
@@ -180,11 +179,10 @@ export class Vials {
 
   private break(): void {
     if (!this.flight) return;
-    const { cells, to } = this.flight;
+    const { to } = this.flight;
     this.flight = null;
     this.flask.visible = false;
     const { effects } = this;
-    effects.spreads.cover('brew', cells, { from: cells[0]!, ...SPLASH });
     effects.sparks.emit({ look: 'sun', at: to.clone().setY(to.y + FLASH_HEIGHT), color: DROPS[1], size: 2.8, span: 0.4 });
     effects.several(18, (share) => effects.sparks.emit({ look: 'drop', at: to, velocity: around(share * FULL_TURN, between(1.8, 3.6), between(2, 3.6)), color: pick(DROPS), size: between(0.18, 0.32), span: between(0.5, 0.8), gravity: 8 }));
     effects.several(8, (share) => effects.sparks.emit({ look: 'shard', at: to, velocity: around(share * FULL_TURN, between(1.4, 2.8), between(1.2, 3)), color: '#e4fbff', size: 0.18, span: 0.5, gravity: 6 }));
