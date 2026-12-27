@@ -9,7 +9,8 @@ import type { Insets } from './scene/camera.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
-import { HexHighlight } from './scene/highlight.ts';
+import { Glows } from './scene/glows.ts';
+import { HexHighlight, looks } from './scene/highlight.ts';
 import { modelOf, releaseDragonModels } from './scene/models.ts';
 import { isCalm } from './scene/motion.ts';
 import { Nets } from './scene/nets.ts';
@@ -59,9 +60,10 @@ export class Game extends Board {
   private readonly vials = new Vials(this.effects);
   private readonly zones = new Zones();
   private readonly views = new Map<DragonId, DragonView>();
-  private readonly free = new HexHighlight('#ffffff', 0.62, 0.86, 0.03);
-  private readonly reach = new HexHighlight('#ffd84a', 0.8, 0.92, 0.045);
-  private readonly cursor = new HexHighlight('#ffffff', 1, 0.95, 0.06);
+  private readonly glows = new Glows();
+  private readonly free = new HexHighlight(...looks.free);
+  private readonly reach = new HexHighlight(...looks.reach);
+  private readonly cursor = new HexHighlight(...looks.cursor);
   private readonly commands: Command[] = [];
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
@@ -88,7 +90,7 @@ export class Game extends Board {
     this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
     void this.effects.load();
     this.terrain = this.build(level);
-    this.arena.add(this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
+    this.arena.add(this.glows.object, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
     this.stage.renderer.compile(this.stage.scene, this.rig.camera);
@@ -129,6 +131,7 @@ export class Game extends Board {
     this.recording = [];
     this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
+    this.glows.show(this.battle, this.rise);
     this.unprepared = teamOf(ranks);
     this.dropGhostsOutside(this.unprepared);
     releaseDragonModels(this.unprepared);
@@ -318,6 +321,7 @@ export class Game extends Board {
   }
 
   private syncDragons(): void {
+    this.glows.show(this.battle, this.rise);
     for (const placed of this.battle.dragons) {
       if (this.views.has(placed.id)) continue;
       const view = new DragonView(placed.id);

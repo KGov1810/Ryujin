@@ -31,7 +31,7 @@ Un test suit le fichier qu’il vérifie. Un nouveau fichier suit le dossier où
 | `packages/sim/`, `packages/server/` | Règles, équilibre, comptes, gains |
 | `packages/client/src/` | `main.ts`, `board.ts`, `account.ts`, `session.ts`, `kept-*.ts` et `theatre/` |
 | `packages/client/src/ui/` | Fonctionnement, textes et mise en page des écrans, sauf les fichiers du design |
-| `packages/client/src/scene/` | `biomes.ts`, `camera.ts`, `highlight.ts`, `kinds.ts`, `map-sight.ts`, `motion.ts`, `pictures.ts`, `quality.ts`, `strikes.ts`, `units.ts`, `walk.ts`, `zones.ts` |
+| `packages/client/src/scene/` | `biomes.ts`, `camera.ts`, `glows.ts`, `highlight.ts`, `kinds.ts`, `map-sight.ts`, `motion.ts`, `pictures.ts`, `quality.ts`, `strikes.ts`, `units.ts`, `walk.ts`, `zones.ts` |
 | `scripts/` | Le reste |
 | `docs/*.md`, `tasks/`, `README.md`, `.github/`, configuration | Le reste du dépôt |
 
