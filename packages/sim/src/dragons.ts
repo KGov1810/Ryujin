@@ -209,7 +209,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     cooldown: 78,
     splash: 1300,
     poison: { damage: 0.7, ticks: 80, stacks: 1 },
-    power: { name: 'Peste', cost: 12, recharge: 360, damage: 20, range: 4, poison: { damage: 1, ticks: 160, stacks: 5 } },
+    power: { name: 'Peste', cost: 12, recharge: 360, damage: 20, range: 4, poison: { damage: 1, ticks: 100, stacks: 3 } },
   },
   kurogane: {
     id: 'kurogane',
@@ -217,7 +217,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rarity: 'uncommon',
     cost: 5,
     range: 1,
-    damage: 39,
+    damage: 32,
     cooldown: 34,
     around: true,
     pierces: true,

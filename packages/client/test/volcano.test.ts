@@ -50,7 +50,7 @@ async function openVolcano(on: Level = level, crowd = nobody) {
 }
 
 function enemyOf(id: number, kind: EnemyKind, change: Partial<Enemy> = {}): Enemy {
-  return { id, kind, progress: 3000, health: 1000, maxHealth: 1000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, braced: 0, barred: false, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
+  return { id, kind, progress: 3000, health: 1000, maxHealth: 1000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
 }
 
 describe.each(levels)('the lava of $id', (on) => {

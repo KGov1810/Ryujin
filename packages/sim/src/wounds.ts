@@ -12,7 +12,7 @@ export const HEALTH_UNIT = 100;
 
 const CIRCLE_DAMAGE = 125;
 const STEADY_SLOW = 25;
-export const RESISTANCE = 100;
+export const SWAYS = [100, 50] as const;
 
 function companyOf(battle: Battle, { id, hex }: PlacedDragon, range: number): number {
   const at = toPlane(hex);
@@ -76,19 +76,27 @@ export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { dama
   if (executes && isDoomed(enemy, executes)) hurt(battle, placed.id, enemy, Math.max(0, enemy.health));
 }
 
-export function brace(enemy: Enemy, ticks: number): void {
-  enemy.braced = ticks + RESISTANCE;
+export const isBraced = ({ swayed }: Enemy): boolean => swayed >= SWAYS.length;
+
+export function swayFor(enemy: Enemy, amount: number): number {
+  return Math.trunc((amount * (SWAYS[enemy.swayed] ?? 0)) / 100);
 }
 
 export function overpower(battle: Battle, placed: PlacedDragon, enemy: Enemy, power: Touch): void {
   const { slow, stun, push, ...blow } = power;
-  if (enemy.braced > 0) {
+  const { steady, dauntless } = enemies[enemy.kind];
+  const isSwayed = !dauntless && !isBraced(enemy) && Boolean(slow || stun || (push && !steady));
+  if (!isSwayed) {
     wound(battle, placed, enemy, blow);
     return;
   }
-  wound(battle, placed, enemy, power);
-  const { steady, dauntless } = enemies[enemy.kind];
-  if (!dauntless && (slow || stun || (push && !steady))) brace(enemy, Math.max(slow?.ticks ?? 0, stun ?? 0));
+  wound(battle, placed, enemy, {
+    ...blow,
+    ...(slow && { slow: { ...slow, ticks: swayFor(enemy, slow.ticks) } }),
+    ...(stun && { stun: swayFor(enemy, stun) }),
+    ...(push && { push: swayFor(enemy, push) }),
+  });
+  enemy.swayed += 1;
 }
 
 function slowDown(enemy: Enemy, percent: number, ticks: number): void {

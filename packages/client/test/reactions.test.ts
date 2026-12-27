@@ -22,7 +22,7 @@ const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull', 'c
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, braced: 0, barred: false, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
   return battle;
 }
 

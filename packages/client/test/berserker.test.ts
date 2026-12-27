@@ -1,4 +1,4 @@
-import { createBattle, enemies, forestEdge, sameRank, step } from '@ryujin/sim';
+import { createBattle, enemies, forestEdge, sameRank, step, SWAYS } from '@ryujin/sim';
 import type { Battle, DragonId, Enemy, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ beforeEach(() => {
 const camera = new THREE.PerspectiveCamera();
 
 function enemyOf(id: number, kind: EnemyKind, change: Partial<Enemy> = {}): Enemy {
-  return { id, kind, progress: 2500 + id * 60, health: 90000, maxHealth: 100000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, braced: 0, barred: false, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
+  return { id, kind, progress: 2500 + id * 60, health: 90000, maxHealth: 100000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
 }
 
 function battleOf(dragon: DragonId, crowd: Enemy[]): Battle {
@@ -49,12 +49,12 @@ describe('the cue of an enemy that resists a power', () => {
 
   it('shows over an enemy hit again while it still resists', async () => {
     const { cast } = await openCrowd();
-    expect(cast(battleOf('shizuku', [enemyOf(1, 'soldier'), enemyOf(2, 'soldier', { braced: 40 })]), 'shizuku')).toBe(1);
+    expect(cast(battleOf('shizuku', [enemyOf(1, 'soldier'), enemyOf(2, 'soldier', { swayed: SWAYS.length })]), 'shizuku')).toBe(1);
   });
 
   it('stays away from powers that only wound', async () => {
     const { cast } = await openCrowd();
-    expect(cast(battleOf('okibi', [enemyOf(1, 'berserker'), enemyOf(2, 'soldier', { braced: 40 })]), 'okibi')).toBe(0);
+    expect(cast(battleOf('okibi', [enemyOf(1, 'berserker'), enemyOf(2, 'soldier', { swayed: SWAYS.length })]), 'okibi')).toBe(0);
   });
 
   it('leaves after a moment and never comes back in the next battle', async () => {
@@ -82,7 +82,7 @@ it('shows a berserker walking through a wall that stops the others', async () =>
   battle.zones = [{ id: 1, kind: 'wall', dragon: 'ishigaki', at: enemyPosition(battle.level, battle.enemies[0]!.progress, 'path'), radius: 3000, left: 100, age: 0, every: 0, damage: 0 }];
   crowd.remember(battle);
   crowd.follow(battle, step(battle, []) ?? []);
-  expect(battle.enemies.map(({ barred }) => barred)).toEqual([true, false]);
+  expect(battle.enemies.map(({ barred }) => barred > 0)).toEqual([true, false]);
   expect(show(battle)).toBe(1);
 });
 

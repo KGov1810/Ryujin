@@ -34,5 +34,5 @@ export * from './terrains.ts';
 export * from './threats.ts';
 export * from './volcano.ts';
 export * from './world.ts';
-export { HEALTH_UNIT, RESISTANCE } from './wounds.ts';
+export { HEALTH_UNIT, isBraced, SWAYS } from './wounds.ts';
 export type { Zone } from './zones.ts';

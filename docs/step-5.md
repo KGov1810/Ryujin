@@ -25,7 +25,12 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 2. **La lave a un revers.** Quand elle passe, les dragons posés au bord du chemin arrêtent d’attaquer.
 3. **L’Apothicaire était trop facile et ne lançait pas toujours sa fiole.** Il la lance désormais à coup sûr, 4 secondes après son arrivée. Chaque nouveau boss utilise lui aussi son pouvoir à coup sûr.
 4. **Tous les boss s’essaient à l’entraînement**, avec le choix « Boss ».
-5. **Enchaîner Séisme, Déluge et Rempart rendait le jeu trop facile.** Un ennemi arrêté ou ralenti par un pouvoir résiste ensuite 5 secondes à ces effets. Les boss sont 2 fois moins ralentis. À partir de la difficulté 10, les Enragés n’y sont pas sensibles du tout.
+5. **Enchaîner Séisme, Déluge et Rempart rendait le jeu trop facile.** Un ennemi arrêté ou ralenti par un pouvoir résistait ensuite 5 secondes à ces effets. Les boss sont 2 fois moins ralentis. À partir de la difficulté 10, les Enragés n’y sont pas sensibles du tout.
+
+## Changé le 27 décembre, après ton essai
+
+1. **L’Apothicaire visait toujours le même dragon.** Il vise maintenant chaque dragon à son tour, en commençant par les groupes, et ne recommence qu’une fois tous touchés. Reprendre puis reposer un dragon ne l’attire plus.
+2. **Le combo restait trop fort.** Les 5 secondes de résistance ne servaient à rien si on espaçait ses pouvoirs. À la place, un ennemi ne subit plus que 2 effets de contrôle en tout, le second à moitié. Peste ajoute 3 doses de poison pendant 5 secondes, au lieu de 5 doses pendant 8 secondes. Kurogane attaque 18 % moins fort.
 
 ## Les événements
 

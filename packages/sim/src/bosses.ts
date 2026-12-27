@@ -38,10 +38,13 @@ export function throwNets(battle: Battle, events: BattleEvent[]): void {
   }
 }
 
-export function splashOf({ dragons: placed }: Battle, { range }: Vial): { at: Point; splashed: PlacedDragon[] } {
+export function splashOf({ dragons: placed, splashes }: Battle, { range }: Vial): { at: Point; splashed: PlacedDragon[] } {
   let best = { at: { x: 0, z: 0 }, splashed: [] as PlacedDragon[] };
-  for (const { hex } of placed) {
-    const at = toPlane(hex);
+  const countOf = ({ id }: PlacedDragon): number => splashes[id] ?? 0;
+  const fewest = Math.min(...placed.map(countOf));
+  for (const target of placed) {
+    if (countOf(target) > fewest) continue;
+    const at = toPlane(target.hex);
     const splashed = placed.filter((other) => squaredDistance(at, toPlane(other.hex)) <= squaredReach(range));
     if (splashed.length > best.splashed.length) best = { at, splashed };
   }
@@ -54,7 +57,10 @@ export function throwVials(battle: Battle, events: BattleEvent[]): void {
     if (!vial || !isDue(thrower, battle.tick, vial)) continue;
     const { at, splashed } = splashOf(battle, vial);
     if (splashed.length === 0) continue;
-    for (const placed of splashed) placed.dulled = Math.max(placed.dulled, Math.min(vial.most, vial.ticks * splashed.length));
+    for (const placed of splashed) {
+      placed.dulled = Math.max(placed.dulled, Math.min(vial.most, vial.ticks * splashed.length));
+      battle.splashes[placed.id] = (battle.splashes[placed.id] ?? 0) + 1;
+    }
     battle.stats.widestVial = Math.max(battle.stats.widestVial, splashed.length);
     battle.fingerprint = mix(battle.fingerprint, splashed.length);
     events.push({ type: 'vial', dragons: splashed.map(({ id }) => id), from: enemyPosition(battle.level, thrower.progress, thrower.route), at });

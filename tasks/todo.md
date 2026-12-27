@@ -23,7 +23,8 @@
 - [x] Tâche 8 : volcan
 - [x] Tâche 9 : ciel d'orage
 - [x] Marais revu après l'essai : peu de cases, ennemis qui sortent de l'eau, fiole lancée à coup sûr
-- [x] Combos de contrôle adoucis : résistance de 5 secondes, Enragés à partir de la difficulté 10
+- [x] Combos de contrôle adoucis : 2 effets au plus par ennemi, Enragés à partir de la difficulté 10
+- [x] Fiole de l'Apothicaire : une cible différente à chaque lancer
 - [ ] Point de contrôle : un boss de chaque biome battu sur iPhone
 
 ## Retours du joueur sur les écrans (25 décembre)

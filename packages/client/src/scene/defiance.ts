@@ -1,4 +1,4 @@
-import { dragons, enemies, livingEnemies, squaredDistance } from '@ryujin/sim';
+import { dragons, enemies, isBraced, livingEnemies, squaredDistance, SWAYS } from '@ryujin/sim';
 import type { Battle, BattleEvent, DragonId, EnemyKind, Touch } from '@ryujin/sim';
 import * as THREE from 'three';
 import { bake } from './bake.ts';
@@ -43,15 +43,15 @@ const sizeAt = (age: number): number => {
 
 const isHolding = ({ slow, stun, push }: Touch): boolean => Boolean(slow || stun || push);
 
-function isShruggedOff(dragon: DragonId, kind: EnemyKind, isBraced: boolean): boolean {
+function isShruggedOff(dragon: DragonId, kind: EnemyKind, isSpent: boolean): boolean {
   const { power } = dragons[dragon];
   const { steady, dauntless } = enemies[kind];
-  return isHolding(power) && (isBraced || dauntless) ? true : Boolean((steady || dauntless) && (power.push || power.gathers));
+  return isHolding(power) && (isSpent || dauntless) ? true : Boolean((steady || dauntless) && (power.push || power.gathers));
 }
 
 export class Defiance {
   readonly object: THREE.InstancedMesh;
-  private readonly braced = new Set<number>();
+  private readonly swayed = new Map<number, number>();
   private readonly dauntless = new Set<number>();
   private readonly resisted = new Set<number>();
   private readonly passing = new Set<number>();
@@ -64,15 +64,15 @@ export class Defiance {
   }
 
   clear(): void {
-    for (const kept of [this.braced, this.dauntless, this.resisted, this.passing, this.ages]) kept.clear();
+    for (const kept of [this.swayed, this.dauntless, this.resisted, this.passing, this.ages]) kept.clear();
   }
 
   remember({ enemies: crowd }: Battle): void {
     const alive = new Set(crowd.map(({ id }) => id));
     for (const kept of [this.ages, this.passing]) for (const id of kept.keys()) if (!alive.has(id)) kept.delete(id);
-    for (const kept of [this.braced, this.dauntless, this.resisted]) kept.clear();
-    for (const { id, kind, braced } of crowd) {
-      if (braced > 0) this.braced.add(id);
+    for (const kept of [this.swayed, this.dauntless, this.resisted]) kept.clear();
+    for (const { id, kind, swayed } of crowd) {
+      this.swayed.set(id, swayed);
       if (enemies[kind].dauntless) this.dauntless.add(id);
     }
   }
@@ -89,8 +89,9 @@ export class Defiance {
   private withstand({ enemies: crowd }: Battle, dragon: DragonId, targets: readonly number[]): void {
     for (const { id, kind } of crowd) {
       if (!targets.includes(id)) continue;
-      if (isShruggedOff(dragon, kind, this.braced.has(id))) this.flash(id);
-      else if (isHolding(dragons[dragon].power)) this.braced.add(id);
+      const swayed = this.swayed.get(id) ?? 0;
+      if (isShruggedOff(dragon, kind, swayed >= SWAYS.length)) this.flash(id);
+      else if (isHolding(dragons[dragon].power)) this.swayed.set(id, swayed + 1);
     }
   }
 
@@ -99,7 +100,7 @@ export class Defiance {
     if (walls.length === 0) return this.passing.clear();
     for (const { enemy, at } of livingEnemies(battle)) {
       const { flies, steady, dauntless } = enemies[enemy.kind];
-      const ignores = !flies && !enemy.barred && (steady || dauntless || enemy.braced > 0);
+      const ignores = !flies && !enemy.barred && (steady || dauntless || isBraced(enemy));
       if (!ignores || !walls.some((wall) => squaredDistance(wall.at, at) <= wall.radius ** 2)) this.passing.delete(enemy.id);
       else if (!this.passing.has(enemy.id)) {
         this.passing.add(enemy.id);

@@ -40,7 +40,7 @@ it('waits for an enemy who cannot move, or who is gone', () => {
   const at = toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4);
   enemy.stunTicks = 20;
   expect(walkOf(battle, enemy.id, at, 1)(1)).toEqual(at);
-  Object.assign(enemy, { stunTicks: 0, barred: true });
+  Object.assign(enemy, { stunTicks: 0, barred: 20 });
   expect(walkOf(battle, enemy.id, at, 1)(1)).toEqual(at);
   expect(walkOf(battle, 9999, at, 1)(1)).toEqual(at);
 });

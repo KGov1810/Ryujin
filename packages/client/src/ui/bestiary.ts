@@ -1,4 +1,4 @@
-import { CELL_LENGTH, dragons, fusedDragon, RESISTANCE, TICKS_PER_SECOND } from '@ryujin/sim';
+import { CELL_LENGTH, dragons, fusedDragon, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { DragonDefinition, DragonId, Rarity } from '@ryujin/sim';
 import type { Element } from './rouse.ts';
 
@@ -70,7 +70,7 @@ const abilities: Readonly<Record<DragonId, (definition: DragonDefinition) => str
 
 export const abilityOf = (dragon: DragonId, fusions = 0): string => abilities[dragon](fusedDragon(dragon, fusions));
 
-const resistance = `Ensuite, ils résistent ${RESISTANCE / TICKS_PER_SECOND} secondes à ce genre d’effet.`;
+const resistance = 'Au total, un ennemi ne subit que 2 effets de ce genre, le second à moitié.';
 
 export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> = {
   okibi: (range) => `Embrase tous les ennemis à ${cellsText(range)} ou moins.`,
@@ -80,7 +80,7 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   wakaba: () => 'Couvre de ronces les 8 cases de chemin les plus proches pendant 6 secondes.',
   hayate: (range) => `Repousse de 3 cases les ennemis à ${cellsText(range)} ou moins. ${resistance}`,
   tsurara: (range) => `Gèle les ennemis à ${cellsText(range)} ou moins pendant 3 secondes. ${resistance}`,
-  dokunuma: (range) => `Empoisonne à fond les ennemis à ${cellsText(range)} ou moins pendant 8 secondes.`,
+  dokunuma: (range) => `Ajoute 3 doses de poison aux ennemis à ${cellsText(range)} ou moins, pendant 5 secondes.`,
   kurogane: (range) => `Blesse et étourdit 1,5 seconde les ennemis à ${cellsText(range)} ou moins, puis 4 à 10 rochers leur retombent dessus. ${resistance}`,
   tsukikage: () => 'Tous tes dragons attaquent 2 fois plus vite pendant 6 secondes.',
   sango: () => 'Une vague remonte tout le chemin et frappe les ennemis au sol.',

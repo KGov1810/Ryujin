@@ -24,7 +24,7 @@ import { densestGroup, isDiving, isWalking, livingEnemies, selectTargets } from 
 import type { Candidate } from './targets.ts';
 import { soulOf } from './souls.ts';
 import type { SoulEffects, Souls } from './souls.ts';
-import { brace, hurt, isDoomed, overpower, wound } from './wounds.ts';
+import { hurt, isBraced, isDoomed, overpower, swayFor, wound } from './wounds.ts';
 import { coverRoad, grow, isInside, raiseWall, tendZones } from './zones.ts';
 import type { Zone } from './zones.ts';
 
@@ -77,8 +77,9 @@ export interface Enemy {
   poisonStacks: number;
   poisonedBy: DragonId | null;
   stunTicks: number;
-  braced: number;
-  barred: boolean;
+  swayed: number;
+  barred: number;
+  wall: number;
   shell: number;
   dropped: number;
   heldBy: DragonId | null;
@@ -156,6 +157,7 @@ export interface Battle {
   enemies: Enemy[];
   dragons: PlacedDragon[];
   returned: Returned[];
+  splashes: Partial<Record<DragonId, number>>;
   zones: Zone[];
   ghosts: Ghost[];
   volleys: Volley[];
@@ -223,6 +225,7 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     enemies: [],
     dragons: [],
     returned: [],
+    splashes: {},
     zones: [],
     ghosts: [],
     volleys: [],
@@ -403,8 +406,9 @@ function arrive(battle: Battle, id: number, { kind, route, health }: Pick<Spawn,
     poisonStacks: 0,
     poisonedBy: null,
     stunTicks: 0,
-    braced: 0,
-    barred: false,
+    swayed: 0,
+    barred: 0,
+    wall: 0,
     shell: enemies[kind].shell?.hits ?? 0,
     dropped: 0,
     heldBy: null,
@@ -463,9 +467,15 @@ function wallAt(battle: Battle, enemy: Enemy, walls: readonly Zone[]): Zone | un
 function isStopped(battle: Battle, enemy: Enemy, walls: readonly Zone[]): boolean {
   if (enemy.stunTicks > 0 || enemy.heldBy) return true;
   const wall = wallAt(battle, enemy, walls);
-  enemy.barred = wall !== undefined && (enemy.barred || enemy.braced === 0);
-  if (wall && enemy.barred && enemy.braced === 0) brace(enemy, wall.left);
-  return enemy.barred;
+  if (!wall) enemy.barred = 0;
+  else if (wall.id !== enemy.wall) {
+    enemy.wall = wall.id;
+    enemy.barred = swayFor(enemy, wall.left);
+    if (!isBraced(enemy)) enemy.swayed += 1;
+  }
+  if (enemy.barred === 0) return false;
+  enemy.barred -= 1;
+  return true;
 }
 
 function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly Barrier[]): void {
@@ -487,7 +497,6 @@ function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly 
 function sicken(battle: Battle, enemy: Enemy): void {
   if (enemy.slowTicks > 0) enemy.slowTicks -= 1;
   if (enemy.stunTicks > 0) enemy.stunTicks -= 1;
-  if (enemy.braced > 0) enemy.braced -= 1;
   if (enemy.burnTicks > 0) {
     enemy.burnTicks -= 1;
     if (enemy.burnedBy) hurt(battle, enemy.burnedBy, enemy, enemy.burnDamage);

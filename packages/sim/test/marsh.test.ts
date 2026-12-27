@@ -162,6 +162,27 @@ describe('the apothecary', () => {
     }
   });
 
+  it('aims at every dragon in turn, starting again only once each has been touched', () => {
+    const battle = huntOf(['okibi', side(9)], ['hibana', side(3)], ['shizuku', side(6)]);
+    const targets = Array.from({ length: 6 }, () => untilVial(battle).dragons[0]!);
+    expect(new Set(targets.slice(0, 3)).size).toBe(3);
+    expect(targets.slice(3)).toEqual(targets.slice(0, 3));
+  });
+
+  it('leaves a group for the dragons that it has spared so far', () => {
+    const battle = huntOf(['okibi', side(12)], ['hibana', side(5)], ['shizuku', side(6)]);
+    expect([untilVial(battle), untilVial(battle), untilVial(battle)].map(({ dragons: touched }) => touched.toSorted())).toEqual([['hibana', 'shizuku'], ['okibi'], ['hibana', 'shizuku']]);
+  });
+
+  it('is not lured by a dragon taken back and placed again', () => {
+    const battle = huntOf(['okibi', side(9)], ['hibana', side(3)]);
+    const [first] = untilVial(battle).dragons;
+    const { hex } = battle.dragons.find(({ id }) => id === first)!;
+    step(battle, [{ type: 'retreat', dragon: first! }]);
+    step(battle, [put(first!, hex)]);
+    expect(untilVial(battle).dragons).not.toContain(first);
+  });
+
   it('slows a crowd for longer, but never for more than twelve seconds', () => {
     const slowedFor = (count: number): number => {
       const team = ['okibi', 'hibana', 'shizuku', 'wakaba', 'hayate'] as const;

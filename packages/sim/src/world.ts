@@ -28,7 +28,7 @@ export interface Card {
 export type Effort = 'easy' | 'fair' | 'hard' | 'brutal';
 
 const LIVES = 20;
-const EARLY_HEALTH = [122, 146, 147, 142, 117, 120, 116];
+const EARLY_HEALTH = [122, 146, 147, 142, 119, 120, 116];
 const HEALTH = 113;
 const EARLY_EFFORT = [86, 93, 96, 98];
 const EFFORT = 100;

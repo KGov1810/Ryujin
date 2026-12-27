@@ -330,8 +330,9 @@ function whereabouts(battle: Battle, ticks: number): Candidate[] {
     if (isDiving(enemy, battle.tick + ticks)) return [];
     const { kind, route, progress, heldBy, stunTicks, slowTicks, slowPercent, barred } = enemy;
     const speed = Math.trunc((enemies[kind].speed * pace * footingOf(battle.level, progress, route)) / 10_000);
-    const steps = heldBy || barred ? 0 : Math.max(0, ticks - stunTicks);
-    const slowed = Math.min(steps, Math.max(0, slowTicks - stunTicks));
+    const halted = Math.max(stunTicks, barred);
+    const steps = heldBy ? 0 : Math.max(0, ticks - halted);
+    const slowed = Math.min(steps, Math.max(0, slowTicks - halted));
     const ahead = progress + speed * (steps - slowed) + Math.trunc((speed * (100 - slowPercent)) / 100) * slowed;
     const remaining = routeLength(battle.level, route) - ahead;
     return remaining > 0 ? [{ enemy, at: enemyPosition(battle.level, ahead, route), remaining }] : [];

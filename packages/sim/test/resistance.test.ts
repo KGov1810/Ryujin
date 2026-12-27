@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivals, describeCard, dragons, enemies, levelOf, RESISTANCE, spiral, step } from '../src/index.ts';
+import { arrivals, describeCard, dragons, enemies, isBraced, levelOf, spiral, step, SWAYS } from '../src/index.ts';
 import type { Battle, DragonId, Enemy, EnemyKind } from '../src/index.ts';
 import { advanceTo, beside, field, lostBy, put, row, wait } from './field.ts';
 
@@ -26,11 +26,12 @@ const walkOver = (battle: Battle, enemy: Enemy, ticks: number): number => {
   return enemy.progress - from;
 };
 
-describe('an enemy that a power has just stopped', () => {
+describe('an enemy that powers have already stopped twice', () => {
   it('resists the next one, but still takes its damage', () => {
     const { battle, enemy } = facing('colossus', ['tsurara', 'kurogane']);
     unleash(battle, 'tsurara');
     expect(enemy.stunTicks).toBeGreaterThan(50);
+    unleash(battle, 'tsurara');
     for (const placed of battle.dragons) placed.cooldown = 100_000;
     wait(battle, dragons.tsurara.power.stun! + 2);
     const [hurt, stunned] = [lostBy(enemy), enemy.stunTicks];
@@ -40,60 +41,71 @@ describe('an enemy that a power has just stopped', () => {
     expect(enemy.stunTicks).toBe(0);
   });
 
-  it.each(controls)('can be stopped again by %s five seconds after the effect has ended', (dragon) => {
+  it.each(controls)('feels %s in full, then half as much, then not at all', (dragon) => {
     const { battle, enemy } = facing('colossus', [dragon]);
-    const { slow, stun } = dragons[dragon].power;
-    const isTouched = (): boolean => enemy.stunTicks > 20 || enemy.slowPercent >= 80;
-    const strike = (): boolean => {
+    const { slow, stun, push } = dragons[dragon].power;
+    const effectOf = (): number => {
       for (const placed of battle.dragons) placed.cooldown = 100_000;
       Object.assign(enemy, { stunTicks: 0, slowTicks: 0, slowPercent: 0, progress: 4500 });
       unleash(battle, dragon);
-      return isTouched() || enemy.progress < 4000;
+      if (push) return Math.round(Math.max(0, 4500 - enemy.progress) / 100);
+      return slow ? enemy.slowTicks : enemy.stunTicks;
     };
-    expect(strike()).toBe(true);
-    wait(battle, (slow?.ticks ?? stun ?? 0) + RESISTANCE - 3);
-    expect(strike()).toBe(false);
-    wait(battle, 3);
-    expect(strike()).toBe(true);
+    const [first, second, third, fourth] = [effectOf(), effectOf(), effectOf(), effectOf()];
+    expect(first).toBeGreaterThanOrEqual((push ? 14 : (slow?.ticks ?? stun!)) - 1);
+    expect(Math.abs(second - first / 2)).toBeLessThanOrEqual(1);
+    expect([third, fourth]).toEqual([0, 0]);
   });
 
-  it('is stopped by a wall for as long as it stands, then walks through the next one', () => {
+  it('is stopped by a wall for as long as it stands, half as long by the next one, then walks through', () => {
     const { battle, enemy } = facing('colossus', ['ishigaki']);
     const { wall } = dragons.ishigaki.power;
-    enemy.progress = 8000;
-    unleash(battle, 'ishigaki');
-    expect(walkOver(battle, enemy, wall! - 3)).toBe(0);
-    wait(battle, 5);
-    enemy.progress = 8000;
-    unleash(battle, 'ishigaki');
-    expect(enemy.barred).toBe(false);
-    expect(enemy.progress).toBeGreaterThan(8000);
+    const stopOf = (): number => {
+      enemy.progress = 8000;
+      unleash(battle, 'ishigaki');
+      let stopped = 0;
+      while (battle.zones.length > 0) {
+        if (enemy.barred > 0) stopped += 1;
+        step(battle, []);
+      }
+      return stopped;
+    };
+    const [first, second, third] = [stopOf(), stopOf(), stopOf()];
+    expect(first).toBeGreaterThan(wall! - 4);
+    expect(Math.abs(second - wall! / 2)).toBeLessThanOrEqual(3);
+    expect(third).toBe(0);
   });
 
-  it('does not resist after a power that left it alone', () => {
+  it('counts the effects of all the dragons together', () => {
+    const { battle, enemy } = facing('colossus', ['shizuku', 'tsurara', 'kurogane']);
+    unleash(battle, 'shizuku');
+    expect(enemy.slowTicks).toBeGreaterThan(dragons.shizuku.power.slow!.ticks - 3);
+    for (const placed of battle.dragons) placed.cooldown = 100_000;
+    unleash(battle, 'tsurara');
+    expect(enemy.stunTicks).toBeGreaterThan(dragons.tsurara.power.stun! / 2 - 3);
+    expect(enemy.stunTicks).toBeLessThanOrEqual(dragons.tsurara.power.stun! / 2);
+    expect(isBraced(enemy)).toBe(true);
+    enemy.stunTicks = 0;
+    unleash(battle, 'kurogane');
+    expect(enemy.stunTicks).toBe(0);
+  });
+
+  it('counts nothing for a power that left it alone', () => {
     const { battle, enemy } = facing('huntsman', ['hayate', 'shizuku']);
     const before = enemy.progress;
     unleash(battle, 'hayate');
     expect(enemy.progress).toBeGreaterThan(before);
-    expect(enemy.braced).toBe(0);
+    expect(enemy.swayed).toBe(0);
     unleash(battle, 'shizuku');
     expect(enemy.slowPercent).toBe(dragons.shizuku.power.slow!.percent / 2);
-    expect(enemy.braced).toBeGreaterThan(RESISTANCE);
-  });
-
-  it('walks through a wall when another power has just slowed it down', () => {
-    const { battle, enemy } = facing('colossus', ['shizuku', 'ishigaki']);
-    unleash(battle, 'shizuku');
-    enemy.progress = 8000;
-    unleash(battle, 'ishigaki');
-    expect(walkOver(battle, enemy, 20)).toBeGreaterThan(0);
+    expect(enemy.swayed).toBe(1);
   });
 
   it('keeps feeling the usual attacks of the dragons', () => {
     const { battle, enemy } = facing('colossus', ['shizuku', 'tsurara']);
-    unleash(battle, 'tsurara');
+    for (let i = 0; i < SWAYS.length; i++) unleash(battle, 'tsurara');
     wait(battle, 62);
-    expect(enemy.braced).toBeGreaterThan(0);
+    expect(isBraced(enemy)).toBe(true);
     enemy.progress = 4000;
     let isStunned = false;
     for (let i = 0; i < 80; i++) {

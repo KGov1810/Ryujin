@@ -111,13 +111,15 @@ async function endBattle(page: Page, button: string, isWon: boolean): Promise<vo
 
 async function expectInside(page: Page, ...targets: Locator[]): Promise<void> {
   const { width, height } = page.viewportSize()!;
-  for (const target of targets) {
-    const box = (await target.boundingBox())!;
-    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(MIN_TAP);
-    expect(Math.min(box.x, box.y)).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width).toBeLessThanOrEqual(width);
-    expect(box.y + box.height).toBeLessThanOrEqual(height);
-  }
+  await expect(async () => {
+    for (const target of targets) {
+      const box = (await target.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(MIN_TAP);
+      expect(Math.min(box.x, box.y)).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      expect(box.y + box.height).toBeLessThanOrEqual(height);
+    }
+  }).toPass({ timeout: 5000 });
 }
 
 const overflowOf = (page: Page, selector: string): Promise<number> => page.locator(selector).evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth);

@@ -100,7 +100,7 @@ Les pouvoirs des 20 dragons sont jouables à l’entraînement.
 | Hayate | Cyclone | 10 | Repousse de 3 cases tous les ennemis à portée |
 | Hibana | Orage | 12 | Foudroie les 8 ennemis les plus avancés, partout |
 | Tsurara | Blizzard | 14 | Gèle les ennemis à 4 cases ou moins pendant 3 s |
-| Dokunuma | Peste | 12 | Empoisonne les ennemis à 4 cases ou moins pendant 8 s |
+| Dokunuma | Peste | 12 | Ajoute 3 doses de poison aux ennemis à 4 cases ou moins pendant 5 s |
 | Kurogane | Séisme | 12 | Étourdit et blesse à 3 cases ou moins, puis 4 à 10 rochers retombent 1 seconde après sur des ennemis au hasard, 2 au plus par ennemi. Sans tenir compte de l’armure |
 | Tsukikage | Éclipse | 14 | Tous les dragons attaquent 2 fois plus vite pendant 6 s |
 | Sango | Tsunami | 14 | Une vague remonte tout le chemin |
@@ -114,7 +114,7 @@ Les pouvoirs des 20 dragons sont jouables à l’entraînement.
 | Nichirin | Aurore | 30 | Un rayon balaie toute la carte |
 | Kurayami | Néant | 30 | Aspire tous les ennemis vers un même point et les blesse |
 
-Déluge, Blizzard, Séisme, Cyclone et Rempart ne s’enchaînent pas sur un même ennemi : une fois l’effet fini, il y résiste pendant 5 secondes. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
+Un ennemi ne subit que 2 fois l’effet de Déluge, Blizzard, Séisme, Cyclone et Rempart, tous confondus : la première fois en entier, la seconde à moitié. Ensuite, il y résiste jusqu’à la fin, et un bouclier doré le montre. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
 
 ## Gacha et éclats draconiques
 
@@ -218,7 +218,7 @@ La forêt est seule jusqu’à la difficulté 5. Plus loin, le monde est découp
 | Biome | Terrain | Ennemi | Boss |
 | --- | --- | --- | --- |
 | Forêt | Aucune particularité | Aucun | Le Grand Veneur : son filet immobilise un dragon, touche-le pour le libérer |
-| Marais | Peu de place : 12 à 15 cases, en îlots. Des ennemis sortent de l’eau au milieu du chemin. La vase ralentit de moitié les ennemis à pied | Porte-cage | L’Apothicaire : toutes les 7 secondes, sa fiole ralentit de 75 % un dragon pendant 4 secondes. 8 secondes s’il en touche 2, 12 s’il en touche 3 ou plus |
+| Marais | Peu de place : 12 à 15 cases, en îlots. Des ennemis sortent de l’eau au milieu du chemin. La vase ralentit de moitié les ennemis à pied | Porte-cage | L’Apothicaire : toutes les 7 secondes, sa fiole ralentit de 75 % un dragon pendant 4 secondes. 8 secondes s’il en touche 2, 12 s’il en touche 3 ou plus. Il change de cible à chaque fois |
 | Récif | La marée : toutes les 13 secondes, elle couvre le sable mouillé pendant 5 secondes. Les dragons qui y sont posés n’attaquent plus, mais leur pouvoir reste utilisable | Plongeur | Le Harponneur : toutes les 12 secondes, son harpon renvoie le dragon le plus proche dans la main, à reposer gratuitement |
 | Volcan | La lave : toutes les 15 secondes, elle descend le chemin et brûle les ennemis à pied. Les dragons posés au bord n’attaquent plus quand elle passe | Cuirassier | Le Forgeron : toutes les 10 secondes, il donne une armure de 4 coups aux ennemis proches, ou à lui-même s’il est seul |
 | Ciel d’orage | La foudre : elle frappe 4 paratonnerres chacun leur tour. Le dragon posé là attaque 2 fois plus vite pendant 8 secondes | Ballon | Le Commodore : il vole tout droit, ni Ishigaki ni les ronces ne l’arrêtent |
