@@ -9,7 +9,7 @@ import numpy as np
 from mathutils import Matrix, Vector, noise
 
 import painting
-from bosses import BRASS, G, GOLD, LEATHER, WOOD, cloth, crate, dough, exact, faceted, facing, lathe, lerp, light, meshed, metal, moved, orb, outward, pills, placed, plain, ring, spline, stalk, whiskers
+from bosses import BRASS, G, GOLD, LEATHER, WOOD, cloth, crate, dough, exact, faceted, facing, lathe, lerp, light, meshed, metal, moved, orb, outward, pills, plain, ring, spline, stalk, whiskers
 from carving import TAU, grid, mix, smooth, tone
 from painting import Painted, clouded, ease, fuzz, hashed, pair, seen
 

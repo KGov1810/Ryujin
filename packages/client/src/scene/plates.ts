@@ -27,7 +27,7 @@ const glyphs: Record<ThreatId | Biome, (pen: CanvasRenderingContext2D) => void> 
   marsh: vial,
   reef: harpoon,
   volcano: hammer,
-  storm: airship,
+  storm: junk,
   horde: (pen) => {
     for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
       pen.beginPath();
@@ -113,13 +113,21 @@ function hammer(pen: CanvasRenderingContext2D): void {
   pen.fill();
 }
 
-function airship(pen: CanvasRenderingContext2D): void {
+function junk(pen: CanvasRenderingContext2D): void {
   pen.beginPath();
-  pen.ellipse(0, -6, 20, 11, 0, 0, Math.PI * 2);
-  pen.moveTo(-9, 8);
-  pen.lineTo(9, 8);
-  pen.lineTo(6, 18);
-  pen.lineTo(-6, 18);
+  for (const [left, top, right] of [[-9, -20, 9], [-12, -12, 13], [-13, -4, 15]] as const) {
+    pen.moveTo(left, top + 1);
+    pen.lineTo(right, top - 3);
+    pen.lineTo(right + 2, top + 3);
+    pen.lineTo(left - 1, top + 6.5);
+    pen.closePath();
+  }
+  pen.moveTo(-22, 2);
+  pen.quadraticCurveTo(-13, 8, 0, 8);
+  pen.quadraticCurveTo(13, 8, 23, 0);
+  pen.quadraticCurveTo(20, 19, 9, 20);
+  pen.lineTo(-9, 20);
+  pen.quadraticCurveTo(-20, 19, -22, 2);
   pen.fill();
 }
 
