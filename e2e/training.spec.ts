@@ -3,10 +3,11 @@ import type { Player } from '@ryujin/server/protocol';
 import { buildableCells, dragonIds, dragons, hexDistance, roadCells, sameRank, soulIds, souls, trainingLevel } from '@ryujin/sim';
 import type { Biome, DragonId, Hex, Level, SoulId, Trial } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
-const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
 const newcomers = ['Ishigaki', 'Wakaba', 'Hayate', 'Tsurara', 'Dokunuma', 'Kurogane'];
 const MIN_TAP = 44;
 const NAME_MARGIN = 2;

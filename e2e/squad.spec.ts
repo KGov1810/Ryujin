@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { ErrorCode, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
 import { dragonIds, hexDistance, SANCTUARY, spiral } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openCard, openMap, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -19,6 +20,7 @@ const playerOf = (rank: number, owned: readonly DragonId[], team: DragonId[], wo
   team,
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [],
   won,

@@ -3,6 +3,7 @@ import type { Outcome, Player, StartRequest, Ticket } from '@ryujin/server/proto
 import { describeCard, isReachable, rewardFor, sameHex, spiral } from '@ryujin/sim';
 import type { DailyEvent, Hex } from '@ryujin/sim';
 import type * as THREE from 'three';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openMap, playToVictory, startCard, waitForGame } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
@@ -12,7 +13,7 @@ const open = Array.from({ length: 200 }, (_, place) => spiral(place)).filter((he
 const visited = open.find((hex) => describeCard(hex).difficulty === 6)!;
 const rained = open.find((hex) => describeCard(hex).difficulty === 4)!;
 const today: DailyEvent[] = [{ hex: visited, event: 'wanderer' }, { hex: rained, event: 'rain' }];
-const player: Player = { name: 'Kévin', rank: 6, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 6, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: today, eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
+const player: Player = { name: 'Kévin', rank: 6, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 6, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: today, quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
 
 interface Server {
   player: Player;
@@ -87,7 +88,7 @@ test('a finger on the badge of a tower chooses that tower', async ({ page }) => 
 test('a battle keeps its event, and its gains tell why they are bigger', async ({ page }) => {
   const server = await openAs(page);
   await page.route('**/finish', (route) => {
-    const outcome: Outcome = { won: true, challenge: false, event: 'wanderer', soul: false, experience: 48, shards: 60, player: { ...player, shards: 60, events: [today[1]!], won: [...player.won, [visited.q, visited.r]] } };
+    const outcome: Outcome = { won: true, challenge: false, event: 'wanderer', soul: false, quests: [], experience: 48, shards: 60, player: { ...player, shards: 60, events: [today[1]!], won: [...player.won, [visited.q, visited.r]] } };
     return route.fulfill({ json: outcome });
   });
   await badge(page, 'Boss errant').click();
@@ -106,7 +107,7 @@ test('a battle keeps its event, and its gains tell why they are bigger', async (
 test('a night of spirits gives its own odds', async ({ page }) => {
   await openAs(page, { ...player, events: [{ hex: rained, event: 'spirits' }] });
   await page.route('**/finish', (route) => {
-    const outcome: Outcome = { won: true, challenge: false, event: 'spirits', soul: false, experience: 42, shards: 12, player };
+    const outcome: Outcome = { won: true, challenge: false, event: 'spirits', soul: false, quests: [], experience: 42, shards: 12, player };
     return route.fulfill({ json: outcome });
   });
   await badge(page, 'Nuit des âmes').click();

@@ -8,7 +8,7 @@ import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
 
 export class Realm extends DurableObject<Env> {
-  private readonly players = new Players(this.ctx.storage.sql);
+  private readonly players = new Players(this.ctx.storage);
   private readonly souls = new SoulVault(this.ctx.storage, this.players);
   private readonly accounts = new Accounts(this.ctx.storage, this.players, this.env.INVITE_CODE ?? '');
   private readonly battles = new Battles(this.ctx.storage, this.players);
@@ -55,6 +55,8 @@ export class Realm extends DurableObject<Env> {
         return reply(await this.receive(request, (player, body) => this.summons.summon(player, body)));
       case 'POST /api/fusions':
         return reply(await this.receive(request, (player, body) => this.summons.fuse(player, body)));
+      case 'POST /api/quests/seen':
+        return reply(this.players.seeQuests(await this.signIn(request)));
       case 'POST /api/souls/open':
         return reply(await this.receive(request, (player, body) => this.souls.open(player, body)));
       case 'POST /api/souls/wear':

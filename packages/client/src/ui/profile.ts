@@ -6,6 +6,7 @@ import type { Account, Verdict } from '../account.ts';
 import { element, setText } from './dom.ts';
 import { disputed, explain, explainOutcome, explainRenewal } from './messages.ts';
 import { eventTexts } from './cards.ts';
+import { showSteps } from './quests.ts';
 import { chanceText } from './soul-offers.ts';
 import { formatCount } from './summon-texts.ts';
 
@@ -86,9 +87,10 @@ export class Profile {
     setText(element('gains-event'), '');
     setText(element('gains-challenge'), '');
     setText(element('gains-text'), news);
+    showSteps([]);
   }
 
-  private showGains(before: Player | null, { experience, shards, player, soul, challenge, event }: Outcome): void {
+  private showGains(before: Player | null, { experience, shards, player, soul, challenge, event, quests = [] }: Outcome): void {
     const promoted = before !== null && player.rank > before.rank;
     const start = !before || promoted ? 0 : shareOf(before);
     element('gains').hidden = false;
@@ -99,8 +101,9 @@ export class Profile {
     setText(element('gains-shards'), `+${shards}`);
     element('gains-soul').hidden = !soul;
     setText(element('gains-odds'), chanceText(event));
-    setText(element('gains-luck'), soul || experience === 0 ? '' : `Pas d’âme cette fois (${chanceText(event)}).`);
+    setText(element('gains-luck'), soul || experience === 0 || quests.some(({ souls }) => souls > 0) ? '' : `Pas d’âme cette fois (${chanceText(event)}).`);
     setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
+    showSteps(quests);
     element('gains-bar').style.setProperty('--start', String(start));
     element('gains-bar').style.setProperty('--share', String(shareOf(player)));
   }

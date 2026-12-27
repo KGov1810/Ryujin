@@ -74,6 +74,20 @@ const TABLES = `
     event TEXT NOT NULL,
     PRIMARY KEY (player, q, r)
   );
+  CREATE TABLE IF NOT EXISTS daily_quests (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    quest TEXT NOT NULL,
+    dragon TEXT,
+    goal INTEGER NOT NULL,
+    progress INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (player, quest)
+  );
+  CREATE TABLE IF NOT EXISTS done_quests (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    quest TEXT NOT NULL,
+    done_at INTEGER NOT NULL,
+    PRIMARY KEY (player, quest)
+  );
 `;
 
 const ADDED_COLUMNS = [
@@ -86,6 +100,9 @@ const ADDED_COLUMNS = [
   { table: 'players', column: 'joined_with', definition: 'TEXT' },
   { table: 'players', column: 'events_day', definition: 'INTEGER' },
   { table: 'expeditions', column: 'event', definition: 'TEXT' },
+  { table: 'players', column: 'quests_day', definition: 'INTEGER' },
+  { table: 'players', column: 'quests_news', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'players', column: 'quests_news_shards', definition: 'INTEGER NOT NULL DEFAULT 0' },
 ];
 
 export function prepareSchema(sql: SqlStorage): void {

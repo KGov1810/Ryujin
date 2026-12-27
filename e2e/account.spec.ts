@@ -1,4 +1,4 @@
-import { createGame, leaveGame, openMap, winCard } from './explorer.ts';
+import { createGame, leaveGame, openMap, savedShards, winCard } from './explorer.ts';
 import { INVITATION } from './invitation.ts';
 import { expect, test } from './test.ts';
 
@@ -15,6 +15,7 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
   await expect(page.locator('#player-experience')).toHaveText(progress);
+  const shards = await savedShards(page, 12);
 
   await page.close();
 
@@ -26,7 +27,7 @@ test('a victory is rewarded and the game follows its player to another phone', a
   await other.getByRole('button', { name: 'Retrouver ma partie' }).click();
   await expect(other.locator('#player-name')).toHaveText(name);
   await expect(other.locator('#player-experience')).toHaveText(progress);
-  await expect(other.locator('#player-shards')).toHaveText('12');
+  await expect(other.locator('#player-shards')).toHaveText(shards);
   await other.reload();
   await expect(other.locator('#player-name')).toHaveText(name);
   await otherPhone.close();
@@ -42,9 +43,10 @@ test('a victory survives a network cut and is counted by itself', async ({ page 
   await expect(page.locator('#gains-shards')).toHaveText('+12');
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByRole('button', { name: 'Accueil' }).click();
-  await expect(page.locator('#player-shards')).toHaveText('12');
+  const shards = await savedShards(page, 12);
+  await expect(page.locator('#player-shards')).toHaveText(shards);
   await page.reload();
-  await expect(page.locator('#player-shards')).toHaveText('12');
+  await expect(page.locator('#player-shards')).toHaveText(shards);
 });
 
 test('a new recovery code closes the game on the other phones', async ({ page, browser }, { retry }) => {

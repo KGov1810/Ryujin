@@ -9,6 +9,7 @@ import { explain, explainOutcome } from '../src/ui/messages.ts';
 import { CONFIRMATION_DELAY } from '../src/ui/profile.ts';
 import type { SoulPicker } from '../src/ui/soul-picker.ts';
 import { Summon } from '../src/ui/summon.ts';
+import { noQuests } from './players.ts';
 
 vi.mock('../src/ui/summon-ceremony.ts', () => ({
   Ceremony: class {
@@ -89,7 +90,7 @@ interface Server {
 }
 
 const okibi = (fusions: number, spares: number): DragonProgress => ({ id: 'okibi', rank: 1, experience: 0, fusions, spares });
-const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] });
+const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] });
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 
 let page: Part;

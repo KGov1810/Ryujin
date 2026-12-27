@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Chronicle, Draw, ErrorCode, Player, SummonRequest } from '@ryujin/server/protocol';
 import { dragonIds, dragons, rarities, recycledShards } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -27,7 +28,7 @@ interface Server {
 const serve = (part: Partial<Server> = {}): Server => ({ shards: 340, draws: [drawOf('tsurara')], chronicle: empty, isCut: false, refusal: null, requests: [], ...part });
 
 async function openSummon(page: Page, server: Server): Promise<void> {
-  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] });
+  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] });
   await page.clock.install();
   await page.route('**/api/me', (route) => route.fulfill({ json: player() }));
   await page.route('**/api/summons', (route) => {

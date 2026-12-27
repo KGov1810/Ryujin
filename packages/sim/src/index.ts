@@ -18,6 +18,7 @@ export * from './levels.ts';
 export * from './marsh.ts';
 export * from './modifiers.ts';
 export * from './progression.ts';
+export * from './quests.ts';
 export * from './reach.ts';
 export * from './reef.ts';
 export * from './reference.ts';

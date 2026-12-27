@@ -1,6 +1,6 @@
 # Ryujin : document de conception
 
-Version du 25 décembre 2026. Plan en cours : [étape 5](step-5.md).
+Version du 27 décembre 2026. Plan en cours : [étape 6](step-6.md).
 
 ## L’essentiel
 
@@ -135,9 +135,10 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 | Carte gagnée | 12 |
 | Tanière de boss gagnée | 60 |
 | Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
+| Quête unique | 25 à 300 selon la quête, 2 025 en tout |
 | Étage de tour, première victoire | 60 |
 
-En jouant 6 cartes par jour, un joueur fait environ 50 invocations le premier mois. Le premier légendaire arrive vers le 29e jour (médiane sur 3 000 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
+En jouant 6 cartes par jour, un joueur fait environ 70 invocations le premier mois. Le premier légendaire arrive vers le 20e jour (médiane sur 3 000 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
 
 ### Tout est affiché
 
@@ -248,16 +249,16 @@ Chaque jour à minuit, 2 cartes que tu peux atteindre reçoivent un événement,
 
 ## Quêtes et tutoriel
 
-Trois familles de quêtes donnent des éclats, de l’exp ou des âmes scellées. Celles qui dépendent de la chance sont dans les succès, pour ne jamais bloquer une journée.
+Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui dépendent de la chance sont dans les succès, pour ne jamais bloquer une journée. La liste complète est dans le [plan de l’étape 6](step-6.md).
 
 | Famille | Exemples | Récompense |
 | --- | --- | --- |
-| Progression | Gagner une carte de difficulté 5, battre le boss du marais | 50 à 150 éclats |
-| Progression | Atteindre le niveau 10, 20, 30… avec son personnage | 100 éclats et 1 âme scellée |
-| Quotidienne | Gagner 3 niveaux, vaincre 100 ennemis, jouer un événement | 20 éclats chacune, 20 de plus pour les 3 |
-| Succès | Fusionner 5, 10 puis 25 dragons rares | 100, 200 puis 400 éclats |
-| Succès | Fusionner 1, 3 puis 10 dragons épiques | 150, 300 puis 600 éclats |
-| Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 100, 200 puis 400 éclats |
+| Voyage | Gagner une carte de difficulté 5 à 45, battre le boss de chaque biome | 25 à 75 éclats |
+| Voyage | Atteindre le niveau 10, 20, 30… avec son personnage | 50 éclats et 1 âme scellée |
+| Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… | 20 éclats chacune, 20 de plus pour les 3 |
+| Succès | Fusionner 5, 10 puis 20 fois des dragons rares | 50, 100 puis 200 éclats |
+| Succès | Fusionner 1, 3 puis 10 fois des dragons épiques | 75, 150 puis 300 éclats |
+| Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |
 | Succès | Réussir les étages 5, 10 puis 20 des tours | 100, 200 puis 400 éclats |
 
 ### Le tutoriel

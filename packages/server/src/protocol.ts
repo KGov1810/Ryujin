@@ -1,4 +1,4 @@
-import type { DailyEvent, DragonId, EventId, Fate, Fusions, Hex, Progress, Ranks, Rarity, Recording, SoulId, Souls } from '@ryujin/sim';
+import type { DailyEvent, DailyQuest, DragonId, EventId, Fate, Feats, Fusions, Hex, Progress, Ranks, Rarity, Recording, SoulId, Souls } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -12,6 +12,25 @@ export interface OwnedSoul {
   dragon: DragonId | null;
 }
 
+export interface DailyProgress extends DailyQuest {
+  progress: number;
+}
+
+export interface QuestLog {
+  daily: DailyProgress[];
+  feats: Feats;
+  done: string[];
+  news: { count: number; shards: number };
+}
+
+export interface QuestStep {
+  id: string;
+  progress: number;
+  goal: number;
+  shards: number;
+  souls: number;
+}
+
 export interface Player extends Progress {
   name: string;
   shards: number;
@@ -21,6 +40,7 @@ export interface Player extends Progress {
   souls: OwnedSoul[];
   won: [number, number][];
   events: DailyEvent[];
+  quests: QuestLog;
   eventsEndIn: number;
 }
 
@@ -70,6 +90,7 @@ export interface Outcome {
   event: EventId | null;
   experience: number;
   shards: number;
+  quests: QuestStep[];
   player: Player;
 }
 

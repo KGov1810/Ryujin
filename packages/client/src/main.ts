@@ -4,6 +4,7 @@ import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import './ui/collection.css';
 import './ui/hoard.css';
+import './ui/quests.css';
 import './ui/soul-ceremony.css';
 import './ui/souls.css';
 import './ui/squad.css';
@@ -32,6 +33,7 @@ import { Hud } from './ui/hud.ts';
 import { explain, explainLateVerdict, warnOf } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
+import { Quests } from './ui/quests.ts';
 import { watchButtons } from './ui/rouse.ts';
 import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
@@ -53,9 +55,9 @@ interface Setup {
   souls?: Souls;
 }
 
-type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'collection' | 'squad' | 'map' | 'play' | 'result';
+type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'quests' | 'collection' | 'squad' | 'map' | 'play' | 'result';
 
-const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'hoard', 'collection', 'squad', 'result'] as const;
+const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'hoard', 'quests', 'collection', 'squad', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
 const RESTORE_DELAY = 4000;
@@ -349,6 +351,10 @@ async function boot(): Promise<void> {
   });
   element('open-summon').addEventListener('click', openSummon);
   element('open-hoard').addEventListener('click', openHoard);
+  element('open-quests').addEventListener('click', () => {
+    show('quests');
+    quests.open();
+  });
   element('open-collection').addEventListener('click', () => {
     show('collection');
     collection.open();
@@ -388,6 +394,7 @@ async function boot(): Promise<void> {
     if (account.player) squad.update(account.player);
     summon.update();
     hoard.update();
+    quests.update();
     collection.update();
     if (document.body.dataset['screen'] !== 'map') return;
     const { player } = account;
@@ -398,6 +405,7 @@ async function boot(): Promise<void> {
   const summon = new Summon(account);
   const scenery = new Scenery(summon);
   const hoard = new Hoard(account);
+  const quests = new Quests(account);
   const equipment = new Equipment(account, picker);
   const collection = new Collection(account, equipment, openSummon);
   const squad = new Squad(equipment);

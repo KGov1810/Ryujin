@@ -1,0 +1,141 @@
+# Étape 6 : les quêtes et le tutoriel
+
+Version du 27 décembre 2026, validée le même jour. Voir aussi le [document de conception](design.md).
+
+Tes victoires font avancer des quêtes, qui donnent des éclats et des âmes. Puis un nouveau joueur découvre le jeu en 5 minutes, avec une première équipe tirée au hasard.
+
+## Les 2 livraisons
+
+Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’après ton accord.
+
+1. **Les quêtes.** Elles marchent tout de suite avec ta partie actuelle. C’est terminé quand tu as fini les 3 quêtes d’une journée et reçu tes éclats.
+2. **Le tutoriel.** Il ne concerne que les nouveaux joueurs. C’est terminé quand un proche l’a fini sans ton aide.
+
+## Validé le 27 décembre 2026
+
+1. **Trois quêtes par jour, tirées parmi 8.** Le document prévoyait toujours les mêmes, dont « vaincre 100 ennemis ». Une seule carte en compte environ 200 : cette quête se finissait toute seule.
+2. **Des récompenses uniques 2 fois plus petites que prévu.** Le premier mois passe ainsi à environ 70 invocations. Avec les montants du document, ce serait 81.
+3. **Les quêtes déjà accomplies sont payées à ton arrivée.** Tes niveaux, tes boss battus, tes fusions et tes âmes ouvertes comptent.
+4. **100 éclats à la fin du tutoriel, donc un quatrième dragon.** Avec 3 dragons au hasard, 4 joueurs sur 100 perdent au moins la moitié de leurs premiers combats, et 3 sur 1 000 n’en gagnent presque aucun. Avec un quatrième dragon, ce problème disparaît.
+
+### Effet sur les invocations
+
+Joueur simulé à 6 victoires par jour, 1 500 parties par ligne.
+
+| | Après 7 jours | Après 30 jours | Après 90 jours |
+| --- | --- | --- | --- |
+| Aujourd’hui, sans quêtes | 8 | 36 | 114 |
+| Avec les quêtes du jour | 13 | 60 | 194 |
+| **Avec les quêtes uniques proposées** | **17** | **71** | **215** |
+| Avec les quêtes uniques du document | 19 | 81 | 232 |
+
+Les 59 invocations annoncées à l’étape 5 comptaient déjà les quêtes du jour.
+
+## Les quêtes du jour
+
+Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent à minuit, comme les événements. En simulation, 3 victoires suffisent à finir les trois quêtes 9 jours sur 10.
+
+| Quête | Objectif |
+| --- | --- |
+| Explorateur | Gagner 3 cartes |
+| Gardien | Vaincre 600 ennemis, 300 avant le niveau 6 |
+| Maître des pouvoirs | Utiliser 40 pouvoirs, 15 avant le niveau 6 |
+| Défi relevé | Réussir le défi d’une carte |
+| Jour de fête | Gagner une carte avec un événement |
+| Sanctuaire solide | Gagner une carte avec 15 vies ou plus |
+| Pressé | Lancer 3 vagues en avance |
+| Compagnon du jour | Gagner une carte avec un dragon tiré parmi les tiens |
+
+**Cas particuliers**
+
+- Seuls les combats gagnés comptent, car le serveur ne vérifie que ceux-là. L’écran le dit.
+- Les 3 quêtes d’une journée sont toujours différentes.
+- Une quête n’est tirée que si tu peux la finir le jour même. « Jour de fête » demande donc un événement encore disponible.
+- Un combat commencé avant minuit et fini après compte pour le nouveau jour.
+- Aucune ne dépend d’un tirage au hasard, comme une invocation ou une âme.
+
+## Les quêtes uniques
+
+| Famille | Objectif | Récompense |
+| --- | --- | --- |
+| Voyage | Finir le tutoriel, offert à ceux qui jouent déjà. Arrive avec la livraison 2 | 100 éclats |
+| Voyage | Gagner une carte de difficulté 5, 10, 20, 30, puis 45 | 25, 40, 50, 60, puis 75 éclats |
+| Voyage | Battre le boss de chaque biome | 50 éclats chacun |
+| Voyage | Atteindre le niveau 10, 20, 30, 40, 50, puis 60 | 50 éclats et 1 âme scellée à chaque fois |
+| Succès | Fusionner 5, 10, puis 20 fois des dragons rares | 50, 100, puis 200 éclats |
+| Succès | Fusionner 1, 3, puis 10 fois des dragons épiques | 75, 150, puis 300 éclats |
+| Succès | Ouvrir 10, 25, puis 50 âmes | 50, 100, puis 200 éclats |
+
+Le document demandait 25 fusions de rares. C’est impossible : 4 dragons rares et 5 fusions chacun font 20 au plus. Les succès des tours arrivent avec elles, à l’étape 7.
+
+## Les écrans des quêtes
+
+- **Accueil :** une ligne « Quêtes du jour », avec leur avancement et le nombre de quêtes finies depuis ta dernière visite.
+- **Quêtes :** celles du jour en haut, valables jusqu’à minuit, puis le voyage et les succès, chacun avec sa progression et son gain.
+- **Victoire :** les quêtes avancées par ce combat, et celles qu’il vient de finir.
+- **Gains :** ils sont ajoutés tout de suite, sans bouton à toucher. Rien ne se perd à minuit.
+
+## Le tutoriel
+
+| Moment | Ce que voit le joueur |
+| --- | --- |
+| 1. Accueil | Ryujin le salue. Il choisit son pseudo et note son code de récupération |
+| 2. Première invocation | Offerte, avec la vraie animation et les vrais taux |
+| 3. Combat guidé | Une vague de 6 soldats : poser son dragon, gagner de l’énergie, utiliser son pouvoir |
+| 4. Deux autres invocations | Offertes. Les 3 dragons sont toujours différents |
+| 5. Cadeau de fin | 100 éclats, pour invoquer lui-même son quatrième dragon |
+| 6. Première carte | Il choisit ses 3 dragons, puis joue sa première vraie carte |
+
+Les fusions, les âmes et les quêtes sont expliquées plus tard, en une phrase, la première fois qu’elles servent.
+
+**Cas particuliers**
+
+- Le combat guidé se gagne avec chacun des 20 dragons, même mal posé : 1 200 parties simulées, aucune perdue. Il donne 20 énergies au départ, assez pour Kurayami.
+- Si le joueur ferme le jeu, il reprend là où il en était, avec les mêmes dragons.
+- Un bouton « Passer » saute les explications, jamais les invocations.
+- Les joueurs actuels gardent leur partie et ne voient pas le tutoriel.
+- **Pour l’essayer toi-même :** ouvre ton lien d’invitation dans un onglet privé, puis supprime cette partie dans « Mon compte ». Elle occupe une des 10 places en attendant.
+
+## Ce que ton ami peut préparer
+
+Rien n’attend après lui : je livre une version simple, qu’il remplace quand il est prêt.
+
+1. L’écran des quêtes, dans le style des plaquettes de vœux.
+2. Un symbole par famille : quêtes du jour, voyage, succès.
+3. Ryujin qui accueille le nouveau joueur.
+
+## Choix techniques
+
+| Sujet | Choix | Pourquoi |
+| --- | --- | --- |
+| Compter les quêtes | Sur le serveur, en rejouant chaque victoire comme aujourd’hui | Personne ne peut tricher |
+| Quêtes uniques | Calculées à partir de ta sauvegarde actuelle | Ce que tu as déjà fait compte, sans nouveau compteur |
+| Paiement | Une ligne par quête payée, écrite en même temps que les éclats | Une coupure ne paie jamais deux fois, et ne perd rien |
+| Dragons du tutoriel | Tirés par le serveur et gardés avant l’animation | Fermer le jeu ne permet pas de retirer |
+| Sauvegardes | Deux tables en plus, sans toucher aux anciennes | Ta partie continue telle quelle |
+| Règles de combat | Inchangées | Aucun combat en cours n’est refusé à la mise en ligne |
+
+Le coût reste à 0 €, sans nouvelle dépendance.
+
+## Ordre des tâches
+
+| N° | Tâche | Terminée quand | Dépend de |
+| --- | --- | --- | --- |
+| 1 | Règles des quêtes et montants | Chaque quête a son test, et la simulation donne 65 à 75 invocations le premier mois | Rien |
+| 2 | Quêtes sur le serveur | Une victoire envoyée deux fois ne paie qu’une fois | 1 |
+| 3 | Écran des quêtes, accueil et victoire | Tout se lit sur un petit iPhone | 2 |
+|  | **Essai de la livraison 1** | Tu as fini les 3 quêtes d’une journée | 1 à 3 |
+| 4 | Dragons de départ tirés par le serveur | Les taux affichés sont respectés, et les 3 dragons sont différents | Rien |
+| 5 | Combat guidé et explications | Gagnable avec les 20 dragons, même mal posés | 4 |
+| 6 | Conseils au bon moment | Chacun ne s’affiche qu’une fois | 3, 5 |
+|  | **Essai de la livraison 2** | Un proche a fini le tutoriel sans aide | 4 à 6 |
+
+## Risques
+
+| Risque | Réponse |
+| --- | --- |
+| Trop d’éclats d’un coup pour ceux qui jouent déjà | Au plus 21 invocations si tout est déjà accompli, une seule fois |
+| Une quête du jour impossible pour un joueur | Le serveur vérifie avant de la tirer |
+| Le premier dragon met du temps à charger | Il se télécharge pendant l’animation d’invocation |
+| Un proche abandonne pendant le tutoriel | Il dure 5 minutes, se reprend et peut être passé |
+| Ton ami et moi modifions les mêmes fichiers | Les quêtes et le tutoriel ont leurs propres fichiers |

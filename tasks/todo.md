@@ -1,36 +1,18 @@
-# Étape 5 : les événements et les biomes
+# Étape 6 : les quêtes et le tutoriel
 
-## Livraison 1 : les événements
+## Livraison 1 : les quêtes
 
-- [x] Tâche 1 : règles des 4 événements, boss errant réglé en simulation
-- [x] Tâche 2 : 2 cartes par jour tirées par le serveur, à l'heure de Paris
-- [x] Tâche 3 : événements visibles sur la carte, dans la fiche et dans les gains
+- [x] Tâche 1 : règles et montants des quêtes, rythme mesuré en simulation
+- [x] Tâche 2 : quêtes tirées, comptées et payées par le serveur
+- [x] Tâche 3 : écran des quêtes, accueil et victoire
 
-**Vérification :** `npm test`, `npm run e2e -- events`
+**Vérification :** `npm test`, `npm run e2e -- quests`
 
-- [x] Point de contrôle : une carte avec événement gagnée sur iPhone
+- [ ] Point de contrôle : les 3 quêtes d'une journée finies sur iPhone
 
-## Livraison 2 : le marais
+## Livraison 2 : le tutoriel
 
-- [x] Tâche 4 : régions du monde et règles par biome, forêt inchangée
-- [x] Tâche 5 : vase, ennemi, terrains et boss du marais, gagnables de la difficulté 6 à 60
-- [x] Tâche 6 : décor, tours et modèles du marais, aussi fluides que la forêt
-- [ ] Point de contrôle : une carte du marais et son boss gagnés sur iPhone
-
-## Livraison 3 : récif, volcan et ciel d'orage
-
-- [x] Tâche 7 : récif
-- [x] Tâche 8 : volcan
-- [x] Tâche 9 : ciel d'orage
-- [x] Marais revu après l'essai : peu de cases, ennemis qui sortent de l'eau, fiole lancée à coup sûr
-- [x] Combos de contrôle adoucis : 2 effets au plus par ennemi, Enragés à partir de la difficulté 10
-- [x] Fiole de l'Apothicaire : une cible différente à chaque lancer
-- [ ] Point de contrôle : un boss de chaque biome battu sur iPhone
-
-## Retours du joueur sur les écrans (25 décembre)
-
-- [x] La fiche d'une carte ne s'ouvre qu'en touchant une tour, et se ferme facilement
-- [x] Les numéros sont centrés dans leur plaque
-- [x] Les tours de la carte du monde sont plus espacées
-- [x] Une seule façon de revenir en arrière : la flèche en haut à gauche
-- [x] Point de contrôle : carte moins dense et retours en arrière validés sur iPhone
+- [ ] Tâche 4 : dragons de départ tirés par le serveur
+- [ ] Tâche 5 : combat guidé et explications
+- [ ] Tâche 6 : conseils au bon moment
+- [ ] Point de contrôle : un proche a fini le tutoriel sans aide

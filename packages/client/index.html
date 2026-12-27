@@ -97,6 +97,7 @@
     <div class="bar"><i id="player-bar"></i></div>
     <div class="profile-line small"><span id="player-rank"></span><span id="player-experience"></span></div>
   </section>
+  <button id="open-quests" class="for-member quest-strip" type="button"><b>Quêtes du jour</b><i id="quest-pips" aria-hidden="true"></i><span id="quest-count"></span></button>
   <button id="open-join" class="button for-guest" type="button">Créer ma partie</button>
   <button id="open-recover" class="button plain for-guest" type="button">Retrouver ma partie</button>
   <button id="play" class="button" type="button">Jouer</button>
@@ -268,6 +269,25 @@
   <dialog id="hatching" aria-label="Ouverture" aria-describedby="hatching-words"></dialog>
 </section>
 
+<section id="quests" class="panel" hidden>
+  <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
+  <h2>Quêtes</h2>
+  <p id="quest-news" role="status"></p>
+  <section class="ledger" aria-labelledby="quest-daily-title">
+    <div class="choice"><h3 id="quest-daily-title">Du jour</h3><p>Jusqu’à minuit</p></div>
+    <p>Seuls les combats gagnés comptent.</p>
+    <ul id="quest-daily"></ul>
+  </section>
+  <section class="ledger" aria-labelledby="quest-journey-title">
+    <h3 id="quest-journey-title">Voyage</h3>
+    <ul id="quest-journey"></ul>
+  </section>
+  <section class="ledger" aria-labelledby="quest-success-title">
+    <h3 id="quest-success-title">Succès</h3>
+    <ul id="quest-success"></ul>
+  </section>
+</section>
+
 <section id="collection" class="panel" hidden>
   <div id="gallery">
     <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
@@ -360,6 +380,7 @@
     <p id="gains-event"></p>
     <p id="gains-challenge"></p>
     <p id="gains-text"></p>
+    <ul id="gains-quests"></ul>
     <div id="gains-soul" hidden>
       <img src="./souls/sealed.webp" alt="" draggable="false">
       <p><b>Une âme scellée&nbsp;!</b> <span id="gains-odds"></span></p>

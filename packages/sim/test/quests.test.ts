@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, spiral, starterIds } from '../src/index.ts';
+import type { Battle, Card, DailyId, DailyQuest, Feats } from '../src/index.ts';
+import { createRandom } from '../src/random.ts';
+
+const DAYS = 20_000;
+const veteran = { rank: 30, owned: dragonIds, hasEvent: true };
+const nobody: Feats = { reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] };
+const card = describeCard(spiral(0));
+
+function drawMany(context: Parameters<typeof drawQuests>[0], days = DAYS): DailyQuest[][] {
+  const { below } = createRandom(11);
+  return Array.from({ length: days }, () => drawQuests(context, below));
+}
+
+function fought(changes: Partial<Battle> = {}, stats: Partial<Battle['stats']> = {}): Battle {
+  const battle = createBattle(forestEdge, 1);
+  return { ...battle, status: 'won', ...changes, stats: { ...battle.stats, ...stats } };
+}
+
+const progressOf = (id: DailyId, battle: Battle, on: Card = card, quest: Partial<DailyQuest> = {}): number => progressIn({ id, goal: 1, dragon: null, ...quest }, battle, on);
+
+describe('the quests of a day', () => {
+  it('come by three, all different', () => {
+    for (const drawn of drawMany(veteran, 2000)) {
+      expect(drawn).toHaveLength(QUESTS_PER_DAY);
+      expect(new Set(drawn.map(({ id }) => id)).size).toBe(QUESTS_PER_DAY);
+    }
+  });
+
+  it('give every quest the same chance', () => {
+    const counts = new Map<DailyId, number>();
+    for (const { id } of drawMany(veteran).flat()) counts.set(id, (counts.get(id) ?? 0) + 1);
+    expect([...counts.keys()].sort()).toEqual([...dailyIds].sort());
+    for (const count of counts.values()) expect(Math.abs(count / DAYS - QUESTS_PER_DAY / dailyIds.length)).toBeLessThan(0.015);
+  });
+
+  it('never ask for an event on a day without one', () => {
+    expect(new Set(drawMany({ ...veteran, hasEvent: false }, 2000).flat().map(({ id }) => id))).toEqual(new Set(dailyIds.filter((id) => id !== 'festive')));
+  });
+
+  it('ask for a dragon the player owns, and only in the quest of the companion', () => {
+    const drawn = drawMany({ ...veteran, owned: starterIds }, 2000).flat();
+    expect(new Set(drawn.filter(({ id }) => id === 'companion').map(({ dragon }) => dragon))).toEqual(new Set(starterIds));
+    expect(new Set(drawn.filter(({ id }) => id !== 'companion').map(({ dragon }) => dragon))).toEqual(new Set([null]));
+  });
+
+  it('are shorter for a beginner', () => {
+    const goals = (rank: number): Record<string, number> => Object.fromEntries(drawMany({ ...veteran, rank }, 500).flat().map(({ id, goal }) => [id, goal]));
+    expect(goals(5)).toEqual({ explorer: 3, bulwark: 300, caster: 15, daring: 1, festive: 1, intact: 1, hasty: 3, companion: 1 });
+    expect(goals(6)).toEqual({ explorer: 3, bulwark: 600, caster: 40, daring: 1, festive: 1, intact: 1, hasty: 3, companion: 1 });
+  });
+});
+
+describe('a won battle', () => {
+  it('counts its victory, its enemies, its powers and its early waves', () => {
+    const { kills } = createBattle(forestEdge, 1);
+    const battle = fought({ kills: { ...kills, soldier: 40, swarm: 60 } }, { powers: 7, calls: 2 });
+    expect([progressOf('explorer', battle), progressOf('bulwark', battle), progressOf('caster', battle), progressOf('hasty', battle)]).toEqual([1, 100, 7, 2]);
+  });
+
+  it('counts its challenge only when it is met', () => {
+    const untouched = { ...card, challenge: 'untouched' as const };
+    expect([20, 19].map((lives) => progressOf('daring', fought({ lives }), untouched))).toEqual([1, 0]);
+  });
+
+  it('counts for the day of an event only with one', () => {
+    expect([null, 'rain' as const].map((event) => progressOf('festive', fought(), { ...card, event }))).toEqual([0, 1]);
+  });
+
+  it('counts as intact from 15 lives', () => {
+    expect([14, 15, 20].map((lives) => progressOf('intact', fought({ lives })))).toEqual([0, 1, 1]);
+  });
+
+  it('counts for the companion only when that dragon was placed', () => {
+    const battle = fought({}, { placed: ['okibi', 'hibana'] });
+    expect([progressOf('companion', battle, card, { dragon: 'okibi' }), progressOf('companion', battle, card, { dragon: 'shizuku' })]).toEqual([1, 0]);
+  });
+
+  it('counts nothing when it is lost', () => {
+    const lost = { ...fought({ lives: 20 }, { powers: 9, calls: 3, placed: ['okibi'] }), status: 'lost' as const };
+    for (const id of dailyIds) expect(progressOf(id, lost, { ...card, event: 'rain' }, { dragon: 'okibi' }), id).toBe(0);
+  });
+
+  it('agrees with a battle really played', () => {
+    const level = levelOf(card);
+    const battle = Array.from({ length: 30 }, (_, seed) => playPlan(level, seed, skilled(level, seed), true)).find(({ status }) => status === 'won')!;
+    const leaked = Object.values(battle.stats.leaks).reduce((sum, count) => sum + count, 0);
+    expect(progressOf('bulwark', battle)).toBe(battle.spawned - leaked);
+    expect(progressOf('caster', battle)).toBe(battle.stats.powers);
+  });
+});
+
+describe('the quests done once', () => {
+  it('have their own names, a goal and a reward', () => {
+    expect(new Set(questIds).size).toBe(quests.length);
+    for (const { id, goal, shards } of quests) expect(goal > 0 && shards > 0, id).toBe(true);
+  });
+
+  it('pay 2 025 shards and 6 sealed souls in all', () => {
+    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(2025);
+    expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(6);
+  });
+
+  it('ask for more each time, and pay more or the same', () => {
+    for (const kind of ['reach', 'rank', 'rare', 'epic', 'souls'] as const) {
+      const steps = quests.filter((quest) => quest.kind === kind);
+      expect(steps.length).toBeGreaterThan(2);
+      for (const [i, step] of steps.slice(1).entries()) expect(step.goal > steps[i]!.goal && step.shards >= steps[i]!.shards, step.id).toBe(true);
+    }
+  });
+
+  it('never ask for more fusions than the dragons allow', () => {
+    for (const rarity of ['rare', 'epic'] as const) {
+      const most = dragonIds.filter((id) => dragons[id].rarity === rarity).length * MAX_FUSIONS;
+      expect(Math.max(...quests.filter(({ kind }) => kind === rarity).map(({ goal }) => goal))).toBeLessThanOrEqual(most);
+    }
+  });
+
+  it('are done at their goal, not before', () => {
+    const [first] = quests.filter(({ kind }) => kind === 'reach');
+    expect([4, 5, 9].map((reach) => isDone(first!, { ...nobody, reach }))).toEqual([false, true, true]);
+    expect([4, 5, 9].map((reach) => reached(first!, { ...nobody, reach }))).toEqual([4, 5, 5]);
+  });
+
+  it('ask for the boss of every biome', () => {
+    const bosses = quests.filter(({ kind }) => kind === 'boss');
+    expect(bosses.map(({ biome }) => biome)).toEqual(['forest', 'marsh', 'reef', 'volcano', 'storm']);
+    expect(bosses.filter((quest) => isDone(quest, { ...nobody, bosses: ['marsh'] })).map(({ id }) => id)).toEqual(['boss-marsh']);
+  });
+
+  it('leave a new player with everything to do', () => {
+    expect(quests.filter((quest) => isDone(quest, nobody))).toEqual([]);
+  });
+});
+
+it('pays 80 shards for a full day', () => {
+  expect([0, 1, 2, 3].map(questShards)).toEqual([0, 20, 40, 80]);
+});

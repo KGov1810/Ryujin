@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { careful, describeCard, levelOf, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
+import { careful, describeCard, levelOf, questIds, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
 import type { EventId, Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import { createTestHarness } from 'wrangler';
@@ -66,7 +66,7 @@ export async function callSlowly(path: string, cookie: string, body: unknown, me
 
 export async function join(name: string, invite = INVITE, id?: string): Promise<Answer<Welcome>> {
   const answer = await call<Welcome>('/api/join', { body: { name, invite, id } });
-  await query('DELETE FROM events');
+  await query('DELETE FROM events; DELETE FROM daily_quests; INSERT OR IGNORE INTO done_quests SELECT players.id, value, 0 FROM players, json_each(?)', JSON.stringify(questIds));
   return answer;
 }
 

@@ -3,6 +3,7 @@ import type { DragonId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { expect, it } from 'vitest';
 import { costWarning, emptyWarning, isAllowed, keptTeam, nextPlace, withDragon } from '../src/ui/squad.ts';
+import { noQuests } from './players.ts';
 
 const owned = (id: DragonId, rank = 1): DragonProgress => ({ id, rank, experience: 0, fusions: 0, spares: 0 });
 
@@ -15,6 +16,7 @@ const player = (part: Partial<Player> = {}): Player => ({
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [],
   won: [],

@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Draw, Player } from '@ryujin/server/protocol';
 import { dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
@@ -15,7 +16,7 @@ const drawOf = (dragon: DragonId): Draw => ({ dragon, fate: 'new', at: Date.now(
 const ten = Array.from({ length: 10 }, () => drawOf('okibi'));
 
 async function visit(page: Page, draws: Draw[]): Promise<void> {
-  const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 5340, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+  const player: Player = { name: 'Élève', rank: 7, experience: 0, shards: 5340, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.route('**/api/summons', (route) => route.fulfill({ json: route.request().method() === 'GET' ? { total: 0, byRarity: { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 }, last: [] } : { player, draws } }));
   await page.goto('/?debug&drawing=page');

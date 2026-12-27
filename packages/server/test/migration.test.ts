@@ -52,11 +52,13 @@ const FIRST_ONLINE_SCHEMA = `
   );
 `;
 
-const PARENTS_LAST = ['draws', 'events', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
+const PARENTS_LAST = ['daily_quests', 'done_quests', 'draws', 'events', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
 const DRAWN = { hex: { q: expect.any(Number), r: expect.any(Number) }, event: expect.any(String) };
-const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], eventsEndIn: 0 };
+const ASKED = { id: expect.any(String), dragon: expect.toBeOneOf([null, ...starterIds]), goal: expect.any(Number), progress: 0 };
+const QUESTS = { daily: [ASKED, ASKED, ASKED], feats: { reach: 1, rank: 7, rare: 0, epic: 0, souls: 0, bosses: [] }, done: [], news: { count: 0, shards: 0 } };
+const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], quests: QUESTS, eventsEndIn: 0 };
 const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {}, event: null };
-const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'", 'players ADD COLUMN events_day INTEGER', 'expeditions ADD COLUMN event TEXT'];
+const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'", 'players ADD COLUMN events_day INTEGER', 'expeditions ADD COLUMN event TEXT', 'players ADD COLUMN quests_day INTEGER', 'players ADD COLUMN quests_news INTEGER NOT NULL DEFAULT 0', 'players ADD COLUMN quests_news_shards INTEGER NOT NULL DEFAULT 0'];
 const columnsOf = async (table: string) => (await query<{ name: string }>('SELECT name FROM pragma_table_info(?)', table)).map(({ name }) => name);
 
 async function goBackToTheFirstSchema(): Promise<void> {
@@ -80,7 +82,7 @@ describe('an update of the game', () => {
     expect(await columnsOf('players')).not.toContain('team');
     expect(await columnsOf('dragons')).not.toContain('spares');
     expect(await columnsOf('expeditions')).not.toContain('fusions');
-    for (const table of ['draws', 'souls', 'events']) expect(await columnsOf(table), table).toEqual([]);
+    for (const table of ['draws', 'souls', 'events', 'daily_quests', 'done_quests']) expect(await columnsOf(table), table).toEqual([]);
     await restartRealm();
     const { body: kept } = await me(cookie);
     expect(kept).toEqual(KEPT);
@@ -89,7 +91,7 @@ describe('an update of the game', () => {
     expect((await call('/api/recover', { body: { code: body.recovery } })).body).toEqual(kept);
   });
 
-  it.each([1, 2, 3, 4, 5, 6, 7])('finishes an update stopped after %i new columns', async (count) => {
+  it.each(NEW_COLUMNS.map((_, i) => i + 1))('finishes an update stopped after %i new columns', async (count) => {
     const { cookie } = await join('Hana');
     await goBackToTheFirstSchema();
     for (const column of NEW_COLUMNS.slice(0, count)) await query(`ALTER TABLE ${column}`);
@@ -111,6 +113,8 @@ describe('an update of the game', () => {
     const { cookie } = await join('Hana');
     await goBackToTheFirstSchema();
     await restartRealm();
+    await me(cookie);
+    await query('DELETE FROM daily_quests');
     const { status, body } = await finishBattle(cookie, 'before', winningRecording(BEFORE));
     expect(status).toBe(200);
     expect(body).toMatchObject({ won: true, shards: 12, event: null, player: { shards: 262 } });

@@ -1,0 +1,149 @@
+import type { Page } from '@playwright/test';
+import type { Outcome, Player, QuestLog, Ticket } from '@ryujin/server/protocol';
+import { describeCard } from '@ryujin/sim';
+import { createGame, openMap, playToVictory, startCard, waitForGame, winCard } from './explorer.ts';
+import { expect, test } from './test.ts';
+
+const SMALL = { width: 320, height: 568 };
+const PHONES = [SMALL, { width: 393, height: 852 }, { width: 852, height: 393 }];
+const MIN_TAP = 44;
+const team = ['okibi', 'shizuku', 'hibana'] as const;
+const quests: QuestLog = {
+  daily: [
+    { id: 'caster', dragon: null, goal: 40, progress: 17 },
+    { id: 'companion', dragon: 'tsukikage', goal: 1, progress: 1 },
+    { id: 'bulwark', dragon: null, goal: 600, progress: 389 },
+  ],
+  feats: { reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] },
+  done: ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'],
+  news: { count: 8, shards: 335 },
+};
+const player: Player = { name: 'Kévin', rank: 17, experience: 20, shards: 1240, dragons: team.map((id) => ({ id, rank: 17, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests, eventsEndIn: 3_600_000, souls: [], won: [] };
+
+interface Server {
+  player: Player;
+  seen: number;
+  isCut: boolean;
+}
+
+const quiet = { count: 0, shards: 0 };
+
+async function openAs(page: Page, me: Player = player, isCut = false): Promise<Server> {
+  const server: Server = { player: me, seen: 0, isCut };
+  await page.route('**/api/me', (route) => route.fulfill({ json: server.player }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/quests/seen', (route) => {
+    server.seen += 1;
+    if (server.isCut) return route.abort();
+    server.player = { ...server.player, quests: { ...server.player.quests, news: quiet } };
+    return route.fulfill({ json: server.player });
+  });
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await expect(page.locator('#player-name')).toHaveText(server.player.name);
+  return server;
+}
+
+const strip = (page: Page) => page.locator('#open-quests');
+const news = (page: Page) => page.locator('#quest-news');
+const line = (page: Page, title: string) => page.locator('.quest').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
+const overflowOf = (page: Page, selector: string) => page.locator(selector).evaluate((panel) => panel.scrollWidth - panel.clientWidth);
+
+const goHome = (page: Page) => page.getByRole('button', { name: 'Accueil', exact: true }).click();
+
+test('Home counts the quests of the day, and the ones finished since the last visit', async ({ page }) => {
+  const server = await openAs(page);
+  await expect(strip(page)).toHaveAccessibleName('Quêtes du jour, 1 sur 3, 8 finies depuis ta dernière visite');
+  await strip(page).click();
+  await expect(news(page)).toHaveText('8 quêtes finies : +335 éclats !');
+  await expect.poll(() => server.seen).toBe(1);
+  await goHome(page);
+  await expect(strip(page)).toHaveAccessibleName('Quêtes du jour, 1 sur 3');
+  await strip(page).click();
+  await expect(news(page)).toBeHidden();
+  expect(server.seen).toBe(1);
+});
+
+test('without network the finished quests stay announced', async ({ page }) => {
+  const server = await openAs(page, { ...player, quests: { ...quests, news: { count: 1, shards: 20 } } }, true);
+  await strip(page).click();
+  await expect(news(page)).toHaveText('Une quête finie : +20 éclats !');
+  await expect.poll(() => server.seen).toBe(1);
+  await goHome(page);
+  await expect(strip(page)).toHaveAccessibleName('Quêtes du jour, 1 sur 3, 1 finie depuis ta dernière visite');
+});
+
+test('the page shows what to do, how far it is and what it gives', async ({ page }) => {
+  await openAs(page);
+  await strip(page).click();
+  await expect(line(page, 'Maître des pouvoirs')).toContainText('Utiliser 40 pouvoirs');
+  await expect(line(page, 'Maître des pouvoirs')).toContainText('17 sur 40');
+  await expect(line(page, 'Compagnon du jour')).toContainText('Gagner une carte en posant Tsukikage');
+  await expect(line(page, 'Compagnon du jour')).toContainText('Terminé');
+  await expect(line(page, 'Les 3 quêtes du jour')).toContainText('1 sur 3');
+  await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
+  await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et le Commodore.');
+  await expect(page.locator('.quest')).toHaveCount(10);
+});
+
+test('everything fits on the smallest phone and sideways', async ({ page }) => {
+  await openAs(page);
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    await expect(strip(page)).toBeInViewport({ ratio: 1 });
+    expect((await strip(page).boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+    for (const name of ['Jouer', 'Entraînement', 'Mon compte']) await expect(page.getByRole('button', { name, exact: true }), `${name} at ${phone.width}`).toBeInViewport({ ratio: 1 });
+    await strip(page).click();
+    expect(await overflowOf(page, '#quests')).toBe(0);
+    const cut = await page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
+    expect(cut, `at ${phone.width}`).toEqual([]);
+    await goHome(page);
+  }
+});
+
+test('the victory shows the quests it finished, then the ones it moved', async ({ page }) => {
+  await openAs(page, { ...player, quests: { ...quests, news: quiet } });
+  const hex = { q: 1, r: 0 };
+  const ticket: Ticket = { id: 'battle-1', seed: 7, hex, event: null, ranks: { okibi: 17, shizuku: 17, hibana: 17 }, fusions: {}, souls: {} };
+  const outcome: Outcome = {
+    won: true,
+    challenge: true,
+    event: null,
+    soul: true,
+    experience: 48,
+    shards: 12,
+    quests: [
+      { id: 'companion', progress: 1, goal: 1, shards: 20, souls: 0 },
+      { id: 'explorer', progress: 2, goal: 3, shards: 0, souls: 0 },
+      { id: 'bulwark', progress: 389, goal: 600, shards: 0, souls: 0 },
+      { id: 'rank-20', progress: 20, goal: 20, shards: 50, souls: 1 },
+    ],
+    player: { ...player, rank: 20, won: [[1, 0]] },
+  };
+  await page.route('**/api/battles', (route) => route.fulfill({ status: 201, json: ticket }));
+  await page.route('**/api/battles/*/finish', (route) => route.fulfill({ json: outcome }));
+  await openMap(page);
+  await startCard(page);
+  await playToVictory(page, { ticket, card: describeCard(hex) });
+  await expect(page.locator('#gains-quests li')).toHaveText(['Compagnon du jour+20 éclats', 'Niveau 20 atteint+50 éclats, 1 âme', 'Explorateur 2/3 · Gardien 389/600']);
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    expect(await overflowOf(page, '#result')).toBe(0);
+    await page.locator('#replay').scrollIntoViewIfNeeded();
+    await expect(page.locator('#replay')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('a real victory moves the quests of a real game', async ({ page }) => {
+  await createGame(page, `Quêtes ${Date.now() % 1e6}`);
+  await expect(page.locator('#quest-pips i')).toHaveCount(3);
+  await openMap(page);
+  await winCard(page);
+  await expect(page.locator('#gains')).toHaveAttribute('data-state', 'ready');
+  const { quests: log } = (await (await page.request.get('/api/me')).json()) as Player;
+  expect(log.daily).toHaveLength(3);
+  expect(log.feats).toMatchObject({ reach: 1, rank: 1 });
+  const finished = log.daily.filter(({ progress, goal }) => progress === goal).length;
+  const isMoving = log.daily.some(({ progress, goal }) => progress > 0 && progress < goal);
+  await expect(page.locator('#gains-quests li')).toHaveCount(finished + Number(finished === 3) + Number(isMoving));
+});

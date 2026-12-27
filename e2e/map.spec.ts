@@ -1,5 +1,5 @@
 import { neighbors, SANCTUARY } from '@ryujin/sim';
-import { createGame, openCard, openMap, startCard, tapPlace, winCard } from './explorer.ts';
+import { createGame, openCard, openMap, savedShards, startCard, tapPlace, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 test('a won map opens its neighbors and cannot be played again', async ({ page }, { retry }) => {
@@ -32,7 +32,7 @@ test('the terrain changes from one won map to the next', async ({ page }, { retr
     await expect(page.locator('#gains')).toHaveAttribute('data-state', 'ready');
     await expect(page.locator('#gains-shards')).toHaveText('+12');
     await page.getByRole('button', { name: 'Continuer' }).click();
-    await expect(page.locator('#map-shards')).toHaveText(String(12 * i));
+    await expect(page.locator('#map-shards')).toHaveText(await savedShards(page, 12 * i));
   }
 });
 

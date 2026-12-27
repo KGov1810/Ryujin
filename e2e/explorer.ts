@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import type { FusionRequest, Outcome, Player, StartRequest, SummonRequest, Ticket } from '@ryujin/server/protocol';
-import { describeCard, hexDistance, isReachable, levelOf, recordPlan, RULES, sameHex, skilled, spiral, teamOf } from '@ryujin/sim';
+import { DAILY_SHARDS, describeCard, hexDistance, isReachable, levelOf, recordPlan, RULES, sameHex, skilled, spiral, teamOf } from '@ryujin/sim';
 import type { Card, Hex, Recording } from '@ryujin/sim';
 import { INVITATION } from './invitation.ts';
 
@@ -100,6 +100,12 @@ export async function winAlone(page: Page, player: Player): Promise<Player> {
   const outcome = await ask<Outcome>(page, `battles/${ticket.id}/finish`, { rules: RULES, recording: winningRecording(describeCard(ticket.hex), ticket) });
   expect(outcome.won).toBe(true);
   return outcome.player;
+}
+
+export async function savedShards(page: Page, fromCards: number): Promise<string> {
+  const { shards } = await ask<Player>(page, 'me');
+  expect((shards - fromCards) % DAILY_SHARDS).toBe(0);
+  return String(shards);
 }
 
 export async function saveShards(page: Page, amount: number): Promise<Player> {

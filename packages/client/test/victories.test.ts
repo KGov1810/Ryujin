@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Account, RECONNECTION_DELAY, ServerError } from '../src/account.ts';
 import type { Verdict } from '../src/account.ts';
 import { explainLateVerdict, explainOutcome, explainRenewal } from '../src/ui/messages.ts';
+import { noQuests } from './players.ts';
 
 const KEY = 'ryujin.pending';
-const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [] };
-const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, experience: 33, shards: 12, player: { ...player, shards: 12 } };
+const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, quests: [], experience: 33, shards: 12, player: { ...player, shards: 12 } };
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 
 let storage: Map<string, string>;

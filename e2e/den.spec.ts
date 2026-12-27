@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Friend, Player } from '@ryujin/server/protocol';
 import { canPlace, createBattle, describeCard, fromOffset, hexDistance, levelOf, neighbors, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Card, Hex } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openMap, tapPlace, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -42,6 +43,7 @@ const explorer: Player = {
   team: ['okibi'],
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [],
   won: wayTo(den.hex).map(({ q, r }) => [q, r]),

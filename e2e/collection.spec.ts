@@ -2,6 +2,7 @@ import type { Page, Route } from '@playwright/test';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { dragonIds, dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -20,6 +21,7 @@ const player: Player = {
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [],
   won: [],

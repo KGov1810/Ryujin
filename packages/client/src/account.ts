@@ -146,6 +146,12 @@ export class Account {
     this.welcome(await call<Player>('POST', 'souls/recycle', request));
   }
 
+  async seeQuests(): Promise<void> {
+    const known = this.player;
+    const player = await call<Player>('POST', 'quests/seen').catch(() => null);
+    if (player && this.player === known) this.welcome(player);
+  }
+
   chronicle(): Promise<Chronicle> {
     return call<Chronicle>('GET', 'summons');
   }

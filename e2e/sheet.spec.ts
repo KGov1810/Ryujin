@@ -2,12 +2,13 @@ import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { describeCard, hexDistance, isReachable, neighbors, sameHex, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const won: Hex[] = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 0, r: 1 }];
-const player: Player = { name: 'Kévin', rank: 3, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
+const player: Player = { name: 'Kévin', rank: 3, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
 const tower = { q: 1, r: 1 };
 const next = { q: 2, r: -1 };
 const sheet = (page: Page) => page.locator('#sheet');

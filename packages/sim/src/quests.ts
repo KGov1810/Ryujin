@@ -1,0 +1,106 @@
+import type { Battle } from './battle.ts';
+import { biomeRules } from './biomes.ts';
+import { isChallengeWon } from './challenges.ts';
+import type { DragonId } from './dragons.ts';
+import type { Below } from './gacha.ts';
+import type { Biome } from './levels.ts';
+import type { Card } from './world.ts';
+
+export const dailyIds = ['explorer', 'bulwark', 'caster', 'daring', 'festive', 'intact', 'hasty', 'companion'] as const;
+
+export type DailyId = (typeof dailyIds)[number];
+
+export interface DailyQuest {
+  id: DailyId;
+  goal: number;
+  dragon: DragonId | null;
+}
+
+export interface QuestContext {
+  rank: number;
+  owned: readonly DragonId[];
+  hasEvent: boolean;
+}
+
+export const QUESTS_PER_DAY = 3;
+export const DAILY_SHARDS = 20;
+export const FULL_DAY_SHARDS = 20;
+export const INTACT_LIVES = 15;
+const FIRST_LONG_QUESTS = 6;
+
+interface DailyRule {
+  goal: number;
+  shorter?: number;
+  count(battle: Battle, card: Card, dragon: DragonId | null): number;
+}
+
+const rules: Readonly<Record<DailyId, DailyRule>> = {
+  explorer: { goal: 3, count: () => 1 },
+  bulwark: { goal: 600, shorter: 300, count: ({ kills }) => Object.values(kills).reduce((sum, count) => sum + count, 0) },
+  caster: { goal: 40, shorter: 15, count: ({ stats }) => stats.powers },
+  daring: { goal: 1, count: (battle, { challenge }) => Number(isChallengeWon(battle, challenge)) },
+  festive: { goal: 1, count: (_, { event }) => Number(event !== null) },
+  intact: { goal: 1, count: ({ lives }) => Number(lives >= INTACT_LIVES) },
+  hasty: { goal: 3, count: ({ stats }) => stats.calls },
+  companion: { goal: 1, count: ({ stats }, _, dragon) => Number(dragon !== null && stats.placed.includes(dragon)) },
+};
+
+function goalOf(id: DailyId, rank: number): number {
+  const { goal, shorter = goal } = rules[id];
+  return rank < FIRST_LONG_QUESTS ? shorter : goal;
+}
+
+export function drawQuests({ rank, owned, hasEvent }: QuestContext, below: Below): DailyQuest[] {
+  const left = dailyIds.filter((id) => id !== 'festive' || hasEvent);
+  return Array.from({ length: QUESTS_PER_DAY }, () => {
+    const [id] = left.splice(below(left.length), 1) as [DailyId];
+    return { id, goal: goalOf(id, rank), dragon: id === 'companion' ? owned[below(owned.length)]! : null };
+  });
+}
+
+export function progressIn({ id, dragon }: DailyQuest, battle: Battle, card: Card): number {
+  return battle.status === 'won' ? rules[id].count(battle, card, dragon) : 0;
+}
+
+export const questShards = (done: number): number => done * DAILY_SHARDS + (done === QUESTS_PER_DAY ? FULL_DAY_SHARDS : 0);
+
+export interface Feats {
+  reach: number;
+  rank: number;
+  rare: number;
+  epic: number;
+  souls: number;
+  bosses: Biome[];
+}
+
+export type LadderKind = Exclude<keyof Feats, 'bosses'>;
+
+interface Prize {
+  id: string;
+  goal: number;
+  shards: number;
+  souls: number;
+}
+
+export type Quest = Prize & ({ kind: LadderKind; biome: null } | { kind: 'boss'; biome: Biome });
+
+const BOSS_SHARDS = 50;
+
+const ladder = (kind: LadderKind, souls: number, ...steps: [goal: number, shards: number][]): Quest[] => steps.map(([goal, shards]) => ({ id: `${kind}-${goal}`, kind, biome: null, goal, shards, souls }));
+
+export const quests: readonly Quest[] = [
+  ...ladder('reach', 0, [5, 25], [10, 40], [20, 50], [30, 60], [45, 75]),
+  ...(Object.keys(biomeRules) as Biome[]).map((biome): Quest => ({ id: `boss-${biome}`, kind: 'boss', biome, goal: 1, shards: BOSS_SHARDS, souls: 0 })),
+  ...ladder('rank', 1, [10, 50], [20, 50], [30, 50], [40, 50], [50, 50], [60, 50]),
+  ...ladder('rare', 0, [5, 50], [10, 100], [20, 200]),
+  ...ladder('epic', 0, [1, 75], [3, 150], [10, 300]),
+  ...ladder('souls', 0, [10, 50], [25, 100], [50, 200]),
+];
+
+export const questIds: readonly string[] = quests.map(({ id }) => id);
+
+export function reached(quest: Quest, feats: Feats): number {
+  return Math.min(quest.goal, quest.kind === 'boss' ? Number(feats.bosses.includes(quest.biome)) : feats[quest.kind]);
+}
+
+export const isDone = (quest: Quest, feats: Feats): boolean => reached(quest, feats) === quest.goal;

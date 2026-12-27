@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { describeCard, hexDistance, isReachable, neighbors, SANCTUARY, spiral } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openMap, tapPlace } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
@@ -16,6 +17,7 @@ const playerWith = (won: Won, rank = 6): Player => ({
   team: ['okibi'],
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [],
   won,

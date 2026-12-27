@@ -1,7 +1,8 @@
-import { drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
-import type { DailyEvent, DragonId, EventId, Hex, Progress } from '@ryujin/sim';
+import { describeCard, dragons, drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
+import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, Progress } from '@ryujin/sim';
 import { dayOf, timeLeft } from './calendar.ts';
-import type { DragonProgress, Friend, OwnedSoul, Player } from './protocol.ts';
+import type { DragonProgress, Friend, OwnedSoul, Player, QuestLog, QuestStep } from './protocol.ts';
+import { QuestBook } from './quests.ts';
 import type { Row } from './schema.ts';
 import { randomBelow } from './secrets.ts';
 
@@ -35,13 +36,19 @@ interface FriendRow extends Row {
 }
 
 export class Players {
+  private readonly storage: DurableObjectStorage;
   private readonly sql: SqlStorage;
+  private readonly quests: QuestBook;
 
-  constructor(sql: SqlStorage) {
-    this.sql = sql;
+  constructor(storage: DurableObjectStorage) {
+    this.storage = storage;
+    this.sql = storage.sql;
+    this.quests = new QuestBook(storage.sql);
   }
 
   find(id: string): Player {
+    const won = this.victoriesOf(id);
+    const quests = this.storage.transactionSync(() => this.questsOf(id, won));
     const { name, rank, experience, shards, team } = this.sql.exec<PlayerRow>('SELECT name, rank, experience, shards, team FROM players WHERE id = ?', id).one();
     return {
       name,
@@ -52,8 +59,9 @@ export class Players {
       team: team ? (JSON.parse(team) as DragonId[]) : [...starterIds],
       sealed: this.sql.exec<{ total: number }>('SELECT count(*) AS total FROM souls WHERE player = ? AND soul IS NULL', id).one().total,
       souls: this.soulsOf(id),
-      won: this.victoriesOf(id),
+      won,
       events: this.eventsOf(id),
+      quests,
       eventsEndIn: timeLeft(Date.now()),
     };
   }
@@ -80,6 +88,42 @@ export class Players {
     if (day !== today) this.prepareEvents(player, rank, today);
     const rows = this.sql.exec<EventRow>('SELECT q, r, event FROM events LEFT JOIN victories USING (player, q, r) WHERE player = ? AND won_at IS NULL ORDER BY events.rowid', player).toArray();
     return rows.map(({ q, r, event }) => ({ hex: { q, r }, event }));
+  }
+
+  advanceQuests(player: string, battle: Battle, card: Card): QuestStep[] {
+    this.prepareQuests(player);
+    return [...this.quests.advance(player, battle, card), ...this.quests.settle(player, this.featsOf(player, this.victoriesOf(player)))];
+  }
+
+  seeQuests(player: string): Player {
+    this.quests.forgetNews(player);
+    return this.find(player);
+  }
+
+  private questsOf(player: string, won: readonly [number, number][]): QuestLog {
+    const feats = this.featsOf(player, won);
+    this.prepareQuests(player);
+    this.quests.settle(player, feats);
+    return this.quests.describe(player, feats);
+  }
+
+  private prepareQuests(player: string): void {
+    this.quests.prepare(player, dayOf(Date.now()), () => ({ rank: this.progressOf(player).rank, owned: this.dragonsOf(player).map(({ id }) => id), hasEvent: this.eventsOf(player).length > 0 }));
+  }
+
+  private featsOf(player: string, won: readonly [number, number][]): Feats {
+    const cards = won.map(([q, r]) => describeCard({ q, r }));
+    const wandering = this.sql.exec<{ q: number; r: number }>("SELECT q, r FROM expeditions WHERE player = ? AND event = 'wanderer' AND outcome ->> 'won'", player).toArray().map((hex) => describeCard(hex));
+    const owned = this.dragonsOf(player);
+    const fusionsOf = (rarity: 'rare' | 'epic'): number => owned.filter(({ id }) => dragons[id].rarity === rarity).reduce((sum, { fusions }) => sum + fusions, 0);
+    return {
+      reach: Math.max(0, ...cards.map(({ difficulty }) => difficulty)),
+      rank: this.progressOf(player).rank,
+      rare: fusionsOf('rare'),
+      epic: fusionsOf('epic'),
+      souls: this.sql.exec<{ total: number }>('SELECT count(*) AS total FROM souls WHERE player = ? AND soul IS NOT NULL', player).one().total,
+      bosses: [...new Set([...cards.filter(({ den }) => den), ...wandering].map(({ biome }) => biome))],
+    };
   }
 
   private prepareEvents(player: string, rank: number, today: number): void {

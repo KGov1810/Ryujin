@@ -1,8 +1,9 @@
 import type { Page } from '@playwright/test';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openMap, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
-const player = { name: 'Aperçu', rank: 2, experience: 109, shards: 60, dragons: ['okibi', 'shizuku', 'hibana'].map((id) => ({ id, rank: 2, experience: 109, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, events: [], eventsEndIn: 3_600_000, souls: [], won: [[0, 1]] };
+const player = { name: 'Aperçu', rank: 2, experience: 109, shards: 60, dragons: ['okibi', 'shizuku', 'hibana'].map((id) => ({ id, rank: 2, experience: 109, fusions: 0, spares: 0 })), team: ['okibi', 'shizuku', 'hibana'], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [[0, 1]] };
 
 interface Phone {
   height: number;

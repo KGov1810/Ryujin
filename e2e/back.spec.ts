@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { dragonIds, soulIds } from '@ryujin/sim';
+import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -24,6 +25,7 @@ const player: Player = {
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 2,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: soulIds.map((soul, id) => ({ id, soul, dragon: null })),
   won: [[1, 0], [2, 0], [0, 1]],
@@ -102,7 +104,7 @@ test('a visitor finds the same arrow on both forms', async ({ page }) => {
   }
 });
 
-for (const name of ['account', 'training', 'summon', 'hoard']) {
+for (const name of ['account', 'training', 'summon', 'hoard', 'quests']) {
   test(`the only way out of #${name} is the arrow, and it leads home`, async ({ page }) => {
     await openHome(page);
     await page.locator(`#open-${name}`).click();

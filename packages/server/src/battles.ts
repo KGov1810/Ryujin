@@ -1,10 +1,10 @@
-import { formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
+import { describeCard, formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
 import type { DragonId, EventId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
 import { gainsOf, growDragon, replayExpedition } from './expedition.ts';
 import type { Expedition, Gains } from './expedition.ts';
 import { Refusal } from './http.ts';
 import type { Players } from './players.ts';
-import type { Outcome, Ticket } from './protocol.ts';
+import type { Outcome, QuestStep, Ticket } from './protocol.ts';
 import type { Row } from './schema.ts';
 import { randomBelow, randomSeed } from './secrets.ts';
 import { giveSealedSoul } from './souls.ts';
@@ -24,9 +24,10 @@ interface ExpeditionRow extends Row {
 
 interface Result extends Gains {
   won: boolean;
+  quests: QuestStep[];
 }
 
-const NOTHING: Result = { won: false, soul: false, event: null, experience: 0, shards: 0, challenge: false };
+const NOTHING: Result = { won: false, soul: false, event: null, experience: 0, shards: 0, challenge: false, quests: [] };
 
 export class Battles {
   private readonly storage: DurableObjectStorage;
@@ -82,15 +83,21 @@ export class Battles {
     if (!won) console.warn(`Battle ${id} was sent as a victory but replays as ${battle.status} at wave ${battle.wave} (${formatFingerprint(battle.fingerprint)})`);
     return this.storage.transactionSync(() => {
       const fresh = won && this.canExplore(player, hex);
-      const result: Result = fresh ? { won, ...gainsOf(expedition, battle, randomBelow) } : { ...NOTHING, won };
+      const result: Result = { ...NOTHING, won, ...(fresh ? gainsOf(expedition, battle, randomBelow) : {}) };
+      this.record(id, result);
       if (fresh) {
         this.sql.exec('INSERT INTO victories (player, q, r, won_at) VALUES (?, ?, ?, ?)', player, hex.q, hex.r, Date.now());
         this.reward(player, expedition, result);
         if (result.soul) giveSealedSoul(this.sql, player);
+        result.quests = this.players.advanceQuests(player, battle, describeCard(hex, expedition.event));
+        this.record(id, result);
       }
-      this.sql.exec('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify(result), id);
       return this.describeOutcome(player, result);
     });
+  }
+
+  private record(id: string, result: Result): void {
+    this.sql.exec('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify(result), id);
   }
 
   private reward(player: string, expedition: Expedition, { experience, shards }: Reward): void {

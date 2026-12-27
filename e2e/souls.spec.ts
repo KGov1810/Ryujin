@@ -3,6 +3,7 @@ import type { ErrorCode, OwnedSoul, Player, StartRequest, Ticket, WearRequest } 
 import { buildableCells, dragonIds, levelOf, soulIds, souls, suits } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
+import { noQuests } from '../packages/client/test/players.ts';
 import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
@@ -21,6 +22,7 @@ const playerOf = (part: Partial<Player> = {}): Player => ({
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
   events: [],
+  quests: noQuests,
   eventsEndIn: 3_600_000,
   souls: [own(1, 'fury'), own(2, 'fury'), own(3, 'twin', 'shizuku'), own(4, 'spyglass'), own(5, 'wisdom')],
   won: [],
