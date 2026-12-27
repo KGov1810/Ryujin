@@ -95,5 +95,12 @@ export async function query<T extends Record<string, Cell>>(sql: string, ...valu
   return storage.exec<T>(sql, ...values);
 }
 
+export const discover = (cells: readonly Hex[]) => query(`INSERT INTO victories (player, q, r, won_at) SELECT players.id, value ->> 'q', value ->> 'r', 1 FROM players, json_each(?)`, JSON.stringify(cells));
+
+export async function strengthenAll(): Promise<void> {
+  await query('UPDATE players SET rank = 30');
+  await query('UPDATE dragons SET rank = 30');
+}
+
 export const warnings = (): string[] => server.getLogs().filter(({ level }) => level === 'warn').map(({ message }) => message);
 export const restartRealm = (): Promise<void> => server.getWorker().evictDurableObject('Realm', REALM);

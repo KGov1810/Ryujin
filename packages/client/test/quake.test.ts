@@ -1,4 +1,4 @@
-import { createBattle, forestEdge } from '@ryujin/sim';
+import { createBattle, enemies, forestEdge } from '@ryujin/sim';
 import type { Battle, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { beforeEach, expect, it, vi } from 'vitest';
@@ -106,7 +106,7 @@ it('keeps the lights of a new biome applied in the middle of a dim', async () =>
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, heldBy: null, born: 0, route: kind === 'glider' ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, braced: 0, barred: false, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
   return battle;
 }
 
@@ -118,7 +118,7 @@ async function createCrowd(...kinds: EnemyKind[]) {
   const show = (): void => crowd.update(battle, 1, 0.01, 1, camera);
   show();
   const placeOf = (kind: EnemyKind): THREE.Vector3 => {
-    const body = crowd.object.children[['soldier', 'runner', 'swarm', 'glider', 'bearer', 'healer', 'colossus', 'huntsman'].indexOf(kind)] as THREE.InstancedMesh;
+    const body = crowd.object.children[Object.keys(enemies).indexOf(kind)] as THREE.InstancedMesh;
     const matrix = new THREE.Matrix4();
     body.getMatrixAt(0, matrix);
     return new THREE.Vector3().setFromMatrixPosition(matrix);

@@ -87,10 +87,12 @@ test('a battle drawn by a worker obeys the finger, the pause and the speed', asy
   await expect(page.locator('#details')).toBeVisible();
   await page.locator('#pause').click();
   await expect(page.locator('#details')).toBeHidden();
-  await page.waitForTimeout(500);
-  const { tick } = await battle(page);
-  await page.waitForTimeout(700);
-  expect((await battle(page)).tick).toBe(tick);
+  let tick = -1;
+  await expect(async () => {
+    tick = (await battle(page)).tick;
+    await page.waitForTimeout(700);
+    expect((await battle(page)).tick).toBe(tick);
+  }).toPass();
   await page.locator('#resume').click();
   await page.locator('#speed').click();
   await expect.poll(async () => (await battle(page)).tick).toBeGreaterThan(tick);

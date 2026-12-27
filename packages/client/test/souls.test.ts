@@ -38,7 +38,7 @@ describe('the text of a soul', () => {
     for (const id of ['mist', 'embers', 'fury', 'twin'] as const) expect(effectOf(id)).not.toContain('pouvoir');
     expect(souls.huntress.prey!.kinds).toEqual(['runner', 'glider']);
     expect(effectOf('huntress')).toContain('coureurs et aux planeurs');
-    expect(souls.slayer.prey!.kinds).toEqual(['colossus', 'huntsman', 'apothecary']);
+    expect(souls.slayer.prey!.kinds).toEqual(['colossus', 'huntsman', 'apothecary', 'harpooner', 'smith', 'commodore']);
     expect(effectOf('slayer')).toContain('colosses et au boss');
   });
 

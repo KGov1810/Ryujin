@@ -129,6 +129,24 @@ test('a placed dragon unleashes its power from its card, then recharges', async 
   await expect(page.locator('#toast')).toContainText('se recharge');
 });
 
+test('a charged power keeps its colour while no enemy is within its reach', async ({ page }) => {
+  await open(page);
+  await page.evaluate((ages) => {
+    window.ryujin!.start(42);
+    window.ryujin!.game.battle.ahead = -ages;
+  }, 100_000);
+  await dragTo(page, 'okibi', 3, 3);
+  const card = page.locator('[data-dragon=okibi]');
+  await expect(card).toHaveClass(/is-placed/);
+  await expect(card).not.toHaveClass(/is-ready/);
+  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
+  await expect(card).toHaveClass(/is-ready/);
+  expect(await page.evaluate(() => window.ryujin!.game.battle.enemies.length)).toBe(0);
+  await card.click();
+  await expect(page.locator('#toast')).toContainText('Aucun ennemi à portée');
+  expect(await page.evaluate(() => window.ryujin!.game.battle.energy)).toBe(40);
+});
+
 test('the dragon sheet explains and fires the power', async ({ page }) => {
   await open(page);
   await dragTo(page, 'shizuku', 3, 3);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { biomeAt, describeCard, hexDistance, hexKey, levelOf, neighbors, regionOf, SANCTUARY, spiral } from '../src/index.ts';
-import type { Hex } from '../src/index.ts';
+import type { Biome, Hex } from '../src/index.ts';
 
 const RINGS = 40;
 const places = Array.from({ length: 3 * RINGS * (RINGS + 1) }, (_, i) => spiral(i));
@@ -13,9 +13,9 @@ describe('the regions of the world', () => {
     const home = places.filter((hex) => hexDistance(hex, SANCTUARY) <= 5);
     expect(home).toHaveLength(90);
     expect(home.every((hex) => biomeAt(hex) === 'forest')).toBe(true);
-    const text = JSON.stringify(home.map((hex) => levelOf(describeCard(hex))));
+    const text = JSON.stringify(home.map((hex) => levelOf(describeCard(hex))), (key, value: unknown) => (key === 'health' ? undefined : value));
     const sum = [...text].reduce((total, letter) => (Math.imul(total, 31) + letter.charCodeAt(0)) >>> 0, 7);
-    expect(sum).toBe(2_903_203_811);
+    expect(sum).toBe(2_634_158_363);
   });
 
   it('start with three marshes around the first forest', () => {
@@ -24,6 +24,24 @@ describe('the regions of the world', () => {
     const ring = places.filter((hex) => hexDistance(hex, SANCTUARY) === 6);
     const furthest = Math.max(...ring.map((hex) => Math.min(...marshes.map((marsh) => hexDistance(hex, marsh)))));
     expect(furthest).toBeLessThanOrEqual(6);
+  });
+
+  it('put the reef between the first marshes, the volcano and the storm further away', () => {
+    const nearest = (biome: Biome): number => Math.min(...places.filter((hex) => biomeAt(hex) === biome).map((hex) => hexDistance(hex, SANCTUARY)));
+    expect(nearest('reef')).toBe(6);
+    for (const biome of ['volcano', 'storm'] as const) {
+      expect(nearest(biome), biome).toBeGreaterThan(6);
+      expect(nearest(biome), biome).toBeLessThanOrEqual(14);
+    }
+  });
+
+  it('give every biome a fair share of the world', () => {
+    const far = places.filter((hex) => hexDistance(hex, SANCTUARY) > 15);
+    const shareOf = (biome: Biome): number => far.filter((hex) => biomeAt(hex) === biome).length / far.length;
+    for (const biome of ['marsh', 'reef', 'volcano', 'storm'] as const) {
+      expect(shareOf(biome), biome).toBeGreaterThan(0.1);
+      expect(shareOf(biome), biome).toBeLessThan(0.24);
+    }
   });
 
   it('are about forty places wide and in one piece', () => {

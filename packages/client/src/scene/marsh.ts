@@ -1,19 +1,26 @@
-import type { Level } from '@ryujin/sim';
+import { buildableCells, hexDistance } from '@ryujin/sim';
+import type { Hex, Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { seeded } from '../models/parts.ts';
-import type { Biome } from './biomes.ts';
-import { noise, PATH_LEVEL, smooth } from './ground.ts';
+import type { Biome, Dressing } from './biomes.ts';
+import { distanceToLine, noise, PATH_LEVEL, smooth } from './ground.ts';
 import type { Land } from './ground.ts';
 import { breeze, kept } from './materials.ts';
 import { ball, crown, fade, limb, mossy, Sculpt } from './props.ts';
+import { surge } from './surge.ts';
 import { hexToWorld } from './units.ts';
 
-const ROAD_SIDE = 1;
 const MELT = 0.8;
-const BRIM = 0.25;
-const SHORE = { from: 0.25, to: 1.25 };
+const VERGE = { from: 0.5, to: 0.85 };
+const CAUSEWAY = 0.88;
 const OPEN_WATER = 2;
-const POND = { every: 3, inner: 0.42, outer: 0.86 };
+const POND_EVERY = 3;
+const SLOPE = 0.8;
+const ISLAND = { radius: 0.92, waist: 0.78, wobble: 0.14 };
+const MOUND = { radius: 0.56, crest: -0.13 };
+const BANK = 0.2;
+const REEDS = { out: 0.98, turns: 9, south: 0.3, least: 0.42, most: 0.78, share: 0.62 };
+const RAFTS = { share: 0.42, drift: 0.5, depth: 0.95 };
 const FIREFLIES = 32;
 const GLADE = { x: 5.2, z: 7.5, width: 5.4, depth: 7.6 };
 const BUBBLES = 3;
@@ -26,40 +33,70 @@ export const paint = (value: string): string => {
 
 const nearest = (places: readonly THREE.Vector3[], x: number, z: number): number => Math.sqrt(places.reduce((least, at) => Math.min(least, (at.x - x) ** 2 + (at.z - z) ** 2), Infinity));
 
+type Shore = [[number, number], [number, number]];
+
+function isthmusesOf(cells: readonly Hex[]): Shore[] {
+  const placeOf = (hex: Hex): [number, number] => [hexToWorld(hex).x, hexToWorld(hex).z];
+  return cells.flatMap((hex, i) => cells.slice(i).filter((other) => hexDistance(hex, other) === 1).map((other): Shore => [placeOf(hex), placeOf(other)]));
+}
+
 export function wetnessOf(level: Level, land: Land): (x: number, z: number) => number {
   const muddy = new Set((level.mud ?? []).map(({ q, r }) => `${q},${r}`));
   const road = [...level.path, ...(level.detour ?? [])];
   const [wet, dry] = [true, false].map((wanted) => road.filter(({ q, r }) => muddy.has(`${q},${r}`) === wanted).map((hex) => hexToWorld(hex)));
-  const ponds = level.obstacles.filter((_, i) => i % POND.every === 0).map((hex) => hexToWorld(hex));
+  const cells = buildableCells(level);
+  const islands = cells.map((hex) => hexToWorld(hex));
+  const isthmuses = isthmusesOf(cells);
+  const mounds = level.obstacles.filter((_, i) => i % POND_EVERY > 0).map((hex) => hexToWorld(hex));
+  const depthAt = (x: number, z: number): number => {
+    const wobble = (noise(x * 1.7, z * 1.7) - 0.5) * ISLAND.wobble;
+    const isthmus = isthmuses.reduce((least, shore) => Math.min(least, distanceToLine(x, z, shore)), Infinity) - ISLAND.waist;
+    const island = Math.min(isthmus, nearest(islands, x, z) - ISLAND.radius);
+    const mound = Math.max(MOUND.crest, nearest(mounds, x, z) - MOUND.radius + wobble);
+    return THREE.MathUtils.clamp(0.5 + Math.min(island + wobble, mound) / SLOPE, 0, 1);
+  };
   return (x, z) => {
-    const edge = land.edge(x, z);
-    if (edge > OPEN_WATER && z > 0) return 1;
+    const isFar = land.edge(x, z) > OPEN_WATER;
+    if (isFar && z > 0) return 1;
     const away = land.pathDistance(x, z);
-    if (away < ROAD_SIDE) return smooth(-MELT, MELT, nearest(dry!, x, z) - nearest(wet!, x, z)) * (1 - smooth(ROAD_SIDE - BRIM, ROAD_SIDE, away));
-    const shore = smooth(SHORE.from, SHORE.to, edge + (noise(x * 0.7, z * 0.7) - 0.5) * 0.9);
-    return Math.max(shore, 1 - smooth(POND.inner, POND.outer, nearest(ponds, x, z)));
+    const depth = isFar ? 1 : depthAt(x, z);
+    if (away > VERGE.to) return depth;
+    const mud = smooth(-MELT, MELT, nearest(dry!, x, z) - nearest(wet!, x, z));
+    return THREE.MathUtils.lerp(mud, depth, smooth(VERGE.from, VERGE.to, away));
   };
 }
 
 const soil = `
   vec4 marks = texture2D(uMarks, vMarks);
+  vec4 above = texture2D(uMarks, vMarks - vec2(0.0, ${BANK.toFixed(2)} / uArea.w));
   vec4 fine = texture2D(uDetail, vWorld.xz * uZoom);
   vec4 broad = texture2D(uDetail, vWorld.zx * 0.043 + 0.31);
   float cloud = broad.b;
   float grit = fine.b - 0.5;
-  float away = marks.r * 2.0 + grit * 0.16;
-  float beside = smoothstep(0.9, 1.02, away);
-  float spread = marks.b * (1.0 - beside);
+  float road = marks.r * 2.0;
+  float away = road + grit * 0.16;
+  float verge = smoothstep(${VERGE.from.toFixed(2)}, ${VERGE.to.toFixed(2)}, road);
+  float spread = clamp((marks.b - verge) / (1.001 - verge), 0.0, 1.0);
   float mud = smoothstep(0.36, 0.58, spread + spread * (1.0 - spread) * (grit * 9.0 + (0.6 - fine.g) * 1.2));
-  float soaked = marks.b * beside + grit * 0.24;
-  vec3 moss = mix(uGround, uGroundLight, smoothstep(0.38, 0.72, cloud)) * (0.62 + 0.76 * fine.r);
-  moss = mix(moss, uBloom, fine.a * smoothstep(0.46, 0.6, cloud) * (1.0 - marks.b));
+  float shore = min(road - ${CAUSEWAY.toFixed(2)}, (marks.b - 0.5) * ${SLOPE.toFixed(1)}) + grit * 0.1;
+  float crest = min(above.r * 2.0 - ${CAUSEWAY.toFixed(2)}, (above.b - 0.5) * ${SLOPE.toFixed(1)}) + grit * 0.1;
+  float open = min(shore, crest);
+  float afloat = smoothstep(-0.015, 0.015, shore);
+  float bank = afloat * smoothstep(0.015, -0.015, crest);
+  float lit = smoothstep(0.38, 0.72, cloud);
+  vec3 moss = mix(mix(uGround, uGroundLight, 0.45), uGroundLight * 1.08, lit) * (0.62 + 0.76 * fine.r);
+  moss = mix(moss, uBloom, fine.a * smoothstep(0.46, 0.6, cloud));
   moss = mix(moss, (uGroundLight + vec3(0.12, 0.09, 0.0)) * (0.7 + 0.8 * fine.r), 0.75 * smoothstep(0.2, 0.32, vWorld.y));
   moss = mix(moss, uRock * (0.55 + 0.6 * fine.b), smoothstep(0.06, 0.2, 1.0 - vUpright) * smoothstep(0.72, 0.8, away));
-  moss *= (1.0 - 0.42 * smoothstep(0.92, 0.66, away)) * (1.0 - 0.45 * smoothstep(0.12, 0.44, soaked));
-  vec3 water = mix(uWild, ${paint('#1f5a5c')}, 0.6 * smoothstep(0.36, 0.68, cloud + grit * 0.5));
-  water += ${paint('#9fe6d8')} * (0.22 * smoothstep(0.7, 1.0, sin(vWorld.z * 9.0 + vWorld.x * 0.8 + fine.b * 14.0)) * smoothstep(0.42, 0.58, cloud - grit) + 0.1 * smoothstep(0.05, 0.0, abs(soaked - 0.54)));
-  water = mix(water, ${paint('#3f7a5a')}, fine.a * 0.8);
+  moss = mix(moss, ${paint('#a9cfa4')} * (0.74 + 0.5 * fine.r), 0.8 * smoothstep(-0.2, -0.05, shore));
+  moss *= 1.0 - 0.42 * smoothstep(0.92, 0.66, away);
+  vec3 earth = mix(${paint('#101a1c')}, ${paint('#3d4f4a')}, smoothstep(0.2, 0.0, shore)) * (0.7 + 0.6 * fine.b);
+  float sheen = texture2D(uDetail, vec2(vWorld.x * 0.05, vWorld.z * 0.21) + 0.37).b;
+  vec3 water = mix(${paint('#0a2f3a')}, ${paint('#041a24')}, smoothstep(0.32, 0.66, cloud));
+  water = mix(water, ${paint('#1f5c63')}, 0.5 * smoothstep(0.56, 0.74, sheen) * smoothstep(0.1, 0.36, open));
+  water = mix(${paint('#174a50')}, water, smoothstep(0.0, 0.3, open));
+  water = mix(water, ${paint('#9fe6d8')}, 0.6 * smoothstep(0.035, 0.0, abs(open - 0.06 - grit * 0.06)));
+  water *= 1.0 - 0.45 * smoothstep(0.05, 0.0, open);
   vec3 paving = uPath * mix(0.52, 1.0, smoothstep(0.0, 0.75, fine.g)) * (0.72 + 0.5 * fine.g) * (0.9 + 0.2 * cloud);
   paving = mix(paving, paving * vec3(0.66, 0.78, 0.52), smoothstep(0.36, 0.62, away));
   float swirl = sin(vWorld.x * 2.6 + vWorld.z * 4.4 + fine.b * 15.0);
@@ -68,7 +105,7 @@ const soil = `
   mire += ${paint('#c8ffe0')} * (0.2 * smoothstep(0.018, 0.0, abs(fine.b - 0.38)) + 0.12 * smoothstep(0.72, 1.0, swirl));
   paving = mix(paving, mire, mud);
   float blades = away + (fine.r - 0.5) * 0.12 - mud * (0.06 + grit * 1.1);
-  vec3 land = mix(moss, water, smoothstep(0.42, 0.5, soaked));
+  vec3 land = mix(moss, mix(water, earth, bank), afloat);
   diffuseColor.rgb = mix(paving, land, smoothstep(0.6, 0.66, blades)) * (1.0 - 0.62 * marks.g);
 `;
 
@@ -141,6 +178,19 @@ const cattails = kept(() => {
   return clump.build();
 });
 
+const reeds = kept(() => {
+  const clump = new Sculpt();
+  for (let i = 0; i < 7; i++) {
+    const [turn, lean, tall] = [i * 2.4, 0.14 + (i % 3) * 0.13, 0.72 - (i % 4) * 0.1];
+    clump.add(new THREE.ConeGeometry(0.045, tall, 3, 1, true).scale(1, 1, 0.5).translate(0, tall / 2, 0).rotateX(lean).rotateY(turn), { color: fade('#1f4038', '#7fae8c', 0, 0.6) }, { at: [Math.sin(turn) * 0.12, -0.02, Math.cos(turn) * 0.09] });
+  }
+  for (const [x, tall] of [[-0.05, 0.86], [0.1, 0.7]] as const) {
+    clump.add(new THREE.CylinderGeometry(0.012, 0.016, tall, 3, 1, true), { color: '#4f6f54' }, { at: [x, tall / 2, 0] });
+    clump.add(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 5, 1), { color: '#7d4a28' }, { at: [x, tall, 0] });
+  }
+  return clump.build();
+});
+
 function mushroom(g: Sculpt, x: number, y: number, z: number, size: number): Sculpt {
   return g
     .add(new THREE.CylinderGeometry(size * 0.22, size * 0.3, size * 1.1, 4, 1, true), { color: '#d9e6c4', glow: 0.3 }, { at: [x, y + size * 0.4, z] })
@@ -178,6 +228,30 @@ function lilies(pads: [x: number, z: number, radius: number, turn: number][], fl
     g.add(new THREE.OctahedronGeometry(size * 0.24), { color: '#ffd35c' }, { at: [x, 0.06 + size * 0.45, z] });
   }
   return g.build();
+}
+
+const raft = kept(() => lilies([[-0.22, 0.12, 0.21, 0.4], [0.2, 0.24, 0.17, 2.2], [0.16, -0.16, 0.2, 4], [-0.2, -0.24, 0.14, 5.2], [0.02, 0.42, 0.11, 1]], [[-0.16, 0.08, 0.14], [0.22, -0.12, 0.11]]));
+
+function dress(level: Level, land: Land): Dressing[] {
+  const random = seeded(1207);
+  const wetness = wetnessOf(level, land);
+  const standing: Dressing[] = [];
+  for (const hex of level.water ? buildableCells(level) : []) {
+    const { x, z } = hexToWorld(hex);
+    for (let i = 0; i < REEDS.turns; i++) {
+      const angle = ((i + random() * 0.6) / REEDS.turns) * Math.PI * 2;
+      const [rx, rz] = [x + Math.sin(angle) * REEDS.out, z + Math.cos(angle) * REEDS.out];
+      const depth = wetness(rx, rz);
+      if (Math.cos(angle) < REEDS.south && depth > REEDS.least && depth < REEDS.most && land.pathDistance(rx, rz) > 1 && random() < REEDS.share) standing.push({ geometry: reeds(), x: rx, z: rz, scale: 0.7 + random() * 0.35, shade: 0.2 });
+    }
+  }
+  const blocked = new Set(level.obstacles.map(({ q, r }) => `${q},${r}`));
+  for (const hex of level.water ?? []) {
+    const at = hexToWorld(hex);
+    const [x, z] = [at.x + (random() - 0.5) * RAFTS.drift, at.z + (random() - 0.5) * RAFTS.drift];
+    if (random() < RAFTS.share && !blocked.has(`${hex.q},${hex.r}`) && wetness(x, z) >= RAFTS.depth && land.pathDistance(x, z) > 1.3) standing.push({ geometry: raft(), x, z, scale: 0.62 + random() * 0.3, shade: 0.25 });
+  }
+  return standing;
 }
 
 function stir(level: Level): THREE.Mesh {
@@ -252,15 +326,15 @@ function stir(level: Level): THREE.Mesh {
 
 export const marsh: Biome = {
   id: 'marsh',
-  ground: ['#1c3530', '#41603d'],
+  ground: ['#2b5140', '#5f855c'],
   wild: '#0d262b',
   bloom: '#7fe8c4',
   path: '#d6d0bd',
   rock: '#455151',
   mist: '#31565a',
   sky: '#31565a',
-  sun: { color: '#d6efe9', intensity: 3 },
-  shade: { sky: '#a9d3d0', ground: '#34504c', intensity: 1.6 },
+  sun: { color: '#d6efe9', intensity: 3.3 },
+  shade: { sky: '#a9d3d0', ground: '#34504c', intensity: 1.9 },
   crafts: { stone: '#8b9890', moss: '#4f7350', timber: '#241d1a', lacquer: '#a8362b', roof: '#1f2b2e', gold: '#f3c559', flame: '#ffb04a', magic: '#8fe9ff' },
   plants: kept(() => [
     { geometry: snag({ bark: '#6a635c', moss: ['#16332f', '#5f8a78'] }), share: 0.4 },
@@ -284,7 +358,9 @@ export const marsh: Biome = {
     color: soil,
     relief: 0,
     wild: wetnessOf,
-    pond: kept(() => lilies([[-0.22, 0.12, 0.21, 0.4], [0.2, 0.24, 0.17, 2.2], [0.16, -0.16, 0.2, 4], [-0.2, -0.24, 0.14, 5.2], [0.02, 0.42, 0.11, 1]], [[-0.16, 0.08, 0.14], [0.22, -0.12, 0.11]])),
+    pond: raft,
+    dress,
     stir,
   },
+  weather: surge,
 };

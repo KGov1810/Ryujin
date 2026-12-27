@@ -11,12 +11,12 @@ type Paint = (at: THREE.Vector3) => THREE.Color;
 
 const color = (value: string): THREE.Color => new THREE.Color(value);
 
-function shaded(base: string, low: number, high: number): Paint {
+export function shaded(base: string, low: number, high: number): Paint {
   const [dark, light] = [color(base).multiplyScalar(0.55), color(base)];
   return ({ y }) => dark.clone().lerp(light, THREE.MathUtils.smoothstep(y, low, high));
 }
 
-function painted(source: THREE.BufferGeometry, paint: Paint): THREE.BufferGeometry {
+export function painted(source: THREE.BufferGeometry, paint: Paint): THREE.BufferGeometry {
   const geometry = source.index ? source.toNonIndexed() : source;
   const position = geometry.getAttribute('position');
   const colors = new Float32Array(position.count * 3);
@@ -54,7 +54,7 @@ function cloth(): THREE.BufferGeometry {
   return plane.toNonIndexed().deleteAttribute('uv');
 }
 
-function strut(from: THREE.Vector3, to: THREE.Vector3, radius: number, tone: string): THREE.BufferGeometry {
+export function strut(from: THREE.Vector3, to: THREE.Vector3, radius: number, tone: string): THREE.BufferGeometry {
   const reach = to.clone().sub(from);
   const turn = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), reach.clone().normalize());
   const rod = new THREE.CylinderGeometry(radius, radius, reach.length(), 5, 1, true).applyQuaternion(turn).translate(...from.clone().lerp(to, 0.5).toArray());

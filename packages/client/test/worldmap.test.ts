@@ -57,16 +57,16 @@ it('keeps the plate of a boss in sight when the way to it opens', () => {
   expect([map.placeAt(den), plate(map, den)]).toEqual(['open', true]);
 });
 
-it('plants the trees of the marsh there, and nowhere else', () => {
+it.each(['marsh', 'reef', 'volcano', 'storm'] as const)('plants the trees of the biome %s there, and nowhere else', (biome) => {
   const planted = (map: WorldMap): Set<THREE.BufferGeometry> => {
     const shapes = new Set<THREE.BufferGeometry>();
     map.object.traverse((node) => node instanceof THREE.Mesh && shapes.add(node.geometry));
     return shapes;
   };
-  const tree = biomes.marsh.plants()[1]!.geometry;
-  expect(planted(opened([{ q: 1, r: 0 }])).has(tree)).toBe(false);
-  const place = Array.from({ length: 200 }, (_, index) => spiral(index)).find((hex) => describeCard(hex).biome === 'marsh')!;
-  const shore = neighbors(place).find((hex) => describeCard(hex).biome === 'forest')!;
+  const tree = biomes[biome].plants()[1]!.geometry;
+  expect(planted(opened([{ q: 1, r: 0 }])).has(tree)).toBe(tree === biomes.forest.plants()[1]!.geometry);
+  const place = Array.from({ length: 900 }, (_, index) => spiral(index)).find((hex) => describeCard(hex).biome === biome)!;
+  const shore = neighbors(place).find((hex) => describeCard(hex).biome !== biome)!;
   expect(planted(opened([shore], place)).has(tree)).toBe(true);
 });
 

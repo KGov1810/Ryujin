@@ -28,10 +28,11 @@ export interface Card {
 export type Effort = 'easy' | 'fair' | 'hard' | 'brutal';
 
 const LIVES = 20;
-const EARLY_HEALTH = [122, 146, 147, 142];
+const EARLY_HEALTH = [122, 146, 147, 142, 117, 120, 116];
 const HEALTH = 113;
 const EARLY_EFFORT = [86, 93, 96, 98];
 const EFFORT = 100;
+const BESIDE_BERSERKERS = 90;
 const RINGS_PER_DRAGON = 10;
 const HEALTH_PER_RING = 2;
 const HEALTH_PER_DRAGON = 20;
@@ -116,11 +117,11 @@ export function effortOf(difficulty: number, rank: number, team = teamSize(rank)
 
 export function wavesOf(threat: ThreatId, difficulty: number, strength: number, swarm: number, random: Random, locals?: Locals): Wave[] {
   const last = waveCount(difficulty) - 1;
-  return Array.from({ length: last + 1 }, (_, i) => ({
-    delay: i === 0 ? 100 : 200,
-    health: Math.trunc((HEALTH_BY_WAVE[Math.trunc((i * (MAX_WAVES - 1)) / last)]! * strength) / 100),
-    groups: groupsOf(threat, i, last, difficulty, random, locals).map((g) => (g.enemy === 'swarm' ? { ...g, count: g.count * swarm } : g)),
-  }));
+  return Array.from({ length: last + 1 }, (_, i) => {
+    const groups = groupsOf(threat, i, last, difficulty, random, locals).map((g) => (g.enemy === 'swarm' ? { ...g, count: g.count * swarm } : g));
+    const share = groups.some(({ enemy }) => enemy === 'berserker') ? BESIDE_BERSERKERS : 100;
+    return { delay: i === 0 ? 100 : 200, health: Math.trunc((HEALTH_BY_WAVE[Math.trunc((i * (MAX_WAVES - 1)) / last)]! * strength * share) / 10_000), groups };
+  });
 }
 
 export function hasBoss({ den, event }: Card): boolean {
@@ -133,14 +134,30 @@ function strengthOf({ biome, den, event }: Card): number {
   return event === 'wanderer' ? strength.wanderer : 100;
 }
 
+export function groundOf(biome: Biome, { path, detour, branch, mud, water, spring, shoals, rods, obstacles, highlands, circles }: Terrain, twin: boolean): Pick<Level, 'path' | 'detour' | 'mud' | 'water' | 'spring' | 'shoals' | 'lava' | 'rods' | 'obstacles' | 'highlands' | 'circles'> {
+  const road = new Set((twin ? [...path, ...branch] : path).map(hexKey));
+  const wet = mud.filter((cell) => road.has(hexKey(cell)));
+  return {
+    path,
+    ...(twin ? { detour } : {}),
+    ...(wet.length > 0 ? { mud: wet } : {}),
+    ...(water.length > 0 ? { water: twin ? water : [...water, ...branch] } : {}),
+    ...(spring ? { spring } : {}),
+    ...(shoals.length > 0 ? { shoals } : {}),
+    ...(biomeRules[biome].lava ? { lava: true } : {}),
+    ...(rods.length > 0 ? { rods } : {}),
+    obstacles,
+    highlands,
+    circles,
+  };
+}
+
 export function levelOf(card: Card): Level {
   const { hex, difficulty, biome, rule, threat, event } = card;
   const effects = ruleOf(rule ?? undefined);
   const { name, terrains, relief, locals, finale } = biomeRules[biome];
   const { toughness, twinToughness } = terrains[card.terrain]!;
-  const { path, detour, mud, obstacles, highlands, circles } = parsed[biome][card.terrain]!;
-  const road = new Set((rule === 'twin' ? [...path, ...detour] : path).map(hexKey));
-  const wet = mud.filter((cell) => road.has(hexKey(cell)));
+  const { highlands, circles, ...ground } = groundOf(biome, parsed[biome][card.terrain]!, rule === 'twin');
   const tough = (rule === 'twin' ? twinToughness : toughness)[threat];
   const health = Math.trunc((healthOf(difficulty) * strengthOf(card)) / 100);
   const strength = Math.trunc((health * tough * effects.health * relief[rule ?? 'none']) / 1_000_000);
@@ -154,17 +171,17 @@ export function levelOf(card: Card): Level {
     startEnergy: START_ENERGY + effects.energy,
     columns: TERRAIN_COLUMNS,
     rows: TERRAIN_ROWS,
-    path,
-    ...(rule === 'twin' ? { detour } : {}),
-    ...(wet.length > 0 ? { mud: wet } : {}),
-    obstacles,
-    ...(difficulty >= FIRST_SPECIAL_CELLS ? { highlands, circles } : {}),
+    ...ground,
+    ...(difficulty >= FIRST_SPECIAL_CELLS ? { highlands: highlands!, circles: circles! } : {}),
     ...(rule ? { rule } : {}),
     waves: hasBoss(card) ? [...waves.slice(0, -1), last] : waves,
   };
 }
 
-export function trainingLevel(threat: ThreatId, difficulty: number, place: number, biome: Biome = 'forest'): Level {
-  const card: Card = { hex: { q: place, r: 0 }, difficulty, biome, terrain: place % biomeRules[biome].terrains.length, threat, rule: null, challenge: 'untouched', den: false, event: null };
-  return { ...levelOf(card), id: `training:${biome}:${threat}:${difficulty}:${place}` };
+export type Trial = ThreatId | 'boss';
+
+export function trainingLevel(trial: Trial, difficulty: number, place: number, biome: Biome = 'forest'): Level {
+  const den = trial === 'boss';
+  const card: Card = { hex: { q: place, r: 0 }, difficulty, biome, terrain: place % biomeRules[biome].terrains.length, threat: den ? 'siege' : trial, rule: null, challenge: 'untouched', den, event: null };
+  return { ...levelOf(card), id: `training:${biome}:${trial}:${difficulty}:${place}` };
 }

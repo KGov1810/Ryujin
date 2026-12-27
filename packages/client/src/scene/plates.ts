@@ -25,6 +25,9 @@ const medals = new Map<EventId, THREE.SpriteMaterial>();
 const glyphs: Record<ThreatId | Biome, (pen: CanvasRenderingContext2D) => void> = {
   forest: antlers,
   marsh: vial,
+  reef: harpoon,
+  volcano: hammer,
+  storm: airship,
   horde: (pen) => {
     for (const [x, y] of [[0, -10], [-11, 9], [11, 9]] as const) {
       pen.beginPath();
@@ -86,6 +89,37 @@ function vial(pen: CanvasRenderingContext2D): void {
   pen.fill();
   pen.beginPath();
   pen.arc(0, 7, 12.5, 0, Math.PI * 2);
+  pen.fill();
+}
+
+function harpoon(pen: CanvasRenderingContext2D): void {
+  pen.lineWidth = 6;
+  pen.beginPath();
+  pen.moveTo(-14, 17);
+  pen.lineTo(9, -9);
+  pen.stroke();
+  pen.beginPath();
+  pen.moveTo(17, -18);
+  pen.lineTo(13, 1);
+  pen.lineTo(6, -5);
+  pen.lineTo(-1, -12);
+  pen.fill();
+}
+
+function hammer(pen: CanvasRenderingContext2D): void {
+  pen.beginPath();
+  pen.roundRect(-17, -18, 34, 15, 3);
+  pen.rect(-3.5, -4, 7, 23);
+  pen.fill();
+}
+
+function airship(pen: CanvasRenderingContext2D): void {
+  pen.beginPath();
+  pen.ellipse(0, -6, 20, 11, 0, 0, Math.PI * 2);
+  pen.moveTo(-9, 8);
+  pen.lineTo(9, 8);
+  pen.lineTo(6, 18);
+  pen.lineTo(-6, 18);
   pen.fill();
 }
 

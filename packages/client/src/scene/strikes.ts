@@ -1,4 +1,4 @@
-import { dragons, enemies, enemyPosition, footingOf, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, squaredDistance, toPlane } from '@ryujin/sim';
+import { dragons, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, toPlane } from '@ryujin/sim';
 import type { Battle, Candidate, DragonId, PlacedDragon, Point } from '@ryujin/sim';
 import * as THREE from 'three';
 
@@ -326,13 +326,11 @@ export interface Shot {
 
 function whereabouts(battle: Battle, ticks: number): Candidate[] {
   const { speed: pace } = ruleOf(battle.level.rule);
-  const walls = battle.zones.filter(({ kind }) => kind === 'wall');
-  return livingEnemies(battle).flatMap(({ enemy, at }) => {
-    const { kind, route, progress, heldBy, stunTicks, slowTicks, slowPercent } = enemy;
-    const { flies, steady } = enemies[kind];
+  return livingEnemies(battle).flatMap(({ enemy }) => {
+    if (isDiving(enemy, battle.tick + ticks)) return [];
+    const { kind, route, progress, heldBy, stunTicks, slowTicks, slowPercent, barred } = enemy;
     const speed = Math.trunc((enemies[kind].speed * pace * footingOf(battle.level, progress, route)) / 10_000);
-    const walled = !flies && !steady && walls.some((wall) => squaredDistance(wall.at, at) <= wall.radius ** 2);
-    const steps = heldBy || walled ? 0 : Math.max(0, ticks - stunTicks);
+    const steps = heldBy || barred ? 0 : Math.max(0, ticks - stunTicks);
     const slowed = Math.min(steps, Math.max(0, slowTicks - stunTicks));
     const ahead = progress + speed * (steps - slowed) + Math.trunc((speed * (100 - slowPercent)) / 100) * slowed;
     const remaining = routeLength(battle.level, route) - ahead;
@@ -356,6 +354,7 @@ export function shotsAhead(battle: Battle, horizon: number): Map<DragonId, Shot>
   for (const placed of battle.dragons) {
     if (placed.held > 0) continue;
     for (let ticks = Math.ceil(placed.cooldown / paceOf(battle, placed)) + 1; ticks <= horizon; ticks++) {
+      if (isHalted(battle.level, placed.hex, battle.tick + ticks)) continue;
       const at = targetOf(battle, placed, (known[ticks] ??= whereabouts(battle, ticks)));
       if (!at) continue;
       shots.set(placed.id, { tick: battle.tick + ticks, at });

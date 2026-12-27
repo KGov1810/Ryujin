@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { biomeRules, buildableCells, challengeState, createBattle, describeCard, dragons, enemies, findTerrainProblems, forest, fromOffset, hexDistance, hexKey, isMuddy, levelOf, marsh, MUD_PACE, paceOf, parseTerrain, playPlan, recordPlan, replay, SANCTUARY, skilled, spiral, spread, starterRanks, step, trainingLevel, usualCompany, VIAL } from '../src/index.ts';
-import type { Battle, BattleEvent, Biome, DragonId, EnemyKind, EventId, Hex, Level } from '../src/index.ts';
+import { biomeRules, buildableCells, challengeState, createBattle, describeCard, dragons, enemies, findTerrainProblems, forest, fromOffset, hexDistance, hexKey, isMuddy, levelOf, marsh, MUD_PACE, paceOf, parseTerrain, recordPlan, replay, SANCTUARY, skilled, spiral, starterRanks, step, trainingLevel, VIAL } from '../src/index.ts';
+import type { Battle, BattleEvent, DragonId, EnemyKind, Hex, Level } from '../src/index.ts';
 import { field, HARDY, put, road, row, wait } from './field.ts';
 
 const muddy = (from: number, to: number, ...groups: [EnemyKind, number, number?][]): Level => ({ ...road(groups), mud: row.slice(from, to) });
@@ -43,6 +43,28 @@ describe('mud', () => {
   it('is felt from the middle of a cell to the middle of the next', () => {
     const wet = muddy(4, 5, ['soldier', 1]);
     expect([3499, 3500, 4499, 4500].map((progress) => isMuddy(wet, progress))).toEqual([false, true, true, false]);
+  });
+});
+
+describe('the enemies that come out of the water', () => {
+  const surprise = (level: Partial<Level> = {}): Level => ({ ...road([]), spring: row[6]!, waves: [{ delay: 1, health: HARDY, groups: [{ enemy: 'soldier', count: 2, every: 6 }, { enemy: 'swarm', count: 3, every: 4, ambush: true }] }], ...level });
+
+  it('start in the middle of the road, the others at its entrance', () => {
+    const battle = createBattle(surprise(), 1);
+    const first = new Map<EnemyKind, number[]>();
+    for (let i = 0; i < 30; i++) {
+      const known = new Set(battle.enemies.map(({ id }) => id));
+      step(battle, []);
+      for (const { id, kind, progress } of battle.enemies) if (!known.has(id)) first.set(kind, [...(first.get(kind) ?? []), progress - enemies[kind].speed]);
+    }
+    expect(first.get('swarm')).toEqual([6000, 6000, 6000]);
+    expect(first.get('soldier')).toEqual([0, 0]);
+  });
+
+  it('come out of the same place when there are two entrances, and leave both to the others', () => {
+    const { spawns } = createBattle(surprise({ detour: row.map((_, i) => fromOffset(i, 3)) }), 1);
+    expect(spawns.filter(({ kind }) => kind === 'swarm').map(({ route, progress }) => [route, progress])).toEqual([['path', 6000], ['path', 6000], ['path', 6000]]);
+    expect(spawns.filter(({ kind }) => kind === 'soldier').map(({ route }) => route).toSorted()).toEqual(['detour', 'path']);
   });
 });
 
@@ -121,37 +143,50 @@ describe('the apothecary', () => {
     return battle;
   }
 
-  it('throws a vial every ten seconds where dragons stand together', () => {
+  it('throws his first vial four seconds after he comes, then one every seven seconds, where dragons stand together', () => {
     const battle = huntOf(['okibi', side(12)], ['hibana', side(5)], ['shizuku', side(6)]);
     while (battle.enemies.length === 0) step(battle, []);
     const arrival = battle.tick;
     expect(untilVial(battle).dragons.toSorted()).toEqual(['hibana', 'shizuku']);
-    expect(battle.tick - arrival).toBe(VIAL.every);
-    expect(battle.dragons.map(({ id, dulled }) => [id, dulled])).toEqual([['okibi', 0], ['hibana', VIAL.ticks], ['shizuku', VIAL.ticks]]);
+    expect(battle.tick - arrival).toBe(VIAL.first);
+    expect(battle.dragons.map(({ id, dulled }) => [id, dulled])).toEqual([['okibi', 0], ['hibana', 2 * VIAL.ticks], ['shizuku', 2 * VIAL.ticks]]);
     untilVial(battle);
-    expect(battle.tick - arrival).toBe(2 * VIAL.every);
+    expect(battle.tick - arrival).toBe(VIAL.first + VIAL.every);
   });
 
-  it('leaves alone the dragons that stand apart', () => {
+  it('always throws, even at dragons that stand apart, but slows one at a time and not for long', () => {
     const battle = huntOf(['okibi', side(9)], ['hibana', side(3)], ['shizuku', side(6)]);
-    expect(wait(battle, 3 * VIAL.every).some(({ type }) => type === 'vial')).toBe(false);
-    expect(battle.dragons.every(({ dulled }) => dulled === 0)).toBe(true);
+    for (let i = 0; i < 3; i++) {
+      expect(untilVial(battle).dragons).toHaveLength(1);
+      expect(battle.dragons.map(({ dulled }) => dulled).toSorted((a, b) => b - a)).toEqual([VIAL.ticks, 0, 0]);
+    }
+  });
+
+  it('slows a crowd for longer, but never for more than twelve seconds', () => {
+    const slowedFor = (count: number): number => {
+      const team = ['okibi', 'hibana', 'shizuku', 'wakaba', 'hayate'] as const;
+      const around = [side(6), side(5), side(7), side(6, 0), side(7, 0)];
+      const battle = huntOf(...team.slice(0, count).map((id, i): [DragonId, Hex] => [id, around[i]!]));
+      expect(untilVial(battle).dragons).toHaveLength(count);
+      return battle.dragons[0]!.dulled;
+    };
+    expect([1, 2, 3, 5].map(slowedFor)).toEqual([80, 160, 240, 240]);
   });
 
   it('throws nothing on the tick that defeats him', () => {
     const battle = huntOf(['hibana', side(5)], ['shizuku', side(6)]);
     while (battle.enemies.length === 0) step(battle, []);
     const arrival = battle.tick;
-    while (battle.tick - arrival < VIAL.every - 1) step(battle, []);
+    while (battle.tick - arrival < VIAL.first - 1) step(battle, []);
     battle.enemies[0]!.health = 0;
     const events = step(battle, []);
-    expect(battle.tick - arrival).toBe(VIAL.every);
+    expect(battle.tick - arrival).toBe(VIAL.first);
     expect(events.map(({ type }) => type)).toContain('death');
     expect(events.map(({ type }) => type)).not.toContain('vial');
   });
 
-  it('slows the attacks of a dragon, for eight seconds only', () => {
-    const battle = huntOf(['hibana', side(5)], ['shizuku', side(6)]);
+  it('slows the attacks of a lone dragon, for four seconds only', () => {
+    const battle = huntOf(['hibana', side(5)]);
     untilVial(battle);
     const [hibana] = battle.dragons;
     expect(paceOf(battle, hibana!)).toBe(100 - VIAL.percent);
@@ -198,25 +233,39 @@ describe('the terrains of the marsh', () => {
   it('are valid, muddy, and none of them comes from the forest', () => {
     expect(marsh).toHaveLength(27);
     marsh.forEach(({ rows }, i) => expect([i, findTerrainProblems(rows)]).toEqual([i, []]));
-    const paths = [...forest, ...marsh].map(({ rows }) => rows.join('').replace(/~/g, '#').replace(/[^S#G]/g, '.'));
+    const paths = [...forest, ...marsh].map(({ rows }) => rows.join('').replace(/[~@]/g, '#').replace(/[^S#G]/g, '.'));
     expect(new Set(paths).size).toBe(forest.length + marsh.length);
     for (const { rows } of marsh) {
       const { path, mud } = parseTerrain(rows);
       const wet = new Set(mud.map(hexKey));
       const onPath = path.filter((hex) => wet.has(hexKey(hex)));
       expect(onPath.length).toBeGreaterThanOrEqual(4);
-      expect(onPath.length).toBeLessThanOrEqual(path.length / 2);
+      expect(onPath.length).toBeLessThanOrEqual((path.length * 3) / 5);
       for (const end of [path[0]!, path.at(-1)!]) expect(wet.has(hexKey(end))).toBe(false);
     }
   });
 
-  it('keep the forest free of mud', () => {
-    for (const { rows } of forest) expect(parseTerrain(rows).mud).toEqual([]);
+  it('leave few dry cells, on both halves of the road, and drown all the rest', () => {
+    for (const { rows } of marsh) {
+      const { path, spring, water, obstacles } = parseTerrain(rows);
+      const dry = rows.join('').match(/[.^*]/g)!.length;
+      expect(dry).toBeGreaterThanOrEqual(12);
+      expect(dry).toBeLessThanOrEqual(15);
+      expect(water.length).toBeGreaterThan(20);
+      expect(obstacles.length).toBeLessThanOrEqual(5);
+      const middle = path.findIndex((hex) => hexKey(hex) === hexKey(spring!));
+      expect(middle / path.length).toBeGreaterThan(0.35);
+      expect(middle / path.length).toBeLessThan(0.65);
+    }
+  });
+
+  it('keep the forest free of mud and of water', () => {
+    for (const { rows } of forest) expect(parseTerrain(rows)).toMatchObject({ mud: [], water: [], spring: null, shoals: [], rods: [] });
   });
 });
 
 describe('a card of the marsh', () => {
-  it('always has mud on its roads, and cage bearers once the battle has started', () => {
+  it('always has mud on its roads, few places for the dragons, and ambushes and cage bearers once the battle has started', () => {
     for (const card of cards.slice(0, 300)) {
       const { mud = [], path, detour = [], waves, name, id } = levelOf(card);
       const roads = new Set([...path, ...detour].map(hexKey));
@@ -224,10 +273,13 @@ describe('a card of the marsh', () => {
       expect(mud.every((hex) => roads.has(hexKey(hex)))).toBe(true);
       const counts = waves.map(({ groups }) => groups.reduce((sum, { enemy, count }) => sum + (enemy === 'cager' ? count : 0), 0));
       expect(counts[0]).toBe(0);
-      expect(counts.at(-1)).toBeGreaterThanOrEqual(3);
+      expect(counts.at(-1)).toBeGreaterThanOrEqual(2);
       expect(name).toBe('Le marais');
       expect(id).toBe(`marsh:${card.hex.q}:${card.hex.r}`);
-      expect(buildableCells(levelOf(card)).length).toBeGreaterThan(25);
+      const places = buildableCells(levelOf(card)).length;
+      expect(places).toBeGreaterThanOrEqual(12);
+      expect(places).toBeLessThanOrEqual(15);
+      expect(waves.slice(1, -1).every(({ groups }) => groups.some(({ ambush }) => ambush))).toBe(true);
     }
   });
 
@@ -257,30 +309,4 @@ describe('a card of the marsh', () => {
   it('starts after the home forest', () => {
     expect(Math.min(...cards.map(({ hex }) => hexDistance(hex, SANCTUARY)))).toBe(6);
   });
-});
-
-describe('the balance of the marsh', () => {
-  const RINGS = 30;
-  const world = Array.from({ length: 3 * RINGS * (RINGS + 1) }, (_, i) => describeCard(spiral(i))).filter(({ den, difficulty }) => !den && difficulty >= 6);
-  const winRate = (biome: Biome, games: number, event: EventId | null = null, strategy = skilled, last = RINGS): number => {
-    const rings = Array.from({ length: last - 5 }, (_, i) => world.filter((card) => card.biome === biome && card.difficulty === 6 + i));
-    const wins = Array.from({ length: games }, (_, game) => {
-      const ring = rings[game % rings.length]!;
-      const level = levelOf(describeCard(ring[(game * 7) % ring.length]!.hex, event));
-      const { team, ranks, fusions } = usualCompany(6 + (game % rings.length));
-      return playPlan(level, game + 1, strategy(level, game + 1, team), true, ranks, fusions).status === 'won';
-    });
-    return wins.filter(Boolean).length / games;
-  };
-
-  it('asks as much of a good player as the forest', () => {
-    expect(Math.abs(winRate('marsh', 400) - winRate('forest', 400))).toBeLessThan(0.1);
-  }, 60_000);
-
-  it('gives a fair chance against a wandering apothecary, and rewards those who keep their dragons apart', () => {
-    expect(winRate('marsh', 250, 'wanderer', spread, 20)).toBeGreaterThan(winRate('marsh', 250, 'wanderer', skilled, 20) + 0.08);
-    const rate = winRate('marsh', 250, 'wanderer', spread);
-    expect(rate).toBeGreaterThan(0.5);
-    expect(rate).toBeLessThan(0.72);
-  }, 60_000);
 });

@@ -10,14 +10,21 @@ export type Route = 'path' | 'detour' | 'air';
 interface RouteGeometry {
   points: Point[];
   muddy: boolean[];
+  steps: number[];
   stride: number;
   length: number;
 }
 
 const geometries = new WeakMap<Level, Record<Route, RouteGeometry>>();
 
-function measure(cells: readonly Hex[], mud: readonly Hex[]): RouteGeometry {
-  return { points: cells.map(toPlane), muddy: cells.map((cell) => mud.some((hex) => sameHex(hex, cell))), stride: CELL_LENGTH, length: CELL_LENGTH * (cells.length - 1) };
+function measure(cells: readonly Hex[], { mud = [], path }: Level): RouteGeometry {
+  return {
+    points: cells.map(toPlane),
+    muddy: cells.map((cell) => mud.some((hex) => sameHex(hex, cell))),
+    steps: cells.map((cell) => path.findIndex((hex) => sameHex(hex, cell))),
+    stride: CELL_LENGTH,
+    length: CELL_LENGTH * (cells.length - 1),
+  };
 }
 
 function geometryOf(level: Level): Record<Route, RouteGeometry> {
@@ -25,8 +32,7 @@ function geometryOf(level: Level): Record<Route, RouteGeometry> {
   if (known) return known;
   const ends = [level.path[0]!, level.path[level.path.length - 1]!] as const;
   const flight = CELL_LENGTH * hexDistance(...ends);
-  const mud = level.mud ?? [];
-  const geometry = { path: measure(level.path, mud), detour: measure(level.detour ?? level.path, mud), air: { points: ends.map(toPlane), muddy: [], stride: flight, length: flight } };
+  const geometry = { path: measure(level.path, level), detour: measure(level.detour ?? level.path, level), air: { points: ends.map(toPlane), muddy: [], steps: [], stride: flight, length: flight } };
   geometries.set(level, geometry);
   return geometry;
 }
@@ -49,8 +55,14 @@ export function enemyPosition(level: Level, progress: number, route: Route = 'pa
   return { x: from.x + Math.trunc(((to.x - from.x) * part) / stride), z: from.z + Math.trunc(((to.z - from.z) * part) / stride) };
 }
 
+const cellAt = (progress: number): number => Math.trunc((progress + CELL_LENGTH / 2) / CELL_LENGTH);
+
 export function isMuddy(level: Level, progress: number, route: Route = 'path'): boolean {
-  return geometryOf(level)[route].muddy[Math.trunc((progress + CELL_LENGTH / 2) / CELL_LENGTH)] ?? false;
+  return geometryOf(level)[route].muddy[cellAt(progress)] ?? false;
+}
+
+export function stepAt(level: Level, progress: number, route: Route): number {
+  return geometryOf(level)[route].steps[cellAt(progress)] ?? -1;
 }
 
 export function footingOf(level: Level, progress: number, route: Route): number {

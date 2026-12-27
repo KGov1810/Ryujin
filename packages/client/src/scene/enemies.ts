@@ -1,19 +1,31 @@
-import { CELL_LENGTH, enemies, enemyPosition, ruleOf, splashOf } from '@ryujin/sim';
+import { beatOf, CELL_LENGTH, enemies, enemyPosition, ruleOf, ticksUntilSkill } from '@ryujin/sim';
 import type { Battle, BattleEvent, Enemy, EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { V, curvedCone, mesh, solid } from '../models/parts.ts';
 import { apothecary, RAISED_HAND } from './apothecary.ts';
 import { bake } from './bake.ts';
+import { balloon } from './balloon.ts';
+import { berserker } from './berserker.ts';
 import { CAGE, cager } from './cager.ts';
+import { commodore } from './commodore.ts';
+import { Defiance } from './defiance.ts';
+import { depthOf, diver, HELMET, SUNK } from './diver.ts';
 import { glider } from './glider.ts';
+import { approach } from './ground.ts';
+import { harpooner, MUZZLE } from './harpooner.ts';
 import { hunterMaterial, spanOf } from './hunters.ts';
 import { huntsman } from './huntsman.ts';
 import { joint, rigs } from './joints.ts';
 import type { Point } from './joints.ts';
+import { isFlyer } from './kinds.ts';
+import type { Flyer, Walker } from './kinds.ts';
 import { modelOf, readyModel } from './models.ts';
 import type { HunterName } from './models.ts';
 import { isCalm } from './motion.ts';
+import { plated } from './plated.ts';
 import type { Reaction } from './reactions.ts';
+import { Shells } from './shells.ts';
+import { HAMMER, smith } from './smith.ts';
 import { toWorld } from './units.ts';
 
 const CAPACITY = 200;
@@ -27,10 +39,11 @@ const HOUND_LEAN = 0.18;
 const GLIDE = 2500;
 const kinds = Object.keys(enemies) as EnemyKind[];
 const downloaded: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
-const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6, cager: 2.05, apothecary: 3.4 };
-const cycles = Object.fromEntries(kinds.map((kind) => [kind, kind === 'glider' ? GLIDE : (spanOf(kind) * SIZE * CELL_LENGTH) / CELL_WIDTH])) as Record<EnemyKind, number>;
-const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3, cager: 1.35, apothecary: 2.3 };
-const origins: Partial<Record<EnemyKind, Point>> = { cager: CAGE.center, apothecary: RAISED_HAND };
+const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6, cager: 2.05, apothecary: 3.4, diver: 1.65, harpooner: 3.4, plated: 1.65, smith: 3.4, balloon: 2.35, commodore: 3.4, berserker: 1.85 };
+const cycles = Object.fromEntries(kinds.map((kind) => [kind, isFlyer(kind) ? GLIDE : (spanOf(kind) * SIZE * CELL_LENGTH) / CELL_WIDTH])) as Record<EnemyKind, number>;
+const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3, cager: 1.35, apothecary: 2.3, harpooner: 2.3, smith: 2.3, balloon: 1.8, commodore: 4.2 };
+const lengths: Partial<Record<EnemyKind, number>> = { commodore: 1.35 };
+const origins: Partial<Record<EnemyKind, Point>> = { cager: CAGE.center, apothecary: RAISED_HAND, diver: HELMET, harpooner: MUZZLE, smith: HAMMER };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
   const part = mesh(new THREE.BoxGeometry(...size), solid(color));
@@ -146,10 +159,13 @@ function colossus(): THREE.Group {
   return g;
 }
 
-const builders: Record<Exclude<EnemyKind, 'glider'>, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus, huntsman, cager, apothecary };
+const builders: Record<Walker, () => THREE.Group> = { soldier, runner, swarm: hound, bearer, healer, colossus, huntsman, cager, apothecary, diver, harpooner, plated, smith, berserker };
+const sewn: Record<Flyer, () => THREE.BufferGeometry> = { glider, balloon, commodore };
 
 const SLIDE = 0.3;
 const JUMP = 400;
+const SHADE = new THREE.Color('#3a3020');
+const BLAZE = new THREE.Color('#ff4a12');
 const GHOST = new THREE.Color(0.35, 2.1, 1.25);
 const FROZEN = new THREE.Color(1.1, 1.9, 2.8);
 const STUNNED = new THREE.Color(1.9, 1.7, 0.7);
@@ -178,7 +194,11 @@ const LEAP = 0.45;
 const LEAP_HEIGHT = 0.8;
 const LEAP_PITCH = 0.7;
 const STAGGER = 0.06;
+const FALL = 1.15;
+const DANGLE = 0.18;
+const BASKET = 0.25;
 const CRAMPED = 0.7;
+const SUNKEN = 1.5;
 const RAISING = 12;
 const HURLING = 4;
 const ACROSS = V(1, 0, 0);
@@ -190,6 +210,13 @@ interface Act {
   stride?: number;
 }
 
+interface Leap {
+  from: THREE.Vector3;
+  age: number;
+  isFalling?: boolean;
+  at?: THREE.Vector3;
+}
+
 interface Pose {
   struck: number;
   daze: number;
@@ -197,7 +224,6 @@ interface Pose {
   gust: number;
 }
 
-const approach = (value: number, target: number, step: number): number => (value < target ? Math.min(target, value + step) : Math.max(target, value - step));
 const jerkOf = (struck: number): number => (struck < JERK ? Math.sin(Math.PI * Math.sqrt(struck / JERK)) : 0);
 const envelopeOf = ({ reaction, age }: Act): number => Math.min(1, age / 0.1, (LASTS[reaction] - age) / 0.3);
 const wrap = (value: number, length: number): number => ((value % length) + length) % length;
@@ -207,8 +233,10 @@ export class EnemyCrowd {
   readonly object = new THREE.Group();
   private readonly bodies: Record<EnemyKind, THREE.InstancedMesh<THREE.BufferGeometry, THREE.MeshLambertMaterial>>;
   private readonly missing = new Set<HunterName>(downloaded);
+  private readonly shells = new Shells(CAPACITY);
   private readonly shadows: THREE.InstancedMesh;
   private readonly auras: THREE.InstancedMesh;
+  private readonly defiance = new Defiance(CAPACITY);
   private readonly barBack: THREE.InstancedMesh;
   private readonly barFill: THREE.InstancedMesh;
   private readonly previous = new Map<number, number>();
@@ -223,39 +251,41 @@ export class EnemyCrowd {
   private readonly hops = new Map<number, number>();
   private readonly places = new Map<number, THREE.Vector3>();
   private readonly origins = new Map<number, THREE.Vector3>();
-  private readonly leaps = new Map<number, { from: THREE.Vector3; age: number }>();
+  private readonly leaps = new Map<number, Leap>();
   land: (x: number, z: number) => number = () => GROUND;
+  pace = 1;
 
   constructor() {
     const crowd = (kind: EnemyKind) => {
-      const shape = kind === 'glider' ? glider() : bake(builders[kind]()).lit;
-      if (kind !== 'glider') joint(shape, rigs[kind].built);
+      const shape = isFlyer(kind) ? sewn[kind]() : bake(builders[kind]()).lit;
+      if (!isFlyer(kind)) joint(shape, rigs[kind].built);
       shape.setAttribute('stride', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 2), 2));
       shape.setAttribute('jolt', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 4), 4));
-      return new THREE.InstancedMesh(shape, hunterMaterial(kind, null, kind !== 'glider'), CAPACITY);
+      return new THREE.InstancedMesh(shape, hunterMaterial(kind, null, !isFlyer(kind)), CAPACITY);
     };
     this.bodies = Object.fromEntries(kinds.map((kind) => [kind, crowd(kind)])) as typeof this.bodies;
-    const disc = new THREE.CircleGeometry(0.26, 12).rotateX(-Math.PI / 2);
-    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ color: '#3a3020', transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY);
+    const disc = new THREE.CircleGeometry(0.26, 20).rotateX(-Math.PI / 2);
+    this.shadows = new THREE.InstancedMesh(disc, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.28, depthWrite: false }), CAPACITY);
     const bar = new THREE.PlaneGeometry(1, 1);
     this.barBack = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ color: '#1e2233', depthTest: false, transparent: true }), CAPACITY);
     this.barFill = new THREE.InstancedMesh(bar, new THREE.MeshBasicMaterial({ depthTest: false, transparent: true }), CAPACITY);
     this.auras = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1fc97a', transparent: true, opacity: 0.75, depthWrite: false }), CAPACITY);
     this.barBack.renderOrder = 5;
     this.barFill.renderOrder = 6;
-    const all = [...Object.values(this.bodies), this.shadows, this.auras, this.barBack, this.barFill];
+    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) Object.assign(instances, { frustumCulled: false, count: 0 });
-    for (const tinted of [...Object.values(this.bodies), this.barFill]) tinted.setColorAt(0, new THREE.Color());
+    for (const tinted of [...Object.values(this.bodies), this.shadows, this.barFill]) tinted.setColorAt(0, new THREE.Color());
     this.object.add(...all);
   }
 
   clear(): void {
-    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places, this.origins, this.leaps]) kept.clear();
+    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places, this.origins, this.leaps, this.shells, this.defiance]) kept.clear();
   }
 
   remember(battle: Battle): void {
     this.previous.clear();
     this.flying.clear();
+    this.defiance.remember(battle);
     for (const enemy of battle.enemies) {
       this.previous.set(enemy.id, enemy.progress);
       if (enemies[enemy.kind].flies) this.flying.add(enemy.id);
@@ -265,6 +295,7 @@ export class EnemyCrowd {
 
   follow(battle: Battle, events: readonly BattleEvent[] = []): void {
     this.hatch(battle, events);
+    this.defiance.follow(battle, events);
     for (const { id, progress } of battle.enemies) {
       const before = this.previous.get(id);
       if (before === undefined || Math.abs(before - progress) < JUMP) continue;
@@ -275,7 +306,11 @@ export class EnemyCrowd {
 
   private hatch(battle: Battle, events: readonly BattleEvent[]): void {
     if (isCalm()) return;
-    const newborn = battle.enemies.filter(({ id }) => id > battle.spawns.length && !this.previous.has(id));
+    for (const { id, progress, route } of battle.enemies) {
+      if (!this.previous.has(id) && (battle.spawns[id - 1]?.progress ?? 0) > 0) this.leaps.set(id, { from: toWorld(enemyPosition(battle.level, progress, route), GROUND - SUNKEN), age: 0 });
+    }
+    for (const event of events) if (event.type === 'drop') this.leaps.set(event.enemy, { from: toWorld(event.from, ALTITUDE + BASKET), age: 0, isFalling: true });
+    const newborn = battle.enemies.filter(({ id }) => id > battle.spawns.length && !this.previous.has(id) && !this.leaps.has(id));
     for (const event of events) {
       if (event.type !== 'death') continue;
       const { brood } = enemies[event.kind];
@@ -308,13 +343,14 @@ export class EnemyCrowd {
   }
 
   ice(id: number): void {
+    if (this.defiance.refuses(id, 'freeze')) return;
     this.iced.add(id);
     const pose = this.poses.get(id);
     if (pose) pose.struck = Infinity;
   }
 
   react(id: number, reaction: Reaction, toward: THREE.Vector3): void {
-    if (!this.previous.has(id) && !this.poses.has(id)) return;
+    if ((!this.previous.has(id) && !this.poses.has(id)) || this.defiance.refuses(id, reaction)) return;
     const isMove = MOVES.has(reaction);
     const acts = isMove ? this.moves : this.tints;
     const running = acts.get(id)?.reaction;
@@ -351,23 +387,33 @@ export class EnemyCrowd {
     return age > 0 && age < HOP ? Math.sin((Math.PI * age) / HOP) * HOP_HEIGHT : 0;
   }
 
-  private leapOf(id: number, elapsed: number): { from: THREE.Vector3; share: number } | undefined {
+  private leapOf(id: number, elapsed: number): (Leap & { share: number }) | undefined {
     const leap = this.leaps.get(id);
     if (!leap) return undefined;
     leap.age += elapsed;
-    if (leap.age < LEAP) return { from: leap.from, share: Math.max(0, leap.age / LEAP) };
+    const span = (leap.isFalling ? FALL : LEAP) / this.pace;
+    if (leap.age < span) return Object.assign(leap, { share: Math.max(0, leap.age / span) });
     this.leaps.delete(id);
     return undefined;
   }
 
+  placeOf(id: number): THREE.Vector3 | undefined {
+    return this.places.get(id);
+  }
+
+  fallOf(id: number): THREE.Vector3 | undefined {
+    const leap = this.leaps.get(id);
+    return leap?.isFalling ? leap.at : undefined;
+  }
+
   private hurlOf({ kind, born }: Enemy, battle: Battle, alpha: number): number {
-    const { vial } = enemies[kind];
-    if (!vial) return 0;
+    const beat = beatOf(enemies[kind]);
+    if (!beat || enemies[kind].net) return 0;
     const age = battle.tick + alpha - born;
-    const since = age % vial.every;
-    const raised = THREE.MathUtils.smoothstep(since, vial.every - RAISING, vial.every);
-    const hurl = age >= vial.every ? Math.max(raised, 1 - since / HURLING) : raised;
-    return hurl > 0 && splashOf(battle, vial).splashed.length > 0 ? hurl : 0;
+    const until = ticksUntilSkill(beat, age);
+    const raised = 1 - THREE.MathUtils.smoothstep(until, 0, RAISING);
+    const hurl = age >= beat.first ? Math.max(raised, 1 - (beat.every - until) / HURLING) : raised;
+    return hurl > 0 && battle.dragons.length > 0 ? hurl : 0;
   }
 
   private forget(alive: ReadonlySet<number>): void {
@@ -451,10 +497,13 @@ export class EnemyCrowd {
       if (altitude === 0) this.places.set(enemy.id, at.clone());
       if (moving?.reaction === 'toss' && altitude === 0) lift = Math.max(lift, wave * TOSS);
       if (widths[enemy.kind]) lift /= 2;
+      const sunk = depthOf(enemy, battle.tick + alpha);
+      lift -= sunk * SUNK;
       const leap = this.leapOf(enemy.id, elapsed);
       if (leap) {
         at.set(THREE.MathUtils.lerp(leap.from.x, at.x, leap.share), at.y, THREE.MathUtils.lerp(leap.from.z, at.z, leap.share));
-        lift += (leap.from.y - at.y) * (1 - leap.share) + Math.sin(Math.PI * leap.share) * LEAP_HEIGHT;
+        lift += (leap.from.y - at.y) * (1 - leap.share) + (leap.isFalling ? 0 : Math.sin(Math.PI * leap.share) * LEAP_HEIGHT);
+        leap.at = V(at.x, at.y + lift, at.z);
       }
       if (tinted?.reaction === 'sicken') at.y -= SINK * envelopeOf(tinted);
       if (moving?.reaction === 'shake') {
@@ -469,20 +518,22 @@ export class EnemyCrowd {
         stretch = STRETCH * wave;
         at.addScaledVector(drag, Math.min(distance, DRAG) * wave);
       }
-      const width = widths[enemy.kind] ?? 1;
-      matrix.makeScale(width, 1, width).setPosition(at.x, (altitude > 0 ? this.land(at.x, at.z) : GROUND) + 0.02, at.z);
+      const width = (widths[enemy.kind] ?? 1) * (1 - sunk);
+      matrix.makeRotationY(Math.atan2(direction.x, direction.z)).scale(V(width, 1, width * (lengths[enemy.kind] ?? 1))).setPosition(at.x, (altitude > 0 ? this.land(at.x, at.z) : GROUND) + 0.02, at.z);
       this.shadows.setMatrixAt(index, matrix);
+      this.shadows.setColorAt(index, enemies[enemy.kind].dauntless ? BLAZE : SHADE);
       const hop = altitude > 0 ? altitude + (calm ? 0 : Math.sin(time * 2 + enemy.id) * 0.08) : 0;
       turn.setFromAxisAngle(up, Math.atan2(direction.x, direction.z)).premultiply(enemy.kind === 'swarm' ? low : lean);
       const body = this.bodies[enemy.kind];
       const slot = counts[enemy.kind]++;
-      if (leap) turn.multiply(new THREE.Quaternion().setFromAxisAngle(ACROSS, -LEAP_PITCH * Math.cos(Math.PI * leap.share)));
+      if (leap) turn.multiply(new THREE.Quaternion().setFromAxisAngle(ACROSS, leap.isFalling ? DANGLE * Math.sin(time * 5) : -LEAP_PITCH * Math.cos(Math.PI * leap.share)));
       matrix.compose(V(0, 0, 0), turn, leap ? size.clone().multiplyScalar(THREE.MathUtils.lerp(CRAMPED, 1, leap.share)) : size);
       if (stretch > 0) {
         const { x, z } = drag;
         matrix.premultiply(new THREE.Matrix4().set(1 + stretch * x * x, 0, stretch * x * z, 0, 0, 1, 0, 0, stretch * x * z, 0, 1 + stretch * z * z, 0, 0, 0, 0, 1));
       }
       body.setMatrixAt(slot, matrix.setPosition(at.x, at.y + hop + lift, at.z));
+      this.shells.wear(enemy, matrix, width, barHeights[enemy.kind] / barHeights.soldier, elapsed);
       const origin = origins[enemy.kind];
       if (origin) this.origins.set(enemy.id, V(...origin).applyMatrix4(matrix));
       const length = lengthOf(enemy.id);
@@ -519,10 +570,11 @@ export class EnemyCrowd {
         const radius = heal.range * CELL_WIDTH * (0.2 + phase * 1.6);
         if (phase < 0.5) this.auras.setMatrixAt(auras++, matrix.compose(V(at.x, AURA_HEIGHT, at.z), new THREE.Quaternion(), V(radius, 1, radius)));
       }
-      if (enemy.health >= enemy.maxHealth || enemies[enemy.kind].steady) return;
-      const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
       const height = barHeights[enemy.kind];
       const top = V(at.x, at.y + altitude + lift + height * Math.cos(LEAN), at.z - height * Math.sin(LEAN));
+      this.defiance.hold(enemy.id, top, camera.quaternion, elapsed);
+      if (sunk > 0 || enemy.health >= enemy.maxHealth || enemies[enemy.kind].steady) return;
+      const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
       this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6 * width, 0.12, 1)));
       this.barFill.setMatrixAt(bars, matrix.compose(top.clone().addScaledVector(right, -0.27 * width * (1 - ratio)), camera.quaternion, V(0.54 * width * ratio, 0.07, 1)));
       this.barFill.setColorAt(bars, color.set(ratio > 0.5 ? '#7ddc6a' : ratio > 0.25 ? '#ffc24a' : '#ff6a55'));
@@ -542,7 +594,9 @@ export class EnemyCrowd {
       body.geometry.getAttribute('jolt').setXYZW(slot, 0, 0, 1, calm ? 0 : wrap(time + ghost.id, GUST));
       body.setColorAt(slot, GHOST);
     }
-    this.forget(new Set(battle.enemies.map(({ id }) => id)));
+    const alive = new Set(battle.enemies.map(({ id }) => id));
+    this.forget(alive);
+    this.shells.commit(alive);
     this.settle(elapsed);
     this.request(counts);
     for (const kind of kinds) {
@@ -552,6 +606,7 @@ export class EnemyCrowd {
     }
     this.commit(this.shadows, battle.enemies.length);
     this.commit(this.auras, auras);
+    this.commit(this.defiance.object, this.defiance.count());
     this.commit(this.barBack, bars);
     this.commit(this.barFill, bars);
   }

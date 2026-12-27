@@ -201,7 +201,7 @@ export class Atlas {
     element('sheet-ground').hidden = ground === null;
     if (ground) {
       setText(element('sheet-ground-name'), ground.name);
-      setText(element('sheet-ground-effect'), ground.effect);
+      setText(element('sheet-ground-effect'), ground.brief);
     }
     setText(element('sheet-challenge'), challengeTexts[challenge]);
     setText(element('sheet-bonus'), `(+${CHALLENGE_EXPERIENCE} % d’expérience)`);

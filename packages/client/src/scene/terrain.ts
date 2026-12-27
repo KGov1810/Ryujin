@@ -51,7 +51,7 @@ function flightLine(level: Level, land: Land): THREE.InstancedMesh | null {
   return marks;
 }
 
-function mistOver(level: Level, land: Land): (x: number, z: number) => number {
+export function mistOver(level: Level, land: Land): (x: number, z: number) => number {
   const foggy = level.rule === 'fog';
   return (x, z) => {
     const wave = noise(x * 0.32 + 7, z * 0.32) * 3.4;
@@ -118,7 +118,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
       const [tx, tz] = [x + (random() - 0.5) * 0.9, z + (random() - 0.5) * 0.9];
       const edge = land.edge(tx, tz);
       const south = tz > level.rows * 1.5 - 1;
-      if (edge < (south ? 1.9 : 0.75) || mist(tx, tz) > LOST_IN_MIST || !isClear(tx, tz, 1.15) || random() < 0.12) continue;
+      if (edge < (south ? 1.9 : 0.75) || mist(tx, tz) > LOST_IN_MIST || !isClear(tx, tz, 1.15) || random() < (soil?.gaps ?? 0.12)) continue;
       put(some(biome.plants()), tx, tz, 0.82 + random() * 0.4 + smooth(1, 5, edge) * 0.25);
     }
   }
@@ -143,6 +143,7 @@ export function createTerrain(level: Level, biome: Biome): Terrain {
       const [x, z] = [random() * 17 - 2.9, random() * 24 - 4.5];
       if (land.edge(x, z) > 1.1 && isClear(x, z, 1.5)) put(soil.pond(), x, z, 0.7 + random() * 0.5, undefined, 0);
     }
+    for (const { geometry, x, z, scale, shade } of soil.dress?.(level, land) ?? []) put(geometry, x, z, scale, undefined, shade);
   }
 
   for (const hex of level.highlands ?? []) {

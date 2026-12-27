@@ -1,7 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
 import { buildableCells, dragonIds, dragons, hexDistance, roadCells, sameRank, soulIds, souls, trainingLevel } from '@ryujin/sim';
-import type { Biome, DragonId, Hex, Level, SoulId, ThreatId } from '@ryujin/sim';
+import type { Biome, DragonId, Hex, Level, SoulId, Trial } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
@@ -55,7 +55,7 @@ async function begin(page: Page): Promise<Level> {
   await page.getByRole('button', { name: 'Commencer' }).click();
   await expect(page.locator('#toast')).toContainText('Glisse un dragon');
   const [, biome, threat, difficulty, place] = (await page.evaluate(() => window.ryujin!.game.battle.level.id)).split(':');
-  return trainingLevel(threat as ThreatId, Number(difficulty), Number(place), biome as Biome);
+  return trainingLevel(threat as Trial, Number(difficulty), Number(place), biome as Biome);
 }
 
 async function dragTo(page: Page, dragon: DragonId, hex: Hex): Promise<void> {
@@ -160,7 +160,7 @@ test('training in the marsh opens a marsh level, and is remembered', async ({ pa
   await expect(page.locator('#drill-ground')).toBeHidden();
   await marsh!.click();
   await expect(forest!).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.locator('#drill-ground')).toHaveText('Vase\u00a0: les ennemis à pied avancent 2 fois moins vite.');
+  await expect(page.locator('#drill-ground')).toContainText('Eau\u00a0: peu de cases pour tes dragons');
   const level = await begin(page);
   expect(level.biome).toBe('marsh');
   expect(await page.evaluate(() => window.ryujin!.game.battle.level)).toEqual(level);
@@ -174,12 +174,25 @@ test('training in the marsh opens a marsh level, and is remembered', async ({ pa
   expect((await begin(page)).biome).toBe('forest');
 });
 
+test('the boss of every biome can be tried at once', async ({ page }) => {
+  await openTraining(page);
+  const boss = page.locator('#drill-threats').getByRole('button', { name: 'Boss' });
+  await boss.click();
+  await expect(page.locator('#drill-advice')).toContainText('son filet immobilise un dragon');
+  await page.locator('#drill-biomes').getByRole('button', { name: 'Volcan' }).click();
+  await expect(page.locator('#drill-advice')).toContainText('il met une armure aux ennemis proches');
+  const level = await begin(page);
+  expect(level).toMatchObject({ biome: 'volcano', lava: true });
+  expect(level.waves.at(-1)!.groups[0]!.enemy).toBe('smith');
+  expect(await page.evaluate(() => window.ryujin!.game.battle.level)).toEqual(level);
+});
+
 for (const [width, height] of [[320, 568], [393, 852], [812, 375]] as const) {
   test(`the terrains fit a screen of ${width}×${height}`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await openTraining(page);
     const buttons = page.locator('#drill-biomes button');
-    await expect(buttons).toHaveText(['Forêt', 'Marais']);
+    await expect(buttons).toHaveText(['Forêt', 'Marais', 'Récif', 'Volcan', 'Ciel d’orage']);
     await buttons.last().click();
     const boxes = await buttons.evaluateAll((all) => all.map((button) => ({ ...button.getBoundingClientRect().toJSON(), spare: button.clientWidth - button.scrollWidth }) as DOMRect & { spare: number }));
     for (const { x, right, height: tall, spare } of boxes) {

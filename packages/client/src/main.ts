@@ -29,7 +29,7 @@ import { Equipment } from './ui/equipment.ts';
 import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
-import { explain, explainLateVerdict, warnOfVial } from './ui/messages.ts';
+import { explain, explainLateVerdict, warnOf } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
 import { watchButtons } from './ui/rouse.ts';
@@ -114,7 +114,8 @@ async function boot(): Promise<void> {
     event: (event) => {
       if (event.type === 'wave') hud.say(`Vague ${event.wave}`, 1400);
       if (event.type === 'net') hud.say(`${dragons[event.dragon].name} est pris au filet : touche-le !`, 2600);
-      if (event.type === 'vial') hud.say(warnOfVial(event.dragons), 2600);
+      const warning = warnOf(event);
+      if (warning) hud.say(warning, 2600);
       if (event.type === 'power') hud.say(`${dragons[event.dragon].power.name} !`, 1100);
       if (event.type === 'end') finish(event.status);
     },

@@ -1,0 +1,146 @@
+import { describe, expect, it } from 'vitest';
+import { arrivals, describeCard, dragons, enemies, levelOf, RESISTANCE, spiral, step } from '../src/index.ts';
+import type { Battle, DragonId, Enemy, EnemyKind } from '../src/index.ts';
+import { advanceTo, beside, field, lostBy, put, row, wait } from './field.ts';
+
+const controls = ['shizuku', 'tsurara', 'kurogane', 'hayate'] as const;
+
+function unleash(battle: Battle, dragon: DragonId): void {
+  battle.energy = 99;
+  battle.recharge[dragon] = 0;
+  step(battle, [{ type: 'power', dragon }]);
+}
+
+function facing(kind: EnemyKind, team: readonly DragonId[]): { battle: Battle; enemy: Enemy } {
+  const battle = field([kind, 1]);
+  battle.energy = 99;
+  for (const [i, dragon] of team.entries()) step(battle, [put(dragon, dragons[dragon].holds ? row[9]! : beside(4 + i))]);
+  const enemy = advanceTo(battle, 1);
+  while (enemy.progress < 4500) step(battle, []);
+  return { battle, enemy };
+}
+
+const walkOver = (battle: Battle, enemy: Enemy, ticks: number): number => {
+  const from = enemy.progress;
+  wait(battle, ticks);
+  return enemy.progress - from;
+};
+
+describe('an enemy that a power has just stopped', () => {
+  it('resists the next one, but still takes its damage', () => {
+    const { battle, enemy } = facing('colossus', ['tsurara', 'kurogane']);
+    unleash(battle, 'tsurara');
+    expect(enemy.stunTicks).toBeGreaterThan(50);
+    for (const placed of battle.dragons) placed.cooldown = 100_000;
+    wait(battle, dragons.tsurara.power.stun! + 2);
+    const [hurt, stunned] = [lostBy(enemy), enemy.stunTicks];
+    expect(stunned).toBe(0);
+    unleash(battle, 'kurogane');
+    expect(lostBy(enemy)).toBeGreaterThan(hurt);
+    expect(enemy.stunTicks).toBe(0);
+  });
+
+  it.each(controls)('can be stopped again by %s five seconds after the effect has ended', (dragon) => {
+    const { battle, enemy } = facing('colossus', [dragon]);
+    const { slow, stun } = dragons[dragon].power;
+    const isTouched = (): boolean => enemy.stunTicks > 20 || enemy.slowPercent >= 80;
+    const strike = (): boolean => {
+      for (const placed of battle.dragons) placed.cooldown = 100_000;
+      Object.assign(enemy, { stunTicks: 0, slowTicks: 0, slowPercent: 0, progress: 4500 });
+      unleash(battle, dragon);
+      return isTouched() || enemy.progress < 4000;
+    };
+    expect(strike()).toBe(true);
+    wait(battle, (slow?.ticks ?? stun ?? 0) + RESISTANCE - 3);
+    expect(strike()).toBe(false);
+    wait(battle, 3);
+    expect(strike()).toBe(true);
+  });
+
+  it('is stopped by a wall for as long as it stands, then walks through the next one', () => {
+    const { battle, enemy } = facing('colossus', ['ishigaki']);
+    const { wall } = dragons.ishigaki.power;
+    enemy.progress = 8000;
+    unleash(battle, 'ishigaki');
+    expect(walkOver(battle, enemy, wall! - 3)).toBe(0);
+    wait(battle, 5);
+    enemy.progress = 8000;
+    unleash(battle, 'ishigaki');
+    expect(enemy.barred).toBe(false);
+    expect(enemy.progress).toBeGreaterThan(8000);
+  });
+
+  it('does not resist after a power that left it alone', () => {
+    const { battle, enemy } = facing('huntsman', ['hayate', 'shizuku']);
+    const before = enemy.progress;
+    unleash(battle, 'hayate');
+    expect(enemy.progress).toBeGreaterThan(before);
+    expect(enemy.braced).toBe(0);
+    unleash(battle, 'shizuku');
+    expect(enemy.slowPercent).toBe(dragons.shizuku.power.slow!.percent / 2);
+    expect(enemy.braced).toBeGreaterThan(RESISTANCE);
+  });
+
+  it('walks through a wall when another power has just slowed it down', () => {
+    const { battle, enemy } = facing('colossus', ['shizuku', 'ishigaki']);
+    unleash(battle, 'shizuku');
+    enemy.progress = 8000;
+    unleash(battle, 'ishigaki');
+    expect(walkOver(battle, enemy, 20)).toBeGreaterThan(0);
+  });
+
+  it('keeps feeling the usual attacks of the dragons', () => {
+    const { battle, enemy } = facing('colossus', ['shizuku', 'tsurara']);
+    unleash(battle, 'tsurara');
+    wait(battle, 62);
+    expect(enemy.braced).toBeGreaterThan(0);
+    enemy.progress = 4000;
+    let isStunned = false;
+    for (let i = 0; i < 80; i++) {
+      step(battle, []);
+      isStunned ||= enemy.stunTicks > 0;
+    }
+    expect(isStunned).toBe(true);
+    expect(enemy.slowPercent).toBe(dragons.shizuku.slow!.percent);
+  });
+});
+
+describe('a boss', () => {
+  it('is slowed half as much as the others', () => {
+    const slowOf = (kind: EnemyKind): number => {
+      const { battle, enemy } = facing(kind, ['shizuku']);
+      unleash(battle, 'shizuku');
+      return enemy.slowPercent;
+    };
+    expect(slowOf('colossus')).toBe(80);
+    expect(slowOf('smith')).toBe(40);
+  });
+});
+
+describe('berserkers', () => {
+  it.each(controls)('feel nothing of what %s does to slow them, only the damage', (dragon) => {
+    const { battle, enemy } = facing('berserker', [dragon]);
+    const before = lostBy(enemy);
+    const from = enemy.progress;
+    unleash(battle, dragon);
+    expect(lostBy(enemy)).toBeGreaterThan(before);
+    expect(enemy.progress).toBe(from + enemies.berserker.speed);
+    expect(walkOver(battle, enemy, 60)).toBe(60 * enemies.berserker.speed);
+    expect([enemy.stunTicks, enemy.slowTicks]).toEqual([0, 0]);
+  });
+
+  it('pass Ishigaki and his wall', () => {
+    const { battle, enemy } = facing('berserker', ['ishigaki']);
+    enemy.progress = 7000;
+    unleash(battle, 'ishigaki');
+    expect(walkOver(battle, enemy, 70)).toBe(70 * enemies.berserker.speed);
+    expect(enemy.heldBy).toBeNull();
+  });
+
+  it('come in every biome, and only from the ninth step', () => {
+    const cards = Array.from({ length: 1200 }, (_, index) => describeCard(spiral(index))).filter(({ den }) => !den);
+    const isThere = (difficulty: number): boolean[] => cards.filter((card) => card.difficulty === difficulty).map((card) => levelOf(card).waves.some(({ groups }) => groups.some(({ enemy }) => enemy === 'berserker')));
+    expect(isThere(arrivals.berserker - 1)).not.toContain(true);
+    for (const difficulty of [arrivals.berserker, 14]) expect(isThere(difficulty)).not.toContain(false);
+  });
+});

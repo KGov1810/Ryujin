@@ -1,5 +1,5 @@
 import type { Battle } from './battle.ts';
-import { CALLS_FOR_CHALLENGE, DRAGONS_FOR_CHALLENGE, HOLD_FOR_CHALLENGE, POWERS_FOR_CHALLENGE, SPLASHED_FOR_CHALLENGE, TARGETS_FOR_CHALLENGE } from './modifiers.ts';
+import { AWAY_FOR_CHALLENGE, CALLS_FOR_CHALLENGE, DRAGONS_FOR_CHALLENGE, FORGED_FOR_CHALLENGE, HOLD_FOR_CHALLENGE, POWERS_FOR_CHALLENGE, SPLASHED_FOR_CHALLENGE, TARGETS_FOR_CHALLENGE } from './modifiers.ts';
 import type { ChallengeId } from './modifiers.ts';
 
 export type ChallengeState = 'open' | 'met' | 'failed';
@@ -12,6 +12,9 @@ const checks: Record<ChallengeId, { met(battle: Battle): boolean; failed(battle:
   toppled: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.colossus > 0 },
   untangled: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.longestHold > HOLD_FOR_CHALLENGE },
   apart: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.widestVial > SPLASHED_FOR_CHALLENGE },
+  ashore: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.longestAway > AWAY_FOR_CHALLENGE },
+  unforged: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.widestForge > FORGED_FOR_CHALLENGE },
+  cloudless: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.balloon > 0 },
   powerful: { met: ({ stats }) => stats.powers >= POWERS_FOR_CHALLENGE, failed: () => false },
   burst: { met: ({ stats }) => stats.widestPower >= TARGETS_FOR_CHALLENGE, failed: () => false },
   swift: { met: ({ stats }) => stats.calls >= CALLS_FOR_CHALLENGE, failed: () => false },

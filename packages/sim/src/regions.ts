@@ -12,7 +12,7 @@ const EAST: Hex = { q: 6, r: 1 };
 const SOUTH: Hex = { q: -1, r: 7 };
 const SIZE = EAST.q * SOUTH.r - EAST.r * SOUTH.q;
 const COLORS = 3;
-const settlers: readonly (readonly [Biome, Biome])[] = [['forest', 'forest'], ['marsh', 'forest'], ['forest', 'forest']];
+const settlers: readonly (readonly [Biome, Biome])[] = [['forest', 'forest'], ['marsh', 'volcano'], ['reef', 'storm']];
 
 interface Region {
   block: Hex;

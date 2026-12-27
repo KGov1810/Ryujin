@@ -1,4 +1,4 @@
-import { buildableCells, forest, forestEdge, marsh, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
+import { biomeRules, buildableCells, forest, forestEdge, groundOf, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
 import type { Level, TerrainDefinition } from '@ryujin/sim';
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
@@ -8,8 +8,8 @@ import { createTerrain } from '../src/scene/terrain.ts';
 import { hexToWorld } from '../src/scene/units.ts';
 
 const biome = biomeOf(forestEdge);
-const levelsOf = (kind: Level['biome'], terrains: readonly TerrainDefinition[]): Level[] => terrains.map(({ rows }, i) => ({ ...forestEdge, id: `${kind}-${i}`, biome: kind, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...parseTerrain(rows) }));
-const wetlands = levelsOf('marsh', marsh);
+const levelsOf = (kind: Level['biome'], terrains: readonly TerrainDefinition[]): Level[] => terrains.map(({ rows }, i) => ({ ...forestEdge, id: `${kind}-${i}`, biome: kind, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...groundOf(kind, parseTerrain(rows), true) }));
+const wetlands = (['marsh', 'reef', 'volcano', 'storm'] as const).flatMap((kind) => levelsOf(kind, biomeRules[kind].terrains));
 const levels: Level[] = [forestEdge, ...levelsOf('forest', forest), ...wetlands];
 
 function placesOf(root: THREE.Object3D, wanted: (geometry: THREE.BufferGeometry) => boolean): THREE.Vector3[] {

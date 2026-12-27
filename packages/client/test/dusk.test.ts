@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { biomes } from '../src/scene/biomes.ts';
 import { drawPuffs, duskGround, duskProps, duskSkirt, duskTowers } from '../src/scene/dusk.ts';
 import type { Veil } from '../src/scene/dusk.ts';
+import { evenings } from '../src/scene/evenings.ts';
 import { FAR, Marks } from '../src/scene/ground.ts';
+import { paint } from '../src/scene/marsh.ts';
 import { groundMaterial, propMaterials } from '../src/scene/materials.ts';
 
 const marksOf = (): Marks => new Marks({ x: 0, z: 0, width: 4, depth: 4 }, 2, () => ({ path: FAR, shade: 0, wild: 0, mist: 0 }));
-const veil: Veil = { marks: marksOf(), past: marksOf(), air: new THREE.Texture(), share: { value: 0.3 } };
+const veil: Veil = { marks: marksOf(), past: marksOf(), blend: new THREE.Texture(), share: { value: 0.3 } };
 const picture = new THREE.Texture();
 const day = [groundMaterial(biomes.forest, veil.marks), ...propMaterials(veil.marks)];
 const dusk = [duskGround(biomes.forest, veil), ...duskProps(veil), duskTowers(veil, picture, picture)];
@@ -48,17 +50,55 @@ describe('the light of the map', () => {
 });
 
 it('frees every picture of a map that is replaced', () => {
-  const old: Veil = { marks: marksOf(), past: marksOf(), air: new THREE.Texture(), share: { value: 1 } };
+  const old: Veil = { marks: marksOf(), past: marksOf(), blend: new THREE.Texture(), share: { value: 1 } };
   const freed: string[] = [];
-  for (const [name, texture] of [['marks', old.marks.texture], ['past', old.past.texture], ['air', old.air]] as const) texture.addEventListener('dispose', () => freed.push(name));
+  for (const [name, texture] of [['marks', old.marks.texture], ['past', old.past.texture], ['blend', old.blend]] as const) texture.addEventListener('dispose', () => freed.push(name));
   duskGround(biomes.forest, old).dispose();
-  expect(freed.toSorted()).toEqual(['air', 'marks', 'past']);
+  expect(freed.toSorted()).toEqual(['blend', 'marks', 'past']);
 });
 
-describe('the ground of the marsh', () => {
+describe('the ground of the biomes', () => {
   const [ground, ...others] = dusk.map(compiled);
   const { code, uniforms } = ground!;
   const colors = ['uGround', 'uGroundLight', 'uWild', 'uBloom', 'uPath'];
+  const FOREIGN = 'if (strange > 0.0) {';
+  const readings = (shader: string): number => shader.match(/\btexture(2D|Lod)\(|\b(mistAt|blendUnder)\(/g)?.length ?? 0;
+
+  function blockAt(shader: string, start: number): string {
+    let end = shader.indexOf('{', start) + 1;
+    for (let depth = 1; depth > 0; end++) depth += shader[end] === '{' ? 1 : shader[end] === '}' ? -1 : 0;
+    return shader.slice(start, end);
+  }
+
+  it('is only worked out away from the forest', () => {
+    const blocks = [code.indexOf(FOREIGN), code.lastIndexOf(FOREIGN)].map((start) => blockAt(code, start));
+    const forest = blocks.reduce((rest, block) => rest.replace(block, ''), code);
+    expect(blocks[1]).not.toBe(blocks[0]);
+    for (const { soil, relief } of Object.values(evenings)) {
+      expect(blocks[1]).toContain(relief);
+      for (const color of Object.values(soil)) expect(blocks[0]).toContain(paint(color));
+      expect(forest).not.toContain(relief);
+      for (const color of Object.values(soil)) expect(forest).not.toContain(paint(color));
+    }
+    for (const color of colors) expect(forest).toMatch(new RegExp(`vec3 (\\w+) = ${color};[^]*#define ${color} \\1\\n`));
+  });
+
+  it('reads no more pictures than the marsh did, in the forest and in every biome', () => {
+    const painted = code.slice(code.lastIndexOf('void main() {'));
+    const [soil, relief] = [painted.indexOf(FOREIGN), painted.lastIndexOf(FOREIGN)].map((start) => blockAt(painted, start));
+    expect(readings(painted.replace(soil!, '').replace(relief!, ''))).toBeLessThanOrEqual(5);
+    expect(readings(soil!)).toBe(0);
+    for (const [name, evening] of Object.entries(evenings)) expect(readings(evening.relief), name).toBeLessThanOrEqual(2);
+  });
+
+  it('gives every biome its own channel', () => {
+    ['marsh', 'reef', 'volcano', 'storm'].forEach((biome, channel) => {
+      const block = blockAt(code, code.indexOf(`if (blend[${channel}] > 0.0)`));
+      expect(block).toContain(evenings[biome as keyof typeof evenings].relief);
+      expect(block).toContain(`float share = blend[${channel}];`);
+    });
+    expect(uniforms['uBlend']!.value).toBe(veil.blend);
+  });
 
   it('takes the place of the colours that paint the forest', () => {
     for (const color of colors) {
@@ -68,22 +108,24 @@ describe('the ground of the marsh', () => {
     }
   });
 
-  it('lays its water over the painted ground, before the light', () => {
-    const [painted, water, light] = ['diffuseColor.rgb = mix(paving', 'if (marshHere > 0.0)', 'reflectedLight.directDiffuse ='].map((part) => code.lastIndexOf(part));
-    expect(code).toContain('vec4 marks = texture2D(uMarks, vMarks);');
+  it('lays its relief over the painted ground, before the light', () => {
+    const [painted, relief, light] = ['diffuseColor.rgb = mix(paving', FOREIGN, 'reflectedLight.directDiffuse ='].map((part) => code.lastIndexOf(part));
     expect(painted).toBeGreaterThan(code.indexOf('#define uPath '));
-    expect(water).toBeGreaterThan(painted!);
-    expect(light).toBeGreaterThan(water!);
+    expect(relief).toBeGreaterThan(painted!);
+    expect(light).toBeGreaterThan(relief!);
   });
 
   it('tints the mist of every surface, and stays out of the battle', () => {
-    expect(uniforms['uAir']!.value).toBe(veil.air);
-    for (const other of others) {
-      expect(other.uniforms['uAir']!.value).toBe(veil.air);
-      expect(other.code).toContain('airAt(vMarks)');
-      expect(other.code).not.toContain('marshHere');
+    for (const { air } of Object.values(evenings)) {
+      const tint = `vec3(${air.map((value) => (value - 1).toFixed(4)).join(', ')})`;
+      for (const surface of dusk.map(compiled)) expect(surface.code).toContain(tint);
     }
-    for (const material of day) expect(compiled(material).code).not.toContain('uAir');
+    for (const other of others) {
+      expect(other.uniforms['uBlend']!.value).toBe(veil.blend);
+      expect(other.code).toContain('vAir = airOf(blendUnder(vMarks, vMist.x));');
+      expect(other.code).not.toContain(FOREIGN);
+    }
+    for (const material of day) expect(compiled(material).code).not.toContain('uBlend');
   });
 });
 

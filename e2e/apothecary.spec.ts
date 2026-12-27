@@ -37,7 +37,7 @@ test('the vial of the marsh boss slows the dragons that stand together, and show
     game.paused = true;
     return { widest: game.battle.stats.widestVial, dulled: game.battle.dragons.map(({ dulled }) => dulled), isSeen: game['vials'].has('okibi') };
   });
-  expect(vial).toEqual({ widest: 2, dulled: [VIAL.ticks, VIAL.ticks], isSeen: false });
+  expect(vial).toEqual({ widest: 2, dulled: [2 * VIAL.ticks, 2 * VIAL.ticks], isSeen: false });
   await expect(page.locator('#toast')).toHaveText('La fiole ralentit Okibi et Hibana\u00a0: écarte tes dragons\u00a0!');
   await expect(page.locator('#boss')).toBeVisible();
   await expect(page.locator('#boss')).toContainText('Fiole dans');
@@ -111,7 +111,7 @@ test('no shader is compiled when the marsh shows its enemies, its broken cages a
     show('cager', game.battle.tick);
     game.battle.enemies[0]!.health = 0;
     play(6);
-    show('apothecary', game.battle.tick - 199);
+    show('apothecary', game.battle.tick - 79);
     play(30);
     return { met: [...met], hasSplash: game['vials'].has('okibi'), added: linked() - before };
   }, { card: den.hex, cells: sideBySide(den) });

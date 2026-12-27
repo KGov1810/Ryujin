@@ -1,6 +1,6 @@
 import type { Outcome } from '@ryujin/server/protocol';
 import { dragons } from '@ryujin/sim';
-import type { DragonId } from '@ryujin/sim';
+import type { BattleEvent, DragonId } from '@ryujin/sim';
 import { ServerError } from '../account.ts';
 import type { Verdict } from '../account.ts';
 
@@ -63,7 +63,15 @@ export function explainRenewal(error: unknown): string {
   return 'Le serveur ne répond pas. Ton ancien code ne marche peut-être plus : demandes-en un nouveau dès que la connexion revient.';
 }
 
+export function warnOf(event: BattleEvent): string {
+  if (event.type === 'vial') return warnOfVial(event.dragons);
+  if (event.type === 'harpoon') return `Le harpon te renvoie ${dragons[event.dragon].name} : repose-le, c’est gratuit !`;
+  if (event.type === 'forge') return event.enemies.length === 1 ? 'Le Forgeron donne une armure à un ennemi !' : `Le Forgeron donne une armure à ${event.enemies.length} ennemis !`;
+  return '';
+}
+
 export function warnOfVial(splashed: readonly DragonId[]): string {
   const [first, second] = splashed.map((id) => dragons[id].name);
+  if (splashed.length === 1) return `La fiole ralentit ${first} !`;
   return splashed.length === 2 ? `La fiole ralentit ${first} et ${second} : écarte tes dragons !` : `La fiole ralentit ${splashed.length} dragons : écarte-les !`;
 }

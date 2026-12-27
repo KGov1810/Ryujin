@@ -1,11 +1,13 @@
 import { biomeAt, hexDistance, hexKey, isReachable, neighbors, SANCTUARY, sameHex, spiral } from '@ryujin/sim';
-import type { Hex } from '@ryujin/sim';
+import type { Biome, Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
+import { strangers } from '../src/scene/evenings.ts';
 import { FAR } from '../src/scene/ground.ts';
 import { Lands } from '../src/scene/lands.ts';
 import type { Place } from '../src/scene/map-sight.ts';
 import { hexToWorld } from '../src/scene/units.ts';
 
+const biomes: readonly Biome[] = ['forest', ...strangers];
 const won = [{ q: 1, r: 0 }, { q: 2, r: 0 }, { q: 3, r: -1 }];
 const isWon = (hex: Hex): boolean => won.some((cell) => sameHex(cell, hex));
 const isOpen = (hex: Hex): boolean => isReachable(hex, isWon);
@@ -22,54 +24,66 @@ const markAt = (lands: Lands, hex: Hex, dx = 0) => {
   return lands.read(x + dx, z);
 };
 
-describe('the marsh on the map', () => {
-  const lands = new Lands((hex) => (hexDistance(hex, SANCTUARY) > 9 ? 'hidden' : 'won'));
-  const cells = Array.from({ length: 217 }, (_, place) => spiral(place));
-  const isMarsh = (hex: Hex): boolean => biomeAt(hex) === 'marsh';
-  const shareAt = (hex: Hex): number => {
-    const { x, z } = hexToWorld(hex);
-    return lands.marshAt(x, z);
+describe('the biomes on the map', () => {
+  const lands = new Lands((hex) => (hexDistance(hex, SANCTUARY) > 24 ? 'hidden' : 'won'));
+  const cells = Array.from({ length: 1261 }, (_, place) => spiral(place));
+  const isOf = (biome: Biome) => (hex: Hex): boolean => biomeAt(hex) === biome;
+  const blendOf = (among: Lands, radius: number): { data: Uint8Array; sharesAt(x: number, z: number): Record<Biome, number>; sharesOn(hex: Hex): Record<Biome, number> } => {
+    const marks = among.marksAround(SANCTUARY, radius);
+    const { data, width } = among.blendOver(marks).image as { data: Uint8Array; width: number };
+    const sharesAt = (x: number, z: number): Record<Biome, number> => {
+      const at = (Math.floor((z - marks.area.z) * 3) * width + Math.floor((x - marks.area.x) * 3)) * 4;
+      const [marsh, reef, volcano, storm] = [...data.subarray(at, at + 4)].map((value) => value / 255) as [number, number, number, number];
+      return { forest: 1 - marsh - reef - volcano - storm, marsh, reef, volcano, storm };
+    };
+    return { data, sharesAt, sharesOn: (hex) => sharesAt(hexToWorld(hex).x, hexToWorld(hex).z) };
   };
+  const { sharesAt, sharesOn } = blendOf(lands, 24);
 
-  it('fills the heart of its regions', () => {
-    const inside = cells.filter((hex) => isMarsh(hex) && neighbors(hex).every(isMarsh));
-    expect(inside.length).toBeGreaterThan(5);
-    for (const hex of inside) expect(shareAt(hex)).toBe(1);
+  it.each(biomes)('%s fills the heart of its regions, alone', (biome) => {
+    const inside = cells.filter((hex) => isOf(biome)(hex) && neighbors(hex).every(isOf(biome)));
+    expect(inside.length).toBeGreaterThan(20);
+    const alone = Object.fromEntries(biomes.map((other) => [other, other === biome ? 1 : 0]));
+    for (const hex of inside) expect(sharesOn(hex)).toEqual(alone);
   });
 
-  it('melts into the forest at its border, without following the edges of the cells', () => {
-    const edges = cells.filter(isMarsh).flatMap((hex) => neighbors(hex).filter((near) => !isMarsh(near)).map((near) => [hexToWorld(hex), hexToWorld(near)] as const));
-    const shares = edges.map(([from, to]) => lands.marshAt((from.x + to.x) / 2, (from.z + to.z) / 2));
-    expect(shares.length).toBeGreaterThan(20);
-    expect(shares.reduce((sum, share) => sum + share, 0) / shares.length).toBeCloseTo(0.5, 1);
+  it.each([['marsh', 'forest'], ['marsh', 'reef'], ['reef', 'forest'], ['volcano', 'forest'], ['volcano', 'reef'], ['storm', 'forest'], ['storm', 'marsh'], ['storm', 'volcano']] as const)('%s melts into %s, without following the edges of the cells', (biome, other) => {
+    const edges = cells.filter(isOf(biome)).flatMap((hex) => neighbors(hex).filter(isOf(other)).map((near) => [hexToWorld(hex), hexToWorld(near)] as const));
+    const middles = edges.map(([from, to]) => sharesAt((from.x + to.x) / 2, (from.z + to.z) / 2));
+    const shares = middles.map((middle) => middle[biome] / (middle[biome] + middle[other]));
+    expect(shares.length).toBeGreaterThan(10);
+    expect(Math.abs(shares.reduce((sum, share) => sum + share, 0) / shares.length - 0.5)).toBeLessThan(0.1);
     expect(shares.filter((share) => share > 0.02 && share < 0.98).length / shares.length).toBeGreaterThan(0.75);
-    expect(Math.min(...shares)).toBeLessThan(0.2);
-    expect(Math.max(...shares)).toBeGreaterThan(0.8);
+    expect(Math.max(...shares) - Math.min(...shares)).toBeGreaterThan(0.4);
+  });
+
+  it('lets three of them meet, and never gives more than the whole', () => {
+    const crossings = cells.filter((hex) => new Set([hex, ...neighbors(hex)].map(biomeAt)).size === 3);
+    expect(crossings.length).toBeGreaterThan(20);
+    let most = 0;
+    for (const hex of crossings) {
+      const { x, z } = hexToWorld(hex);
+      for (const [dx, dz] of [[0, 0], [0.8, 0], [-0.8, 0], [0.4, 0.7], [-0.4, -0.7]] as const) {
+        const shares = Object.values(sharesAt(x + dx, z + dz));
+        expect(Math.min(...shares)).toBeGreaterThan(-0.01);
+        most = Math.max(most, shares.filter((share) => share > 0.05).length);
+      }
+    }
+    expect(most).toBe(3);
   });
 
   it('leaves the home forest exactly as it was', () => {
-    const home = cells.filter((hex) => hexDistance(hex, SANCTUARY) <= 4);
-    for (const hex of home) expect(shareAt(hex)).toBe(0);
-    const { data } = lands.airOver(lands.marksAround(SANCTUARY, 1)).image;
-    expect(data!.length).toBeGreaterThan(1000);
-    expect(data!.every((value: number, i: number) => i % 2 === 0 || value === 0)).toBe(true);
-  });
-
-  it('travels to the screen with the very mist of the marks', () => {
-    const marks = lands.marksAround({ q: 6, r: 1 }, 4);
-    const { image } = lands.airOver(marks);
-    const { data, width } = image as { data: Uint8Array; width: number };
-    const mist = (marks.texture.image.data as Uint8Array).filter((_, i) => i % 4 === 3);
-    expect(data.filter((_, i) => i % 2 === 0)).toEqual(mist);
-    const { x, z } = hexToWorld({ q: 6, r: 1 });
-    const at = Math.floor((z - marks.area.z) * 3) * width + Math.floor((x - marks.area.x) * 3);
-    expect(data[at * 2 + 1]).toBe(Math.round(lands.marshAt(x, z) * 255));
+    const { data } = blendOf(lands, 1);
+    expect(data.length).toBeGreaterThan(1000);
+    expect(data.every((value) => value === 0)).toBe(true);
   });
 
   it('says nothing of the places that nobody has seen', () => {
-    const early = new Lands((hex) => (hexDistance(hex, SANCTUARY) > 5 ? 'hidden' : 'won'));
-    const { data } = early.airOver(early.marksAround(SANCTUARY, 10)).image;
-    expect(data!.every((value: number, i: number) => i % 2 === 0 || value === 0)).toBe(true);
+    const early = (seen: number): Lands => new Lands((hex) => (hexDistance(hex, SANCTUARY) > seen ? 'hidden' : 'won'));
+    expect(blendOf(early(5), 12).data.every((value) => value === 0)).toBe(true);
+    const later = blendOf(early(10), 24);
+    expect(cells.filter((hex) => hexDistance(hex, SANCTUARY) === 10).some((hex) => later.sharesOn(hex).forest === 0)).toBe(true);
+    for (const hex of cells.filter((cell) => hexDistance(cell, SANCTUARY) > 11 && hexDistance(cell, SANCTUARY) < 21)) expect(later.sharesOn(hex).forest).toBe(1);
   });
 });
 

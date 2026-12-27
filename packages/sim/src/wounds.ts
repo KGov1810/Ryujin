@@ -1,7 +1,7 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
 import { POISON_LIMIT } from './dragons.ts';
 import type { DragonId, Touch } from './dragons.ts';
-import { enemies } from './enemies.ts';
+import { enemies, SHELL } from './enemies.ts';
 import { fusedDamage, fusionsOf } from './fusions.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import { strengthen } from './progression.ts';
@@ -11,7 +11,8 @@ import { soulOf } from './souls.ts';
 export const HEALTH_UNIT = 100;
 
 const CIRCLE_DAMAGE = 125;
-const STEADY_SLOW = 50;
+const STEADY_SLOW = 25;
+export const RESISTANCE = 100;
 
 function companyOf(battle: Battle, { id, hex }: PlacedDragon, range: number): number {
   const at = toPlane(hex);
@@ -35,7 +36,7 @@ export function against(battle: Battle, dragon: DragonId, { kind }: Enemy, damag
 }
 
 export function throughArmor(battle: Battle, dragon: DragonId, enemy: Enemy, damage: number): number {
-  const { armor = 0 } = enemies[enemy.kind];
+  const armor = Math.max(enemies[enemy.kind].armor ?? 0, enemy.shell > 0 ? SHELL.percent : 0);
   const left = Math.trunc((armor * (100 - (soulOf(battle, dragon).piercing ?? 0))) / 100);
   return Math.trunc((against(battle, dragon, enemy, damage) * (100 - left)) / 100);
 }
@@ -50,9 +51,10 @@ export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): b
 }
 
 export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, burn, slow, poison, stun, push, pierces, executes }: Touch, share = 100): void {
-  const { steady, heavy } = enemies[enemy.kind];
+  const { steady, heavy, dauntless } = enemies[enemy.kind];
   const dealt = Math.trunc((damageOf(battle, placed, damage) * share) / 100);
   hurt(battle, placed.id, enemy, pierces ? against(battle, placed.id, enemy, dealt) : throughArmor(battle, placed.id, enemy, dealt));
+  if (enemy.shell > 0) enemy.shell -= 1;
   if (burn) {
     const burnDamage = against(battle, placed.id, enemy, damageOf(battle, placed, burn.damage));
     if (enemy.burnTicks === 0 || burnDamage >= enemy.burnDamage) {
@@ -67,11 +69,26 @@ export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { dama
     enemy.poisonTicks = Math.max(enemy.poisonTicks, poison.ticks);
     enemy.poisonedBy = placed.id;
   }
-  if (slow) slowDown(enemy, slow.percent, slow.ticks);
+  if (slow && !dauntless) slowDown(enemy, steady ? Math.trunc(slow.percent / 2) : slow.percent, slow.ticks);
   if (stun && steady) slowDown(enemy, STEADY_SLOW, stun);
-  if (stun && !steady) enemy.stunTicks = Math.max(enemy.stunTicks, stun);
-  if (push && !steady) enemy.progress = Math.max(0, enemy.progress - (heavy ? Math.trunc(push / 2) : push));
+  if (stun && !steady && !dauntless) enemy.stunTicks = Math.max(enemy.stunTicks, stun);
+  if (push && !steady && !dauntless) enemy.progress = Math.max(0, enemy.progress - (heavy ? Math.trunc(push / 2) : push));
   if (executes && isDoomed(enemy, executes)) hurt(battle, placed.id, enemy, Math.max(0, enemy.health));
+}
+
+export function brace(enemy: Enemy, ticks: number): void {
+  enemy.braced = ticks + RESISTANCE;
+}
+
+export function overpower(battle: Battle, placed: PlacedDragon, enemy: Enemy, power: Touch): void {
+  const { slow, stun, push, ...blow } = power;
+  if (enemy.braced > 0) {
+    wound(battle, placed, enemy, blow);
+    return;
+  }
+  wound(battle, placed, enemy, power);
+  const { steady, dauntless } = enemies[enemy.kind];
+  if (!dauntless && (slow || stun || (push && !steady))) brace(enemy, Math.max(slow?.ticks ?? 0, stun ?? 0));
 }
 
 function slowDown(enemy: Enemy, percent: number, ticks: number): void {

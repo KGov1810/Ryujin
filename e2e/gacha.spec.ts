@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { dragons, recycledShards, souls, teamSize } from '@ryujin/sim';
+import { dragons, recycledShards, rewardFor, souls, teamSize } from '@ryujin/sim';
 import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
 import { ask, createGame, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
@@ -61,8 +61,8 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await crew.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(crew.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#squad-done').click();
-  await winCard(page);
-  await expect(page.locator('#gains-shards')).toHaveText('+12');
+  const card = await winCard(page);
+  await expect(page.locator('#gains-shards')).toHaveText(`+${rewardFor(card, false).shards}`);
   const { team } = await ask<Player>(page, 'me');
   expect(team).toContain(recruit()!.id);
 
@@ -94,8 +94,8 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await openMap(page);
-  await winCard(page);
-  await expect(page.locator('#gains-shards')).toHaveText('+12');
+  const card = await winCard(page);
+  await expect(page.locator('#gains-shards')).toHaveText(`+${rewardFor(card, false).shards}`);
   await expect(page.locator('[data-dragon=okibi] .soul-badge')).toHaveAttribute('data-soul', opened[0]!.soul);
   await leaveMap(page);
 

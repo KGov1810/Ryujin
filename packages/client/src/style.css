@@ -537,6 +537,26 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
     radial-gradient(66% 32% at 80% 104%, #a52bd6 97%, transparent);
 }
 
+.card:is([data-halt='tide'], [data-halt='lava']) .card-recharge::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.card[data-halt='tide'] .card-recharge::after {
+  background:
+    radial-gradient(30% 9% at 26% 58%, #e8fbff 96%, transparent),
+    radial-gradient(30% 9% at 74% 58%, #e8fbff 96%, transparent),
+    linear-gradient(transparent 56%, rgb(38 150 190 / 0.78) 56%);
+}
+
+.card[data-halt='lava'] .card-recharge::after {
+  background:
+    radial-gradient(circle at 24% 84%, #ffe27a 0 2.4px, transparent 3px),
+    radial-gradient(circle at 70% 78%, #ffe27a 0 2px, transparent 2.6px),
+    linear-gradient(transparent 52%, rgb(255 98 28 / 0.35) 58%, rgb(226 52 12 / 0.85));
+}
+
 .card:is(.is-selected, .is-ready:not(.is-held))::before {
   content: '';
   position: absolute;
@@ -554,6 +574,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
   --look: url('./icons/eaves-gold.svg');
   --wood: url('./icons/plank-lacquer.svg');
   --edge: var(--gold);
+  color: #ffffff;
   text-shadow: 0 1px 2px #3d0f0a, 0 0 3px #3d0f0a;
 }
 
@@ -808,6 +829,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .choice p { color: #c3c9d6; text-align: right; text-wrap: balance; }
 .choice output { font-size: 26px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 :is(#drill-threats, #drill-biomes) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 8px; margin-top: 8px; }
+:is(#drill-threats, #drill-biomes) .button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
 .option {
   min-height: 46px;

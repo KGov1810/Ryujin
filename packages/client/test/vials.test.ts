@@ -58,6 +58,18 @@ it('flies from the hand in an arc, and breaks on its target', async () => {
   expect(cover).not.toHaveBeenCalled();
 });
 
+it('lights the hand that throws, the flask all along its way, and the splash', async () => {
+  const { vials, effects, flask, show, cells } = await createVials();
+  const emit = vi.spyOn(effects.sparks, 'emit');
+  const lights = (): THREE.Vector3[] => emit.mock.calls.splice(0).filter(([{ look }]) => look === 'sun').map(([{ at }]) => at.clone());
+  const battle = battleOf([VIAL.ticks]);
+  vials.cast(['okibi'], hand, cells[0]!);
+  expect(lights().map((at) => at.distanceTo(hand))).toEqual([0]);
+  for (show(battle, 0.01); flask.visible; show(battle, 0.01)) expect(lights().map((at) => at.distanceTo(flask.position))).toEqual([0]);
+  const [splash] = lights();
+  expect(Math.hypot(splash!.x - cells[0]!.x, splash!.z - cells[0]!.z)).toBeCloseTo(0);
+});
+
 it('marks the splashed dragons once the vial breaks, and them only', async () => {
   const { vials, puddles, show, marked, cells } = await createVials();
   const battle = battleOf([VIAL.ticks, VIAL.ticks]);
@@ -195,7 +207,9 @@ it('slows and tints the dragon, then gives it back its colour and its pace', asy
 });
 
 it('tells the player which dragons are slowed, and counts them above two', async () => {
-  const { warnOfVial } = await import('../src/ui/messages.ts');
+  const { warnOf, warnOfVial } = await import('../src/ui/messages.ts');
+  expect(warnOfVial(['okibi'])).toBe('La fiole ralentit Okibi !');
+  expect(warnOf({ type: 'harpoon', dragon: 'okibi', from: { x: 0, z: 0 }, hex: { q: 0, r: 0 } })).toBe('Le harpon te renvoie Okibi : repose-le, c’est gratuit !');
   expect(warnOfVial(['okibi', 'hibana'])).toBe('La fiole ralentit Okibi et Hibana : écarte tes dragons !');
   expect(warnOfVial(dragonIds.slice(0, 9))).toBe('La fiole ralentit 9 dragons : écarte-les !');
 });

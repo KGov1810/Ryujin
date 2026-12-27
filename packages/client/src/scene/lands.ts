@@ -1,6 +1,7 @@
 import { biomeAt, hexDistance, hexKey, neighbors, SANCTUARY } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
 import * as THREE from 'three';
+import { strangers } from './evenings.ts';
 import { distanceToLine, FAR, Marks, noise, smooth } from './ground.ts';
 import type { Mark } from './ground.ts';
 import type { Place } from './map-sight.ts';
@@ -13,7 +14,7 @@ interface Cell {
   x: number;
   z: number;
   trail: Trail | null;
-  isMarsh: boolean;
+  stranger: number;
 }
 
 interface Around {
@@ -23,16 +24,13 @@ interface Around {
   hasWon: boolean;
 }
 
-interface Soil extends Mark {
-  marsh: number;
-}
-
 const DENSITY = 3;
 const PATCH = 12;
 const SPACING = 1.732;
 const MARGIN = 1.5;
 const EDGE = 1.6;
-const VALUES = 4;
+const SHARES = 3;
+const VALUES = SHARES + strangers.length;
 const looks: Record<Place, { wild: number; mist: number }> = {
   home: { wild: 0, mist: 0 },
   won: { wild: 0, mist: 0 },
@@ -40,7 +38,7 @@ const looks: Record<Place, { wild: number; mist: number }> = {
   far: { wild: 1, mist: 0.74 },
   hidden: { wild: 1, mist: 1 },
 };
-const unknown: Soil = { path: FAR, shade: 0, wild: 1, mist: 1, marsh: 0 };
+const UNKNOWN = [FAR, 1, 1];
 
 export class Lands {
   private readonly find: (hex: Hex) => Place;
@@ -48,6 +46,7 @@ export class Lands {
   private readonly cells = new Map<string, Cell>();
   private readonly arounds = new Map<string, Around>();
   private readonly patches = new Map<string, Float32Array<ArrayBuffer>>();
+  private readonly sums = new Float64Array(strangers.length);
   private last = { left: NaN, top: NaN, patch: new Float32Array() };
 
   constructor(find: (hex: Hex) => Place) {
@@ -77,16 +76,16 @@ export class Lands {
     });
   }
 
-  airOver({ area, texture: { image } }: Marks): THREE.DataTexture {
-    const { data: marks, width, height } = image as { data: Uint8Array; width: number; height: number };
-    const air = new Uint8Array(width * height * 2);
+  blendOver({ area, texture: { image } }: Marks): THREE.DataTexture {
+    const { width, height } = image as { width: number; height: number };
+    const shares = new Uint8Array(width * height * strangers.length);
     for (let row = 0, i = 0; row < height; row++) {
-      for (let column = 0; column < width; column++, i++) {
-        air[i * 2] = marks[i * 4 + 3]!;
-        air[i * 2 + 1] = Math.round(this.marshAt(area.x + (column + 0.5) / DENSITY, area.z + (row + 0.5) / DENSITY) * 255);
+      for (let column = 0; column < width; column++) {
+        const at = this.locate(area.x + (column + 0.5) / DENSITY, area.z + (row + 0.5) / DENSITY);
+        for (let stranger = 0; stranger < strangers.length; stranger++, i++) shares[i] = Math.round(this.last.patch[at + SHARES + stranger]! * 255);
       }
     }
-    const texture = new THREE.DataTexture(air, width, height, THREE.RGFormat);
+    const texture = new THREE.DataTexture(shares, width, height);
     texture.magFilter = texture.minFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
     return texture;
@@ -96,11 +95,6 @@ export class Lands {
     const at = this.locate(x, z);
     const { patch } = this.last;
     return { path: patch[at]!, shade: 0, wild: patch[at + 1]!, mist: patch[at + 2]! };
-  }
-
-  marshAt(x: number, z: number): number {
-    const at = this.locate(x, z);
-    return this.last.patch[at + 3]!;
   }
 
   private locate(x: number, z: number): number {
@@ -121,35 +115,36 @@ export class Lands {
     const patch = new Float32Array(PATCH * PATCH * VALUES);
     for (let row = 0, at = 0; row < PATCH; row++) {
       for (let column = 0; column < PATCH; column++, at += VALUES) {
-        const { path, wild, mist, marsh } = this.soilOf((left + column + 0.5) / DENSITY, (top + row + 0.5) / DENSITY);
-        patch[at] = path;
-        patch[at + 1] = wild;
-        patch[at + 2] = mist;
-        patch[at + 3] = marsh;
+        this.paintSoil(patch, at, (left + column + 0.5) / DENSITY, (top + row + 0.5) / DENSITY);
       }
     }
     return patch;
   }
 
-  private soilOf(x: number, z: number): Soil {
+  private paintSoil(patch: Float32Array<ArrayBuffer>, at: number, x: number, z: number): void {
     const here = this.around(worldToHex(x, z));
-    if (here.isHidden) return unknown;
+    patch.set(UNKNOWN, at);
+    if (here.isHidden) return;
     const [px, pz] = [x + (noise(x * 1.3, z * 1.3) - 0.5) * 0.8, z + (noise(x * 1.3 + 9, z * 1.3) - 0.5) * 0.8];
     const near = this.around(worldToHex(px, pz));
-    if (near.isHidden) return unknown;
-    let [sum, wild, mist, marsh, clearing] = [0, 0, 0, 0, 0];
-    for (const { place, x: cx, z: cz, isMarsh } of near.cells) {
+    if (near.isHidden) return;
+    let [sum, wild, mist, clearing] = [0, 0, 0, 0];
+    this.sums.fill(0);
+    for (const { place, x: cx, z: cz, stranger } of near.cells) {
       const away = Math.hypot(px - cx, pz - cz);
       const weight = Math.max(0, 1.32 - away) ** 2;
       sum += weight;
       wild += weight * looks[place].wild;
       mist += weight * looks[place].mist;
-      if (isMarsh) marsh += weight;
+      if (stranger >= 0) this.sums[stranger]! += weight;
       if (place === 'open') clearing = Math.max(clearing, smooth(0.95, 0.45, away));
     }
     let path = FAR;
     if (near.hasWon) for (const trail of here.trails) path = Math.min(path, distanceToLine(x, z, trail) + 0.45);
-    return { path, shade: 0, wild: (wild / sum) * (1 - clearing * 0.6), mist: mist / sum, marsh: marsh / sum };
+    patch[at] = path;
+    patch[at + 1] = (wild / sum) * (1 - clearing * 0.6);
+    patch[at + 2] = mist / sum;
+    for (let stranger = 0; stranger < strangers.length; stranger++) patch[at + SHARES + stranger] = this.sums[stranger]! / sum;
   }
 
   private around(hex: Hex): Around {
@@ -173,7 +168,7 @@ export class Lands {
     if (known) return known;
     const { x, z } = hexToWorld(hex);
     const place = this.placeAt(hex);
-    const cell = { place, x, z, trail: place === 'won' ? this.trailFrom(hex) : null, isMarsh: place !== 'hidden' && biomeAt(hex) === 'marsh' };
+    const cell = { place, x, z, trail: place === 'won' ? this.trailFrom(hex) : null, stranger: strangers.indexOf(place === 'hidden' ? 'forest' : biomeAt(hex)) };
     this.cells.set(key, cell);
     return cell;
   }

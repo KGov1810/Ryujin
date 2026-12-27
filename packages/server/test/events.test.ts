@@ -2,7 +2,7 @@ import { describeCard, effortOf, eventIds, hexDistance, hexKey, levelOf, neighbo
 import type { DailyEvent, EventId, Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import type { Player, Welcome } from '../src/protocol.ts';
-import { call, finishBattle, FIRST, INVITE, join, me, query, startBattle, startServer, win, winningRecording } from './harness.ts';
+import { call, discover, finishBattle, FIRST, INVITE, join, me, query, startBattle, startServer, strengthenAll, win, winningRecording } from './harness.ts';
 
 const SECOND: Hex = { q: 0, r: 1 };
 const THIRD: Hex = { q: -1, r: 1 };
@@ -11,17 +11,11 @@ const REQUEST = [422, { error: 'request' }];
 const REFUSED = [409, { error: 'event' }];
 
 const passMidnight = () => query('UPDATE players SET events_day = events_day - 1');
-const discover = (cells: readonly Hex[]) => query(`INSERT INTO victories (player, q, r, won_at) SELECT players.id, value ->> 'q', value ->> 'r', 1 FROM players, json_each(?)`, JSON.stringify(cells));
 const disc = (radius: number): Hex[] => Array.from({ length: 3 * radius * (radius + 1) }, (_, i) => spiral(i));
 
 async function plan(...events: [Hex, EventId][]): Promise<void> {
   await query('DELETE FROM events');
   for (const [{ q, r }, event] of events) await query('INSERT INTO events (player, q, r, event) SELECT id, ?, ?, ? FROM players', q, r, event);
-}
-
-async function strengthenAll(): Promise<void> {
-  await query('UPDATE players SET rank = 30');
-  await query('UPDATE dragons SET rank = 30');
 }
 
 startServer();

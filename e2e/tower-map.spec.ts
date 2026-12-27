@@ -98,7 +98,7 @@ test('a den stands out in the mist, a won tower burns', async ({ page }) => {
   expect(await countOf(page, 'den')).toBeGreaterThan(0);
   expect(await countOf(page, 'fire')).toBe(way.length);
   await tapPlace(page, den);
-  await expect(page.locator('#sheet-title')).toHaveText('Tanière du Grand Veneur');
+  await expect(page.locator('#sheet-title')).toHaveText('Tanière du Harponneur');
 });
 
 test('towers that arrive late leave the choice and the camera alone', async ({ page }) => {

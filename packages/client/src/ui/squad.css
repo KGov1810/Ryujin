@@ -137,7 +137,7 @@
   #sheet h2 { font-size: 26px; }
   #sheet-level { margin-top: 4px; font-size: 16px; }
   #sheet-note { margin-top: 4px; font-size: 16px; line-height: 1.2; }
-  #sheet dl { gap: 4px; margin: 7px 0 9px; font-size: 16px; line-height: 1.2; }
+  #sheet dl { gap: 3px; margin: 6px 0 8px; font-size: 16px; line-height: 1.2; }
   #sheet dl > div { grid-template-columns: 48px 1fr; }
   #sheet :is(#sheet-rule, #sheet-event) { padding: 4px 9px 6px; }
   :is(#sheet-rule, #sheet-event) :is(dt, dd) { display: inline; }
@@ -157,7 +157,7 @@
   #sheet-level { margin-top: 3px; padding-block: 0 2px; font-size: 15px; }
   #sheet-note, #sheet dl { font-size: 15px; }
   #sheet-note { margin-top: 3px; }
-  #sheet dl { gap: 3px; margin: 4px 0 6px; }
+  #sheet dl { gap: 3px; margin: 3px 0 4px; }
   #sheet dl:has(#sheet-ground:not([hidden])) { gap: 1px; }
   #sheet dl:has(#sheet-ground:not([hidden])) :is(#sheet-rule, #sheet-event) { padding-block: 2px 4px; }
   #sheet .button { min-height: 46px; }

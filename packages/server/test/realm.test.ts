@@ -1,8 +1,7 @@
-import { describeCard, hexDistance, levelOf, neighbors, replay, rewardOf, RULES, SANCTUARY, spiral, starterIds } from '@ryujin/sim';
+import { describeCard, levelOf, neighbors, replay, rewardOf, RULES, spiral, starterIds } from '@ryujin/sim';
 import type { Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import type { Outcome } from '../src/protocol.ts';
-import { call, finishBattle, FIRST, friends, join, me, OLD_RULES, query, startBattle, startServer, warnings, winningRecording } from './harness.ts';
+import { call, discover, finishBattle, FIRST, friends, join, me, OLD_RULES, query, startBattle, startServer, strengthenAll, warnings, winningRecording } from './harness.ts';
 
 const LONGEST_BODY = 256_000;
 
@@ -68,26 +67,15 @@ describe('battles', () => {
 
   it('pays the den of a boss beaten by freeing the dragons from its nets', async () => {
     const { cookie } = await join('Hana');
-    const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den)!;
-    const win = async (hex: Hex): Promise<Outcome> => {
-      const { body: ticket } = await startBattle(cookie, hex);
-      return (await finishBattle(cookie, ticket.id, winningRecording(ticket))).body;
-    };
-    const way: Hex[] = [SANCTUARY];
-    while (hexDistance(way.at(-1)!, den.hex) > 1) way.push(neighbors(way.at(-1)!).sort((a, b) => hexDistance(a, den.hex) - hexDistance(b, den.hex))[0]!);
-    const known = new Set(way.map(({ q, r }) => `${q},${r}`));
-    const around = Array.from({ length: 40 }, (_, index) => spiral(index)).filter(({ q, r }) => !known.has(`${q},${r}`));
-    for (const hex of way.slice(1, 3)) await win(hex);
-    for (const hex of around) if ((await win(hex)).player.rank >= 5) break;
-    for (const hex of way.slice(3)) expect((await win(hex)).won).toBe(true);
-    const before = (await me(cookie)).body.shards;
+    await strengthenAll();
+    const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den && card.biome === 'forest')!;
+    await discover(neighbors(den.hex));
     const { body: ticket } = await startBattle(cookie, den.hex);
-    const recording = winningRecording(ticket);
-    expect(recording.some(({ command }) => command.type === 'free')).toBe(true);
+    const recording = winningRecording(ticket, (commands) => commands.some(({ command }) => command.type === 'free'));
     const { body } = await finishBattle(cookie, ticket.id, recording);
     expect(body).toMatchObject({ won: true, shards: 60 });
-    expect(body.player.shards).toBe(before + 60);
-  }, 120_000);
+    expect(body.player.shards).toBe(60);
+  });
 
   it('gives nothing for a lost or abandoned battle', async () => {
     const { cookie } = await join('Hana');

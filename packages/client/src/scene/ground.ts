@@ -24,6 +24,7 @@ export interface Land {
 type Point = [number, number];
 
 export const smooth = (from: number, to: number, value: number): number => THREE.MathUtils.smoothstep(value, from, to);
+export const approach = (value: number, target: number, step: number): number => (value < target ? Math.min(target, value + step) : Math.max(target, value - step));
 
 function grain(i: number, j: number): number {
   const h = Math.imul(Math.imul(i, 374761393) ^ Math.imul(j, 668265263), 1274126177);
