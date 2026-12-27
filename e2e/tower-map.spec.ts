@@ -112,8 +112,8 @@ test('towers that arrive late leave the choice and the camera alone', async ({ p
   await openMap(page);
   await tapPlace(page, { q: 0, r: 1 });
   const look = () => page.evaluate(() => ({ title: document.querySelector('#sheet-title')!.textContent, at: window.ryujin!.game.map.screenOf({ q: 0, r: 1 }) }));
-  const placed = async (): Promise<number> => Math.round((await look()).at.y * 100);
-  await expect.poll(async () => (await placed()) - (await page.waitForTimeout(300).then(placed)), { timeout: 20_000 }).toBe(0);
+  const leftToGlide = () => page.evaluate(() => window.ryujin!.game.map['target'].distanceTo(window.ryujin!.game.map['wanted']));
+  await expect.poll(leftToGlide, { timeout: 20_000 }).toBeLessThan(0.001);
   const before = await look();
   expect(await countOf(page, 'horde-crown')).toBe(0);
   release();

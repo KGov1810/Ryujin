@@ -71,7 +71,7 @@ Tous ces fichiers sont dans `packages/client/src/scene`.
 | Biome | Décor du combat | Couleurs sur la carte | Boss | Ennemi | Ce qui bouge |
 | --- | --- | --- | --- | --- | --- |
 | Marais | `marsh.ts` | `marsh-dusk.ts` | `apothecary.ts` | `cager.ts` | `vials.ts` (fiole), `surge.ts` (remous) |
-| Récif | `reef.ts`, `corals.ts` | `reef-dusk.ts` | `harpooner.ts` | `diver.ts` | `tide.ts` (marée), `harpoons.ts`, `wakes.ts` (sillages) |
+| Récif | `reef.ts`, `reef-props.ts` | `reef-dusk.ts` | `harpooner.ts` | `diver.ts` | `tide.ts` (marée), `harpoons.ts`, `wakes.ts` (sillages) |
 | Volcan | `volcano.ts` | `volcano-dusk.ts` | `smith.ts` | `plated.ts` | `lava-flow.ts` (lave), `forge.ts`, `shells.ts` (armures) |
 | Ciel d’orage | `storm.ts`, `clouds.ts` | `storm-dusk.ts` | `commodore.ts` | `balloon.ts` | `lightning.ts` (foudre), `drops.ts` (largages) |
 
