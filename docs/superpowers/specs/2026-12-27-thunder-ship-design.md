@@ -1,6 +1,6 @@
 # Le navire du tonnerre
 
-**État : à valider.** L'apparence est approuvée depuis le 27 décembre 2026, ce document ne l'est pas encore. Branche `feat/thunder-ship`, à partir de `main`.
+**État : validé le 27 décembre 2026.** Branche `feat/thunder-ship`, à partir de `main`.
 
 ![Le navire du tonnerre](../../art/thunder-ship.webp)
 
