@@ -1,6 +1,6 @@
 # Model sources and licences
 
-All models except Kodama were generated with Meshy (meshy.ai) on 2026-12-22 and 2026-12-23, and converted with `scripts/models.ts`.
+All models except Kodama and the five bosses were generated with Meshy (meshy.ai) on 2026-12-22 and 2026-12-23, and converted with `scripts/models.ts`.
 
 | Model | Meshy download |
 |---|---|
@@ -35,8 +35,14 @@ Shizuku's Meshy model was reworked in Blender, on a script written for this proj
 
 Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
 
+The five bosses (`huntsman`, `apothecary`, `harpooner`, `smith`, `commodore`) were sculpted and painted by code for this project, without Meshy and without any third-party source. `scripts/bosses.py` rebuilds them in Blender:
+
+    blender -b --factory-startup -P scripts/bosses.py
+
+Add `-- smith` to rebuild only one. The shapes in `packages/client/src/scene/` are still drawn while a model is on its way.
+
 The flying hunter (`glider`) has no download: it is built in `packages/client/src/scene/glider.ts`.
 
-Licence of Kodama: original work of this project. No credit required.
+Licence of Kodama and of the five bosses: original work of this project. No credit required.
 
 Licence of the others: made on a paid Meshy plan, as stated by the project member who generated them. Meshy's pricing page says paid users own the assets they create. No credit required.

@@ -35,6 +35,7 @@ export interface Rig {
   waist: readonly [number, number];
   soft: number;
   bowed?: true;
+  pieces?: true;
   legs: readonly Leg[];
   arms: Record<Side, Arm>;
   volumes: readonly Volume[];
@@ -637,6 +638,98 @@ const berserker: Rig = {
   ],
 };
 
+const bootsOf = (leg: Leg): Volume[] => [1, -1].map((side) => crate(side > 0 ? 'boot left' : 'boot right', [side * leg.toe[0], 0.12, 0.26], [0.2, 0.16, 0.38]));
+
+const carvedHuntsman: Rig = {
+  ...huntsman,
+  bowed: true,
+  pieces: true,
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.45, 0], 0.45),
+    plate('body', [0, 1.64, 0], [0, 1, 0], 0.95, 0.26),
+    plate('body', [0, 0.12, -0.04], [0, 1, 0], 0.95, 0.05),
+    plate('body', [0, 0.88, 0.04], [0, 1, 0], 0.7, 0.08),
+    rod('body', [0.3, 1, -0.45], [0.46, 2.45, -0.54], 0.2),
+    rod('head', [0, 1.95, 0.14], [0, 2.3, 0.1], 0.3),
+    rod('head', [0, 2.2, 0.3], [0, 2.1, 0.8], 0.18),
+    crate('head', [0, 1.66, 0.46], [0.36, 0.34, 0.2]),
+    ...[1, -1].flatMap((side) => [rod('head', [side * 0.2, 2.4, 0.04], [side * 0.9, 2.95, -0.36], 0.2), rod('head', [side * 0.86, 2.92, -0.36], [side * 0.86, 3.4, -0.5], 0.2)]),
+    ...bootsOf(huntsmanLeg),
+    ...armOf('left', huntsmanArm, 0.17),
+    ...armOf('right', mirrorArm(huntsmanArm), 0.17),
+    rod('gear left', [0.8, -0.05, 0.21], [0.8, 2.36, 0.49], 0.05),
+    rod('gear left', [0.8, 1.94, 0.46], [0.8, 3.24, 0.59], 0.25),
+    rod('gear right', [-0.8, 0.76, 0.42], [-0.8, 0.76, 0.42], 0.28),
+  ],
+};
+
+const carvedApothecary: Rig = {
+  ...apothecary,
+  pieces: true,
+  volumes: [
+    rod('body', [0, 0.9, 0], [0, 1.5, 0.08], 0.45),
+    plate('body', [0, 1.57, 0.08], [0, 1, 0], 0.9, 0.25),
+    crate('body', [0, 0.5, 0.7], [0.42, 0.42, 0.16]),
+    plate('body', [0, 0.12, -0.04], [0, 1, 0], 0.95, 0.05),
+    crate('body', [0, 1.95, -0.54], [0.8, 0.95, 0.2]),
+    rod('head', [0, 1.97, 0.22], [0, 2.3, 0.1], 0.3),
+    rod('head', [0, 2, 0.4], [0, 1.66, 1.13], 0.2, 0.1),
+    plate('head', [0, 2.25, 0.04], [0, 1, 0.5], 0.62, 0.14),
+    rod('head', [0, 2.3, 0.04], [0.3, 2.85, -0.4], 0.34, 0.16),
+    ...bootsOf(apothecaryLeg),
+    ...armOf('left', apothecaryArm, 0.2),
+    ...armOf('right', mirrorArm(apothecaryArm), 0.2),
+    rod('gear left', [0.82, -0.04, 0.42], [0.82, 2.68, 0.42], 0.07),
+    rod('gear left', [0.82, 2.8, 0.42], [1.24, 2.7, 0.42], 0.14),
+    rod('gear left', [1.24, 2.15, 0.42], [1.24, 2.6, 0.42], 0.23),
+    rod('gear right', [-0.78, 1.38, 0.56], [-0.78, 1.65, 0.57], 0.2, 0.1),
+    rod('gear right', [-0.78, 1.17, 0.47], [-0.78, 1.17, 0.47], 0.12),
+  ],
+};
+
+const carvedHarpooner: Rig = {
+  ...harpooner,
+  bowed: true,
+  pieces: true,
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.6, 0.02], 0.44),
+    plate('body', [0, 0.12, -0.04], [0, 1, 0], 0.98, 0.05),
+    plate('body', [0, 0.7, -0.05], [0, 1, 0], 0.76, 0.34),
+    plate('body', [0, 1.42, -0.57], [0, 0.3, 1], 0.42, 0.18),
+    ...[1, -1].map((side) => rod('body', [side * 0.42, 1.78, 0.06], [side * 0.86, 1.68, 0.02], 0.2, 0.32)),
+    rod('head', [0, 1.98, 0.2], [0, 2.3, 0.1], 0.32),
+    crate('head', [0, 1.68, 0.52], [0.45, 0.35, 0.26]),
+    plate('head', [0, 2.3, 0], [0, 1, 0], 0.75, 0.4),
+    rod('head', [0, 2.6, 0.1], [0, 3, 0.4], 0.5),
+    ...bootsOf(harpoonerLeg),
+    ...armOf('left', harpoonerArm, 0.24),
+    ...armOf('right', mirrorArm(harpoonerArm), 0.24),
+    rod('gear right', [-0.84, 1.34, -0.36], [-0.84, 1.36, 1.82], 0.25),
+    rod('gear right', [-0.84, 0.92, 0.36], [-0.84, 1.2, 0.36], 0.24),
+    plate('gear left', [0.83, 0.93, 0.4], [0, -0.25, 1], 0.29, 0.2),
+  ],
+};
+
+const carvedSmith: Rig = {
+  ...smith,
+  pieces: true,
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.75, 0.02], 0.62, 0.5),
+    plate('body', [0, 0.5, 0], [0, 1, 0], 0.95, 0.24),
+    crate('body', [0, 0.2, 0.72], [0.7, 0.1, 0.12]),
+    rod('body', [0, 1.3, -0.66], [0, 2.1, -0.66], 0.56, 0.4),
+    rod('body', [0.3, 2.1, -0.76], [0.33, 2.92, -0.76], 0.22),
+    rod('head', [0, 2.16, 0.24], [0, 2.7, 0.16], 0.34, 0.3),
+    crate('head', [0, 1.7, 0.7], [0.54, 0.42, 0.2]),
+    ...bootsOf(smithLeg),
+    ...armOf('left', smithArm, 0.24),
+    ...armOf('right', mirrorArm(smithArm), 0.24),
+    rod('gear right', [-0.9, 1, -0.5], [-0.9, 1.2, 1.1], 0.1),
+    rod('gear right', [-0.9, 0.72, 1.4], [-0.9, 1.7, 1.3], 0.46),
+    rod('gear left', [0.92, 1, 0.3], [0.92, 1.38, 1.2], 0.12),
+  ],
+};
+
 export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   soldier: { built: builtSoldier, sculpted: soldier },
   runner: { built: builtRunner, sculpted: runner },
@@ -644,14 +737,14 @@ export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   bearer: { built: builtBearer, sculpted: bearer },
   healer: { built: builtHealer, sculpted: healer },
   colossus: { built: builtColossus, sculpted: colossus },
-  huntsman: { built: huntsman },
+  huntsman: { built: huntsman, sculpted: carvedHuntsman },
   cager: { built: cager },
-  apothecary: { built: apothecary },
+  apothecary: { built: apothecary, sculpted: carvedApothecary },
   berserker: { built: berserker },
   diver: { built: diver },
-  harpooner: { built: harpooner },
+  harpooner: { built: harpooner, sculpted: carvedHarpooner },
   plated: { built: plated },
-  smith: { built: smith },
+  smith: { built: smith, sculpted: carvedSmith },
 };
 
 function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, soft: number): number {
@@ -662,8 +755,38 @@ function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, so
 
 const closest = <T,>(items: readonly T[], away: (item: T) => number): T => items.reduce((best, item) => (away(item) < away(best) ? item : best));
 
-export function weigh(spot: THREE.Vector3, rig: Rig): number[] {
-  const { part } = closest(rig.volumes, ({ away }) => away(spot));
+const partAt = (spot: THREE.Vector3, { volumes }: Rig): Part => closest(volumes, ({ away }) => away(spot)).part;
+
+function piecesOf(position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute, index: THREE.BufferAttribute): number[][] {
+  const above = Array.from({ length: position.count }, (_, i) => i);
+  const top = (i: number): number => {
+    while (above[i] !== i) i = above[i] = above[above[i]!]!;
+    return i;
+  };
+  const known = new Map<string, number>();
+  for (let i = 0; i < position.count; i++) {
+    const key = [position.getX(i), position.getY(i), position.getZ(i)].map((value) => Math.round(value * 2000)).join();
+    above[i] = known.get(key) ?? i;
+    known.set(key, above[i]!);
+  }
+  for (let i = 0; i < index.count; i += 3) for (const next of [1, 2]) above[top(index.getX(i + next))] = top(index.getX(i));
+  const pieces = new Map<number, number[]>();
+  for (let i = 0; i < position.count; i++) pieces.set(top(i), [...(pieces.get(top(i)) ?? []), i]);
+  return [...pieces.values()];
+}
+
+function shared(parts: Part[], pieces: number[][]): Part[] {
+  const whole = [...parts];
+  for (const piece of pieces) {
+    const votes = new Map<Part, number>();
+    for (const i of piece) votes.set(parts[i]!, (votes.get(parts[i]!) ?? 0) + 1);
+    const [part, most] = [...votes].reduce((best, vote) => (vote[1] > best[1] ? vote : best));
+    if (most * 2 > piece.length) for (const i of piece) whole[i] = part;
+  }
+  return whole;
+}
+
+export function weigh(spot: THREE.Vector3, rig: Rig, part = partAt(spot, rig)): number[] {
   const [kind, side] = part.split(' ') as [string, Side | undefined];
   const quadruped = rig.legs.length > 2;
   const [legs, arms, body] = [[0, 0, 0, 0], [0, 0, 0, 0], [quadruped ? between(spot.z, 0.12, -0.14) : between(spot.y, ...rig.waist), 0, 0, 0]];
@@ -713,12 +836,15 @@ function unglued(index: THREE.BufferAttribute, legs: Uint8Array, arms: Uint8Arra
 
 export function joint(geometry: THREE.BufferGeometry, rig: Rig): void {
   const position = geometry.getAttribute('position');
+  const index = geometry.getIndex();
+  const spots = Array.from({ length: position.count }, (_, i) => new THREE.Vector3().fromBufferAttribute(position, i));
+  const own = spots.map((spot) => partAt(spot, rig));
+  const parts = rig.pieces && index ? shared(own, piecesOf(position, index)) : own;
   const weights = ['legs', 'arms', 'body'].map((name) => ({ name, values: new Uint8Array(position.count * 4) }));
   for (let i = 0; i < position.count; i++) {
-    const all = weigh(new THREE.Vector3().fromBufferAttribute(position, i), rig);
+    const all = weigh(spots[i]!, rig, parts[i]);
     weights.forEach(({ values }, group) => values.set(all.slice(group * 4, group * 4 + 4).map((weight) => Math.round(weight * 255)), i * 4));
   }
   for (const { name, values } of weights) geometry.setAttribute(name, new THREE.BufferAttribute(values, 4, true));
-  const index = geometry.getIndex();
   if (index) geometry.setIndex(unglued(index, weights[0]!.values, weights[1]!.values));
 }

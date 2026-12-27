@@ -38,7 +38,8 @@ const LEAN = 0.45;
 const HOUND_LEAN = 0.18;
 const GLIDE = 2500;
 const kinds = Object.keys(enemies) as EnemyKind[];
-const downloaded: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
+const bosses: HunterName[] = ['huntsman', 'apothecary', 'harpooner', 'smith', 'commodore'];
+const downloaded: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus', ...bosses];
 const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6, cager: 2.05, apothecary: 3.4, diver: 1.65, harpooner: 3.4, plated: 1.65, smith: 3.4, balloon: 2.35, commodore: 3.4, berserker: 1.85 };
 const cycles = Object.fromEntries(kinds.map((kind) => [kind, isFlyer(kind) ? GLIDE : (spanOf(kind) * SIZE * CELL_LENGTH) / CELL_WIDTH])) as Record<EnemyKind, number>;
 const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3, cager: 1.35, apothecary: 2.3, harpooner: 2.3, smith: 2.3, balloon: 1.8, commodore: 4.2 };
@@ -252,6 +253,7 @@ export class EnemyCrowd {
   private readonly places = new Map<number, THREE.Vector3>();
   private readonly origins = new Map<number, THREE.Vector3>();
   private readonly leaps = new Map<number, Leap>();
+  private level?: Battle['level'];
   land: (x: number, z: number) => number = () => GROUND;
   pace = 1;
 
@@ -445,7 +447,7 @@ export class EnemyCrowd {
       const { geometry: before, material } = body;
       body.geometry = new THREE.BufferGeometry().setIndex(model.geometry.getIndex());
       for (const [name, attribute] of Object.entries(model.geometry.attributes)) body.geometry.setAttribute(name, attribute);
-      joint(body.geometry, rigs[kind].sculpted ?? rigs[kind].built);
+      if (!isFlyer(kind)) joint(body.geometry, rigs[kind].sculpted ?? rigs[kind].built);
       for (const name of ['stride', 'jolt']) body.geometry.setAttribute(name, before.getAttribute(name));
       body.material = hunterMaterial(kind, model);
       before.dispose();
@@ -458,12 +460,20 @@ export class EnemyCrowd {
     for (const kind of this.missing) if (counts[kind] > 0 && this.bodies[kind].count === 0) modelOf(kind);
   }
 
+  private foresee({ level }: Battle): void {
+    if (level === this.level) return;
+    this.level = level;
+    const expected = new Set(level.waves.flatMap(({ groups }) => groups.map(({ enemy }) => enemy)));
+    for (const kind of bosses) if (this.missing.has(kind) && expected.has(kind)) modelOf(kind);
+  }
+
   private altitudeOf({ kind }: Enemy): number {
     return enemies[kind].flies ? ALTITUDE : 0;
   }
 
   update(battle: Battle, alpha: number, elapsed: number, time: number, camera: THREE.Camera): void {
     const counts = Object.fromEntries(kinds.map((kind) => [kind, 0])) as Record<EnemyKind, number>;
+    this.foresee(battle);
     this.upgrade();
     const calm = isCalm();
     const matrix = new THREE.Matrix4();
