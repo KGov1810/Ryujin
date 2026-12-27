@@ -4,13 +4,13 @@
   --burnt-frame: url('../icons/burnt-frame.webp');
   --burnt-cloud: url('../icons/burnt-cloud.webp');
   --etched-dragon: url('../icons/etched-dragon.webp');
-  --burn: #1f0b04;
+  --burn: #1a0803;
   --burn-soft: #33150a;
   --char: #1a0a05;
   --ember: linear-gradient(90deg, #e0561a, #ff9a2e 45%, #ffd95a);
   --scorch: 0 1px 0 rgb(255 210 146 / 0.4), 0 0 5px rgb(70 28 6 / 0.35);
   --groove: inset 0 2px 3px #000000, 0 1px 0 rgb(255 210 146 / 0.5);
-  --board: radial-gradient(130% 110% at 50% 25%, rgb(255 186 104 / 0.17), rgb(255 186 104 / 0.07)), linear-gradient(90deg, rgb(15 13 28 / 0.94), rgb(24 15 22 / 0.55) 12px, transparent 52px calc(100% - 52px), rgb(24 15 22 / 0.55) calc(100% - 12px), rgb(15 13 28 / 0.94)), var(--cedar) 0 0 / 100% auto;
+  --board: radial-gradient(130% 110% at 50% 25%, rgb(255 186 104 / 0.17), rgb(255 186 104 / 0.07)), linear-gradient(90deg, rgb(15 13 28 / 0.94), rgb(24 15 22 / 0.55) 10px, transparent 38px calc(100% - 38px), rgb(24 15 22 / 0.55) calc(100% - 10px), rgb(15 13 28 / 0.94)), var(--cedar) 0 0 / 100% auto;
 }
 
 #home :is(.profile, .quest-strip) { border: 0; border-image: var(--burnt-frame) 66 fill / 18px; border-radius: 9px; background: linear-gradient(rgb(255 200 130 / 0.12), rgb(20 12 24 / 0.25)), var(--cedar) center / 420px auto; box-shadow: 0 4px 0 #2a1208, 0 6px 12px rgb(0 0 0 / 0.55); color: var(--burn); text-shadow: var(--scorch); }

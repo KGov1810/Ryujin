@@ -247,7 +247,7 @@ test('the night fades into the carved board', async ({ page }) => {
   const { backgroundImage, maskImage } = await board();
   expect(backgroundImage).toContain('cedar');
   expect(maskImage).toContain('grain');
-  await expect(page.locator('#odds-title')).toHaveCSS('color', 'rgb(31, 11, 4)');
+  await expect(page.locator('#odds-title')).toHaveCSS('color', 'rgb(26, 8, 3)');
   for (const plate of ['#tally', '#history-days']) await expect(page.locator(plate)).toHaveCSS('background-color', 'rgb(26, 10, 5)');
   for (const size of [iphone, small, lying]) {
     await page.setViewportSize(size);
