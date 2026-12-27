@@ -15,7 +15,7 @@ export const reefDusk: Evening = {
     if (water > 0.0) {
       float net = textureLod(uDetail, vWorld.xz * 0.3 + fine.b * 0.05 + uTime * vec2(0.006, 0.004), 2.0).g;
       float shallow = smoothstep(0.62, 0.47, depth);
-      vec3 lagoon = mix(${paint('#146f96')}, ${paint('#4fd6cb')}, shallow * shallow);
+      vec3 lagoon = mix(${paint('#0f5688')}, ${paint('#4fd6cb')}, shallow * shallow);
       float garden = smoothstep(0.0, 0.12, 0.5 * bed - 0.2 + (fine.b - 0.5) * 2.6) * smoothstep(0.48, 0.49, depth);
       float folds = 0.5 + 0.5 * sin(fine.b * 110.0);
       lagoon = mix(lagoon, mix(${paint('#ee4f9e')}, ${paint('#ff94a0')}, smoothstep(0.42, 0.62, fine.b)) * (0.66 + 0.46 * folds), garden * 0.9);
