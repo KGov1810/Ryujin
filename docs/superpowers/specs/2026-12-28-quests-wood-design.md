@@ -1,6 +1,6 @@
 # Les quêtes gravées dans le bois
 
-**État : à relire. Rien n'est construit.** Image de référence : `docs/art/quests-wood.webp`.
+**État : spec approuvée le 28 décembre 2026. Rien n'est construit.** Image de référence : `docs/art/quests-wood.webp`.
 
 ## Pourquoi
 
@@ -44,7 +44,7 @@ Les quêtes sont en ligne avec un habillage simple : des cases bleu nuit, sans s
 - Les règles, les gains, les textes et leur ordre, et ce que fait chaque toucher.
 - Mes âmes, Collection, Entraînement, Mon compte, l'équipe et la fin de combat gardent le voile bleu pour l'instant. Ils passeront au bois dans une deuxième étape, avec l'accord de Kévin.
 - Le tutoriel : ses étapes sur la page d'invocation restent dans la nuit, sans planche.
-- La page d'invocation reste comme aujourd'hui quand le décor 3D ne se charge pas.
+- Quand le décor 3D ne se charge pas, la page d'invocation garde son fond bleu, avec un peu plus d'espace au-dessus de « Tes chances ».
 - Aucune animation ajoutée.
 
 **Ce serait raté si** un texte devenait plus dur à lire, si le défilement ralentissait sur iPhone, ou si le raccord de l'invocation se voyait.
