@@ -185,6 +185,14 @@ test('every page of the lesson fits on a phone, with a long name', async ({ page
   }
 });
 
+test('the lesson stays in the night', async ({ page }) => {
+  await openAs(page, { ...newcomer, lesson: 0, dragons: [], team: [] });
+  await expect(title(page)).toHaveText('Bienvenue');
+  await expect(page.locator('body')).toHaveClass(/has-sanctuary/);
+  const sheet = await page.locator('#summon .ledgers').evaluate((part) => [getComputedStyle(part, '::before').backgroundImage, getComputedStyle(part).paddingTop]);
+  expect(sheet).toEqual(['none', '0px']);
+});
+
 test('a battle drawn by a worker waits for the power too', async ({ page }) => {
   await openAs(page, { ...newcomer, lesson: 1, dragons: own(['okibi']), team: ['okibi'] }, '?debug');
   expect(page.workers()).toHaveLength(1);
