@@ -314,6 +314,18 @@ def frames(data):
     return piece, (middle, axes, kind, radius, half)
 
 
+def enlarge(mesh, data):
+    fine = np.array([look.get('fine', 1.0) for look in data['looks']])[data['part'][data['index'][:, 0]]]
+    spots = np.zeros(len(mesh.loops) * 2)
+    mesh.uv_layers.active.data.foreach_get('uv', spots)
+    mesh.uv_layers.active.data.foreach_set('uv', (spots.reshape(-1, 6) * fine[:, None]).ravel())
+    bpy.ops.object.mode_set(mode='EDIT')
+    bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.uv.select_all(action='SELECT')
+    bpy.ops.uv.pack_islands(margin=0.0025, rotate=True)
+    bpy.ops.object.mode_set(mode='OBJECT')
+
+
 def unwrapped(data):
     mesh = bpy.data.meshes.new(data['name'])
     mesh.from_pydata(data['place'].tolist(), [], data['index'].tolist())
@@ -326,6 +338,8 @@ def unwrapped(data):
     bpy.ops.mesh.select_all(action='SELECT')
     bpy.ops.uv.smart_project(angle_limit=math.radians(70), island_margin=0.0025, area_weight=0.3)
     bpy.ops.object.mode_set(mode='OBJECT')
+    if any('fine' in look for look in data['looks']):
+        enlarge(mesh, data)
     spots = np.zeros(len(mesh.loops) * 2)
     mesh.uv_layers.active.data.foreach_get('uv', spots)
     return thing, spots.reshape(-1, 3, 2)
@@ -410,11 +424,11 @@ def spilled(image, known, rounds=10):
     return image
 
 
-def textured(data):
+def textured(data, size=SIZE):
     thing, uv = unwrapped(data)
     shade = shadowed(thing)
     bpy.data.objects.remove(thing)
-    owner, share = raster(uv, SIZE)
+    owner, share = raster(uv, size)
     known = owner >= 0
     tri, bary = owner[known], share[known]
     corner = data['index'][tri]
@@ -427,7 +441,7 @@ def textured(data):
     mine = tuple(part[piece[corner[:, 0]]] for part in frame)
     part = data['part'][corner[:, 0]]
     ys, xs = np.nonzero(known)
-    dark = shade[np.minimum(ys * len(shade) // SIZE, len(shade) - 1), np.minimum(xs * len(shade) // SIZE, len(shade) - 1)]
+    dark = shade[np.minimum(ys * len(shade) // size, len(shade) - 1), np.minimum(xs * len(shade) // size, len(shade) - 1)]
     sharp = sharpness(data)[tri]
     sides = data['place'][data['index']]
     area = np.linalg.norm(np.cross(sides[:, 1] - sides[:, 0], sides[:, 2] - sides[:, 0]), axis=1)
@@ -449,8 +463,8 @@ def textured(data):
         gray = base @ np.array((0.3, 0.6, 0.1))
         mottle = clouded(spots.place * 3.3, i * 0.37)[:, None] - 0.5
         base = base * (1 + mottle * np.array((0.5, 0.34, 0.24)))
-        if 'motif' in look:
-            mark = MOTIFS[look['motif']](spots.a, spots.b, look.get('size', 0.2))
+        if 'motif' in look or 'draw' in look:
+            mark = look['draw'](spots) if 'draw' in look else MOTIFS[look['motif']](spots.a, spots.b, look.get('size', 0.2))
             if 'span' in look:
                 low, high = look['span']
                 mark = mark * ease(low - 0.02, low, spots.b) * ease(high, high - 0.12, spots.b)
@@ -459,6 +473,8 @@ def textured(data):
             mark = mark * look.get('ink', 0.85) * (0.75 + 0.25 * fuzz(spots.place * 30))
             thread = tone(look['thread']) * (0.7 + 0.6 * fuzz(pair(spots.a * 60, spots.b * 60), 3))[:, None]
             base = base + (thread * (0.55 + 0.9 * np.clip(gray / max(gray.mean(), 1e-3), 0.3, 1.4))[:, None] - base) * mark[:, None]
+        if 'over' in look:
+            base = look['over'](spots, base)
         lift = np.clip(1 - slope * 8 * (relief(spots.lit()) - rise), 0.55, 1.6) if slope else 1
         light = (1 - depth + depth * 1.45 * rise)
         cool = np.array((0.94, 0.97, 1.1))
@@ -482,10 +498,10 @@ def textured(data):
         body = body / peak
         result[chosen] = body + (1 - body) * np.minimum(0.45, (peak - 1) * 0.5)
     result = np.clip(result, 0, 1)
-    image = np.zeros((SIZE, SIZE, 3))
+    image = np.zeros((size, size, 3))
     image[known] = np.where(result <= 0.0031308, result * 12.92, 1.055 * result ** (1 / 2.4) - 0.055)
     image = spilled(image, known)
-    flat = np.zeros((SIZE, SIZE))
+    flat = np.zeros((size, size))
     flat[known] = glow
     return {**data, 'uv': uv, 'image': image, 'glow': spilled(flat[:, :, None], known)[:, :, 0], 'used': known.mean()}
 
@@ -527,10 +543,11 @@ def saved(data, folder, size, quality):
     path = os.path.join(folder, data['name'])
     with open(path + '.glb', 'wb') as file:
         file.write(struct.pack('<4sIIII', b'glTF', 2, 28 + len(text) + len(body), len(text), 0x4E4F534A) + text + struct.pack('<II', len(body), 0x004E4942) + body)
-    picture = bpy.data.images.new(data['name'], SIZE, SIZE)
+    painted = len(data['image'])
+    picture = bpy.data.images.new(data['name'], painted, painted)
     gray = data['image'] @ np.array((0.3, 0.6, 0.1))
     image = np.clip((gray[:, :, None] + (data['image'] - gray[:, :, None]) * 1.12) * DAYLIGHT ** (1 / 2.2), 0, 1)
-    picture.pixels.foreach_set(np.concatenate([image, np.ones((SIZE, SIZE, 1))], 2).astype('f').ravel())
+    picture.pixels.foreach_set(np.concatenate([image, np.ones((painted, painted, 1))], 2).astype('f').ravel())
     picture.scale(size, size)
     picture.filepath_raw, picture.file_format = path + '.webp', 'WEBP'
     picture.save(quality=quality)

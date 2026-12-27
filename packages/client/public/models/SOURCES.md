@@ -35,7 +35,7 @@ Shizuku's Meshy model was reworked in Blender, on a script written for this proj
 
 Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
 
-The five bosses (`huntsman`, `apothecary`, `harpooner`, `smith`, `commodore`) were sculpted and painted by code for this project, without Meshy and without any third-party source. `scripts/bosses.py` rebuilds them in Blender:
+The five bosses (`huntsman`, `apothecary`, `harpooner`, `smith`, `commodore`) were sculpted and painted by code for this project, without Meshy and without any third-party source. `scripts/bosses.py` rebuilds them in Blender, with `scripts/thunder.py` for the ship of `commodore`:
 
     blender -b --factory-startup -P scripts/bosses.py
 

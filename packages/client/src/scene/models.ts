@@ -32,7 +32,7 @@ const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
 const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames, ...bossNames]);
 const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
-const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2' };
+const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2', commodore: '?v=2' };
 
 const ready = new Map<ModelName, HunterModel & Partial<Model>>();
 const loading = new Set<ModelName>();

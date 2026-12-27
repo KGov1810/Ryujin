@@ -351,17 +351,16 @@ interface Flight {
   pitch: Pair;
   hubs: readonly Point[];
   blade: number;
-  cloth: Pair;
 }
 
 const flights: Record<Exclude<Flyer, 'glider'>, Flight> = {
-  balloon: { heart: [0, 1.4, 0], yaw: [0.4, 0.5], roll: [0.09, 1.3], pitch: [0.05, 1.1], hubs: [], blade: 0, cloth: [9, 0] },
-  commodore: { heart: [0, 1.5, 0], yaw: [0.05, 0.4], roll: [0.045, 0.8], pitch: [0.035, 0.6], hubs: PROPELLERS, blade: BLADE, cloth: [0.7, 0.03] },
+  balloon: { heart: [0, 1.4, 0], yaw: [0.4, 0.5], roll: [0.09, 1.3], pitch: [0.05, 1.1], hubs: [], blade: 0 },
+  commodore: { heart: [0, 1.2, 0], yaw: [0.05, 0.4], roll: [0.045, 0.8], pitch: [0.035, 0.6], hubs: PROPELLERS, blade: BLADE },
 };
 
 const WHIRL = 12;
 
-const floating = ({ heart, yaw, roll, pitch, hubs, blade, cloth }: Flight): string => `
+const floating = ({ heart, yaw, roll, pitch, hubs, blade }: Flight): string => `
 attribute vec2 stride;
 attribute vec4 jolt;
 
@@ -381,7 +380,6 @@ void whirl(inout vec3 p, inout vec3 n, vec3 hub, float angle) {
 vec3 pose(vec3 at, inout vec3 n) {
   float beat = jolt.w;
   ${hubs.map((hub, i) => `whirl(at, n, ${vec(hub)}, ${i % 2 ? '-' : ''}${WHIRL}.0 * beat);`).join('\n  ')}
-  at.y += smoothstep(${real(cloth[0])}, ${real(cloth[0] + 0.7)}, abs(at.x)) * sin(beat * 3.0 + at.z * 5.0) * ${real(cloth[1])};
   vec3 p = at - ${vec(heart)};
   turnBy(p.xy, n.xy, ${real(roll[0])} * sin(beat * ${real(roll[1])}) + 0.04 * jolt.x);
   turnBy(p.yz, n.yz, ${real(pitch[0])} * sin(beat * ${real(pitch[1])} + 1.0));
