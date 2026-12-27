@@ -150,8 +150,12 @@ test('a charged power keeps its colour while no enemy is within its reach', asyn
 test('the dragon sheet explains and fires the power', async ({ page }) => {
   await open(page);
   await dragTo(page, 'shizuku', 3, 3);
-  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
-  await skip(page, 14);
+  await expect(page.locator('[data-dragon=shizuku]')).toHaveClass(/is-placed/);
+  await page.evaluate((secondWave) => {
+    const { game } = window.ryujin!;
+    game.battle.energy = 40;
+    game.skip(secondWave - game.battle.tick);
+  }, 26 * 20);
   const cell = await screenOf(page, 3, 3);
   await page.mouse.click(cell.x, cell.y);
   await expect(page.locator('#details-power')).toContainText('Déluge');
