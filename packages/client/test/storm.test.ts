@@ -1,6 +1,8 @@
 import { buildableCells, createBattle, enemies, forestEdge, fromOffset, groundOf, hexKey, isStruck, LIGHTNING, parseTerrain, sameRank, step, storm as terrains, TERRAIN_COLUMNS, TERRAIN_ROWS, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, BattleEvent, DragonId, Hex, Level } from '@ryujin/sim';
+import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { balloon } from '../src/scene/balloon.ts';
 import { cloudSea, skyOf } from '../src/scene/clouds.ts';
@@ -264,16 +266,18 @@ describe('the flying hunters', () => {
     return geometry.boundingBox!.getSize(new THREE.Vector3());
   };
 
-  it('stay light, and the Commodore towers over a balloon', () => {
-    const [small, big] = [balloon(), commodore()];
-    expect(trianglesOf(small)).toBeLessThanOrEqual(1400);
-    expect(trianglesOf(big)).toBeLessThanOrEqual(3500);
-    expect(sizeOf(big).x).toBeGreaterThan(sizeOf(small).x * 2);
-    expect(sizeOf(big).z).toBeGreaterThan(sizeOf(small).z * 2);
-  });
+  const sculptedShip = async (): Promise<THREE.BufferGeometry> => {
+    const bytes = readFileSync(new URL('../public/models/commodore.glb', import.meta.url));
+    const { scene } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, '');
+    let geometry: THREE.BufferGeometry | undefined;
+    scene.traverse((node) => {
+      if (node instanceof THREE.Mesh) geometry ??= node.geometry as THREE.BufferGeometry;
+    });
+    return geometry!;
+  };
 
-  it('turn whole propellers, without tearing the ship apart', () => {
-    const position = commodore().getAttribute('position');
+  const expectWholePropellers = (geometry: THREE.BufferGeometry): void => {
+    const position = (geometry.index ? geometry.toNonIndexed() : geometry).getAttribute('position');
     const isTurned = (i: number, [x, y, z]: readonly [number, number, number]): boolean => Math.abs(position.getZ(i) - z) <= 0.05 && Math.hypot(position.getX(i) - x, position.getY(i) - y) <= BLADE;
     for (const hub of PROPELLERS) {
       let widest = 0;
@@ -284,6 +288,34 @@ describe('the flying hunters', () => {
       }
       expect(widest).toBeGreaterThan(0.3);
     }
+  };
+
+  it('stay light, and the Commodore towers over a balloon', () => {
+    const [small, big] = [balloon(), commodore()];
+    expect(trianglesOf(small)).toBeLessThanOrEqual(1400);
+    expect(trianglesOf(big)).toBeLessThanOrEqual(3500);
+    expect(sizeOf(big).x).toBeGreaterThan(sizeOf(small).x * 2);
+    expect(sizeOf(big).z).toBeGreaterThan(sizeOf(small).z * 2);
+  });
+
+  it('turn whole propellers, without tearing the ship apart', () => {
+    expectWholePropellers(commodore());
+  });
+
+  it('turn whole propellers on the sculpted ship too', async () => {
+    const ship = await sculptedShip();
+    expectWholePropellers(ship);
+    expect(sizeOf(ship).x).toBeCloseTo(3.02, 1);
+    expect(sizeOf(ship).z).toBeCloseTo(4.6, 1);
+  });
+
+  it('draws the simple ship at the size and place of the sculpted one', async () => {
+    const boxOf = (geometry: THREE.BufferGeometry): number[] => {
+      geometry.computeBoundingBox();
+      return [...geometry.boundingBox!.min.toArray(), ...geometry.boundingBox!.max.toArray()];
+    };
+    const [simple, sculpted] = [boxOf(commodore()), boxOf(await sculptedShip())];
+    simple.forEach((edge, i) => expect(Math.abs(edge - sculpted[i]!)).toBeLessThan(0.25));
   });
 
   it('cast a shadow on the ground, much bigger under the Commodore', async () => {

@@ -356,7 +356,7 @@ interface Flight {
 
 const flights: Record<Exclude<Flyer, 'glider'>, Flight> = {
   balloon: { heart: [0, 1.4, 0], yaw: [0.4, 0.5], roll: [0.09, 1.3], pitch: [0.05, 1.1], hubs: [], blade: 0, cloth: [9, 0] },
-  commodore: { heart: [0, 1.5, 0], yaw: [0.05, 0.4], roll: [0.045, 0.8], pitch: [0.035, 0.6], hubs: PROPELLERS, blade: BLADE, cloth: [0.7, 0.03] },
+  commodore: { heart: [0, 1.2, 0], yaw: [0.05, 0.4], roll: [0.045, 0.8], pitch: [0.035, 0.6], hubs: PROPELLERS, blade: BLADE, cloth: [9, 0] },
 };
 
 const WHIRL = 12;

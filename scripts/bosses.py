@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Matrix, Vector, noise
 
 from carving import TAU, grid, mix, smooth, solid, worn
-from painting import Painted, saved, seen, textured
+from painting import SIZE, Painted, saved, seen, textured
 
 GOLD, BRASS = ('#8a5212', '#ffd765'), ('#6e4316', '#e9b04c')
 LEATHER, WOOD = ('#2f1c14', '#8f5f3e'), ('#38231a', '#96683f')
@@ -640,159 +640,19 @@ def smith():
     return model.build('smith', BUDGET)
 
 
-PROPELLERS = ((-1, 0.6, 0.5), (1, 0.6, 0.5))
-BLADE = 0.4
-STERN, LENGTH = -1.15, 2.5
-
-
-def commodore():
-    model = Painted()
-    def beam(u):
-        return lerp(0.36, 0.46, u / 0.55) if u < 0.55 else 0.46 * math.sqrt(max(0, 1 - ((u - 0.55) / 0.45) ** 2.4)) + 0.01
-    def rail(u):
-        return 0.72 + 0.24 * smooth(0.6, 1, u) + 0.2 * smooth(0.25, 0, u)
-    def keel(u):
-        return 0.12 + 0.52 * smooth(0.62, 1.05, u) + 0.12 * smooth(0.2, 0, u)
-    def gunwale(side, z, lift=0.0):
-        u = (z - STERN) / LENGTH
-        return (side * beam(u), rail(u) + lift, z)
-    def shell(low, high, out, across, along=11):
-        rows = []
-        for c in range(across + 1):
-            angle = (lerp(low, high, c / across) - 0.5) * math.pi
-            rows.append([G(math.sin(angle) * (beam(u) + out), rail(u) - (rail(u) - keel(u) + out) * max(0, math.cos(angle)) ** 0.7, STERN + u * LENGTH) for u in (1 - (1 - i / along) ** 1.35 for i in range(along + 1))])
-        return facing(grid(rows), G(0, 0.75, 0))
-    def planks(at, way, edge):
-        return mix('#4a2616', '#c2814a', 0.4 + 0.35 * max(0, way.z) + 0.25 * max(0, -way.x) + 0.2 * noise.noise(at * 6)), 0
-    exact(model, shell(0, 1, 0, 8), seen(planks, 'planks'))
-    for low in (0.0, 0.8):
-        exact(model, shell(low, low + 0.2, 0.02, 2), cloth('#122457', '#4a78dc'))
-    for low in (0.0, 0.94, 0.2, 0.755):
-        exact(model, shell(low, low + (0.06 if low in (0.0, 0.94) else 0.045), 0.045 if low in (0.0, 0.94) else 0.03, 1), metal(GOLD))
-    deck = [[G(q * beam(u) * 0.95, rail(u) - 0.05, STERN + u * LENGTH) for q in (-1, -0.33, 0.33, 1)] for u in (i / 7 for i in range(8))]
-    exact(model, facing(grid(deck), G(0, -3, 0)), lambda at, way, edge: (mix('#8a5a30', '#e0ad6c', 0.5 + 0.4 * math.cos(at.x * 40)), 0))
-    for side in (-1, 1):
-        spots = [gunwale(side, z, 0.17) for z in (-1.1, -0.6, -0.1, 0.4, 0.85, 1.15)]
-        exact(model, stalk([(*p, 0.026) for p in spots], 3, 8), metal(GOLD))
-        for z in (-0.6, 0.1, 0.85):
-            exact(model, stalk([(*gunwale(side, z), 0.022), (*gunwale(side, z, 0.17), 0.022)], 3, 2), metal(GOLD, -0.05))
-    prow = [(0, 0.86, 1.12, 0.13), (0, 0.98, 1.36, 0.12), (0, 1.14, 1.52, 0.1), (0, 1.16, 1.72, 0.06), (0, 1.05, 1.84, 0.012)]
-    exact(model, stalk(prow, 7, 8), metal(GOLD, 0.06))
-    for side in (-1, 1):
-        exact(model, orb((side * 0.075, 1.2, 1.56), (0.03, 0.035, 0.035), 5, 4), light('#e0381e', '#ffb067'))
-        exact(model, spike((side * 0.06, 1.0, 1.3), (side * 0.38, 1.16, 0.98), 0.1, (side * 0.06, 0, 0.08), 0.35, (0, 1, 0)), metal(GOLD, 0.05))
-    exact(model, crate((0, 1.02, -0.92), (0.36, 0.2, 0.24), 0), cloth('#122457', '#4a78dc'))
-    exact(model, crate((0, 1.06, -0.92), (0.3, 0.09, 0.262), 0), light('#ffb52e', '#fff6bd', (0, 1.06, -0.7), 0.3))
-    exact(model, crate((0, 1.25, -0.92), (0.41, 0.035, 0.29), 0), metal(GOLD))
-
-    wide, tall, long, high, back = 0.74, 0.64, 1.24, 1.92, -0.72
-    gores = 10
-    def skinned(u, a, out=0.0):
-        girth = max(0, math.sin(u * math.pi)) ** 0.72
-        puff = 1 + 0.085 * abs(math.sin(gores * a / 2)) ** 0.7
-        return G(math.sin(a) * (girth * wide * puff + out), high + math.cos(a) * (girth * tall * puff + out), back + math.cos(u * math.pi) * long)
-    cuts = (0.004, 0.05, 0.13, 0.24, 0.36, 0.5, 0.64, 0.78, 0.9, 0.996)
-    for i in range(gores):
-        part = [[skinned(u, (i + q) * TAU / gores) for q in (0, 0.5, 1)] for u in cuts]
-        pair = ('#13296e', '#4a74dc') if i % 2 else ('#2c5cc4', '#9cc6ff')
-        exact(model, facing(grid(part), G(0, high, back)), cloth(*pair, kind='canvas', motif='stars', thread='#ffe08a', size=0.3, ink=0.8 if i % 2 else 0.0))
-    for u, thick in ((0.13, 0.04), (0.36, 0.026), (0.64, 0.026), (0.9, 0.04)):
-        band = [[skinned(u + q * thick * 0.7, k * TAU / 20, 0.022) for k in range(21)] for q in (-1, 1)]
-        exact(model, facing(grid(band), G(0, high, back + math.cos(u * math.pi) * long)), metal(GOLD, 0.05))
-    exact(model, orb((0, high, back + long * 0.97), (0.26, 0.23, 0.17), 9, 5), metal(GOLD, 0.05))
-    badge = Matrix.Translation(G(0, high + 0.5, back + 0.74)) @ Matrix.Rotation(0.42, 4, 'X')
-    for radius, sides, lift, paint in ((0.3, 12, 0.07, metal(GOLD, 0.1)), (0.24, 12, 0.1, plain('#c91f2c')), (0.17, 3, 0.13, plain('#fff4dc'))):
-        exact(model, moved(lathe([(lift - 0.06, radius), (lift, radius * 0.96)], sides, start=math.pi), badge), paint)
-    for x, y in ((0, 1), (-1, 0.18), (1, 0.18)):
-        def spot(u, v):
-            reach = lerp(0.2, 0.62 + 0.55 * u, 1 - v)
-            return G(x * reach * 1.05, high + (y * reach if x == 0 else y * reach + 0.02), lerp(-1.1, -2.1, u) - 0.12 * (1 - v) * u)
-        blade = [[spot(u / 3, v / 2) for v in range(3)] for u in range(4)]
-        exact(model, grid(blade), cloth('#1b3a94', '#7fb0ff', kind='canvas', motif='swirls', thread='#ffe08a', size=0.24, ink=0.6))
-        rim = [spot(u, 0) for u in (0, 0.33, 0.66, 1)] + [spot(1, v) for v in (0.33, 0.66, 1)]
-        exact(model, stalk([(p.x, p.z, -p.y, 0.038) for p in rim], 3, 7), metal(GOLD))
-
-    for side in (-1, 1):
-        def canvas(u, v):
-            scallop = abs(math.sin(u * math.pi * 3))
-            front, rear = 0.44 - 0.62 * u ** 1.4, -0.7 - 0.12 * u + 0.18 * scallop
-            return G(side * (0.4 + 1.1 * u), 1.2 + 0.36 * u ** 0.8 + 0.14 * scallop * math.sin(v * math.pi), lerp(front, rear, v))
-        for first, last, pair in ((0, 6, ('#d9b985', '#fffdf2')), (6, 9, ('#2453b4', '#8ab8ff'))):
-            part = [[canvas(u / 9, v / 3) for u in range(first, last + 1)] for v in range(4)]
-            shade = lambda at, way, edge, pair=pair, side=side: (mix(*pair, 0.55 + 0.45 * math.cos((abs(at.x) - 0.4) / 1.1 * TAU * 3)), 0)
-            exact(model, facing(grid(part), G(side, 0, 0)), seen(shade, 'canvas', **({'motif': 'swirls', 'thread': '#ffe08a', 'size': 0.2, 'ink': 0.6} if first else {})), True)
-        for u in (1 / 3, 2 / 3, 1):
-            spots = [canvas(u, v) for v in (0, 0.5, 1)]
-            exact(model, stalk([(p.x, p.z + 0.02, -p.y, 0.022) for p in spots], 3, 3), metal(BRASS))
-        lead = [canvas(u, 0) for u in (0, 0.33, 0.66, 1)]
-        exact(model, stalk([(p.x, p.z + 0.01, -p.y, 0.034) for p in lead], 4, 6), metal(GOLD))
-        exact(model, stalk([(side * 0.38, 0.86, 0.3, 0.026), (lead[2].x, lead[2].z, -lead[2].y, 0.022)], 3, 2), metal(BRASS))
-
-    for x, y, z in PROPELLERS:
-        side = math.copysign(1, x)
-        for i in range(3):
-            a = i * TAU / 3
-            s, c = math.sin(a), math.cos(a)
-            turn = lambda p, q, d: G(x + p * c + q * s, y + q * c - p * s, z + d)
-            blade = meshed('blade', [turn(-0.03, 0.03, 0.01), turn(0.03, 0.03, -0.01), turn(0.1, 0.24, -0.025), turn(0.05, 0.375, -0.02), turn(-0.05, 0.375, 0.02), turn(-0.085, 0.2, 0.025)], [(0, 1, 2, 5), (5, 2, 3, 4)])
-            exact(model, faceted(blade), lambda at, way, edge, x=x, y=y: (mix('#ffb52e', '#fffaea', smooth(0.33, 0.25, math.hypot(at.x - x, at.z - y))), 0))
-        exact(model, orb((x, y, z), (0.06, 0.06, 0.046), 6, 4), metal(GOLD, 0.1))
-        exact(model, orb((x, y, z - 0.25), (0.115, 0.115, 0.19), 7, 5), cloth('#122457', '#4a78dc'))
-        exact(model, placed(ring((0, 0, 0), BLADE + 0.055, BLADE + 0.055, 0.034, 14, 3), (x, y, z), (math.pi / 2, 0, 0)), metal(GOLD))
-        exact(model, stalk([(side * 0.4, 0.58, 0.16, 0.055), (x, y, z - 0.26, 0.05)], 5, 2), metal(BRASS))
-        for q in (-1, 1):
-            exact(model, stalk([(x, y, z - 0.12, 0.018), (x, y + q * (BLADE + 0.05), z - 0.06, 0.018)], 3, 2), metal(BRASS))
-
-    def cannon(a, b):
-        def along(q, r):
-            return (*[lerp(m, n, q) for m, n in zip(a, b)], r)
-        exact(model, stalk([along(0, 0.075), along(0.9, 0.055)], 6, 2), metal(IRON, 0.12))
-        exact(model, stalk([along(0.88, 0.085), along(1.06, 0.085)], 6, 2), metal(GOLD))
-    for side in (-1, 1):
-        for z in (-0.55, -0.1):
-            cannon((side * 0.3, 0.6, z), (side * 0.72, 0.63, z + 0.14))
-
-    size, base, ahead = 1.45, 0.76, 0.72
-    here = Matrix.Translation(G(0, base, ahead)) @ Matrix.Scale(size, 4)
-    man = lambda mesh: moved(mesh, here)
-    navy = cloth('#14265e', '#4d7ce0')
-    exact(model, man(lathe([(0.0, 0.2), (0.2, 0.17), (0.34, 0.125), (0.5, 0.17), (0.62, 0.1)], 9)), navy)
-    exact(model, man(ring((0, 0.33, 0), 0.135, 0.135, 0.026, 9, 3, tall=0.04)), plain('#c91f2c'))
-    exact(model, man(crate((0, 0.47, 0.145), (0.05, 0.1, 0.025), 0)), plain('#fff4dc'))
-    cape = [[G((q - 0.5) * (0.34 + 0.46 * v), 0.62 - 0.56 * v, -0.12 - 0.3 * v - 0.05 * math.sin(q * math.pi * 3) * v) for q in (k / 6 for k in range(7))] for v in (0, 0.4, 0.8, 1)]
-    exact(model, man(facing(grid(cape), G(0, 0.4, 1))), cloth('#7a121a', '#f0504a'))
-    exact(model, man(orb((0, 0.75, 0.03), (0.135, 0.14, 0.13), 8, 6)), skin(('#9a5a3c', '#ffd0a4')))
-    exact(model, man(orb((0, 0.745, 0.165), (0.032, 0.032, 0.04), 5, 4)), skin(('#b0523c', '#ffb48c')))
-    for x in (-1, 1):
-        exact(model, man(orb((x * 0.17, 0.6, 0), (0.095, 0.05, 0.095), 7, 4)), metal(GOLD, 0.12))
-        exact(model, man(stalk([(x * 0.01, 0.715, 0.165, 0.032), (x * 0.09, 0.69, 0.16, 0.032), (x * 0.17, 0.75, 0.12, 0.006)], 4, 4)), whiskers('#d9cfc2', '#ffffff', 1, 2))
-        exact(model, man(orb((x * 0.052, 0.785, 0.145), (0.02, 0.024, 0.018), 5, 4)), plain('#141424'))
-    hat = [[G(math.sin(a) * r * 1.22, 0.85 + h + 0.07 * abs(math.sin(a)) ** 2 * (r > 0.17), math.cos(a) * r * 0.86 - 0.04) for a in (c * TAU / 12 for c in range(13))] for r, h in ((0.2, 0.0), (0.225, 0.05), (0.15, 0.16), (0.001, 0.23))]
-    exact(model, man(facing(grid(hat), G(0, 0.6, 0))), lambda at, way, edge: (mix('#14265e', '#5a88ec', 0.25 + 0.6 * max(0, way.z)), 0))
-    brim = [(p.x, p.z + 0.01, -p.y, 0.018) for p in hat[1]]
-    exact(model, man(stalk(brim, 3, 13)), metal(GOLD, 0.1))
-    exact(model, man(orb((0, 0.94, 0.16), (0.045, 0.045, 0.02), 6, 4)), light('#e0381e', '#ffb067'))
-    for i in range(3):
-        exact(model, man(spike((0.08, 1.0, -0.02), (0.24 + i * 0.07, 1.27 - i * 0.06, -0.14 - i * 0.05), 0.05, (0.0, 0.06, 0), 0.4)), plain('#ffffff', 0.1))
-    exact(model, man(stalk([(0.15, 0.57, 0, 0.058), (0.27, 0.58, 0.08, 0.052), (0.35, 0.68, 0.17, 0.045)], 6, 4)), navy)
-    exact(model, man(stalk([(-0.15, 0.57, 0, 0.058), (-0.29, 0.46, 0.03, 0.052), (-0.17, 0.36, 0.13, 0.045)], 6, 4)), navy)
-    exact(model, man(orb((0.36, 0.7, 0.19), (0.055, 0.055, 0.055), 6, 4)), plain('#fff4dc'))
-    exact(model, man(ring((0.37, 0.72, 0.2), 0.06, 0.06, 0.014, 7, 3, (0.6, 0, 0))), metal(GOLD))
-    exact(model, man(stalk([(0.36, 0.7, 0.2, 0.024), (0.47, 0.92, 0.38, 0.026), (0.53, 1.16, 0.44, 0.004)], 4, 4, 0.4)), metal(STEEL, 0.25))
-    print('commodore', model.exact, 'kept exact')
-    return model.build('commodore', BUDGET)
-
-
-BOSSES = [huntsman, apothecary, harpooner, smith, commodore]
+BOSSES = [(build, SIZE, 768, 80, 1) for build in (huntsman, apothecary, harpooner, smith)]
 
 if __name__ == '__main__':
+    from thunder import commodore
+
     wanted = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
     models = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'packages', 'client', 'public', 'models')
-    for build in BOSSES:
+    for build, painted, size, quality, scale in [*BOSSES, (commodore, 2048, 896, 47, 0.9)]:
         if wanted and build.__name__ not in wanted:
             continue
         bpy.ops.wm.read_factory_settings(use_empty=True)
         data = build()
         for thing in list(bpy.data.objects):
             bpy.data.objects.remove(thing)
-        saved(textured(data), models, 768, 80)
+        data = textured(data, painted)
+        saved({**data, 'place': data['place'] * scale}, models, size, quality)

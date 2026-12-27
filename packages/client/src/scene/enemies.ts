@@ -40,10 +40,10 @@ const GLIDE = 2500;
 const kinds = Object.keys(enemies) as EnemyKind[];
 const bosses: HunterName[] = ['huntsman', 'apothecary', 'harpooner', 'smith', 'commodore'];
 const downloaded: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus', ...bosses];
-const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6, cager: 2.05, apothecary: 3.4, diver: 1.65, harpooner: 3.4, plated: 1.65, smith: 3.4, balloon: 2.35, commodore: 3.4, berserker: 1.85 };
+const barHeights: Record<EnemyKind, number> = { soldier: 1.65, runner: 1.5, swarm: 1.05, glider: 1.5, bearer: 1.65, healer: 1.6, colossus: 2.9, huntsman: 3.6, cager: 2.05, apothecary: 3.4, diver: 1.65, harpooner: 3.4, plated: 1.65, smith: 3.4, balloon: 2.35, commodore: 3, berserker: 1.85 };
 const cycles = Object.fromEntries(kinds.map((kind) => [kind, isFlyer(kind) ? GLIDE : (spanOf(kind) * SIZE * CELL_LENGTH) / CELL_WIDTH])) as Record<EnemyKind, number>;
 const widths: Partial<Record<EnemyKind, number>> = { colossus: 1.9, huntsman: 2.3, cager: 1.35, apothecary: 2.3, harpooner: 2.3, smith: 2.3, balloon: 1.8, commodore: 4.2 };
-const lengths: Partial<Record<EnemyKind, number>> = { commodore: 1.35 };
+const lengths: Partial<Record<EnemyKind, number>> = { commodore: 1.5 };
 const origins: Partial<Record<EnemyKind, Point>> = { cager: CAGE.center, apothecary: RAISED_HAND, diver: HELMET, harpooner: MUZZLE, smith: HAMMER };
 
 function box(size: [number, number, number], at: [number, number, number], color: string): THREE.Mesh {
