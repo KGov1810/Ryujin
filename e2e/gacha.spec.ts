@@ -31,7 +31,7 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await expect(ceremony).toContainText(dragons[draws[0]!.dragon].name, { timeout: 30_000 });
   await ceremony.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.locator('#summon-shards')).toHaveText(String(rich.shards - 100));
-  await expect(page.locator('#tally-note')).toHaveText('1 dragon invoqué');
+  await expect(page.locator('#tally-note')).toHaveText('4 dragons invoqués');
 
   let player = await ask<Player>(page, 'me');
   const recruit = () => player.dragons.find(({ id }) => !rich.dragons.some((known) => known.id === id));
@@ -57,7 +57,7 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await page.locator('#open-squad').click();
   const { name } = dragons[recruit()!.id];
   const crew = page.locator('#squad-dragons');
-  if (player.team.length === teamSize(player.rank)) await crew.getByRole('button', { name: /^Shizuku/ }).click();
+  if (player.team.length === teamSize(player.rank)) await crew.getByRole('button', { name: new RegExp(`^${dragons[player.team[0]!].name}`) }).click();
   await crew.getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(crew.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#squad-done').click();
@@ -72,6 +72,8 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
 
 test('the offered soul is opened, worn, wins a card and is recycled', async ({ page }, { retry }) => {
   await createGame(page, `Sora ${retry}`);
+  const [wearer] = (await ask<Player>(page, 'me')).team;
+  const sheetOf = () => page.locator('#gallery').getByRole('button', { name: new RegExp(`^${dragons[wearer!].name}`) });
   await page.getByRole('button', { name: 'Mes âmes, 1 à ouvrir' }).click();
   const answer = page.waitForResponse('**/api/souls/open');
   await page.locator('#hoard-one').click();
@@ -85,23 +87,23 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
 
   await page.getByRole('button', { name: 'Accueil' }).click();
   await page.getByRole('button', { name: 'Collection' }).click();
-  await page.locator('#gallery').getByRole('button', { name: /^Okibi/ }).click();
+  await sheetOf().click();
   await page.getByRole('button', { name: 'Aucune âme. Choisir' }).click();
   await page.locator('#soul-picker').getByRole('button', { name: new RegExp(`^${name}`) }).click();
   await expect(page.getByRole('button', { name: `${name}. Changer` })).toBeVisible();
-  expect((await ask<Player>(page, 'me')).souls).toEqual([{ ...opened[0]!, dragon: 'okibi' }]);
+  expect((await ask<Player>(page, 'me')).souls).toEqual([{ ...opened[0]!, dragon: wearer }]);
 
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await openMap(page);
   const card = await winCard(page);
   await expect(page.locator('#gains-shards')).toHaveText(`+${rewardFor(card, false).shards}`);
-  await expect(page.locator('[data-dragon=okibi] .soul-badge')).toHaveAttribute('data-soul', opened[0]!.soul);
+  await expect(page.locator(`[data-dragon=${wearer}] .soul-badge`)).toHaveAttribute('data-soul', opened[0]!.soul);
   await leaveMap(page);
 
   const { shards } = await ask<Player>(page, 'me');
   await page.getByRole('button', { name: 'Collection' }).click();
-  await page.locator('#gallery').getByRole('button', { name: /^Okibi/ }).click();
+  await sheetOf().click();
   await page.getByRole('button', { name: `${name}. Changer` }).click();
   await page.locator('#soul-none').click();
   await expect(page.getByRole('button', { name: 'Aucune âme. Choisir' })).toBeVisible();

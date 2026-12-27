@@ -7,7 +7,7 @@ import { explainLateVerdict, explainOutcome, explainRenewal } from '../src/ui/me
 import { noQuests } from './players.ts';
 
 const KEY = 'ryujin.pending';
-const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Kévin', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, quests: [], experience: 33, shards: 12, player: { ...player, shards: 12 } };
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 

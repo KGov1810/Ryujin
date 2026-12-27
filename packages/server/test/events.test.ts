@@ -1,8 +1,8 @@
 import { describeCard, effortOf, eventIds, hexDistance, hexKey, levelOf, neighbors, replay, rewardOf, SANCTUARY, spiral, starterIds } from '@ryujin/sim';
 import type { DailyEvent, EventId, Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import type { Player, Welcome } from '../src/protocol.ts';
-import { call, discover, finishBattle, FIRST, INVITE, join, me, query, startBattle, startServer, strengthenAll, win, winningRecording } from './harness.ts';
+import type { Player } from '../src/protocol.ts';
+import { call, discover, finishBattle, finishLessons, FIRST, join, me, query, signUp, startBattle, startServer, strengthenAll, win, winningRecording } from './harness.ts';
 
 const SECOND: Hex = { q: 0, r: 1 };
 const THIRD: Hex = { q: -1, r: 1 };
@@ -21,9 +21,11 @@ async function plan(...events: [Hex, EventId][]): Promise<void> {
 startServer();
 
 describe('the events of the day', () => {
-  it('wait for a new player on two of the first places', async () => {
-    const { body } = await call<Welcome>('/api/join', { body: { name: 'Hana', invite: INVITE } });
-    const { events } = body.player;
+  it('wait for a new player on two of the first places, once the lessons are over', async () => {
+    const { cookie } = await signUp('Hana');
+    expect((await me(cookie)).body.events).toEqual([]);
+    await finishLessons();
+    const { events } = (await me(cookie)).body;
     expect(events).toHaveLength(2);
     expect(new Set(events.map(({ hex }) => hexKey(hex))).size).toBe(2);
     expect(new Set(events.map(({ event }) => event)).size).toBe(2);
@@ -34,8 +36,10 @@ describe('the events of the day', () => {
   });
 
   it('stay the same until midnight, and say when it comes', async () => {
-    const { cookie, body } = await call<Welcome>('/api/join', { body: { name: 'Hana', invite: INVITE } });
-    for (let i = 0; i < 5; i++) expect((await me(cookie)).body.events).toEqual(body.player.events);
+    const { cookie } = await signUp('Hana');
+    await finishLessons();
+    const { body } = await me(cookie);
+    for (let i = 0; i < 5; i++) expect((await me(cookie)).body.events).toEqual(body.events);
     const { eventsEndIn } = (await call<Player>('/api/me', { method: 'GET', cookie, isTimed: true })).body;
     expect(eventsEndIn).toBeGreaterThan(0);
     expect(eventsEndIn).toBeLessThanOrEqual(LONGEST_DAY);

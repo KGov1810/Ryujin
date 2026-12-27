@@ -1,7 +1,8 @@
-import { RULES } from '@ryujin/sim';
-import type { Card, DragonId, Recording } from '@ryujin/sim';
-import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, WearRequest, Welcome } from '@ryujin/server/protocol';
+import { isLessonStep, LESSON_DRAWS, RULES } from '@ryujin/sim';
+import type { Card, DragonId, LessonStep, Recording, TipId } from '@ryujin/sim';
+import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
+import type { CountedRequest } from './kept-request.ts';
 import { KeptVictories } from './kept-victories.ts';
 import type { KeptVictory } from './kept-victories.ts';
 
@@ -9,6 +10,8 @@ const PATIENCE = 12_000;
 const LONGEST_DELAY = 5 * 60 * 1000;
 const NOBODY = '';
 const MIDNIGHT_MARGIN = 2000;
+const LESSON = 'lesson';
+const TAUGHT: Pick<Player, 'lesson' | 'tips'> = { lesson: null, tips: [] };
 export const RECONNECTION_DELAY = 6000;
 
 export type Status = 'loading' | 'guest' | 'member' | 'offline';
@@ -59,6 +62,7 @@ export class Account {
   private readonly keptJoin = new KeptRequest('ryujin.join');
   private readonly keptSummon = new KeptRequest('ryujin.summon');
   private readonly keptOpening = new KeptRequest('ryujin.opening');
+  private readonly keptLesson = new KeptRequest('ryujin.lesson');
 
   constructor(changed: () => void, judged: (battle: string, verdict: Verdict) => void) {
     this.changed = changed;
@@ -105,6 +109,7 @@ export class Account {
     this.victories.clear();
     this.keptSummon.forget();
     this.keptOpening.forget();
+    this.keptLesson.forget();
     this.player = null;
     this.status = 'guest';
     this.changed();
@@ -124,6 +129,35 @@ export class Account {
 
   confirmSummon(): void {
     this.keptSummon.forget();
+  }
+
+  get pendingLesson(): LessonStep | null {
+    const step = this.keptLesson.of(this.player?.name)?.count;
+    const next = this.player?.lesson ?? LESSON_DRAWS.length;
+    return isLessonStep(step) && (step === next || step === next - 1) ? step : null;
+  }
+
+  learn(step: LessonStep): Promise<Summoning> {
+    const body: LessonRequest = { step };
+    return this.sendKept<Summoning>(this.keptLesson, 'lesson', { id: LESSON, count: step }, body);
+  }
+
+  confirmLesson(): void {
+    this.keptLesson.forget();
+  }
+
+  async skipLesson(step: LessonStep): Promise<void> {
+    const body: LessonRequest = { step };
+    this.welcome((await call<Summoning>('POST', 'lesson', body)).player);
+  }
+
+  async hideTip(tip: TipId): Promise<void> {
+    if (!this.player) return;
+    this.player = { ...this.player, tips: this.player.tips.filter((id) => id !== tip) };
+    const known = this.player;
+    const body: TipRequest = { tip };
+    const player = await call<Player>('POST', 'tips', body).catch(() => null);
+    if (player && this.player === known) this.welcome(player);
   }
 
   get pendingOpening(): OpenRequest | null {
@@ -217,10 +251,10 @@ export class Account {
     else this.reconnectAfter(RECONNECTION_DELAY);
   }
 
-  private async sendKept<T extends { player: Player }>(kept: KeptRequest, path: string, request: SummonRequest | OpenRequest): Promise<T> {
+  private async sendKept<T extends { player: Player }>(kept: KeptRequest, path: string, request: CountedRequest, body: object = request): Promise<T> {
     if (this.player) kept.keep(request, this.player.name);
     try {
-      const answer = await call<T>('POST', path, request);
+      const answer = await call<T>('POST', path, body);
       this.welcome(answer.player);
       return answer;
     } catch (error) {
@@ -246,7 +280,7 @@ export class Account {
   }
 
   private welcome(player: Player): void {
-    this.player = player;
+    this.player = { ...TAUGHT, ...player };
     this.status = 'member';
     this.midnight = Date.now() + player.eventsEndIn + MIDNIGHT_MARGIN;
     this.changed();

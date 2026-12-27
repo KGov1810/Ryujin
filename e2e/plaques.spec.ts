@@ -78,7 +78,7 @@ function crossingsOf(tile: Locator): Promise<string[]> {
 }
 
 async function openTraining(page: Page, rank = 7): Promise<void> {
-  const player: Player = { name: 'Élève', rank, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+  const player: Player = { name: 'Élève', rank, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
@@ -228,6 +228,8 @@ async function openTeam(page: Page, count: number): Promise<void> {
     sealed: 0,
     events: [],
     quests: noQuests,
+    lesson: null,
+    tips: [],
     eventsEndIn: 3_600_000,
     souls: [{ id: 1, soul: 'fury', dragon: owned[0]! }],
     won: [],

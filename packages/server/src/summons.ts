@@ -36,6 +36,7 @@ export class Summons {
 
   summon(player: string, { id, count }: Record<string, unknown>): Summoning {
     if (!isRequestId(id) || !isSummonCount(count)) throw new Refusal(422, 'request');
+    this.players.assertTaught(player);
     return this.storage.transactionSync(() => {
       if (this.drawsOf(player, id).length === 0) this.draw(player, id, count);
       return { player: this.players.find(player), draws: this.drawsOf(player, id) };
@@ -59,6 +60,10 @@ export class Summons {
     return this.players.find(player);
   }
 
+  drawsOf(player: string, summon: string): Draw[] {
+    return this.sql.exec<DrawRow>('SELECT dragon, fate, shards, drawn_at AS at FROM draws WHERE player = ? AND summon = ? ORDER BY id', player, summon).toArray();
+  }
+
   private draw(player: string, summon: string, count: number): void {
     const { rank, shards, dragons: owned } = this.players.find(player);
     const price = SUMMON_PRICE * count;
@@ -72,9 +77,5 @@ export class Summons {
       if (fate === 'spare') this.sql.exec('UPDATE dragons SET spares = spares + 1 WHERE player = ? AND dragon = ?', player, dragon);
       this.sql.exec('INSERT INTO draws (player, summon, dragon, fate, shards, drawn_at) VALUES (?, ?, ?, ?, ?, ?)', player, summon, dragon, fate, gain, now);
     }
-  }
-
-  private drawsOf(player: string, summon: string): Draw[] {
-    return this.sql.exec<DrawRow>('SELECT dragon, fate, shards, drawn_at AS at FROM draws WHERE player = ? AND summon = ? ORDER BY id', player, summon).toArray();
   }
 }

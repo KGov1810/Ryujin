@@ -267,12 +267,12 @@ Il dure environ 5 minutes et laisse le joueur avec une équipe complète de 3 dr
 
 1. Ryujin accueille le joueur, qui choisit son pseudo.
 2. Première invocation offerte, au hasard parmi les 20 dragons.
-3. Niveau guidé : poser le dragon, vaincre une vague, gagner de l’énergie.
+3. Niveau guidé : poser le dragon, gagner de l’énergie, utiliser son pouvoir.
 4. Deux autres invocations offertes. Les 3 dragons du tutoriel sont toujours différents.
-5. Composition de l’équipe, puis premier niveau de la forêt.
+5. 100 éclats offerts pour un quatrième dragon, composition de l’équipe, puis premier niveau de la forêt.
 6. Présentation des fusions, des âmes et des quêtes, chacune au moment où elle devient utile.
 
-Le niveau guidé donne assez d’énergie pour poser n’importe quel dragon, même Kurayami, qui en coûte 20. Il reste gagnable avec les 20 dragons.
+Le niveau guidé donne assez d’énergie pour poser le dragon reçu, et presque assez pour son pouvoir. Il se gagne avec les 20 dragons et ne peut pas se perdre.
 
 ## Tours multijoueur
 

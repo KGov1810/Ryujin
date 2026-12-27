@@ -30,6 +30,11 @@
   <li id="goal-challenge"></li>
 </ul>
 
+<section id="guide" aria-label="Tutoriel" hidden>
+  <p id="guide-text" role="status"></p>
+  <button id="guide-skip" class="chip" type="button">Passer</button>
+</section>
+
 <section id="boss" aria-label="Le Grand Veneur" hidden>
   <p><strong>Le Grand Veneur</strong><span id="boss-net"></span></p>
   <div id="boss-bar"><i></i></div>
@@ -195,6 +200,14 @@
     </div>
     <p id="summon-note" role="status"></p>
     <button id="summon-retry" class="button plain" type="button" hidden>Réessayer</button>
+    <div id="lesson-dragons" aria-hidden="true"></div>
+    <div id="lesson" hidden>
+      <h3 id="lesson-title"></h3>
+      <p id="lesson-text" role="status"></p>
+      <button id="lesson-next" class="button" type="button"></button>
+      <button id="lesson-other" class="button plain" type="button"></button>
+      <p id="lesson-note" role="status"></p>
+    </div>
   </section>
   <div class="ledgers">
     <section class="ledger" aria-labelledby="odds-title">

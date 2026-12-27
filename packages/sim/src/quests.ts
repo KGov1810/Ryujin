@@ -65,6 +65,7 @@ export function progressIn({ id, dragon }: DailyQuest, battle: Battle, card: Car
 export const questShards = (done: number): number => done * DAILY_SHARDS + (done === QUESTS_PER_DAY ? FULL_DAY_SHARDS : 0);
 
 export interface Feats {
+  lesson: number;
   reach: number;
   rank: number;
   rare: number;
@@ -89,6 +90,7 @@ const BOSS_SHARDS = 50;
 const ladder = (kind: LadderKind, souls: number, ...steps: [goal: number, shards: number][]): Quest[] => steps.map(([goal, shards]) => ({ id: `${kind}-${goal}`, kind, biome: null, goal, shards, souls }));
 
 export const quests: readonly Quest[] = [
+  ...ladder('lesson', 0, [1, 100]),
   ...ladder('reach', 0, [5, 25], [10, 40], [20, 50], [30, 60], [45, 75]),
   ...(Object.keys(biomeRules) as Biome[]).map((biome): Quest => ({ id: `boss-${biome}`, kind: 'boss', biome, goal: 1, shards: BOSS_SHARDS, souls: 0 })),
   ...ladder('rank', 1, [10, 50], [20, 50], [30, 50], [40, 50], [50, 50], [60, 50]),

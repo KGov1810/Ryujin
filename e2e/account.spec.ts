@@ -1,4 +1,4 @@
-import { createGame, leaveGame, openMap, savedShards, winCard } from './explorer.ts';
+import { createGame, joinGame, leaveGame, openMap, savedShards, winCard } from './explorer.ts';
 import { INVITATION } from './invitation.ts';
 import { expect, test } from './test.ts';
 
@@ -104,12 +104,12 @@ test('a slow answer does not sign out a player who has just joined', async ({ pa
     await joined;
     await route.fulfill({ response: answer });
   });
-  await createGame(page, `Rapide ${retry}`);
+  await joinGame(page, `Rapide ${retry}`);
   const late = page.waitForResponse('**/api/me');
   release();
   await late;
   await page.waitForTimeout(500);
-  await expect(page.getByRole('button', { name: 'Mon compte' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bienvenue' })).toBeVisible();
 });
 
 test('a wrong invitation is explained and an erased game is gone', async ({ page }, { retry }) => {

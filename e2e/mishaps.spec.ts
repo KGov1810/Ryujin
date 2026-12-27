@@ -6,7 +6,7 @@ import { openCard, openMap, playToVictory, startCard, waitForGame, winCard } fro
 import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
-const player: Player = { name: 'Kévin', rank: 3, experience: 20, shards: 100, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Kévin', rank: 3, experience: 20, shards: 100, dragons: team.map((id) => ({ id, rank: 3, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 const outcome: Outcome = { won: true, challenge: false, event: null, soul: true, quests: [], experience: 33, shards: 12, player: { ...player, experience: 53, shards: 112, sealed: 1 } };
 const ranks = { okibi: 3, shizuku: 3, hibana: 3 };
 

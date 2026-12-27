@@ -5,7 +5,7 @@ import { createRandom } from '../src/random.ts';
 
 const DAYS = 20_000;
 const veteran = { rank: 30, owned: dragonIds, hasEvent: true };
-const nobody: Feats = { reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] };
+const nobody: Feats = { lesson: 0, reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] };
 const card = describeCard(spiral(0));
 
 function drawMany(context: Parameters<typeof drawQuests>[0], days = DAYS): DailyQuest[][] {
@@ -97,8 +97,8 @@ describe('the quests done once', () => {
     for (const { id, goal, shards } of quests) expect(goal > 0 && shards > 0, id).toBe(true);
   });
 
-  it('pay 2 025 shards and 6 sealed souls in all', () => {
-    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(2025);
+  it('pay 2 125 shards and 6 sealed souls in all', () => {
+    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(2125);
     expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(6);
   });
 

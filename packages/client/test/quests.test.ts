@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { dailyTexts, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
 import { noQuests } from './players.ts';
 
-const feats: Feats = { reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] };
+const feats: Feats = { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] };
 const done = ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'];
 const step = (id: string, progress: number, goal: number) => ({ id, progress, goal, shards: 0, souls: 0 });
 

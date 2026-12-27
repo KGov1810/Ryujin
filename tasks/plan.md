@@ -23,3 +23,16 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Pastille de l'accueil :** `players.quests_news` compte les quêtes finies non vues, et `POST /api/quests/seen` la remet à zéro. Elle est donc juste sur tous les téléphones du joueur.
 - **Écran :** `ui/quests.ts`, `ui/quest-texts.ts` et `ui/quests.css`. Les fichiers communs ne reçoivent que les appels.
 - **Rythme mesuré :** avec 3 victoires, un joueur simulé finit les trois quêtes 93 à 96 % des jours, et presque toujours avec 6. À 6 victoires par jour, il fait environ 70 invocations le premier mois.
+
+### Livraison 2 : le tutoriel
+
+- **Règles :** `packages/sim/src/lesson.ts`. `lessonLevel` construit le combat guidé pour un dragon, à partir de la forêt. Seules 13 cases bien placées au bord du chemin restent libres. `drawCompanion` tire avec les vrais taux, sans jamais redonner un dragon déjà reçu.
+- **Énergie du combat guidé :** le coût du dragon, plus celui de son pouvoir, moins 3. Une seconde vague avec un colosse laisse le temps d'utiliser le pouvoir, même avec les dragons chers.
+- **Avancement :** `players.lesson` vaut 0, 1 ou 2 pendant le tutoriel, puis `NULL`. Les parties d'avant ont `NULL` : elles ne voient rien.
+- **Tirages :** `POST /api/lesson` tire et enregistre les dragons avant de répondre. La même étape envoyée deux fois rend les mêmes dragons.
+- **Animation non vue :** le téléphone garde l'étape demandée (`ryujin.lesson`) jusqu'à la révélation, comme pour une invocation. Fermer le jeu pendant l'animation la rejoue.
+- **100 éclats :** c'est la quête unique `lesson-1`, payée par le même chemin que les autres.
+- **Écran :** `ui/lesson.ts` s'installe dans l'écran d'invocation (`#summon.is-lesson`), pour garder le sanctuaire en 3D et la vraie animation sans toucher aux fichiers du design.
+- **Guide du combat :** `ui/guide.ts` lit seulement l'état du combat et choisit une phrase. Il met le combat en pause quand le pouvoir est prêt, sans ouvrir le menu de pause.
+- **Conseils :** `ui/tips.ts`. `players.tips` garde ceux qui restent à montrer, donc chacun ne s'affiche qu'une fois, même sur un autre téléphone.
+- **Tests avec le vrai serveur :** l'équipe de départ est tirée au hasard. `createGame` termine le tutoriel par le serveur et recommence tant que l'équipe ne gagne pas facilement les 6 premières cartes.

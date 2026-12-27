@@ -13,7 +13,7 @@ const open = Array.from({ length: 200 }, (_, place) => spiral(place)).filter((he
 const visited = open.find((hex) => describeCard(hex).difficulty === 6)!;
 const rained = open.find((hex) => describeCard(hex).difficulty === 4)!;
 const today: DailyEvent[] = [{ hex: visited, event: 'wanderer' }, { hex: rained, event: 'rain' }];
-const player: Player = { name: 'Kévin', rank: 6, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 6, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: today, quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
+const player: Player = { name: 'Kévin', rank: 6, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 6, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: today, quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: won.map(({ q, r }) => [q, r]) };
 
 interface Server {
   player: Player;

@@ -26,6 +26,8 @@ const player: Player = {
   sealed: 2,
   events: [],
   quests: noQuests,
+  lesson: null,
+  tips: [],
   eventsEndIn: 3_600_000,
   souls: soulIds.map((soul, id) => ({ id, soul, dragon: null })),
   won: [[1, 0], [2, 0], [0, 1]],

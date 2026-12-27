@@ -1,7 +1,7 @@
-import { starterIds } from '@ryujin/sim';
 import { addressOf, isRequestId, readBody, readSession, Refusal, reply, sessionCookie } from './http.ts';
 import type { Players } from './players.ts';
 import type { Welcome } from './protocol.ts';
+import { beginLessons } from './lessons.ts';
 import { digest, digestRecoveryCode, randomRecoveryCode, randomToken, sameInvitation } from './secrets.ts';
 import { offerFirstSouls } from './souls.ts';
 
@@ -112,7 +112,7 @@ export class Accounts {
     if (this.count('SELECT count(*) AS total FROM players WHERE name_key = ?', nameKey) > 0) throw new Refusal(409, 'taken');
     const id = crypto.randomUUID();
     this.sql.exec('INSERT INTO players (id, name, name_key, recovery_hash, joined_with, created_at) VALUES (?, ?, ?, ?, ?, ?)', id, name, nameKey, recoveryHash, request, Date.now());
-    for (const dragon of starterIds) this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', id, dragon);
+    beginLessons(this.sql, id);
     offerFirstSouls(this.sql);
     return id;
   }

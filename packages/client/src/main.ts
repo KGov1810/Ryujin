@@ -4,14 +4,15 @@ import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import './ui/collection.css';
 import './ui/hoard.css';
+import './ui/lesson.css';
 import './ui/quests.css';
 import './ui/soul-ceremony.css';
 import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
 import type { Player, Ticket } from '@ryujin/server/protocol';
-import { describeCard, dragons, forestEdge, formatFingerprint, levelOf, sameHex, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
-import type { BattleStatus, Card, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
+import { describeCard, dragons, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
+import type { BattleStatus, Card, DragonId, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
 import type { Verdict } from './account.ts';
 import type { Game } from './game.ts';
@@ -27,9 +28,11 @@ import { Controls } from './ui/controls.ts';
 import { countLives, DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Equipment } from './ui/equipment.ts';
+import { Guide } from './ui/guide.ts';
 import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
+import { Lesson } from './ui/lesson.ts';
 import { explain, explainLateVerdict, warnOf } from './ui/messages.ts';
 import { Profile } from './ui/profile.ts';
 import type { AccountScreen } from './ui/profile.ts';
@@ -39,6 +42,7 @@ import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
 import { Scenery } from './ui/summon-scenery.ts';
 import { Summon } from './ui/summon.ts';
+import { Tips } from './ui/tips.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 
@@ -53,6 +57,7 @@ interface Setup {
   seed?: number;
   fusions?: Fusions;
   souls?: Souls;
+  pupil?: DragonId;
 }
 
 type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'quests' | 'collection' | 'squad' | 'map' | 'play' | 'result';
@@ -106,10 +111,23 @@ async function boot(): Promise<void> {
     },
   });
 
+  const guide = new Guide({
+    hold: () => {
+      game.paused = true;
+    },
+    resume: () => element('veil').hidden && setPaused(false),
+    skip: () => {
+      guide.teach(null);
+      game.paused = true;
+      lesson.endFight(false);
+    },
+  });
+
   let rescue = 0;
   const theatre = await openShow(canvas, forestEdge, {
     changed: (battle) => {
       hud.update(battle);
+      guide.follow(battle);
       document.body.dataset['status'] = battle.status;
       if (document.body.classList.contains('is-waiting') && battle.dragons.length > 0) begin();
     },
@@ -146,7 +164,43 @@ async function boot(): Promise<void> {
   let seeded = 0;
   let isEager = false;
 
+  const isAt = (screen: Screen): boolean => document.body.dataset['screen'] === screen;
+
+  const account = new Account(() => {
+    if (isAt('home') ? lesson.isUnderWay : lesson.isOpen && !account.player) show('home');
+    if (isEager) play();
+    profile.update();
+    if (account.player) squad.update(account.player);
+    summon.update();
+    lesson.update();
+    hoard.update();
+    quests.update();
+    collection.update();
+    if (isAt('home')) tips.show('home');
+    if (!isAt('map')) return;
+    const { player } = account;
+    if (player) noticeMidnight(() => atlas.refresh(player));
+    else show('home');
+  }, hearVerdict);
+  const summon = new Summon(account);
+  const scenery = new Scenery(summon);
+  const tips = new Tips(account, hud);
+  const lesson = new Lesson(account, summon, {
+    fight: (dragon) => {
+      ticket = null;
+      drill = null;
+      start(lessonLevel(dragon), { [dragon]: 1 }, { pupil: dragon });
+    },
+    summon: openSummon,
+    leave: () => {
+      hud.hush();
+      show('home');
+    },
+  });
+
   function show(screen: Screen): void {
+    tips.leave();
+    if (screen === 'home' && lesson.isUnderWay) return openLesson();
     document.body.dataset['screen'] = screen;
     if (screen !== 'summon') element<HTMLDialogElement>('ceremony').close();
     if (screen !== 'hoard') element<HTMLDialogElement>('hatching').close();
@@ -157,8 +211,10 @@ async function boot(): Promise<void> {
     if (screen !== 'map') element('sheet').hidden = true;
     atlas.toggleFriends(false);
     element('goals').hidden = screen !== 'play' || !card;
+    element('guide').hidden = screen !== 'play' || !guide.isActive;
     game.showMap(screen === 'map');
     if (screen !== 'result') layout();
+    if (screen === 'home') tips.show('home');
   }
 
   function setPaused(paused: boolean): void {
@@ -172,7 +228,7 @@ async function boot(): Promise<void> {
     if (!game.paused && game.battle.status === 'running') setPaused(true);
   }
 
-  function start(level: Level, ranks: Ranks, { card: chosen, seed = (Date.now() % 1_000_000_000) + 1, fusions = {}, souls = {} }: Setup = {}): void {
+  function start(level: Level, ranks: Ranks, { card: chosen, seed = (Date.now() % 1_000_000_000) + 1, fusions = {}, souls = {}, pupil }: Setup = {}): void {
     card = chosen ?? null;
     seeded = seed;
     report.hide();
@@ -182,10 +238,12 @@ async function boot(): Promise<void> {
     game.open(level);
     const team = teamOf(ranks);
     hud.prepare(card, team, souls);
+    guide.teach(pupil ?? null);
     game.restart(seed, ranks, fusions, souls);
     show('play');
     hud.showSpeed(game.speed, false);
-    hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
+    if (guide.isActive) hud.hush();
+    else hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
   }
 
   function openMap(near: Hex | null = null, isChosen = false): void {
@@ -196,7 +254,7 @@ async function boot(): Promise<void> {
     const { player } = account;
     noticeMidnight(() => atlas.open(player, near, arriving, isChosen));
     layout();
-    if (player.won.length === 0 && !atlas.chosen) hud.say('Touche une tour pour voir sa carte.', 5000);
+    if (!atlas.chosen && !tips.show('map') && player.won.length === 0) hud.say('Touche une tour pour voir sa carte.', 5000);
     void account.friends().then((friends) => friends && atlas.welcome(friends));
   }
 
@@ -207,7 +265,14 @@ async function boot(): Promise<void> {
     if (before && after && sameHex(before.hex, after.hex) && before.event !== after.event) hud.say(explain(new ServerError('event')), 5000);
   }
 
+  function openLesson(): void {
+    show('summon');
+    lesson.open();
+    scenery.open();
+  }
+
   function openSummon(): void {
+    lesson.close();
     show('summon');
     summon.open();
     scenery.open();
@@ -302,6 +367,7 @@ async function boot(): Promise<void> {
     claimReward(won);
     window.setTimeout(() => {
       if (document.body.dataset['screen'] !== 'play') return;
+      if (guide.isActive) return lesson.endFight(won);
       setText(element('result-title'), won ? 'Victoire' : 'Défaite');
       setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${countLives(game.battle.lives)} sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
@@ -325,7 +391,7 @@ async function boot(): Promise<void> {
 
   function layout(): void {
     const screen = document.body.dataset['screen'];
-    const [header, footer] = screen === 'map' ? ['map-top', 'sheet'] : [card ? 'goals' : 'top', 'bottom'];
+    const [header, footer] = screen === 'map' ? ['map-top', 'sheet'] : [card ? 'goals' : guide.isActive && !isShallow() ? 'guide' : 'top', 'bottom'];
     const framed = screen === 'play' || screen === 'map';
     const under = element(header!).getBoundingClientRect().bottom + 6;
     if (framed) document.body.style.setProperty('--under-header', `${under}px`);
@@ -388,22 +454,7 @@ async function boot(): Promise<void> {
   }
 
   show('home');
-  const account = new Account(() => {
-    if (isEager) play();
-    profile.update();
-    if (account.player) squad.update(account.player);
-    summon.update();
-    hoard.update();
-    quests.update();
-    collection.update();
-    if (document.body.dataset['screen'] !== 'map') return;
-    const { player } = account;
-    if (player) noticeMidnight(() => atlas.refresh(player));
-    else show('home');
-  }, hearVerdict);
   const profile = new Profile(account, show);
-  const summon = new Summon(account);
-  const scenery = new Scenery(summon);
   const hoard = new Hoard(account);
   const quests = new Quests(account);
   const equipment = new Equipment(account, picker);
@@ -413,9 +464,14 @@ async function boot(): Promise<void> {
   window.addEventListener('online', () => void account.reconnect());
   void document.fonts.ready.then(layout);
 
+  function unveil(): void {
+    document.body.classList.remove('is-loading');
+    if (isAt('home')) tips.show('home');
+  }
+
   function loop(now: number): void {
     theatre.update(now, { hero: heroRoom(), summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
-    if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) document.body.classList.remove('is-loading');
+    if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) unveil();
     account.watchMidnight();
     if (debug) measure(theatre);
     requestAnimationFrame(loop);

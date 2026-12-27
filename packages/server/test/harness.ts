@@ -64,9 +64,21 @@ export async function callSlowly(path: string, cookie: string, body: unknown, me
   return { status: response.status, body: await response.json() };
 }
 
+export const signUp = (name: string, invite = INVITE, id?: string) => call<Welcome>('/api/join', { body: { name, invite, id } });
+
+export const finishLessons = () =>
+  query(
+    `INSERT INTO dragons (player, dragon) SELECT players.id, value FROM players, json_each('${JSON.stringify(starterIds)}') WHERE lesson = 0;
+     UPDATE players SET lesson = NULL, team = NULL, tips = NULL WHERE lesson = 0`,
+  );
+
 export async function join(name: string, invite = INVITE, id?: string): Promise<Answer<Welcome>> {
-  const answer = await call<Welcome>('/api/join', { body: { name, invite, id } });
-  await query('DELETE FROM events; DELETE FROM daily_quests; INSERT OR IGNORE INTO done_quests SELECT players.id, value, 0 FROM players, json_each(?)', JSON.stringify(questIds));
+  const answer = await signUp(name, invite, id);
+  if (answer.status !== 201) return answer;
+  await finishLessons();
+  await query('INSERT OR IGNORE INTO done_quests SELECT players.id, value, 0 FROM players, json_each(?)', JSON.stringify(questIds));
+  await me(answer.cookie);
+  await query('DELETE FROM events; DELETE FROM daily_quests');
   return answer;
 }
 

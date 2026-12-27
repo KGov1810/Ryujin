@@ -8,7 +8,7 @@ import { expect, test } from './test.ts';
 
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const won = Array.from({ length: 331 }, (_, place) => spiral(place)).filter((hex) => hexDistance(hex, { q: 0, r: 0 }) > 0 && (hex.r === 0 || hex.q === 0)).map(({ q, r }): [number, number] => [q, r]);
-const player: Player = { name: 'Kévin', rank: 5, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won };
+const player: Player = { name: 'Kévin', rank: 5, experience: 0, shards: 0, dragons: team.map((id) => ({ id, rank: 5, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won };
 
 const plates = (page: Page) =>
   page.evaluate(() => {

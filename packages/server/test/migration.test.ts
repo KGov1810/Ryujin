@@ -55,10 +55,10 @@ const FIRST_ONLINE_SCHEMA = `
 const PARENTS_LAST = ['daily_quests', 'done_quests', 'draws', 'events', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
 const DRAWN = { hex: { q: expect.any(Number), r: expect.any(Number) }, event: expect.any(String) };
 const ASKED = { id: expect.any(String), dragon: expect.toBeOneOf([null, ...starterIds]), goal: expect.any(Number), progress: 0 };
-const QUESTS = { daily: [ASKED, ASKED, ASKED], feats: { reach: 1, rank: 7, rare: 0, epic: 0, souls: 0, bosses: [] }, done: [], news: { count: 0, shards: 0 } };
-const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 250, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], quests: QUESTS, eventsEndIn: 0 };
+const QUESTS = { daily: [ASKED, ASKED, ASKED], feats: { lesson: 1, reach: 1, rank: 7, rare: 0, epic: 0, souls: 0, bosses: [] }, done: ['lesson-1'], news: { count: 1, shards: 100 } };
+const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 350, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], quests: QUESTS, lesson: null, tips: [], eventsEndIn: 0 };
 const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {}, event: null };
-const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'", 'players ADD COLUMN events_day INTEGER', 'expeditions ADD COLUMN event TEXT', 'players ADD COLUMN quests_day INTEGER', 'players ADD COLUMN quests_news INTEGER NOT NULL DEFAULT 0', 'players ADD COLUMN quests_news_shards INTEGER NOT NULL DEFAULT 0'];
+const NEW_COLUMNS = ['players ADD COLUMN team TEXT', 'dragons ADD COLUMN fusions INTEGER NOT NULL DEFAULT 0', 'dragons ADD COLUMN spares INTEGER NOT NULL DEFAULT 0', "expeditions ADD COLUMN fusions TEXT NOT NULL DEFAULT '{}'", "expeditions ADD COLUMN souls TEXT NOT NULL DEFAULT '{}'", 'players ADD COLUMN events_day INTEGER', 'expeditions ADD COLUMN event TEXT', 'players ADD COLUMN quests_day INTEGER', 'players ADD COLUMN quests_news INTEGER NOT NULL DEFAULT 0', 'players ADD COLUMN quests_news_shards INTEGER NOT NULL DEFAULT 0', 'players ADD COLUMN lesson INTEGER', 'players ADD COLUMN tips TEXT'];
 const columnsOf = async (table: string) => (await query<{ name: string }>('SELECT name FROM pragma_table_info(?)', table)).map(({ name }) => name);
 
 async function goBackToTheFirstSchema(): Promise<void> {
@@ -117,10 +117,10 @@ describe('an update of the game', () => {
     await query('DELETE FROM daily_quests');
     const { status, body } = await finishBattle(cookie, 'before', winningRecording(BEFORE));
     expect(status).toBe(200);
-    expect(body).toMatchObject({ won: true, shards: 12, event: null, player: { shards: 262 } });
+    expect(body).toMatchObject({ won: true, shards: 12, event: null, player: { shards: 362 } });
     expect(body.player.dragons.map(({ experience }) => experience)).toEqual(Array(3).fill(30 + body.experience));
     const summoning = await call<Summoning>('/api/summons', { cookie, body: { id: crypto.randomUUID(), count: 1 } });
-    expect(summoning.body.player.shards).toBe(162);
+    expect(summoning.body.player.shards).toBe(262);
     await query('DELETE FROM events');
     expect((await startBattle(cookie, { q: 2, r: 0 })).status).toBe(201);
     await restartRealm();

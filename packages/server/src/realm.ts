@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Accounts } from './accounts.ts';
 import { Battles } from './battles.ts';
 import { readBody, refuse, Refusal, reply } from './http.ts';
+import { Lessons } from './lessons.ts';
 import { Players } from './players.ts';
 import { prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
@@ -13,6 +14,7 @@ export class Realm extends DurableObject<Env> {
   private readonly accounts = new Accounts(this.ctx.storage, this.players, this.env.INVITE_CODE ?? '');
   private readonly battles = new Battles(this.ctx.storage, this.players);
   private readonly summons = new Summons(this.ctx.storage, this.players);
+  private readonly lessons = new Lessons(this.ctx.storage, this.players, this.summons);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -55,6 +57,10 @@ export class Realm extends DurableObject<Env> {
         return reply(await this.receive(request, (player, body) => this.summons.summon(player, body)));
       case 'POST /api/fusions':
         return reply(await this.receive(request, (player, body) => this.summons.fuse(player, body)));
+      case 'POST /api/lesson':
+        return reply(await this.receive(request, (player, body) => this.lessons.take(player, body)));
+      case 'POST /api/tips':
+        return reply(await this.receive(request, (player, body) => this.lessons.hideTip(player, body)));
       case 'POST /api/quests/seen':
         return reply(this.players.seeQuests(await this.signIn(request)));
       case 'POST /api/souls/open':

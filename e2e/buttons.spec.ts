@@ -6,7 +6,7 @@ import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const SIZES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
-const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 const materials = { '#df5a43': 'lacquer', '#eceff2': 'stone', '#7d3331': 'charred', '#434a72': 'timber', '#fff0a8': 'gilded' };
 
 const longest = {

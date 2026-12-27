@@ -1,8 +1,8 @@
 import { dailyIds, describeCard, dragonIds, questIds, quests, spiral, starterIds } from '@ryujin/sim';
 import type { DailyId, DragonId, Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import type { Opening, Player, QuestStep, Welcome } from '../src/protocol.ts';
-import { call, discover, finishBattle, FIRST, INVITE, join, me, query, restartRealm, startBattle, startServer, strengthenAll, win, winningRecording } from './harness.ts';
+import type { Opening, Player, QuestStep } from '../src/protocol.ts';
+import { call, discover, finishBattle, finishLessons, FIRST, join, me, query, restartRealm, signUp, startBattle, startServer, strengthenAll, win, winningRecording } from './harness.ts';
 
 const SECOND: Hex = { q: 0, r: 1 };
 const THIRD: Hex = { q: -1, r: 1 };
@@ -10,8 +10,13 @@ const FULL_DAY: QuestStep = { id: 'full-day', progress: 3, goal: 3, shards: 20, 
 const places = Array.from({ length: 3 * 40 * 41 }, (_, i) => spiral(i));
 
 const passMidnight = () => query('UPDATE players SET quests_day = quests_day - 1');
-const openLadders = () => query('DELETE FROM done_quests');
-const joinFresh = (name: string) => call<Welcome>('/api/join', { body: { name, invite: INVITE } });
+const openLadders = () => query("DELETE FROM done_quests WHERE quest <> 'lesson-1'");
+async function joinFresh(name: string): Promise<{ cookie: string; body: Player }> {
+  const { cookie } = await signUp(name);
+  await finishLessons();
+  await query("INSERT INTO done_quests SELECT id, 'lesson-1', 0 FROM players WHERE TRUE ON CONFLICT DO NOTHING");
+  return { cookie, body: (await me(cookie)).body };
+}
 const daily = (id: DailyId, progress: number, goal: number, dragon: DragonId | null = null) => ({ id, dragon, goal, progress });
 
 async function ask(...asked: ReturnType<typeof daily>[]): Promise<void> {
@@ -23,8 +28,8 @@ startServer();
 
 describe('the quests of the day', () => {
   it('wait for a new player, three and all different', async () => {
-    const { quests: log } = (await joinFresh('Hana')).body.player;
-    expect(log).toEqual({ daily: expect.any(Array), feats: { reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] }, done: [], news: { count: 0, shards: 0 } });
+    const { quests: log } = (await joinFresh('Hana')).body;
+    expect(log).toEqual({ daily: expect.any(Array), feats: { lesson: 1, reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] }, done: ['lesson-1'], news: { count: 0, shards: 0 } });
     expect(new Set(log.daily.map(({ id }) => id)).size).toBe(3);
     for (const { id, progress, dragon } of log.daily) {
       expect(dailyIds).toContain(id);
@@ -35,7 +40,7 @@ describe('the quests of the day', () => {
 
   it('stay the same until midnight, then change', async () => {
     const { cookie, body } = await joinFresh('Hana');
-    for (let i = 0; i < 5; i++) expect((await me(cookie)).body.quests).toEqual(body.player.quests);
+    for (let i = 0; i < 5; i++) expect((await me(cookie)).body.quests).toEqual(body.quests);
     const seen = new Set<string>();
     for (let day = 0; day < 25; day++) {
       await passMidnight();
@@ -57,7 +62,7 @@ describe('the quests of the day', () => {
   it('are not the same for everyone, and leave with their player', async () => {
     const [hana, sora] = [await joinFresh('Hana'), await joinFresh('Sora')];
     await query("UPDATE daily_quests SET progress = 1, goal = 9 WHERE player = (SELECT id FROM players WHERE name = 'Sora')");
-    expect((await me(hana.cookie)).body.quests).toEqual(hana.body.player.quests);
+    expect((await me(hana.cookie)).body.quests).toEqual(hana.body.quests);
     await call('/api/me', { method: 'DELETE', cookie: hana.cookie });
     expect((await query<{ goal: number }>('SELECT goal FROM daily_quests')).map(({ goal }) => goal)).toEqual([9, 9, 9]);
     expect((await me(sora.cookie)).status).toBe(200);
@@ -156,7 +161,7 @@ describe('the quests done once', () => {
     await discover([den.hex, places.find((hex) => describeCard(hex).difficulty === 12)!]);
     await openLadders();
     const { body } = await me(cookie);
-    expect(new Set(body.quests.done)).toEqual(new Set(['reach-5', 'reach-10', `boss-${den.biome}`, 'rank-10', 'rank-20', 'rare-5', 'epic-1', 'souls-10']));
+    expect(new Set(body.quests.done)).toEqual(new Set(['lesson-1', 'reach-5', 'reach-10', `boss-${den.biome}`, 'rank-10', 'rank-20', 'rare-5', 'epic-1', 'souls-10']));
     expect(body).toMatchObject({ shards: 25 + 40 + 50 + 50 + 50 + 50 + 75 + 50, sealed: 2, quests: { news: { count: 8, shards: 390 }, feats: { reach: 12, rank: 23, rare: 5, epic: 1, souls: 10, bosses: [den.biome] } } });
     expect((await me(cookie)).body).toEqual(body);
     await restartRealm();
@@ -169,9 +174,9 @@ describe('the quests done once', () => {
     await openLadders();
     await query("CREATE TRIGGER broken BEFORE UPDATE OF shards ON players BEGIN SELECT RAISE(ABORT, 'full'); END");
     expect((await me(cookie)).status).toBe(500);
-    expect(await query('SELECT quest FROM done_quests')).toEqual([]);
+    expect(await query('SELECT quest FROM done_quests')).toEqual([{ quest: 'lesson-1' }]);
     await query('DROP TRIGGER broken');
-    expect((await me(cookie)).body).toMatchObject({ shards: 100, sealed: 3, quests: { done: ['rank-10', 'rank-20'] } });
+    expect((await me(cookie)).body).toMatchObject({ shards: 100, sealed: 3, quests: { done: ['lesson-1', 'rank-10', 'rank-20'] } });
   });
 
   it('are news until the player has seen them, on every phone', async () => {
@@ -199,9 +204,9 @@ describe('the quests done once', () => {
     expect(outcome.quests).toEqual([{ id: 'rank-10', progress: 10, goal: 10, shards: 50, souls: 1 }]);
     expect(outcome.player).toMatchObject({ rank: 10, shards: outcome.shards + 50, sealed: 2 + Number(outcome.soul) });
     const { body: fused } = await call<Player>('/api/fusions', { cookie, body: { dragon: 'suigin' } });
-    expect(fused).toMatchObject({ shards: outcome.player.shards + 75, quests: { done: ['rank-10', 'epic-1'] } });
+    expect(fused).toMatchObject({ shards: outcome.player.shards + 75, quests: { done: ['lesson-1', 'rank-10', 'epic-1'] } });
     const { body: opened } = await call<Opening>('/api/souls/open', { cookie, body: { id: crypto.randomUUID(), count: 1 } });
-    expect(opened.player).toMatchObject({ shards: fused.shards + 50, quests: { done: ['rank-10', 'epic-1', 'souls-10'], news: { count: 3, shards: 175 } } });
+    expect(opened.player).toMatchObject({ shards: fused.shards + 50, quests: { done: ['lesson-1', 'rank-10', 'epic-1', 'souls-10'], news: { count: 3, shards: 175 } } });
   });
 
   it('count the wandering bosses as well as the dens', async () => {
@@ -231,9 +236,8 @@ describe('the quests done once', () => {
     await query('UPDATE players SET rank = 60, shards = 0');
     for (const dragon of dragonIds) await query('INSERT OR REPLACE INTO dragons (player, dragon, rank, fusions) SELECT id, ?, 60, 5 FROM players', dragon);
     for (let i = 0; i < 50; i++) await query("INSERT INTO souls (player, soul, gained_at) SELECT id, 'mist', 1 FROM players");
-    await query('DELETE FROM victories');
+    await query('DELETE FROM victories; DELETE FROM done_quests');
     await discover([...places, spiral(3 * 45 * 46 - 1)]);
-    await openLadders();
     const { body } = await me(cookie);
     expect([...body.quests.done].sort()).toEqual([...questIds].sort());
     expect(body.shards).toBe(quests.reduce((sum, { shards }) => sum + shards, 0));

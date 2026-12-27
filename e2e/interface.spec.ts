@@ -5,7 +5,7 @@ import { openMap, tapPlace, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const SMALL = { width: 320, height: 568 };
-const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 
 async function openAsMember(page: Page): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));

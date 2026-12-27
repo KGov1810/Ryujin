@@ -24,6 +24,8 @@ const playerWith = (won: readonly Hex[]): Player => ({
   sealed: 0,
   events: [],
   quests: noQuests,
+  lesson: null,
+  tips: [],
   eventsEndIn: 3_600_000,
   souls: [],
   won: won.map(({ q, r }) => [q, r]),

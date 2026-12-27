@@ -30,7 +30,7 @@ const serve = (part: Partial<Server> = {}): Server => ({ sealed: 1, owned: [], s
 
 async function openHoard(page: Page, server: Server): Promise<void> {
   const answers = new Map<string, OwnedSoul[]>();
-  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: server.sealed, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: server.owned, won: [] });
+  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: server.sealed, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: server.owned, won: [] });
   await page.clock.install();
   await page.route('**/api/me', (route) => route.fulfill({ json: player() }));
   await page.route('**/api/souls/open', (route) => {

@@ -44,6 +44,7 @@ class Part extends EventTarget {
   readonly classList = {
     add: (name: string) => this.names.add(name),
     remove: (name: string) => this.names.delete(name),
+    contains: (name: string) => this.names.has(name),
     toggle: (name: string, on: boolean) => (on ? this.names.add(name) : this.names.delete(name)),
   };
   private readonly attributes = new Map<string, string>();
@@ -90,7 +91,7 @@ interface Server {
 }
 
 const okibi = (fusions: number, spares: number): DragonProgress => ({ id: 'okibi', rank: 1, experience: 0, fusions, spares });
-const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] });
+const playerOf = (dragon = okibi(1, 2)): Player => ({ name: 'Kévin', rank: 1, experience: 0, shards: 340, dragons: [dragon], team: ['okibi'], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] });
 const wait = (delay = 0) => vi.advanceTimersByTimeAsync(delay);
 
 let page: Part;
@@ -448,6 +449,26 @@ it('tells the player when an update drops a kept victory', async () => {
   expect(battle).toBe('battle');
   expect(explainOutcome(error)).toBe('Ta victoire n’a pas pu être comptée : le jeu a été mis à jour. Tu peux rejouer la carte.');
   expect(explain(error)).toContain('Recharge la page');
+});
+
+it('sees no lesson and no tip in the answers of the server before them', async () => {
+  const { lesson: _, tips: __, ...old } = playerOf();
+  server.player = old as Player;
+  const account = new Account(() => {}, () => {});
+  await account.load();
+  expect(account.player).toEqual(playerOf());
+});
+
+it('plays a kept lesson again only while it is the last one', async () => {
+  const seen = async (step: number, lesson: Player['lesson']) => {
+    storage.set('ryujin.lesson', JSON.stringify({ id: 'lesson', count: step, owner: 'Kévin' }));
+    server.player = { ...playerOf(), lesson };
+    const account = new Account(() => {}, () => {});
+    await account.load();
+    return account.pendingLesson;
+  };
+  expect([await seen(0, 0), await seen(0, 1), await seen(2, 2), await seen(2, null)]).toEqual([0, 0, 2, 2]);
+  expect([await seen(2, 0), await seen(0, 2), await seen(0, null), await seen(7, null)]).toEqual([null, null, null, null]);
 });
 
 it('forgets a kept request whose number is not whole, or that has no owner', async () => {

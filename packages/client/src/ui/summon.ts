@@ -1,6 +1,6 @@
 import { dragonsOfRarity, HISTORY_LENGTH, MAX_FUSIONS, ODDS_UNIT, oddsOf, rarities, rarityOdds, recycledShards } from '@ryujin/sim';
 import type { Rarity } from '@ryujin/sim';
-import type { Chronicle, Player, SummonRequest } from '@ryujin/server/protocol';
+import type { Chronicle, Draw, Player, SummonRequest } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { element, setLabel, setText } from './dom.ts';
 import { Rite } from './rite.ts';
@@ -77,9 +77,15 @@ export class Summon extends Rite {
     this.show();
     const { pending } = this;
     if (!this.account.player) return this.showChronicle(null, UNREACHABLE);
-    if (this.panel.hidden) return;
+    if (this.panel.hidden || this.panel.classList.contains('is-lesson')) return;
     if (pending) void this.send(pending);
     else if (!this.isRead) void this.readChronicle();
+  }
+
+  async present(draws: Draw[], shown: () => void): Promise<void> {
+    this.busy = true;
+    await this.ceremony.play(draws, shown);
+    this.busy = false;
   }
 
   private prepare(button: HTMLButtonElement, count: number): void {

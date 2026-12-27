@@ -42,6 +42,7 @@ export class Battles {
 
   start(player: string, body: Record<string, unknown>): Ticket {
     this.assertRules(body['rules']);
+    this.players.assertTaught(player);
     const hex = parseHex(body['hex']);
     const { team, event = null } = body;
     if (!hex || !Array.isArray(team) || !team.every(isDragonId) || (event !== null && !isEventId(event))) throw new Refusal(422, 'request');

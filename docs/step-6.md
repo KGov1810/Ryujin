@@ -81,7 +81,7 @@ Le document demandait 25 fusions de rares. C’est impossible : 4 dragons rares 
 | --- | --- |
 | 1. Accueil | Ryujin le salue. Il choisit son pseudo et note son code de récupération |
 | 2. Première invocation | Offerte, avec la vraie animation et les vrais taux |
-| 3. Combat guidé | Une vague de 6 soldats : poser son dragon, gagner de l’énergie, utiliser son pouvoir |
+| 3. Combat guidé | Deux vagues, dont un colosse : poser son dragon, gagner de l’énergie, utiliser son pouvoir. Le jeu se met en pause quand le pouvoir est prêt |
 | 4. Deux autres invocations | Offertes. Les 3 dragons sont toujours différents |
 | 5. Cadeau de fin | 100 éclats, pour invoquer lui-même son quatrième dragon |
 | 6. Première carte | Il choisit ses 3 dragons, puis joue sa première vraie carte |
@@ -90,9 +90,11 @@ Les fusions, les âmes et les quêtes sont expliquées plus tard, en une phrase,
 
 **Cas particuliers**
 
-- Le combat guidé se gagne avec chacun des 20 dragons, même mal posé : 1 200 parties simulées, aucune perdue. Il donne 20 énergies au départ, assez pour Kurayami.
+- Le combat guidé se gagne avec chacun des 20 dragons, sur toutes les cases proposées, en 35 à 81 secondes. Même sans poser de dragon, il ne se perd pas.
+- L’énergie de départ dépend du dragon : il manque toujours 3 énergies pour son pouvoir. Avec les 20 énergies prévues au départ, 7 à 8 dragons sur 20 n’auraient jamais pu l’utiliser.
 - Si le joueur ferme le jeu, il reprend là où il en était, avec les mêmes dragons.
-- Un bouton « Passer » saute les explications, jamais les invocations.
+- Un bouton « Passer » saute le combat guidé, jamais les invocations.
+- Cinq conseils s’affichent ensuite, un seul à la fois et une seule fois chacun : jouer, choisir son équipe, ouvrir une âme, fusionner, suivre les quêtes. Le bouton concerné brille.
 - Les joueurs actuels gardent leur partie et ne voient pas le tutoriel.
 - **Pour l’essayer toi-même :** ouvre ton lien d’invitation dans un onglet privé, puis supprime cette partie dans « Mon compte ». Elle occupe une des 10 places en attendant.
 

@@ -23,6 +23,8 @@ const playerOf = (part: Partial<Player> = {}): Player => ({
   sealed: 0,
   events: [],
   quests: noQuests,
+  lesson: null,
+  tips: [],
   eventsEndIn: 3_600_000,
   souls: [own(1, 'fury'), own(2, 'fury'), own(3, 'twin', 'shizuku'), own(4, 'spyglass'), own(5, 'wisdom')],
   won: [],

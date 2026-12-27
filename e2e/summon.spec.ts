@@ -28,7 +28,7 @@ interface Server {
 const serve = (part: Partial<Server> = {}): Server => ({ shards: 340, draws: [drawOf('tsurara')], chronicle: empty, isCut: false, refusal: null, requests: [], ...part });
 
 async function openSummon(page: Page, server: Server): Promise<void> {
-  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, eventsEndIn: 3_600_000, souls: [], won: [] });
+  const player = (): Player => ({ name: 'Élève', rank: 7, experience: 0, shards: server.shards, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] });
   await page.clock.install();
   await page.route('**/api/me', (route) => route.fulfill({ json: player() }));
   await page.route('**/api/summons', (route) => {

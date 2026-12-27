@@ -22,6 +22,8 @@ const player: Player = {
   sealed: 0,
   events: [],
   quests: noQuests,
+  lesson: null,
+  tips: [],
   eventsEndIn: 3_600_000,
   souls: [],
   won: [],

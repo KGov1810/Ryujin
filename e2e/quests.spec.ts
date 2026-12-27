@@ -14,11 +14,11 @@ const quests: QuestLog = {
     { id: 'companion', dragon: 'tsukikage', goal: 1, progress: 1 },
     { id: 'bulwark', dragon: null, goal: 600, progress: 389 },
   ],
-  feats: { reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] },
+  feats: { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] },
   done: ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'],
   news: { count: 8, shards: 335 },
 };
-const player: Player = { name: 'Kévin', rank: 17, experience: 20, shards: 1240, dragons: team.map((id) => ({ id, rank: 17, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests, eventsEndIn: 3_600_000, souls: [], won: [] };
+const player: Player = { name: 'Kévin', rank: 17, experience: 20, shards: 1240, dragons: team.map((id) => ({ id, rank: 17, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 
 interface Server {
   player: Player;
@@ -83,7 +83,8 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Les 3 quêtes du jour')).toContainText('1 sur 3');
   await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et le Commodore.');
-  await expect(page.locator('.quest')).toHaveCount(10);
+  await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
+  await expect(page.locator('.quest')).toHaveCount(11);
 });
 
 test('everything fits on the smallest phone and sideways', async ({ page }) => {

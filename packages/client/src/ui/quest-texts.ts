@@ -24,6 +24,7 @@ function bossOf(biome: Biome): string {
 export type QuestKind = Quest['kind'];
 
 const kindTexts: Readonly<Record<Exclude<QuestKind, 'boss'>, { task(goal: number): string; feat(goal: number): string }>> = {
+  lesson: { task: () => 'Finir le tutoriel', feat: () => 'Tutoriel fini' },
   reach: { task: (goal) => `Gagner une carte de difficulté ${goal}`, feat: (goal) => `Difficulté ${goal} gagnée` },
   rank: { task: (goal) => `Atteindre le niveau ${goal}`, feat: (goal) => `Niveau ${goal} atteint` },
   rare: { task: (goal) => `Fusionner ${goal} fois des dragons rares`, feat: (goal) => `${goal} fusions de dragons rares` },
@@ -31,7 +32,7 @@ const kindTexts: Readonly<Record<Exclude<QuestKind, 'boss'>, { task(goal: number
   souls: { task: (goal) => `Ouvrir ${goal} âmes`, feat: (goal) => `${goal} âmes ouvertes` },
 };
 
-export const journeyKinds: readonly QuestKind[] = ['reach', 'boss', 'rank'];
+export const journeyKinds: readonly QuestKind[] = ['reach', 'boss', 'rank', 'lesson'];
 export const successKinds: readonly QuestKind[] = ['rare', 'epic', 'souls'];
 
 export interface QuestLine {
@@ -65,7 +66,7 @@ export function describeLadder(kind: QuestKind, done: readonly string[], feats: 
   const paid = steps.filter(isPaid).length;
   return {
     title: kindTexts[kind].task(next.goal),
-    detail: `Palier ${Math.min(paid + 1, steps.length)} sur ${steps.length}`,
+    detail: steps.length > 1 ? `Palier ${Math.min(paid + 1, steps.length)} sur ${steps.length}` : '',
     progress: isPaid(next) ? next.goal : reached(next, feats),
     goal: next.goal,
     gain: describeGain(next),

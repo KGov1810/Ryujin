@@ -12,7 +12,10 @@
 
 ## Livraison 2 : le tutoriel
 
-- [ ] Tâche 4 : dragons de départ tirés par le serveur
-- [ ] Tâche 5 : combat guidé et explications
-- [ ] Tâche 6 : conseils au bon moment
+- [x] Tâche 4 : dragons de départ tirés par le serveur
+- [x] Tâche 5 : combat guidé et explications
+- [x] Tâche 6 : conseils au bon moment
+
+**Vérification :** `npm test`, `npm run e2e -- lesson`
+
 - [ ] Point de contrôle : un proche a fini le tutoriel sans aide

@@ -103,6 +103,8 @@ const ADDED_COLUMNS = [
   { table: 'players', column: 'quests_day', definition: 'INTEGER' },
   { table: 'players', column: 'quests_news', definition: 'INTEGER NOT NULL DEFAULT 0' },
   { table: 'players', column: 'quests_news_shards', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'players', column: 'lesson', definition: 'INTEGER' },
+  { table: 'players', column: 'tips', definition: 'TEXT' },
 ];
 
 export function prepareSchema(sql: SqlStorage): void {

@@ -1,6 +1,7 @@
 import { describeCard, dragons, drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
-import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, Progress } from '@ryujin/sim';
+import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, LessonStep, Progress, TipId } from '@ryujin/sim';
 import { dayOf, timeLeft } from './calendar.ts';
+import { Refusal } from './http.ts';
 import type { DragonProgress, Friend, OwnedSoul, Player, QuestLog, QuestStep } from './protocol.ts';
 import { QuestBook } from './quests.ts';
 import type { Row } from './schema.ts';
@@ -12,6 +13,8 @@ interface PlayerRow extends Row {
   experience: number;
   shards: number;
   team: string | null;
+  lesson: LessonStep | null;
+  tips: string | null;
 }
 
 interface DragonRow extends Row {
@@ -49,7 +52,7 @@ export class Players {
   find(id: string): Player {
     const won = this.victoriesOf(id);
     const quests = this.storage.transactionSync(() => this.questsOf(id, won));
-    const { name, rank, experience, shards, team } = this.sql.exec<PlayerRow>('SELECT name, rank, experience, shards, team FROM players WHERE id = ?', id).one();
+    const { name, rank, experience, shards, team, lesson, tips } = this.sql.exec<PlayerRow>('SELECT name, rank, experience, shards, team, lesson, tips FROM players WHERE id = ?', id).one();
     return {
       name,
       rank,
@@ -62,12 +65,22 @@ export class Players {
       won,
       events: this.eventsOf(id),
       quests,
+      lesson,
+      tips: tips ? (JSON.parse(tips) as TipId[]) : [],
       eventsEndIn: timeLeft(Date.now()),
     };
   }
 
   progressOf(player: string): Progress {
     return this.sql.exec<Progress & Row>('SELECT rank, experience FROM players WHERE id = ?', player).one();
+  }
+
+  assertTaught(player: string): void {
+    if (this.lessonOf(player) !== null) throw new Refusal(422, 'request');
+  }
+
+  lessonOf(player: string): LessonStep | null {
+    return this.sql.exec<{ lesson: LessonStep | null }>('SELECT lesson FROM players WHERE id = ?', player).one().lesson;
   }
 
   hasWon(player: string, { q, r }: Hex): boolean {
@@ -83,6 +96,7 @@ export class Players {
   }
 
   eventsOf(player: string): DailyEvent[] {
+    if (this.lessonOf(player) !== null) return [];
     const today = dayOf(Date.now());
     const { rank, day } = this.sql.exec<{ rank: number; day: number | null }>('SELECT rank, events_day AS day FROM players WHERE id = ?', player).one();
     if (day !== today) this.prepareEvents(player, rank, today);
@@ -108,6 +122,7 @@ export class Players {
   }
 
   private prepareQuests(player: string): void {
+    if (this.lessonOf(player) !== null) return;
     this.quests.prepare(player, dayOf(Date.now()), () => ({ rank: this.progressOf(player).rank, owned: this.dragonsOf(player).map(({ id }) => id), hasEvent: this.eventsOf(player).length > 0 }));
   }
 
@@ -117,6 +132,7 @@ export class Players {
     const owned = this.dragonsOf(player);
     const fusionsOf = (rarity: 'rare' | 'epic'): number => owned.filter(({ id }) => dragons[id].rarity === rarity).reduce((sum, { fusions }) => sum + fusions, 0);
     return {
+      lesson: Number(this.lessonOf(player) === null),
       reach: Math.max(0, ...cards.map(({ difficulty }) => difficulty)),
       rank: this.progressOf(player).rank,
       rare: fusionsOf('rare'),
