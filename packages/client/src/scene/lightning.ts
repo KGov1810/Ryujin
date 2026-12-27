@@ -6,18 +6,18 @@ import { V } from '../models/parts.ts';
 import { SCENERY } from './backdrop.ts';
 import { around, between, FULL_TURN, pick } from './casts/chance.ts';
 import type { Effects } from './effects.ts';
-import { painted, strut } from './glider.ts';
+import { painted } from './glider.ts';
 import { isCalm } from './motion.ts';
+import { carved } from './props.ts';
+import { stormProps } from './storm-props.ts';
 import { hexToWorld } from './units.ts';
 
 const WARNING = 2 * TICKS_PER_SECOND;
 const FOOT = V(0, 0, -0.76);
 export const TIP = 2.36;
-const HORNS = 3;
 const INLAY = { inner: 0.8, outer: 0.88, height: 0.018 };
 const EMBLEM = [[0.1, -0.44], [-0.2, 0.06], [-0.02, 0.06], [-0.1, 0.46], [0.22, -0.1], [0.03, -0.1]] as const;
-const BRONZE = '#c08a4a';
-const COPPER = '#8a5533';
+const BRONZE = '#d9a24c';
 const PALE = '#a9c6ff';
 const ARCS = 9;
 const WRAPPING = 6;
@@ -57,29 +57,13 @@ function flat(points: readonly (readonly [number, number])[], height: number, to
 
 function rod(): THREE.BufferGeometry {
   const tone = (value: string) => () => new THREE.Color(value);
-  const at = (shape: THREE.BufferGeometry, y: number): THREE.BufferGeometry => shape.translate(FOOT.x, y, FOOT.z);
-  const coil = (y: number, radius: number): THREE.BufferGeometry => painted(at(new THREE.TorusGeometry(radius, 0.022, 4, 9).rotateX(Math.PI / 2), y), tone('#e2b266'));
-  const horns = Array.from({ length: HORNS }, (_, i) => {
-    const angle = (i / HORNS) * FULL_TURN + 0.5;
-    const out = (radius: number, y: number): THREE.Vector3 => V(FOOT.x + Math.sin(angle) * radius, y, FOOT.z + Math.cos(angle) * radius);
-    return [strut(out(0.03, TIP - 0.42), out(0.17, TIP - 0.26), 0.022, BRONZE), strut(out(0.17, TIP - 0.26), out(0.15, TIP + 0.02), 0.016, '#f0cd86')];
-  }).flat();
   const corner = (i: number, radius: number): [number, number] => [Math.sin((i / 6) * FULL_TURN) * radius, Math.cos((i / 6) * FULL_TURN) * radius];
   const sides = Array.from({ length: 6 }, (_, i) => [
     flat([corner(i, INLAY.inner), corner(i, INLAY.outer), corner(i + 1, INLAY.outer), corner(i + 1, INLAY.inner)], INLAY.height, BRONZE),
     painted(new THREE.CylinderGeometry(0.055, 0.07, 0.05, 6).translate(corner(i, 0.86)[0], 0.03, corner(i, 0.86)[1]), tone(PALE)),
   ]).flat();
   return mergeGeometries([
-    painted(at(new THREE.CylinderGeometry(0.16, 0.22, 0.14, 8), 0.05), tone('#9d99c4')),
-    painted(at(new THREE.CylinderGeometry(0.08, 0.13, 0.12, 8), 0.17), tone(BRONZE)),
-    painted(at(new THREE.CylinderGeometry(0.03, 0.05, TIP - 0.5, 7, 1, true), (TIP - 0.3) / 2), ({ y }) => new THREE.Color(COPPER).lerp(new THREE.Color(BRONZE), y / TIP)),
-    coil(0.62, 0.066),
-    coil(0.7, 0.066),
-    coil(1.3, 0.06),
-    coil(1.38, 0.06),
-    painted(at(new THREE.SphereGeometry(0.07, 7, 5), TIP - 0.44), tone('#f0cd86')),
-    painted(at(new THREE.OctahedronGeometry(0.11).scale(1, 1.9, 1), TIP), ({ y }) => new THREE.Color('#2b52c9').lerp(new THREE.Color('#9fd0ff'), THREE.MathUtils.smoothstep(y, TIP - 0.2, TIP + 0.2))),
-    ...horns,
+    carved(stormProps.rod).toNonIndexed().deleteAttribute('uv').deleteAttribute('trait'),
     ...sides,
     flat(EMBLEM, INLAY.height, PALE),
   ]);
