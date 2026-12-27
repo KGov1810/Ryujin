@@ -1,10 +1,10 @@
-import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { V } from '../models/parts.ts';
 import { CAGE } from './cager.ts';
+import { COIL, LAUNCHER } from './harpooner.ts';
+import type { Walker } from './kinds.ts';
 
 export type Point = readonly [number, number, number];
-export type Walker = Exclude<EnemyKind, 'glider'>;
 type Side = 'left' | 'right';
 type Part = 'body' | 'head' | 'cloth' | `${'leg' | 'boot' | 'arm' | 'gear'} ${Side}`;
 
@@ -437,6 +437,59 @@ const huntsman: Rig = {
   ],
 };
 
+const diverLeg = boot(0.15, 0.2, 0.03, 0.28);
+const diverArm: Arm = { shoulder: [0.27, 0.74, 0.02], elbow: [0.39, 0.54, 0.16], hand: [0.41, 0.5, 0.34] };
+const diver: Rig = {
+  center: [0, 0.4, 0],
+  home: 0.05,
+  neck: [0, 0.9, 0.02],
+  waist: [0.2, 0.55],
+  soft: 0.02,
+  legs: [diverLeg, mirrorLeg(diverLeg)],
+  arms: { left: diverArm, right: mirrorArm(diverArm) },
+  volumes: [
+    rod('body', [0, 0.3, 0], [0, 0.78, 0], 0.3),
+    rod('body', [0, 0.5, -0.36], [0, 0.85, -0.36], 0.18),
+    plate('body', [0, 0.2, 0], [0, 1, 0], 0.32, 0.015),
+    rod('head', [0, 1.08, 0.02], [0, 1.38, 0.02], 0.29, 0.1),
+    ...boots(diverLeg, 0.17),
+    ...armOf('left', diverArm, 0.1),
+    ...armOf('right', mirrorArm(diverArm), 0.1),
+    rod('gear left', [0.42, 0, 0.36], [0.42, 0.9, 0.36], 0.04),
+    crate('gear left', [0.42, 1.11, 0.36], [0.17, 0.2, 0.05]),
+  ],
+};
+
+const harpoonerLeg = boot(0.25, 0.44, 0.1, 0.4);
+const harpoonerArm: Arm = { shoulder: [0.62, 1.6, 0.06], elbow: [0.74, 1.3, 0.16], hand: [0.8, 1.05, 0.3] };
+const harpooner: Rig = {
+  center: [0, 0.66, 0.04],
+  home: 0.07,
+  neck: [0, 1.82, 0.12],
+  waist: [0.62, 1.05],
+  soft: 0.07,
+  legs: [harpoonerLeg, mirrorLeg(harpoonerLeg)],
+  arms: { left: harpoonerArm, right: mirrorArm(harpoonerArm) },
+  cloth: ({ y, z }) => between(y, 1.1, 0.1) * between(z, 0.7, -0.5),
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.6, 0.04], 0.5),
+    plate('body', [0, 0.12, -0.04], [0, 1, 0], 0.95, 0.03),
+    plate('body', [0, 0.84, -0.02], [0, 1, 0], 0.8, 0.12),
+    plate('body', [0, 1.5, 0.04], [0, 1, 0], 0.78, 0.12),
+    plate('body', [0, 1.36, -0.5], [0, 0.15, 1], 0.45, 0.2),
+    ...[1, -1].map((side) => rod('body', [side * 0.4, 1.68, 0.06], [side * 0.8, 1.9, 0], 0.22)),
+    rod('head', [0, 1.98, 0.16], [0, 1.2, 0.7], 0.28, 0.16),
+    plate('head', [0, 2.4, 0.1], [0, 1, 0], 0.95, 0.3),
+    rod('head', [0, 2.6, 0.1], [0, 3.1, 0.1], 0.7),
+    ...[1, -1].map((side) => plate(side > 0 ? 'boot left' : 'boot right', [side * 0.25, 0.22, 0.1], [0, 1, 0], 0.26, 0.27)),
+    ...armOf('left', harpoonerArm, 0.17),
+    ...armOf('right', mirrorArm(harpoonerArm), 0.17),
+    rod('gear right', LAUNCHER.back, LAUNCHER.front, 0.27),
+    rod('gear right', [-0.84, 1.02, 0.36], [-0.84, 1.2, 0.36], 0.26),
+    rod('gear left', COIL, COIL, 0.36),
+  ],
+};
+
 const isInside = ({ x, y, z }: THREE.Vector3, center: Point, half: Point, share: number): boolean => [x, y, z].every((value, i) => Math.abs(value - center[i]!) < half[i]! * share);
 
 const cagerLeg = boot(0.15, 0.24, 0.02, 0.22);
@@ -463,6 +516,58 @@ const cager: Rig = {
     ...armOf('left', cagerArm, 0.09),
     ...armOf('right', mirrorArm(cagerArm), 0.09),
     rod('gear left', [0.38, 0, 0.5], [0.37, 1.18, 0.48], 0.05),
+  ],
+};
+
+const platedLeg = boot(0.12, 0.22, 0.01, 0.2);
+const platedArm: Arm = { shoulder: [0.22, 0.68, 0], elbow: [0.31, 0.54, 0.08], hand: [0.33, 0.45, 0.21] };
+const plated: Rig = {
+  center: [0, 0.42, 0],
+  home: 0.05,
+  neck: [0, 0.77, 0.02],
+  waist: [0.22, 0.6],
+  soft: 0.02,
+  legs: [platedLeg, mirrorLeg(platedLeg)],
+  arms: { left: platedArm, right: mirrorArm(platedArm) },
+  volumes: [
+    rod('body', [0, 0.42, 0], [0, 0.7, 0], 0.24, 0.2),
+    plate('body', [0, 0.24, 0], [0, 1, 0], 0.32, 0.03),
+    rod('head', [0, 0.86, 0.03], [0, 1.02, 0.03], 0.2),
+    ...[1, -1].map((side) => rod('head', [side * 0.04, 1, 0.18], [side * 0.3, 1.5, 0.2], 0.08)),
+    ...boots(platedLeg, 0.13),
+    ...armOf('left', platedArm, 0.09),
+    ...armOf('right', mirrorArm(platedArm), 0.09),
+    rod('gear left', [0.29, 0.28, 0.13], [0.5, 1.22, 0.43], 0.05, 0.12),
+  ],
+};
+
+const smithLeg = boot(0.29, 0.46, 0.08, 0.42);
+const smithArm: Arm = { shoulder: [0.72, 1.68, 0.04], elbow: [0.88, 1.26, 0.14], hand: [0.9, 1.02, 0.4] };
+const smith: Rig = {
+  center: [0, 0.7, 0.02],
+  home: 0.06,
+  neck: [0, 1.9, 0.2],
+  waist: [0.66, 1.12],
+  soft: 0.06,
+  bowed: true,
+  legs: [smithLeg, mirrorLeg(smithLeg)],
+  arms: { left: smithArm, right: mirrorArm(smithArm) },
+  cloth: ({ y, z }) => between(y, 1, 0.15) * between(z, 0, 0.5),
+  volumes: [
+    rod('body', [0, 0.95, 0], [0, 1.75, 0.02], 0.62, 0.46),
+    plate('body', [0, 0.4, 0], [0, 1, 0], 0.82, 0.24),
+    rod('body', [0, 1.2, -0.62], [0, 2.3, -0.62], 0.5, 0.3),
+    rod('body', [0.32, 2.2, -0.7], [0.42, 3, -0.7], 0.2),
+    rod('head', [0, 2, 0.26], [0, 2.4, 0.18], 0.3, 0.14),
+    rod('head', [0, 1.95, 0.46], [0, 1.1, 0.72], 0.24, 0.08),
+    ...[1, -1].map((side) => rod('head', [side * 0.05, 2.18, -0.04], [side * 0.4, 2.1, -0.24], 0.08)),
+    ...[1, -1].map((side) => rod('head', [side * 0.05, 1.95, 0.52], [side * 0.42, 1.95, 0.6], 0.1)),
+    ...[1, -1].map((side) => plate(side > 0 ? 'boot left' : 'boot right', [side * 0.29, 0.23, 0.1], [0, 1, 0], 0.27, 0.27)),
+    ...armOf('left', smithArm, 0.22),
+    ...armOf('right', mirrorArm(smithArm), 0.22),
+    rod('gear right', [-0.9, 1.02, -0.2], [-0.9, 1.18, 1.1], 0.09),
+    rod('gear right', [-0.9, 0.72, 1.3], [-0.9, 1.68, 1.42], 0.46),
+    rod('gear left', [0.92, 0.98, 0.3], [0.92, 1.28, 1.1], 0.14),
   ],
 };
 
@@ -498,6 +603,40 @@ const apothecary: Rig = {
   ],
 };
 
+const berserkerLeg = boot(0.15, 0.2, 0, 0.3);
+const berserkerArm: Arm = { shoulder: [0.26, 0.86, 0.12], elbow: [0.4, 0.65, 0.12], hand: [0.4, 0.5, 0.33] };
+const berserker: Rig = {
+  center: [0, 0.4, 0],
+  home: 0.05,
+  neck: [0, 0.92, 0.16],
+  waist: [0.34, 0.6],
+  soft: 0.03,
+  bowed: true,
+  legs: [berserkerLeg, mirrorLeg(berserkerLeg)],
+  arms: { left: berserkerArm, right: mirrorArm(berserkerArm) },
+  cloth: ({ z }) => between(z, 0.02, -0.34),
+  volumes: [
+    rod('body', [0, 0.45, 0], [0, 0.74, 0.1], 0.24, 0.33),
+    plate('body', [0, 0.86, 0.13], [0, 1, 0], 0.32, 0.05),
+    plate('body', [0, 0.36, -0.01], [0, 1, 0], 0.34, 0.09),
+    rod('head', [0, 0.84, 0.32], [0, 1.1, 0.2], 0.12, 0.2),
+    rod('head', [0, 1.1, 0.1], [0, 1.12, -0.3], 0.3),
+    ...[1, -1].map((side) => rod('head', [side * 0.1, 1.13, 0.26], [side * 0.2, 1.44, 0.34], 0.08)),
+    ...boots(berserkerLeg, 0.2),
+    ...armOf('left', berserkerArm, 0.1),
+    ...armOf('right', mirrorArm(berserkerArm), 0.1),
+    ...(['left', 'right'] as const).flatMap((side) => {
+      const x = side === 'left' ? 1 : -1;
+      return [
+        rod(`gear ${side}`, [x * 0.4, 0.5, 0.33], [x * 0.4, 0.5, 0.33], 0.11),
+        rod(`gear ${side}`, [x * 0.36, 0.28, 0.28], [x * 0.51, 1.11, 0.46], 0.05),
+        rod(`gear ${side}`, [x * 0.37, 1, 0.37], [x * 0.66, 0.91, 0.53], 0.2, 0.25),
+        rod(`gear ${side}`, [x * 0.45, 0.45, 0.25], [x * 0.51, 0.29, 0.23], 0.08),
+      ];
+    }),
+  ],
+};
+
 export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   soldier: { built: builtSoldier, sculpted: soldier },
   runner: { built: builtRunner, sculpted: runner },
@@ -508,6 +647,11 @@ export const rigs: Record<Walker, { built: Rig; sculpted?: Rig }> = {
   huntsman: { built: huntsman },
   cager: { built: cager },
   apothecary: { built: apothecary },
+  berserker: { built: berserker },
+  diver: { built: diver },
+  harpooner: { built: harpooner },
+  plated: { built: plated },
+  smith: { built: smith },
 };
 
 function past(spot: THREE.Vector3, joint: Point, before: Point, after: Point, soft: number): number {

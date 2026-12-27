@@ -46,6 +46,10 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 | Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
 | Colosse | Lent, repoussé 2 fois moins | ×6 | 5 | 5 |
 | Porte-cage (marais) | Quand il tombe, 4 nuées s’échappent de sa cage | ×1,6 | 1 | 4 |
+| Plongeur (récif) | Passe sous l’eau 2,5 secondes toutes les 6 secondes : personne ne peut le toucher ni l’arrêter | ×1,1 | 1 | 1 |
+| Cuirassier (volcan) | Son armure absorbe 85 % des dégâts et casse après 6 coups | ×1,3 | 2 | 2 |
+| Ballon (ciel d’orage) | Vole tout droit et largue jusqu’à 4 soldats sur le chemin | ×2 | 2 | 2 |
+| Enragé | Insensible aux ralentissements, au gel, aux étourdissements, aux reculs, à Ishigaki et aux murs. Présent partout à partir de la difficulté 10 | ×1,4 | 2 | 2 |
 | Boss | Un pouvoir propre à chaque biome | ×10 à ×14 | 15 | 20, la partie est perdue |
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
@@ -109,6 +113,8 @@ Les pouvoirs des 20 dragons sont jouables à l’entraînement.
 | Gaikotsu | Légion | 22 | Relève les 10 derniers ennemis vaincus pendant 10 s |
 | Nichirin | Aurore | 30 | Un rayon balaie toute la carte |
 | Kurayami | Néant | 30 | Aspire tous les ennemis vers un même point et les blesse |
+
+Déluge, Blizzard, Séisme, Cyclone et Rempart ne s’enchaînent pas sur un même ennemi : une fois l’effet fini, il y résiste pendant 5 secondes. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
 
 ## Gacha et éclats draconiques
 
@@ -207,14 +213,27 @@ Ton personnage et tes dragons montent jusqu’au niveau 60. En jouant 6 cartes p
 
 La carte du monde est infinie, avec ton sanctuaire au centre. Elle mélange 5 biomes : la forêt, le marais, le récif, le volcan et le ciel d’orage. Gagner une carte dévoile ses voisines, et la difficulté augmente avec la distance au sanctuaire. Une carte gagnée ne se rejoue pas. Le monde est le même pour tous les joueurs, mais chacun fait sa propre exploration.
 
-La forêt est seule jusqu’à la difficulté 5. Plus loin, le monde est découpé en régions d’environ 40 cartes. Trois marais touchent la première forêt : il y en a toujours un à moins de 7 cartes.
+La forêt est seule jusqu’à la difficulté 5. Plus loin, le monde est découpé en régions d’environ 40 cartes. Trois marais et trois récifs entourent la première forêt. Le volcan et le ciel d’orage commencent plus loin.
 
 | Biome | Terrain | Ennemi | Boss |
 | --- | --- | --- | --- |
 | Forêt | Aucune particularité | Aucun | Le Grand Veneur : son filet immobilise un dragon, touche-le pour le libérer |
-| Marais | La vase : les ennemis à pied y avancent 2 fois moins vite | Porte-cage | L’Apothicaire : toutes les 10 secondes, sa fiole ralentit de 75 % pendant 8 secondes les dragons placés côte à côte |
+| Marais | Peu de place : 12 à 15 cases, en îlots. Des ennemis sortent de l’eau au milieu du chemin. La vase ralentit de moitié les ennemis à pied | Porte-cage | L’Apothicaire : toutes les 7 secondes, sa fiole ralentit de 75 % un dragon pendant 4 secondes. 8 secondes s’il en touche 2, 12 s’il en touche 3 ou plus |
+| Récif | La marée : toutes les 13 secondes, elle couvre le sable mouillé pendant 5 secondes. Les dragons qui y sont posés n’attaquent plus, mais leur pouvoir reste utilisable | Plongeur | Le Harponneur : toutes les 12 secondes, son harpon renvoie le dragon le plus proche dans la main, à reposer gratuitement |
+| Volcan | La lave : toutes les 15 secondes, elle descend le chemin et brûle les ennemis à pied. Les dragons posés au bord n’attaquent plus quand elle passe | Cuirassier | Le Forgeron : toutes les 10 secondes, il donne une armure de 4 coups aux ennemis proches, ou à lui-même s’il est seul |
+| Ciel d’orage | La foudre : elle frappe 4 paratonnerres chacun leur tour. Le dragon posé là attaque 2 fois plus vite pendant 8 secondes | Ballon | Le Commodore : il vole tout droit, ni Ishigaki ni les ronces ne l’arrêtent |
 
-Le défi d’une tanière suit son boss : libérer chaque dragon en moins de 2 secondes en forêt, ne jamais laisser la fiole toucher 3 dragons au marais.
+Chaque boss utilise son pouvoir dans les 5 secondes après son arrivée, sauf le Grand Veneur, qui attend 12 secondes. L’entraînement permet de les affronter tous, sans rien gagner.
+
+Le défi d’une tanière suit son boss :
+
+| Biome | Défi |
+| --- | --- |
+| Forêt | Libérer chaque dragon en moins de 2 secondes |
+| Marais | Ne jamais laisser une fiole toucher 3 dragons |
+| Récif | Reposer chaque dragon renvoyé en moins de 4 secondes |
+| Volcan | Ne jamais laisser armer plus de 3 ennemis à la fois |
+| Ciel d’orage | Ne laisser passer aucun ballon |
 
 ### Les événements
 

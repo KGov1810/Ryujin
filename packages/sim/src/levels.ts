@@ -7,6 +7,7 @@ export interface WaveGroup {
   enemy: EnemyKind;
   count: number;
   every: number;
+  ambush?: true;
 }
 
 export interface Wave {
@@ -15,7 +16,7 @@ export interface Wave {
   groups: WaveGroup[];
 }
 
-export type Biome = 'forest' | 'marsh';
+export type Biome = 'forest' | 'marsh' | 'reef' | 'volcano' | 'storm';
 
 export interface Level {
   id: string;
@@ -28,6 +29,11 @@ export interface Level {
   path: Hex[];
   detour?: Hex[];
   mud?: Hex[];
+  water?: Hex[];
+  spring?: Hex;
+  shoals?: Hex[];
+  lava?: true;
+  rods?: Hex[];
   obstacles: Hex[];
   highlands?: Hex[];
   circles?: Hex[];
@@ -38,7 +44,7 @@ export interface Level {
 const cells = (list: [number, number][]): Hex[] => list.map(([column, row]) => fromOffset(column, row));
 
 export function buildableCells(level: Level): Hex[] {
-  const taken = new Set([...level.path, ...(level.detour ?? []), ...level.obstacles].map(hexKey));
+  const taken = new Set([...level.path, ...(level.detour ?? []), ...level.obstacles, ...(level.water ?? [])].map(hexKey));
   const free: Hex[] = [];
   for (let row = 0; row < level.rows; row++) {
     for (let column = 0; column < level.columns; column++) {

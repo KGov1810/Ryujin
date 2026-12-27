@@ -1,7 +1,7 @@
-import { CALLS_FOR_CHALLENGE, canCall, canUnleash, challengeState, dragons, enemies, fusionsOf, isCircle, isHighland, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, souls, TICKS_PER_SECOND } from '@ryujin/sim';
+import { CALLS_FOR_CHALLENGE, canCall, canUnleash, CELL_LENGTH, challengeState, costOf, dragons, enemies, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
 import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck, Souls } from '@ryujin/sim';
 import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
-import { challengeTexts, circleText, enemyTexts, highlandText, ruleTexts } from './cards.ts';
+import { challengeTexts, circleText, edgeText, enemyTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
 import { effectOf } from './soul-texts.ts';
 import { showSoul } from './souls.ts';
@@ -23,8 +23,39 @@ const refusals: Record<Refusal, string | ((dragon: DragonId) => string)> = {
   held: 'Ce dragon est pris au filet : touche-le pour le libérer.',
 };
 
+type Halt = 'tide' | 'lava';
+
+const halts: Record<Halt, string> = { tide: 'arrêté par la marée', lava: 'arrêté par la lave' };
+const surprises: Record<Halt | 'lightning' | 'ambush', string> = {
+  tide: 'Marée haute : les dragons posés sur le sable mouillé s’arrêtent 5 secondes.',
+  lava: 'La lave passe : les dragons posés au bord du chemin s’arrêtent.',
+  lightning: 'La foudre frappe ton dragon : il attaque 2 fois plus vite !',
+  ambush: 'Des ennemis sortent de l’eau, au milieu du chemin !',
+};
+
+function haltOf({ level, tick }: Pick<Battle, 'level' | 'tick'>, hex: Hex): Halt | '' {
+  if (isFlooded(level, hex, tick)) return 'tide';
+  return isScorched(level, hex, tick) ? 'lava' : '';
+}
+
+type Newcomer = EnemyKind | keyof typeof surprises;
+
+function introductionOf(newcomer: Newcomer): string | undefined {
+  if (newcomer in surprises) return surprises[newcomer as keyof typeof surprises];
+  const text = enemyTexts[newcomer as EnemyKind];
+  return text && `${text.name} : ${text.trait}`;
+}
+
+function surprisesOf({ level, tick, dragons: placed, enemies: crowd }: Battle): (keyof typeof surprises)[] {
+  const halted = placed.map(({ hex }) => haltOf({ level, tick }, hex)).filter((halt) => halt !== '');
+  const isCharged = placed.some(({ hex }) => isStruck(level, hex, tick));
+  const isAmbushed = level.spring !== undefined && crowd.some(({ born, progress }) => tick - born < 2 && progress > CELL_LENGTH * 2);
+  return [...halted, ...(isCharged ? ['lightning' as const] : []), ...(isAmbushed ? ['ambush' as const] : [])];
+}
+
 const ONE_ROW = 4;
 const RECHARGE_STEPS = 50;
+const INTRODUCTION = 4000;
 
 export interface HudActions {
   pause(): void;
@@ -48,7 +79,9 @@ export class Hud {
   private inspected: DragonId | null = null;
   private battle: Battle | null = null;
   private card: Card | null = null;
-  private readonly introduced = new Set<EnemyKind>();
+  private readonly introduced = new Set<Newcomer>();
+  private readonly expected = new Set<Newcomer>();
+  private introducedUntil = 0;
 
   constructor(actions: HudActions) {
     element('pause').addEventListener('click', () => actions.pause());
@@ -68,6 +101,7 @@ export class Hud {
   }
 
   update(battle: Battle): void {
+    if (battle !== this.battle) this.expected.clear();
     this.battle = battle;
     setText(this.lives, String(battle.lives));
     if (battle.lives < this.shownLives) this.pulse(this.lives.parentElement!);
@@ -84,21 +118,24 @@ export class Hud {
       const placed = dragon !== undefined;
       const held = placed && dragon.held > 0;
       const dulled = placed && !held && dragon.dulled > 0;
-      const { name, cost, power } = dragons[id];
-      const price = placed ? powerCostOf(battle, id) : cost;
+      const { name, power } = dragons[id];
+      const halt = placed && !held ? haltOf(battle, dragon.hex) : '';
+      const price = placed ? powerCostOf(battle, id) : costOf(battle, id);
+      const returned = battle.returned.some((sent) => sent.dragon === id);
       const recharge = placed ? battle.recharge[id] : 0;
       card.classList.toggle('is-placed', placed);
       card.classList.toggle('is-held', held);
       card.classList.toggle('is-dulled', dulled);
+      card.dataset['halt'] = halt;
       card.classList.toggle('is-short', battle.energy < price);
-      card.classList.toggle('is-ready', canUnleash(battle, id) === 'ok');
+      card.classList.toggle('is-ready', returned || ['ok', 'empty'].includes(canUnleash(battle, id)));
       setVariable(card, '--recharge', String(Math.ceil((recharge / power.recharge) * RECHARGE_STEPS) / RECHARGE_STEPS));
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
-      setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : name);
+      setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : returned ? 'Reposer' : name);
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
       const soul = battle.souls[id];
       const worn = soul ? `, âme ${souls[soul].name}` : '';
-      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}` : `${name}, coûte ${price} d’énergie${worn}`);
+      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}${halt ? `, ${halts[halt]}` : ''}` : returned ? `Reposer ${name}, gratuit${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
     }
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }
@@ -179,31 +216,45 @@ export class Hud {
   }
 
   private introduce(battle: Battle): void {
-    for (const { kind } of battle.enemies) {
-      const text = enemyTexts[kind];
-      if (!text || this.introduced.has(kind)) continue;
-      this.introduced.add(kind);
-      this.say(`${text.name} : ${text.trait}`, 4000);
-    }
+    for (const surprise of surprisesOf(battle)) this.expect(surprise);
+    for (const { kind } of battle.enemies) this.expect(kind);
+    const [next] = this.expected;
+    if (!next || performance.now() < this.introducedUntil) return;
+    this.expected.delete(next);
+    this.introduced.add(next);
+    this.introducedUntil = performance.now() + INTRODUCTION;
+    this.say(introductionOf(next)!, INTRODUCTION);
+  }
+
+  private expect(newcomer: Newcomer): void {
+    if (!this.introduced.has(newcomer) && introductionOf(newcomer)) this.expected.add(newcomer);
   }
 
   private showBoss(battle: Battle): void {
     const hunter = battle.enemies.find(({ kind }) => enemies[kind].steady);
     this.boss.hidden = !hunter;
     if (!hunter) return;
-    const { net, vial } = enemies[hunter.kind];
-    const { every } = (net ?? vial)!;
+    const { net, vial, harpoon } = enemies[hunter.kind];
+    const beat = beatOf(enemies[hunter.kind]);
+    const skill = net ? 'Filet' : vial ? 'Fiole' : harpoon ? 'Harpon' : 'Armure';
     const name = enemyTexts[hunter.kind]?.name ?? '';
     setLabel(this.boss, name);
     setText(this.boss.querySelector('strong')!, name);
-    setText(element('boss-net'), `${net ? 'Filet' : 'Fiole'} dans ${Math.ceil((every - ((battle.tick - hunter.born) % every)) / TICKS_PER_SECOND)} s`);
+    setText(element('boss-net'), beat ? `${skill} dans ${Math.ceil(ticksUntilSkill(beat, battle.tick - hunter.born) / TICKS_PER_SECOND)} s` : 'Il vole');
     element('boss-bar').style.setProperty('--left', String(Math.max(0, hunter.health / hunter.maxHealth)));
   }
 
   private bonusAt(hex: Hex): string {
     if (!this.battle) return '';
-    if (isCircle(this.battle.level, hex)) return circleText;
-    return isHighland(this.battle.level, hex) ? highlandText : '';
+    const { level } = this.battle;
+    const ground = [
+      ...(isCircle(level, hex) ? [circleText] : []),
+      ...(isHighland(level, hex) ? [highlandText] : []),
+      ...(level.shoals?.some((cell) => sameHex(cell, hex)) ? [shoalText] : []),
+      ...(level.rods?.some((cell) => sameHex(cell, hex)) ? [rodText] : []),
+      ...(isShoreOfLava(level, hex) ? [edgeText] : []),
+    ];
+    return ground.join(' ');
   }
 
   private showChallenge(battle: Battle, challenge: ChallengeId): void {

@@ -2,15 +2,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { seeded } from '../models/parts.ts';
 import type { Biome } from './biomes.ts';
+import { evenings } from './evenings.ts';
+import type { Evening } from './evenings.ts';
 import type { Marks } from './ground.ts';
-import { dampGround, marshAir, stillWater } from './marsh-dusk.ts';
+import { paint } from './marsh.ts';
 import { breeze, declared, groundMaterial, mottled, placeInWorld, propMaterials } from './materials.ts';
 import type { Mood, Shader } from './materials.ts';
 
 export interface Veil {
   marks: Marks;
   past: Marks;
-  air: THREE.Texture;
+  blend: THREE.Texture;
   share: { value: number };
 }
 
@@ -116,7 +118,7 @@ function puffsTexture(): THREE.DataTexture {
 
 const mistDeclared = `
   uniform sampler2D uPuffs;
-  vec3 underMist(vec3 color, vec3 at, vec2 above, float near, float far, float marsh) {
+  vec3 underMist(vec3 color, vec3 at, vec2 above, float near, float far, vec3 air) {
     float cover = max(near * 0.85, far);
     if (cover < 0.004) return color;
     vec2 wide = textureLod(uPuffs, above / ${PUFF_SPAN.toFixed(1)} + uTime * vec2(0.0045, 0.0016), 0.0).rg;
@@ -129,7 +131,7 @@ const mistDeclared = `
     veil = clamp(veil - tall * (0.42 * (1.0 - smoothstep(0.8, 1.0, cover)) + 0.16), 0.0, 1.0) * (0.8 + 0.2 * smoothstep(0.35, 0.75, height));
     vec3 grey = vec3(dot(color, vec3(0.3, 0.59, 0.11))) * vec3(0.97, 1.0, 1.02);
     vec3 cloud = light < 0.5 ? mix(vec3(0.459, 0.482, 0.514), vec3(0.690, 0.710, 0.729), light * 2.0) : mix(vec3(0.690, 0.710, 0.729), vec3(0.933, 0.937, 0.937), light * 2.0 - 1.0);
-    return mix(mix(color, grey, clamp(veil * 1.5, 0.0, 1.0) * 0.85), cloud * mix(vec3(1.0), ${marshAir}, marsh), veil);
+    return mix(mix(color, grey, clamp(veil * 1.5, 0.0, 1.0) * 0.85), cloud * air, veil);
   }
 `;
 
@@ -141,38 +143,67 @@ const seenAbove = `
 const laidMist = `
   #include <dithering_fragment>
   ${seenAbove}
-  vec2 aboveMarks = (above - uArea.xy) / uArea.zw;
-  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, airHere.x, airAt(aboveMarks).x, marshHere);
+  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, mistHere, mistAt((above - uArea.xy) / uArea.zw), airOf(blend));
 `;
+
+const columnsOf = (part: (evening: Evening) => string): string => `mat4x3(${Object.values(evenings).map(part).join(', ')})`;
+const numbers = (values: readonly number[]): string => `vec3(${values.map((value) => value.toFixed(4)).join(', ')})`;
 
 const marksDeclared = `
   uniform sampler2D uPast;
-  uniform sampler2D uAir;
+  uniform sampler2D uBlend;
   uniform float uShare;
-  vec2 airAt(vec2 at) {
-    vec2 now = textureLod(uAir, at, 0.0).rg;
-    float mist = uShare < 1.0 ? mix(textureLod(uPast, at, 0.0).a, now.x, uShare) : now.x;
-    return vec2(mist, now.y * clamp(5.0 - 5.0 * mist, 0.0, 1.0));
+  float mistOver(vec2 at, float now) {
+    return uShare < 1.0 ? mix(textureLod(uPast, at, 0.0).a, now, uShare) : now;
+  }
+  float mistAt(vec2 at) {
+    return mistOver(at, textureLod(uMarks, at, 0.0).a);
+  }
+  vec4 blendUnder(vec2 at, float mist) {
+    return textureLod(uBlend, at, 0.0) * clamp(5.0 - 5.0 * mist, 0.0, 1.0);
+  }
+  vec3 airOf(vec4 blend) {
+    return vec3(1.0) + ${columnsOf(({ air }) => numbers(air.map((value) => value - 1)))} * blend;
   }
 `;
 
 const mistOnCorners = `
   ${placeInWorld}
   ${seenAbove}
-  vMist = vec3(airAt(vMarks), airAt((above - uArea.xy) / uArea.zw).x);
+  vMist = vec2(mistAt(vMarks), mistAt((above - uArea.xy) / uArea.zw));
+  vAir = airOf(blendUnder(vMarks, vMist.x));
 `;
 
 const laidMistOnCorners = `
   #include <dithering_fragment>
   ${seenAbove}
-  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, vMist.x, vMist.z, vMist.y);
+  gl_FragColor.rgb = underMist(gl_FragColor.rgb, vWorld, above, vMist.x, vMist.y, vAir);
 `;
 
-const soaked = `
-  #include <map_fragment>
-  vec2 airHere = airAt(vMarks);
-  float marshHere = airHere.y;
-  ${dampGround}
+const cornersDeclared = 'varying vec2 vMist;\nvarying vec3 vAir;';
+
+const readMarks = 'vec4 marks = texture2D(uMarks, vMarks);';
+const soils = { uGround: 'ground', uGroundLight: 'light', uWild: 'wild', uBloom: 'bloom', uPath: 'path' } as const satisfies Record<string, keyof Evening['soil']>;
+const localName = (uniform: string): string => `local${uniform.slice(1)}`;
+
+const localSoil = `
+  ${readMarks}
+  float mistHere = mistOver(vMarks, marks.a);
+  vec4 blend = blendUnder(vMarks, mistHere);
+  float strange = dot(blend, vec4(1.0));
+  ${Object.keys(soils).map((uniform) => `vec3 ${localName(uniform)} = ${uniform};`).join('\n')}
+  if (strange > 0.0) {
+    float home = max(0.0, 1.0 - strange);
+    ${Object.entries(soils).map(([uniform, part]) => `${localName(uniform)} = ${uniform} * home + ${columnsOf(({ soil }) => paint(soil[part]))} * blend;`).join('\n')}
+  }
+  ${Object.keys(soils).map((uniform) => `#define ${uniform} ${localName(uniform)}`).join('\n')}
+`;
+
+const reliefs = `
+  if (strange > 0.0) {
+    float ground = smoothstep(0.6, 0.66, blades);
+    ${Object.values(evenings).map(({ relief }, i) => `if (blend[${i}] > 0.0) {\nfloat share = blend[${i}];\n${relief}\n}`).join('\n')}
+  }
 `;
 
 const moonlight = `
@@ -186,7 +217,7 @@ function moodOf(veil: Veil, isOnCorners = false): Mood {
   return {
     name: 'dusk',
     adapt: (shader) => {
-      Object.assign(shader.uniforms, { uPast: { value: veil.past.texture }, uAir: { value: veil.air }, uShare: veil.share, uPuffs: { value: puffsTexture() } });
+      Object.assign(shader.uniforms, { uPast: { value: veil.past.texture }, uBlend: { value: veil.blend }, uShare: veil.share, uPuffs: { value: puffsTexture() } });
       shader.fragmentShader = shader.fragmentShader
         .replace('void main() {', `${marksDeclared}${mistDeclared}\nvoid main() {`)
         .replace('#include <lights_fragment_begin>', moonlight)
@@ -194,11 +225,11 @@ function moodOf(veil: Veil, isOnCorners = false): Mood {
         .replace('#include <lights_fragment_end>', '')
         .replace('#include <dithering_fragment>', isOnCorners ? laidMistOnCorners : laidMist);
       if (!isOnCorners) {
-        shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', soaked).replace('#include <alphamap_fragment>', stillWater);
+        shader.fragmentShader = shader.fragmentShader.replace(readMarks, localSoil).replace('#include <alphamap_fragment>', reliefs);
         return;
       }
-      shader.vertexShader = shader.vertexShader.replace('void main() {', `varying vec3 vMist;\n${marksDeclared}\nvoid main() {`).replace(placeInWorld, mistOnCorners);
-      shader.fragmentShader = shader.fragmentShader.replace('void main() {', 'varying vec3 vMist;\nvoid main() {').replace(mottled, '');
+      shader.vertexShader = shader.vertexShader.replace('void main() {', `${cornersDeclared}\n${marksDeclared}\nvoid main() {`).replace(placeInWorld, mistOnCorners);
+      shader.fragmentShader = shader.fragmentShader.replace('void main() {', `${cornersDeclared}\nvoid main() {`).replace(mottled, '');
     },
   };
 }
@@ -207,7 +238,7 @@ export function duskGround(biome: Biome, veil: Veil): THREE.Material {
   const material = groundMaterial({ ...biome, ...evening, ground: [...evening.ground] as [string, string] }, veil.marks, GROUND_ZOOM, moodOf(veil));
   material.addEventListener('dispose', () => {
     veil.past.texture.dispose();
-    veil.air.dispose();
+    veil.blend.dispose();
   });
   return material;
 }
@@ -251,7 +282,7 @@ export function duskSkirt(): THREE.Mesh {
       ${mistDeclared}
       void main() {
         ${seenAbove}
-        gl_FragColor = vec4(underMist(vec3(0.07, 0.15, 0.12), vWorld, above, 1.0, 1.0, 0.0), 1.0);
+        gl_FragColor = vec4(underMist(vec3(0.07, 0.15, 0.12), vWorld, above, 1.0, 1.0, vec3(1.0)), 1.0);
       }`,
   });
   const skirt = new THREE.Mesh(new THREE.PlaneGeometry(SKIRT.size, SKIRT.size).rotateX(-Math.PI / 2), material);

@@ -1,4 +1,4 @@
-import { buildableCells, forest, forestEdge, isHighland, marsh, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
+import { biomeRules, buildableCells, forest, forestEdge, groundOf, isHighland, parseTerrain, TERRAIN_COLUMNS, TERRAIN_ROWS } from '@ryujin/sim';
 import type { Hex, Level, TerrainDefinition } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { biomeOf } from '../src/scene/biomes.ts';
@@ -6,9 +6,9 @@ import { createGround, HIGHLAND_RISE, PATH_LEVEL } from '../src/scene/ground.ts'
 import { hexToWorld } from '../src/scene/units.ts';
 
 const HUNTER_LANE = 0.45;
-const levelsOf = (biome: Level['biome'], definitions: readonly TerrainDefinition[]): Level[] => definitions.map(({ rows }, i) => ({ ...forestEdge, id: `${biome}-${i}`, biome, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...parseTerrain(rows) }));
+const levelsOf = (biome: Level['biome'], definitions: readonly TerrainDefinition[]): Level[] => definitions.map(({ rows }, i) => ({ ...forestEdge, id: `${biome}-${i}`, biome, columns: TERRAIN_COLUMNS, rows: TERRAIN_ROWS, ...groundOf(biome, parseTerrain(rows), true) }));
 const terrains = levelsOf('forest', forest);
-const wetlands = levelsOf('marsh', marsh).map((level): [string, Level] => [level.id, level]);
+const wetlands = (['marsh', 'reef', 'volcano', 'storm'] as const).flatMap((biome) => levelsOf(biome, biomeRules[biome].terrains)).map((level): [string, Level] => [level.id, level]);
 const levels: [string, Level][] = [forestEdge, ...terrains].map((level) => [level.id, level]);
 
 const routes = (level: Level): Hex[][] => [level.path, ...(level.detour ? [level.detour] : [])];

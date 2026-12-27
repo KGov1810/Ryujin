@@ -18,7 +18,7 @@ beforeEach(() => {
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, heldBy: null, born: 0, route: kind === 'glider' ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, braced: 0, barred: false, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
   return battle;
 }
 
@@ -215,7 +215,7 @@ it('puts the hounds on the road at once when animations are reduced', async () =
   hounds().forEach((hound, i) => expect(hound.distanceTo(road()[i]!)).toBeLessThan(0.3));
 });
 
-it('raises the hand of the apothecary just before he throws, when two dragons stand side by side', async () => {
+it('raises the hand of the apothecary just before he throws, as soon as there is a dragon to hit', async () => {
   const { crowd, meshes } = await createCrowd();
   const battle = battleWith('apothecary');
   const body = meshes[Object.keys(enemies).indexOf('apothecary')]!;
@@ -224,13 +224,13 @@ it('raises the hand of the apothecary just before he throws, when two dragons st
     crowd.update(battle, 0, 0.016, 1, camera);
     return -body.geometry.getAttribute('jolt').getX(0);
   };
-  const { every } = enemies.apothecary.vial!;
-  expect(handAt(every - 1)).toBeCloseTo(0);
+  const { first, every } = enemies.apothecary.vial!;
+  expect(handAt(first - 1)).toBeCloseTo(0);
   const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 } as const;
   battle.dragons = [placed];
-  expect(handAt(every - 1)).toBeCloseTo(0);
-  battle.dragons = [placed, { ...placed, id: 'shizuku', hex: { q: 1, r: 0 } }];
-  const hand = [0, 100, every - 12, every - 6, every - 1, every, every + 2, every + 4, every + 100].map(handAt);
+  const next = first + every;
+  expect(handAt(first)).toBe(1);
+  const hand = [0, first + 40, next - 12, next - 6, next - 1, next, next + 2, next + 4, next + 100].map(handAt);
   expect(hand[3]).toBeCloseTo(0.5);
   expect(hand[4]).toBeGreaterThan(0.9);
   expect(hand[5]).toBe(1);
@@ -244,7 +244,7 @@ it('keeps the hand of the apothecary still when animations are reduced', async (
   const battle = battleWith('apothecary');
   const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 } as const;
   battle.dragons = [placed, { ...placed, id: 'shizuku', hex: { q: 1, r: 0 } }];
-  battle.tick = enemies.apothecary.vial!.every - 1;
+  battle.tick = enemies.apothecary.vial!.first - 1;
   crowd.update(battle, 0, 0.016, 1, camera);
   expect(meshes[Object.keys(enemies).indexOf('apothecary')]!.geometry.getAttribute('jolt').getX(0)).toBeCloseTo(0);
 });

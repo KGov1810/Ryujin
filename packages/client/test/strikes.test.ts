@@ -222,6 +222,7 @@ it('does not foresee a shot at an enemy that a wall keeps out of reach', () => {
   const { tick, at } = shotsAhead(battle, 20).get('okibi')!;
   expect(tick - battle.tick).toBeGreaterThan(10);
   battle.zones = [{ id: 1, kind: 'wall', dragon: 'ishigaki', at, radius: 5000, left: 100, age: 0, every: 0, damage: 0 }];
+  step(battle, []);
   expect(shotsAhead(battle, 20).size).toBe(0);
 });
 

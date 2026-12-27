@@ -1,10 +1,11 @@
 import { starterIds } from '@ryujin/sim';
-import type { DragonId, EnemyKind } from '@ryujin/sim';
+import type { DragonId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import type { Walker } from './kinds.ts';
 import { isPage, loadPicture } from './pictures.ts';
 
-export type HunterName = Exclude<EnemyKind, 'glider'>;
+export type HunterName = Walker;
 export type ModelName = DragonId | HunterName;
 
 export interface HunterModel {

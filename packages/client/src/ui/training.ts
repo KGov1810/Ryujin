@@ -1,5 +1,5 @@
 import { dragonIds, dragons, effortOf, soulIds, souls, starterIds, suits } from '@ryujin/sim';
-import type { Biome, DragonId, SoulId, Souls, ThreatId } from '@ryujin/sim';
+import type { Biome, DragonId, SoulId, Souls, Trial } from '@ryujin/sim';
 import { abilityOf, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { biomeTexts, effortTexts, threatTexts } from './cards.ts';
 import { createButton, element, setLabel, setText, setVariable } from './dom.ts';
@@ -9,7 +9,7 @@ import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
 
 export interface Drill {
-  threat: ThreatId;
+  threat: Trial;
   biome: Biome;
   difficulty: number;
   place: number;
@@ -21,7 +21,7 @@ const STORAGE_KEY = 'ryujin.training';
 const MAX_TEAM = 9;
 const MAX_DIFFICULTY = 20;
 const PLACES = 1000;
-const threats = Object.keys(threatTexts) as ThreatId[];
+const threats = [...Object.keys(threatTexts), 'boss'] as Trial[];
 const biomes = Object.keys(biomeTexts) as Biome[];
 
 type Choice = Omit<Drill, 'place'>;
@@ -72,7 +72,7 @@ function saveChoice(choice: Choice): void {
 }
 
 export class Training {
-  private readonly threatButtons = new Map<ThreatId, HTMLButtonElement>();
+  private readonly threatButtons = new Map<Trial, HTMLButtonElement>();
   private readonly biomeButtons = new Map<Biome, HTMLButtonElement>();
   private readonly dragonButtons = new Map<DragonId, HTMLButtonElement>();
   private readonly wearers = new Map<DragonId, HTMLButtonElement>();
@@ -86,7 +86,7 @@ export class Training {
     this.picker = picker;
     for (const id of threats) {
       const button = createButton('button plain', () => this.change({ threat: id }));
-      button.textContent = threatTexts[id].name;
+      button.textContent = id === 'boss' ? 'Boss' : threatTexts[id].name;
       this.threatButtons.set(id, button);
     }
     for (const id of biomes) {
@@ -158,11 +158,11 @@ export class Training {
     this.choice = { ...this.choice, ...part };
     saveChoice(this.choice);
     const { threat, biome, difficulty, team, souls: worn } = this.choice;
-    const { ground } = biomeTexts[biome];
+    const { ground, den } = biomeTexts[biome];
     for (const [id, button] of this.threatButtons) button.setAttribute('aria-pressed', String(id === threat));
     for (const [id, button] of this.biomeButtons) button.setAttribute('aria-pressed', String(id === biome));
     for (const [id, button] of this.dragonButtons) button.setAttribute('aria-pressed', String(team.includes(id)));
-    setText(element('drill-advice'), threatTexts[threat].advice);
+    setText(element('drill-advice'), threat === 'boss' ? den.advice : threatTexts[threat].advice);
     setText(element('drill-ground'), ground ? `${ground.name} : ${ground.effect}` : '');
     this.showDifficulty(difficulty);
     setText(element('drill-count'), `${team.length} sur ${MAX_TEAM}`);

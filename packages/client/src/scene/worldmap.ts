@@ -278,8 +278,8 @@ export class WorldMap extends MapSight {
     const marks = this.lands.marksAround(this.center, VIEW_RADIUS);
     yield;
     const { past } = this;
-    const air = this.lands.airOver(marks);
-    const veil: Veil = past ? { marks, past: past.marksAround(this.center, VIEW_RADIUS), air, share: this.unveil.share } : { marks, past: marks, air, share: { value: 1 } };
+    const blend = this.lands.blendOver(marks);
+    const veil: Veil = past ? { marks, past: past.marksAround(this.center, VIEW_RADIUS), blend, share: this.unveil.share } : { marks, past: marks, blend, share: { value: 1 } };
     const { x, z, width, depth } = marks.area;
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2), duskGround(this.biome, veil));
     ground.position.set(x + width / 2, 0, z + depth / 2);

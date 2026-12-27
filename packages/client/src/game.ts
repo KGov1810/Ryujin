@@ -3,6 +3,7 @@ import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, Place
 import * as THREE from 'three';
 import { Board } from './board.ts';
 import { biomeOf } from './scene/biomes.ts';
+import type { Weather } from './scene/biomes.ts';
 import { breakCage } from './scene/cager.ts';
 import type { Insets } from './scene/camera.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
@@ -51,6 +52,7 @@ export class Game extends Board {
   private readonly listener: GameListener;
   private readonly arena = new THREE.Group();
   private terrain: Terrain;
+  private weather: Weather | undefined;
   private readonly crowd = new EnemyCrowd();
   private readonly effects = new Effects();
   private readonly nets = new Nets();
@@ -63,6 +65,7 @@ export class Game extends Board {
   private readonly commands: Command[] = [];
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
+  private inspected: DragonId | null = null;
   private unprepared: DragonId[] = [];
   private unuploaded: DragonId[] = [];
   private isBusy = false;
@@ -94,9 +97,10 @@ export class Game extends Board {
   open(level: Level): void {
     if (level.id === this.level.id) return;
     this.level = level;
-    const old = this.terrain;
+    const [old, before] = [this.terrain, this.weather];
     this.terrain = this.build(level);
     discard(old.object);
+    if (before) discard(before.object);
     this.rig.frame(level);
     this.stage.refreshShadows();
   }
@@ -114,6 +118,7 @@ export class Game extends Board {
     this.views.clear();
     this.nets.clear();
     this.vials.clear();
+    this.weather?.clear?.();
     this.effects.clear();
     void this.effects.load();
     this.crowd.clear();
@@ -143,6 +148,7 @@ export class Game extends Board {
   }
 
   aim(dragon: DragonId, hex: Hex | null): PlacementCheck {
+    this.inspected = null;
     this.free.show(this.openCells(dragon), this.rise);
     if (!hex) {
       this.reach.show([]);
@@ -185,12 +191,15 @@ export class Game extends Board {
   inspect(dragon: DragonId | null): void {
     const placed = this.battle.dragons.find((d) => d.id === dragon);
     this.clearAim();
-    if (placed) this.reach.show(this.cellsInReach(placed.id, placed.hex), this.rise);
+    if (!placed) return;
+    this.inspected = placed.id;
+    this.reach.show(this.cellsInReach(placed.id, placed.hex), this.rise);
   }
 
   clearAim(): void {
     if (this.ghost) this.ghost.object.visible = false;
     this.ghost = null;
+    this.inspected = null;
     for (const layer of [this.free, this.reach, this.cursor]) layer.show([]);
   }
 
@@ -257,9 +266,11 @@ export class Game extends Board {
     const alpha = this.paused || this.battle.status !== 'running' ? 1 : this.pending / TICK;
     this.rig.update(visible);
     if (!isCalm()) this.terrain.update(this.time);
+    this.crowd.pace = this.speed;
     this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
     for (const [id, view] of this.views) this.views.set(id, view.renewed());
     this.vials.update(this.battle, alpha, this.paused ? 0 : visible, this.time, this.rise);
+    this.weather?.update(this.battle, alpha, this.paused ? 0 : visible, this.time);
     for (const [id, view] of this.views) view.dull(this.vials.has(id));
     if (!isCalm()) this.aimDragons();
     for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
@@ -285,6 +296,8 @@ export class Game extends Board {
     const terrain = createTerrain(level, biome);
     this.stage.applyBiome(biome);
     this.arena.add(terrain.object);
+    this.weather = biome.weather?.({ level, effects: this.effects, crowd: this.crowd, rise: (hex) => heightAt(level, hex) });
+    if (this.weather) this.arena.add(this.weather.object);
     this.crowd.land = this.zones.land = this.effects.spreads.land = this.effects.streams.land = terrain.height;
     this.effects.relief = Math.max(0, ...buildableCells(level).map((hex) => heightAt(level, hex)));
     return terrain;
@@ -315,6 +328,7 @@ export class Game extends Board {
     }
     for (const [id, view] of this.views) {
       if (this.battle.dragons.some((d) => d.id === id)) continue;
+      if (id === this.inspected) this.reach.show([]);
       this.effects.puff(view.object.position, 0);
       view.dispose();
       this.views.delete(id);
@@ -324,6 +338,7 @@ export class Game extends Board {
   }
 
   private play(event: BattleEvent): void {
+    this.weather?.play?.(event, this.battle);
     if (event.type === 'attack') this.playAttack(event);
     if (event.type === 'power') this.playPower(event);
     if (event.type === 'impact') this.playImpact(event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
@@ -436,7 +451,7 @@ export class Game extends Board {
     if (range === Infinity) return [];
     const reach = squaredReach(range);
     const origin = toPlane(hex);
-    const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
+    const cells = new Map([...buildableCells(this.level), ...this.level.path, ...(this.level.detour ?? []), ...(this.level.water ?? []), ...this.level.obstacles].map((cell) => [hexKey(cell), cell]));
     return [...cells.values()].filter((cell) => squaredDistance(origin, toPlane(cell)) <= reach);
   }
 }

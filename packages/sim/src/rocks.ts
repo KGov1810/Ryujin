@@ -4,6 +4,7 @@ import { mix } from './fingerprint.ts';
 import type { Point } from './hex.ts';
 import { createRandom } from './random.ts';
 import { enemyPosition } from './routes.ts';
+import { isDiving } from './targets.ts';
 import type { Candidate } from './targets.ts';
 import { against, damageOf, hurt } from './wounds.ts';
 
@@ -41,7 +42,7 @@ export function landRocks(battle: Battle, events: BattleEvent[]): void {
   if (landing.length === 0) return;
   battle.volleys = battle.volleys.filter(({ tick }) => tick > battle.tick);
   for (const { dragon, damage, targets } of landing) {
-    const hit = targets.flatMap((target) => battle.enemies.filter(({ id, health }) => id === target && health > 0));
+    const hit = targets.flatMap((target) => battle.enemies.filter((enemy) => enemy.id === target && enemy.health > 0 && !isDiving(enemy, battle.tick)));
     for (const enemy of hit) hurt(battle, dragon, enemy, against(battle, dragon, enemy, damage));
     events.push({ type: 'impact', dragon, targets: hit.map(({ id }) => id), at: hit.map(({ progress, route }) => enemyPosition(battle.level, progress, route)) });
   }

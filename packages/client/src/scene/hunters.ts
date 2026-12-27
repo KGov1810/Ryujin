@@ -1,7 +1,10 @@
 import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
+import { BLADE, PROPELLERS } from './commodore.ts';
 import { rigs } from './joints.ts';
-import type { Arm, Leg, Point, Rig, Walker } from './joints.ts';
+import type { Arm, Leg, Point, Rig } from './joints.ts';
+import { isFlyer } from './kinds.ts';
+import type { Flyer, Walker } from './kinds.ts';
 import type { HunterModel } from './models.ts';
 
 type Pair = readonly [number, number];
@@ -32,7 +35,15 @@ export interface Gait {
 
 const calmArms = { poise: [0, 0], swing: [0, 0], heave: [0, 0], fold: [0, 0], grip: [0, 0], steady: [0, 0] } as const satisfies Partial<Gait>;
 
+const plodding: Gait = { reach: 0.165, duty: 0.62, crouch: 0.09, lift: 0.08, heel: 0.5, bob: 0.03, sway: 0.035, lean: 0.05, nod: 0.04, twist: 0.1, tilt: 0.09, ...calmArms, lag: 0.6, recoil: 0.25, upright: 0.5 };
+const lordly: Gait = { reach: 0.26, duty: 0.62, crouch: 0, lift: 0.08, heel: 0.15, bob: 0.075, sway: 0.1, lean: 0.03, nod: 0.04, twist: 0.2, tilt: 0.09, ...calmArms, lag: 0.8, recoil: 0.15, upright: 0.2 };
+
 export const gaits: Record<Walker, Gait> = {
+  berserker: { reach: 0.135, duty: 0.5, crouch: 0.03, lift: 0.14, heel: 0.45, bob: 0.05, sway: 0.03, lean: 0.16, nod: 0.07, twist: 0.26, tilt: 0.08, poise: [0.1, 0.1], swing: [0.6, 0.6], heave: [0.08, 0.08], fold: [0.35, 0.35], grip: [0.2, 0.2], steady: [0.15, 0.15], lag: 0.35, recoil: 0.18, upright: 0.5 },
+  diver: { ...plodding, reach: 0.15, lift: 0.11, sway: 0.045, tilt: 0.12, swing: [0.3, 0.1], fold: [0.12, 0.05], steady: [0, 0.6], lag: 0.7 },
+  harpooner: { ...lordly, reach: 0.24, bob: 0.07, sway: 0.12, tilt: 0.12, swing: [0.06, 0.2], heave: [0.05, 0.05], fold: [0, 0.08], grip: [0.05, 0.12], steady: [0.3, 0], hurl: 0.5 },
+  plated: { reach: 0.17, duty: 0.64, crouch: 0.05, lift: 0.09, heel: 0.35, bob: 0.045, sway: 0.05, lean: 0.06, nod: 0.05, twist: 0.12, tilt: 0.12, poise: [0, 0], swing: [0.28, 0.14], heave: [0.05, 0.1], fold: [0.12, 0.06], grip: [0, 0.08], steady: [0, 0.4], lag: 0.7, recoil: 0.14, upright: 0.4 },
+  smith: { reach: 0.23, duty: 0.66, crouch: 0.02, lift: 0.1, heel: 0.2, bob: 0.08, sway: 0.12, lean: 0.05, nod: 0.06, twist: 0.16, tilt: 0.12, poise: [0, 0], swing: [0.1, 0.12], heave: [0.05, 0.04], fold: [0.04, 0.08], grip: [0.04, 0], steady: [0, 0], lag: 0.9, recoil: 0.2, upright: 0.3, hurl: 2.5 },
   soldier: { reach: 0.2, duty: 0.56, crouch: 0.065, lift: 0.1, heel: 0.7, bob: 0.024, sway: 0.02, lean: 0.03, nod: 0.03, twist: 0.2, tilt: 0.06, poise: [0, 0], swing: [0.32, 0.24], heave: [0.05, 0.12], fold: [0.15, 0.1], grip: [-0.1, -0.12], steady: [0.45, 0.4], lag: 0.5, recoil: 0.4, upright: 0.5 },
   runner: { reach: 0.3, duty: 0.38, crouch: 0, lift: 0.19, heel: 1, bob: -0.035, sway: 0.012, lean: 0.02, nod: 0.05, twist: 0.26, tilt: 0.05, poise: [0.75, -0.55], swing: [0.75, 0.75], heave: [0, 0], fold: [0.35, 0.35], grip: [0.2, 0.2], steady: [0.2, 0.2], lag: 0.2, recoil: 0.45, upright: 0.5 },
   swarm: { reach: 0.2, duty: 0.36, crouch: 0.02, lift: 0.1, heel: 0, bob: 0.05, sway: 0, lean: 0, nod: 0.14, twist: 0, tilt: 0, ...calmArms, lag: 0.6, recoil: 0.3, upright: 0.5 },
@@ -188,6 +199,16 @@ const cloths: Partial<Record<Walker, string>> = {
     p.z += body.z * (sin(jolt.w * 2.0 + at.x * 3.0) * 0.07 + cos(2.0 * beat - 1.4) * 0.04 - 0.05);
     p.x += body.z * (sin(jolt.w * 1.6 + at.y * 3.0) * 0.05 - sin(beat - 1.2) * 0.05);
   `,
+  harpooner: `
+    p.z += body.z * (sin(jolt.w * 2.0 + at.x * 3.0) * 0.06 + cos(2.0 * beat - 1.4) * 0.04 - 0.05);
+    p.x += body.z * (sin(jolt.w * 1.6 + at.y * 3.0) * 0.04 - sin(beat - 1.2) * 0.05);
+  `,
+  berserker: `
+    float ember = legs.w * step(1.0, color.r);
+    p.y += ember * at.y * (0.25 + 0.45 * sin(jolt.w * 9.0 + at.x * 23.0 + at.z * 17.0)) * (1.0 - jolt.z);
+    p.y += body.z * (sin(jolt.w * 8.0 + at.x * 9.0) * 0.02 + cos(2.0 * beat - 2.0) * 0.05);
+    p.x += body.z * sin(jolt.w * 6.0 + at.y * 7.0) * 0.025;
+  `,
   cager: `
     vec3 strap = vec3(0.0, 0.74, -0.12);
     float caged = step(0.3, body.z);
@@ -213,6 +234,7 @@ const hems: Partial<Record<Walker, string>> = {
   healer: 'p += up * body.z * step(legs.x + legs.y, 0.7) * (at.y - dot(p, up));',
   huntsman: longCoat,
   apothecary: longCoat,
+  harpooner: longCoat,
 };
 
 const cane = (side: number): string => `
@@ -322,8 +344,54 @@ vec3 pose(vec3 at, inout vec3 n) {
 }
 `;
 
+interface Flight {
+  heart: Point;
+  yaw: Pair;
+  roll: Pair;
+  pitch: Pair;
+  hubs: readonly Point[];
+  blade: number;
+  cloth: Pair;
+}
+
+const flights: Record<Exclude<Flyer, 'glider'>, Flight> = {
+  balloon: { heart: [0, 1.4, 0], yaw: [0.4, 0.5], roll: [0.09, 1.3], pitch: [0.05, 1.1], hubs: [], blade: 0, cloth: [9, 0] },
+  commodore: { heart: [0, 1.5, 0], yaw: [0.05, 0.4], roll: [0.045, 0.8], pitch: [0.035, 0.6], hubs: PROPELLERS, blade: BLADE, cloth: [0.7, 0.03] },
+};
+
+const WHIRL = 12;
+
+const floating = ({ heart, yaw, roll, pitch, hubs, blade, cloth }: Flight): string => `
+attribute vec2 stride;
+attribute vec4 jolt;
+
+void turnBy(inout vec2 p, inout vec2 n, float angle) {
+  mat2 turn = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+  p = turn * p;
+  n = turn * n;
+}
+
+void whirl(inout vec3 p, inout vec3 n, vec3 hub, float angle) {
+  vec3 q = p - hub;
+  if (abs(q.z) > 0.05 || length(q.xy) > ${real(blade)}) return;
+  turnBy(q.xy, n.xy, angle);
+  p = q + hub;
+}
+
+vec3 pose(vec3 at, inout vec3 n) {
+  float beat = jolt.w;
+  ${hubs.map((hub, i) => `whirl(at, n, ${vec(hub)}, ${i % 2 ? '-' : ''}${WHIRL}.0 * beat);`).join('\n  ')}
+  at.y += smoothstep(${real(cloth[0])}, ${real(cloth[0] + 0.7)}, abs(at.x)) * sin(beat * 3.0 + at.z * 5.0) * ${real(cloth[1])};
+  vec3 p = at - ${vec(heart)};
+  turnBy(p.xy, n.xy, ${real(roll[0])} * sin(beat * ${real(roll[1])}) + 0.04 * jolt.x);
+  turnBy(p.yz, n.yz, ${real(pitch[0])} * sin(beat * ${real(pitch[1])} + 1.0));
+  turnBy(p.xz, n.xz, ${real(yaw[0])} * sin(beat * ${real(yaw[1])}));
+  return p + ${vec(heart)};
+}
+`;
+
 function motion(kind: EnemyKind, sculpted: boolean): string {
-  if (kind === 'glider') return gliding;
+  if (isFlyer(kind)) return kind === 'glider' ? gliding : floating(flights[kind]);
   const rig = (sculpted && rigs[kind].sculpted) || rigs[kind].built;
   const quadruped = rig.legs.length > 2;
   const footing = quadruped ? '#define HOLD(i) (HIP[i].z - CENTER.z)' : '#define HOLD(i) 0.0';

@@ -19,9 +19,11 @@
 
 ## Livraison 3 : récif, volcan et ciel d'orage
 
-- [ ] Tâche 7 : récif
-- [ ] Tâche 8 : volcan
-- [ ] Tâche 9 : ciel d'orage
+- [x] Tâche 7 : récif
+- [x] Tâche 8 : volcan
+- [x] Tâche 9 : ciel d'orage
+- [x] Marais revu après l'essai : peu de cases, ennemis qui sortent de l'eau, fiole lancée à coup sûr
+- [x] Combos de contrôle adoucis : résistance de 5 secondes, Enragés à partir de la difficulté 10
 - [ ] Point de contrôle : un boss de chaque biome battu sur iPhone
 
 ## Retours du joueur sur les écrans (25 décembre)

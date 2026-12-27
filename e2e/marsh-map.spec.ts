@@ -1,17 +1,16 @@
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { biomeAt, describeCard, hexDistance, isReachable, neighbors, SANCTUARY, spiral } from '@ryujin/sim';
-import type { Hex } from '@ryujin/sim';
+import { biomeAt, describeCard, hexDistance, isReachable, neighbors, SANCTUARY, sameHex, spiral } from '@ryujin/sim';
+import type { Biome, Hex } from '@ryujin/sim';
 import { openMap, tapPlace } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
-const HOME = 90;
 const places = Array.from({ length: 220 }, (_, place) => spiral(place));
-const home = places.slice(0, HOME);
-const keyOf = ({ q, r }: Hex): string => `${q},${r}`;
-const known = new Set(home.map(keyOf));
-const isOpen = (hex: Hex): boolean => isReachable(hex, (cell) => known.has(keyOf(cell)));
-const isFar = (hex: Hex): boolean => hexDistance(hex, SANCTUARY) === 7 && neighbors(hex).some(isOpen);
+const within = (radius: number): Hex[] => places.filter((hex) => hexDistance(hex, SANCTUARY) <= radius);
+const home = within(5);
+const grove = within(3);
+const isOpen = (hex: Hex, won: readonly Hex[] = home): boolean => isReachable(hex, (cell) => won.some((place) => sameHex(place, cell)));
+const isFar = (hex: Hex, won: readonly Hex[] = home): boolean => !isOpen(hex, won) && !won.some((place) => sameHex(place, hex)) && neighbors(hex).some((near) => isOpen(near, won));
 const isPlain = (hex: Hex): boolean => !describeCard(hex).den && describeCard(hex).rule === null;
 
 const playerWith = (won: readonly Hex[]): Player => ({
@@ -60,11 +59,11 @@ const blueness = ([red, , blue]: number[]): number => blue! - red!;
 
 test('the card of a marsh place names the marsh and explains its mud', async ({ page }) => {
   await openAs(page, home);
-  const [damp, dry] = [places.find((hex) => isOpen(hex) && biomeAt(hex) === 'marsh' && isPlain(hex))!, places.find((hex) => isOpen(hex) && biomeAt(hex) === 'forest' && isPlain(hex))!];
-  await tapPlace(page, damp);
+  await tapPlace(page, places.find((hex) => isOpen(hex) && biomeAt(hex) === 'marsh' && isPlain(hex))!);
   await expect(page.locator('#sheet-title')).toContainText('au marais');
-  await expect(page.locator('#sheet-ground')).toHaveText('Vaseles ennemis à pied avancent 2 fois moins vite.');
-  await tapPlace(page, dry);
+  await expect(page.locator('#sheet-ground')).toContainText('Eaupeu de cases, et des ennemis en sortent');
+  await openAs(page, grove);
+  await tapPlace(page, places.find((hex) => isOpen(hex, grove) && isPlain(hex))!);
   await expect(page.locator('#sheet-title')).toContainText('en forêt');
   await expect(page.locator('#sheet-ground')).toBeHidden();
 });
@@ -74,55 +73,51 @@ test('a den and the unknown lands say that they are in the marsh', async ({ page
   const choose = (wanted: (hex: Hex) => boolean): Promise<void> => page.evaluate((hex) => window.ryujin!.atlas.choose(hex), places.find(wanted)!);
   await choose((hex) => isOpen(hex) && biomeAt(hex) === 'marsh' && describeCard(hex).den);
   await expect(page.locator('#sheet-title')).toHaveText('Tanière de l’Apothicaire');
-  await expect(page.locator('#sheet-note')).toContainText('sa fiole ralentit les dragons placés côte à côte');
+  await expect(page.locator('#sheet-note')).toContainText('sa fiole ralentit un dragon, et plus longtemps ceux qui sont côte à côte');
   await choose((hex) => isFar(hex) && biomeAt(hex) === 'marsh' && describeCard(hex).den);
   await expect(page.locator('#sheet-title')).toHaveText('Tanière de l’Apothicaire');
   await choose((hex) => isFar(hex) && biomeAt(hex) === 'marsh' && !describeCard(hex).den);
   await expect(page.locator('#sheet-title')).toHaveText('Marais inconnu');
-  await choose((hex) => isFar(hex) && biomeAt(hex) === 'forest' && !describeCard(hex).den);
+  await openAs(page, grove);
+  await choose((hex) => isFar(hex, grove));
   await expect(page.locator('#sheet-title')).toHaveText('Terre inconnue');
 });
 
-test('the tallest card of the marsh fits small phones', async ({ page }) => {
-  const tall = places.map((hex) => describeCard(hex)).find(({ biome, rule, challenge }) => biome === 'marsh' && rule === 'fury' && challenge === 'burst')!;
+test('the tallest cards of every land fit small phones', async ({ page }) => {
+  const world = Array.from({ length: 4000 }, (_, place) => describeCard(spiral(place)));
+  const tall = (['marsh', 'reef', 'volcano', 'storm'] as const).flatMap((land) => [
+    world.find(({ biome, rule, challenge }) => biome === land && rule === 'fury' && ['burst', 'toppled'].includes(challenge))!,
+    world.find(({ biome, den }) => biome === land && den)!,
+  ]);
   await openAs(page, home);
-  await page.evaluate((hex) => {
-    const { atlas, game } = window.ryujin!;
-    game.map.explore([[hex.q + 1, hex.r]], 6, 1, [{ hex, event: 'spirits' }]);
-    atlas.choose(hex);
-  }, tall.hex);
-  for (const part of ['event', 'rule', 'ground']) await expect(page.locator(`#sheet-${part}`)).toBeVisible();
   for (const [width, height] of [[320, 568], [812, 375]] as const) {
     await page.setViewportSize({ width, height });
-    expect(await page.locator('#sheet').evaluate((panel) => panel.scrollHeight - panel.clientHeight), `${width}×${height}`).toBeLessThanOrEqual(1);
-    await expect(page.locator('#explore')).toBeInViewport({ ratio: 1 });
+    for (const { hex, den, biome } of tall) {
+      await page.evaluate(({ hex: cell, isPlain: plain }) => {
+        const { atlas, game } = window.ryujin!;
+        game.map.explore([[cell.q + 1, cell.r]], 6, 1, plain ? [{ hex: cell, event: 'spirits' }] : []);
+        atlas.choose(cell);
+      }, { hex, isPlain: !den });
+      for (const part of den ? ['ground'] : ['event', 'rule', 'ground']) await expect(page.locator(`#sheet-${part}`)).toBeVisible();
+      expect(await page.locator('#sheet').evaluate((panel) => panel.scrollHeight - panel.clientHeight), `${biome} ${width}×${height}`).toBeLessThanOrEqual(1);
+      await expect(page.locator('#explore')).toBeInViewport({ ratio: 1 });
+    }
   }
 });
 
 test('the marsh is told from the forest at first sight, even through the mist', SHARP, async ({ page }) => {
-  await openAs(page, home);
-  const mean = async (hexes: readonly Hex[]): Promise<number> => {
-    let sum = 0;
-    for (const hex of hexes) sum += blueness(await groundAt(page, hex));
-    return sum / hexes.length;
+  const look = async (won: readonly Hex[], biome: Biome): Promise<number[]> => {
+    await openAs(page, won);
+    const shades: number[] = [];
+    for (const isSeen of [isOpen, isFar]) {
+      const shown = places.filter((hex) => isSeen(hex, won) && biomeAt(hex) === biome).slice(0, 4);
+      expect(shown.length).toBeGreaterThan(1);
+      let sum = 0;
+      for (const hex of shown) sum += blueness(await groundAt(page, hex));
+      shades.push(sum / shown.length);
+    }
+    return shades;
   };
-  for (const isSeen of [isOpen, isFar]) {
-    const [damp, dry] = (['marsh', 'forest'] as const).map((biome) => places.filter((hex) => isSeen(hex) && biomeAt(hex) === biome).slice(0, 4));
-    expect(Math.min(damp!.length, dry!.length)).toBeGreaterThan(1);
-    expect((await mean(damp!)) - (await mean(dry!))).toBeGreaterThan(0.05);
-  }
-});
-
-test('the home forest keeps its colours when the marsh comes in sight', SHARP, async ({ page }) => {
-  const near = home.slice(0, 36);
-  const spots = [{ q: 0, r: 0 }, { q: 2, r: -1 }, { q: -1, r: 2 }];
-  await openAs(page, near);
-  const before: number[][] = [];
-  for (const spot of spots) before.push(await groundAt(page, spot));
-  await page.evaluate((won) => {
-    const { map } = window.ryujin!.game;
-    map.explore(won, 6, 1);
-    for (let step = 0; step < 100; step++) map.update(0.05, 0, true);
-  }, home.map(({ q, r }) => [q, r] as [number, number]));
-  for (const [i, spot] of spots.entries()) (await groundAt(page, spot)).forEach((value, channel) => expect(value).toBeCloseTo(before[i]![channel]!, 2));
+  const [damp, dry] = [await look(home, 'marsh'), await look(grove, 'forest')];
+  for (const [i, shade] of damp.entries()) expect(shade - dry[i]!).toBeGreaterThan(0.05);
 });

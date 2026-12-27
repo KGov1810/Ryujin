@@ -1,9 +1,9 @@
-import { biomeRules, describeCard, levelOf, spiral, VIAL } from '@ryujin/sim';
+import { biomeRules, describeCard, FORGE, HARPOON, LAVA, levelOf, LIGHTNING, SHELL, spiral, TICKS_PER_SECOND, TIDE, VIAL } from '@ryujin/sim';
 import type { Biome, Card } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { biomeTexts, challengeTexts, enemyTexts, eventTexts, noticeOf } from '../src/ui/cards.ts';
 
-const cards = Array.from({ length: 700 }, (_, place) => describeCard(spiral(place)));
+const cards = Array.from({ length: 1600 }, (_, place) => describeCard(spiral(place)));
 const biomes = Object.keys(biomeRules) as Biome[];
 const find = (biome: Biome, den: boolean): Card => cards.find((card) => card.biome === biome && card.den === den)!;
 
@@ -18,6 +18,17 @@ describe('the texts of a card', () => {
     const { name, advice } = noticeOf(find('marsh', true));
     expect(name).toBe('Tanière de l’Apothicaire');
     expect(advice).toContain(`Toutes les ${VIAL.every / 20} secondes, sa fiole`);
+    expect((['reef', 'volcano', 'storm'] as const).map((biome) => noticeOf(find(biome, true)).name)).toEqual(['Tanière du Harponneur', 'Tanière du Forgeron', 'Tanière du Commodore']);
+  });
+
+  it('give the real rhythm of every danger', () => {
+    const seconds = (ticks: number): string => `${ticks / TICKS_PER_SECOND} secondes`;
+    expect(biomeTexts.reef.ground!.effect).toContain(`toutes les ${seconds(TIDE.every)}, l’eau monte ${seconds(TIDE.ticks)}`);
+    expect(biomeTexts.volcano.ground!.effect).toContain(`toutes les ${seconds(LAVA.every)}`);
+    expect(biomeTexts.storm.ground!.effect).toContain(`2 fois plus vite pendant ${seconds(LIGHTNING.ticks)}`);
+    expect(biomeTexts.reef.den.advice).toContain(`Toutes les ${seconds(HARPOON.every)}, son harpon`);
+    expect(biomeTexts.volcano.den.advice).toContain(`Toutes les ${seconds(FORGE.every)}, il met une armure`);
+    expect(enemyTexts.plated!.trait).toContain(`après ${SHELL.hits} coups`);
   });
 
   it.each(biomes)('name the boss that really wanders in the %s', (biome) => {
@@ -30,12 +41,15 @@ describe('the texts of a card', () => {
     for (const event of ['rain', 'spirits', 'training'] as const) expect(new Set(biomes.map((biome) => eventTexts[event].effect(biome))).size).toBe(1);
   });
 
-  it('explain the mud exactly where there is some', () => {
-    for (const card of cards) expect(biomeTexts[card.biome].ground?.name, `${card.hex.q},${card.hex.r}`).toBe(levelOf(card).mud ? 'Vase' : undefined);
+  it('explain the ground exactly where it changes the battle', () => {
+    for (const card of cards) {
+      const { mud, shoals, lava, rods } = levelOf(card);
+      expect(biomeTexts[card.biome].ground?.name, `${card.hex.q},${card.hex.r}`).toBe(mud ? 'Eau' : shoals ? 'Marée' : lava ? 'Lave' : rods ? 'Foudre' : undefined);
+    }
   });
 
   it('introduce every enemy that only lives in one biome', () => {
-    const locals = biomes.flatMap((biome) => [...Object.values(biomeRules[biome].locals).flat(), biomeRules[biome].finale[0]!]);
+    const locals = biomes.flatMap((biome) => [...Object.values(biomeRules[biome].locals).flat().filter(({ ambush }) => !ambush), biomeRules[biome].finale[0]!]);
     for (const { enemy } of locals) expect(enemyTexts[enemy], enemy).toBeDefined();
     for (const biome of biomes) expect(challengeTexts[biomeRules[biome].dare]).toMatch(/^[a-z].*[^.]$/);
   });

@@ -7,13 +7,14 @@ import type { Fusions } from './gacha.ts';
 import type { DragonId } from './dragons.ts';
 import { hexDistance, hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex, Point } from './hex.ts';
+import { uptimeOf } from './hazards.ts';
 import { buildableCells } from './levels.ts';
-import type { Level } from './levels.ts';
+import type { Level, WaveGroup } from './levels.ts';
 import { strengthen, teamSize } from './progression.ts';
 import { createRandom } from './random.ts';
 import { powerCostOf, rangeOf } from './reach.ts';
 import type { Recording } from './replay.ts';
-import { CELL_LENGTH, enemyPosition, footingOf, roadCells, routeLength } from './routes.ts';
+import { CELL_LENGTH, enemyPosition, footingOf, progressAt, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
 import type { Souls } from './souls.ts';
 import { HEALTH_UNIT } from './wounds.ts';
@@ -61,21 +62,35 @@ export const scattered: Strategy = (level, seed, team = starterIds) => {
   });
 };
 
-function routeShares(level: Level): [Route, number][] {
-  const count = (flies: boolean): number => level.waves.flatMap((wave) => wave.groups).filter(({ enemy }) => Boolean(enemies[enemy].flies) === flies).reduce((sum, { count: size }) => sum + size, 0);
-  const walkers = count(false);
-  const shares: [Route, number][] = level.detour ? [['path', walkers], ['detour', walkers], ['air', 2 * count(true)]] : [['path', walkers], ['air', count(true)]];
-  return shares.filter(([, share]) => share > 0);
+interface Share {
+  route: Route;
+  weight: number;
+  from: number;
 }
 
-function milestones(level: Level, route: Route): Point[] {
-  return Array.from({ length: Math.trunc(routeLength(level, route) / CELL_LENGTH) + 1 }, (_, i) => i * CELL_LENGTH).flatMap((at) => Array<Point>(100 / footingOf(level, at, route)).fill(enemyPosition(level, at, route)));
+function routeShares(level: Level): Share[] {
+  const count = (suits: (group: WaveGroup) => boolean): number => level.waves.flatMap((wave) => wave.groups).filter(suits).reduce((sum, { count: size }) => sum + size, 0);
+  const flies = ({ enemy }: WaveGroup): boolean => Boolean(enemies[enemy].flies);
+  const [walkers, fliers, hidden] = [count((group) => !flies(group) && !group.ambush), count(flies), count((group) => Boolean(group.ambush))];
+  const entrances = level.detour ? 2 : 1;
+  const shares: Share[] = [
+    { route: 'path', weight: walkers, from: 0 },
+    ...(level.detour ? [{ route: 'detour' as const, weight: walkers, from: 0 }] : []),
+    { route: 'air', weight: entrances * fliers, from: 0 },
+    { route: 'path', weight: entrances * hidden, from: level.spring ? progressAt(level, 'path', level.spring)! : 0 },
+  ];
+  return shares.filter(({ weight }) => weight > 0);
+}
+
+function milestones(level: Level, { route, from }: Share): Point[] {
+  return Array.from({ length: Math.trunc((routeLength(level, route) - from) / CELL_LENGTH) + 1 }, (_, i) => from + i * CELL_LENGTH).flatMap((at) => Array<Point>(100 / footingOf(level, at, route)).fill(enemyPosition(level, at, route)));
 }
 
 export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
   const origin = toPlane(hex);
   const reach = squaredReach(rangeOf({ level, souls: {} }, dragon, hex));
-  return routeShares(level).reduce((sum, [route, share]) => sum + share * milestones(level, route).filter((point) => squaredDistance(origin, point) <= reach).length, 0);
+  const covered = routeShares(level).reduce((sum, share) => sum + share.weight * milestones(level, share).filter((point) => squaredDistance(origin, point) <= reach).length, 0);
+  return Math.trunc((covered * uptimeOf(level, hex)) / 100);
 }
 
 function coverFrom(level: Level, friends: Plan, hex: Hex): number {
@@ -110,9 +125,11 @@ function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isG
 
 export const casual: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, (cells) => Math.ceil(cells / 2));
 
-export const skilled: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, () => GOOD_CELLS);
+const bestOf = (cells: number): number => Math.min(GOOD_CELLS, cells);
 
-export const spread: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, () => GOOD_CELLS, (plan, hex) => plan.every((friend) => hexDistance(friend.hex, hex) > 1));
+export const skilled: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, bestOf);
+
+export const spread: Strategy = (level, seed, team = starterIds) => choosePlaces(level, seed, team, bestOf, (plan, hex) => plan.every((friend) => hexDistance(friend.hex, hex) > 1));
 
 export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
   const plan: Plan = [];
@@ -140,6 +157,13 @@ function freeHeld(battle: Battle): Command[] {
   return held ? [{ type: 'free', dragon: held.id }] : [];
 }
 
+function comeBack(battle: Battle, plan: Plan, waiting: Plan): void {
+  for (const { dragon, since } of battle.returned) {
+    const place = plan.find((planned) => planned.dragon === dragon);
+    if (place && battle.tick - since === REACTION) waiting.unshift(place);
+  }
+}
+
 function moveFirst(battle: Battle, waiting: Plan): Command[] {
   const [first] = battle.dragons;
   if (!first) return [];
@@ -162,6 +186,7 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
   const recording: Recording = [];
   const waiting = [...plan];
   while (battle.status === 'running' && battle.tick < MAX_TICKS) {
+    comeBack(battle, plan, waiting);
     const next = waiting.findIndex(({ dragon, hex }) => canPlace(battle, dragon, hex) === 'ok');
     let commands = frees ? freeHeld(battle) : [];
     if (commands.length === 0 && next >= 0) commands = [{ type: 'place', ...waiting.splice(next, 1)[0]! }];

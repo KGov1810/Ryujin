@@ -1,6 +1,6 @@
 # Étape 5 : les événements et les biomes
 
-Version du 26 décembre 2026. Voir aussi le [document de conception](design.md).
+Version du 26 décembre 2026, soir. Voir aussi le [document de conception](design.md).
 
 Chaque jour, deux cartes de ta carte du monde donnent plus que d’habitude. Puis le monde change de visage : après la forêt viennent le marais, le récif, le volcan et le ciel d’orage, chacun avec son terrain, son ennemi et son boss.
 
@@ -18,6 +18,14 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 2. **Une progression un peu plus rapide.** Pour un joueur simulé à 6 cartes par jour, le premier mois passe de 51 à 59 invocations, et le niveau 60 arrive deux jours plus tôt.
 3. **Une nouveauté de terrain, un ennemi et un boss par biome**, dans le tableau plus bas.
 4. **La forêt seule jusqu’à la difficulté 5.** Plus loin, le monde est découpé en régions d’environ 40 cartes. Les cartes gagnées restent gagnées. Certaines cartes pas encore jouées changeront.
+
+## Changé le 26 décembre, après ton essai du marais
+
+1. **Le marais se jouait comme la forêt.** Il a maintenant 12 à 15 cases en îlots, et des ennemis sortent de l’eau au milieu du chemin.
+2. **La lave a un revers.** Quand elle passe, les dragons posés au bord du chemin arrêtent d’attaquer.
+3. **L’Apothicaire était trop facile et ne lançait pas toujours sa fiole.** Il la lance désormais à coup sûr, 4 secondes après son arrivée. Chaque nouveau boss utilise lui aussi son pouvoir à coup sûr.
+4. **Tous les boss s’essaient à l’entraînement**, avec le choix « Boss ».
+5. **Enchaîner Séisme, Déluge et Rempart rendait le jeu trop facile.** Un ennemi arrêté ou ralenti par un pouvoir résiste ensuite 5 secondes à ces effets. Les boss sont 2 fois moins ralentis. À partir de la difficulté 10, les Enragés n’y sont pas sensibles du tout.
 
 ## Les événements
 
@@ -41,9 +49,9 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 
 | Biome | Terrain | Ennemi | Boss |
 | --- | --- | --- | --- |
-| Marais | La vase ralentit les ennemis à pied | Éclate en 4 nuées quand il meurt | Sa fiole ralentit les dragons placés côte à côte |
+| Marais | Peu de cases où poser, et des ennemis sortent de l’eau au milieu du chemin. La vase ralentit les ennemis à pied | Éclate en 4 nuées quand il meurt | Sa fiole ralentit les dragons, plus longtemps ceux qui sont côte à côte |
 | Récif | La marée inonde des cases pendant 5 s : leurs dragons s’arrêtent d’attaquer | Passe sous l’eau, intouchable un instant | Renvoie un dragon dans ta main, à reposer gratuitement |
-| Volcan | La lave coule sur le chemin et brûle les ennemis | Une armure qui casse après plusieurs coups | Donne une armure aux ennemis proches |
+| Volcan | La lave coule sur le chemin et brûle les ennemis, mais arrête les dragons posés au bord | Une armure qui casse après plusieurs coups | Donne une armure aux ennemis proches |
 | Ciel d’orage | Une case foudroyée rend son dragon 2 fois plus rapide un instant | Un ballon qui largue des soldats | Il vole : ni Ishigaki ni les ronces ne l’arrêtent |
 
 ## Ce que ton ami peut préparer
@@ -53,13 +61,16 @@ Rien n’attend après lui : je livre une version simple, qu’il remplace quand
 1. Les symboles des 4 événements.
 2. Pour chaque biome, le marais en premier : le décor, les tours de la carte et le boss.
 
-| Marais | Fichier dans `packages/client/src/scene` |
-| --- | --- |
-| Décor du combat, eau et vase | `marsh.ts` |
-| Couleurs sur la carte du monde | `marsh-dusk.ts` |
-| L’Apothicaire | `apothecary.ts` |
-| Le Porte-cage | `cager.ts` |
-| La fiole et ses flaques | `vials.ts` |
+Tous ces fichiers sont dans `packages/client/src/scene`.
+
+| Biome | Décor du combat | Couleurs sur la carte | Boss | Ennemi | Ce qui bouge |
+| --- | --- | --- | --- | --- | --- |
+| Marais | `marsh.ts` | `marsh-dusk.ts` | `apothecary.ts` | `cager.ts` | `vials.ts` (fiole), `surge.ts` (remous) |
+| Récif | `reef.ts`, `corals.ts` | `reef-dusk.ts` | `harpooner.ts` | `diver.ts` | `tide.ts` (marée), `harpoons.ts`, `wakes.ts` (sillages) |
+| Volcan | `volcano.ts` | `volcano-dusk.ts` | `smith.ts` | `plated.ts` | `lava-flow.ts` (lave), `forge.ts`, `shells.ts` (armures) |
+| Ciel d’orage | `storm.ts`, `clouds.ts` | `storm-dusk.ts` | `commodore.ts` | `balloon.ts` | `lightning.ts` (foudre), `drops.ts` (largages) |
+
+Pour l’Enragé, présent dans tous les biomes : `berserker.ts`. Le signe « il résiste » est dans `defiance.ts`.
 
 ## Choix techniques
 

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { biomeRules, describeCard, drawEvents, effortOf, eventIds, hasBoss, hexDistance, hexKey, isEventId, isSoulFound, levelOf, ODDS_UNIT, recordPlan, rewardFor, SANCTUARY, skilled, soulChanceOf, spiral, teamSize, trainingLevel, usualCompany } from '../src/index.ts';
-import type { Card, DailyEvent, Hex } from '../src/index.ts';
+import type { Biome, Card, DailyEvent, EnemyKind, Hex } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
+const bosses: Record<Biome, EnemyKind> = { forest: 'huntsman', marsh: 'apothecary', reef: 'harpooner', volcano: 'smith', storm: 'commodore' };
 const places = Array.from({ length: 3 * 40 * 41 }, (_, i) => spiral(i));
 const plains = places.map((hex) => describeCard(hex)).filter(({ den }) => !den);
 const wanderers = plains.filter(({ difficulty }) => difficulty >= 6).map(({ hex }) => describeCard(hex, 'wanderer'));
@@ -77,8 +78,8 @@ describe('the wandering boss', () => {
   it('ends the battle like a den, on another level than the plain card', () => {
     for (const card of wanderers.slice(0, 200)) {
       const [level, plain] = [levelOf(card), levelOf(describeCard(card.hex))];
-      const bosses = level.waves.map(({ groups }) => groups.some(({ enemy }) => enemy === (card.biome === 'marsh' ? 'apothecary' : 'huntsman')));
-      expect(bosses).toEqual(level.waves.map((_, i) => i === level.waves.length - 1));
+      const arrivals = level.waves.map(({ groups }) => groups.some(({ enemy }) => enemy === bosses[card.biome]));
+      expect(arrivals).toEqual(level.waves.map((_, i) => i === level.waves.length - 1));
       expect(level.waves).toHaveLength(plain.waves.length);
       expect(level.rule).toBeUndefined();
       expect(level.id).toBe(`${plain.id}:wanderer`);
@@ -139,7 +140,7 @@ describe('the rewards of an event', () => {
 });
 
 describe('the balance of the wandering boss', () => {
-  const rings = Array.from({ length: 35 }, (_, i) => wanderers.filter(({ biome, difficulty }) => biome === 'forest' && difficulty === 6 + i));
+  const rings = Array.from({ length: 35 }, (_, i) => wanderers.filter(({ biome, difficulty }) => biome === 'forest' && difficulty === 6 + i)).filter((ring) => ring.length > 0);
   const games = 10 * rings.length;
   const winRate = (frees: boolean): number => {
     let wins = 0;

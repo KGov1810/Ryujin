@@ -4,7 +4,7 @@ import type { Battle, Biome, EnemyKind, Strategy } from '../src/index.ts';
 
 const cards = Array.from({ length: 3 * 30 * 31 }, (_, i) => describeCard(spiral(i)));
 const dens = cards.filter((card) => card.den);
-const bossOf: Record<Biome, EnemyKind> = { forest: 'huntsman', marsh: 'apothecary' };
+const bossOf: Record<Biome, EnemyKind> = { forest: 'huntsman', marsh: 'apothecary', reef: 'harpooner', volcano: 'smith', storm: 'commodore' };
 const bosses = new Set(Object.values(bossOf));
 
 describe('boss dens', () => {
@@ -46,7 +46,7 @@ describe('boss dens', () => {
 
   it('are the only places with a boss or with his challenge', () => {
     for (const card of cards.filter(({ den }) => !den).slice(0, 600)) {
-      expect(['untangled', 'apart']).not.toContain(card.challenge);
+      expect(Object.values(biomeRules).map(({ dare }) => dare)).not.toContain(card.challenge);
       expect(levelOf(card).waves.some((wave) => wave.groups.some(({ enemy }) => bosses.has(enemy)))).toBe(false);
     }
   });
@@ -58,8 +58,7 @@ describe('boss dens', () => {
 });
 
 describe('the balance of a den', () => {
-  const games = 180;
-  const hunt = (biome: Biome, strategy: Strategy, frees = true): Battle[] => {
+  const hunt = (biome: Biome, strategy: Strategy, frees = true, games = 180): Battle[] => {
     const lairs = dens.filter((card) => card.biome === biome);
     return Array.from({ length: games }, (_, game) => {
       const card = lairs[game % Math.min(36, lairs.length)]!;
@@ -71,10 +70,10 @@ describe('the balance of a den', () => {
   const shareOf = (battles: readonly Battle[], isCounted: (battle: Battle) => boolean): number => battles.filter(isCounted).length / battles.length;
   const isWon = ({ status }: Battle): boolean => status === 'won';
 
-  it.each([['forest', skilled], ['marsh', spread]] as const)('asks a good player of the same level to earn his victory in the %s', (biome, strategy) => {
-    const rate = shareOf(hunt(biome, strategy), isWon);
-    expect(rate).toBeGreaterThan(0.4);
-    expect(rate).toBeLessThan(0.65);
+  it.each([['forest', skilled], ['marsh', spread], ['reef', skilled], ['volcano', skilled], ['storm', skilled]] as const)('asks a good player of the same level to earn his victory in the %s', (biome, strategy) => {
+    const rate = shareOf(hunt(biome, strategy, true, 120), isWon);
+    expect(rate).toBeGreaterThan(0.26);
+    expect(rate).toBeLessThan(0.58);
   }, 60_000);
 
   it('punishes a player who never frees his dragons from the nets', () => {

@@ -1,12 +1,14 @@
+import { forgeShells, hurlHarpoons, throwNets, throwVials } from './bosses.ts';
 import { dragonIds, dragons, starterIds } from './dragons.ts';
 import type { Burn, DragonDefinition, DragonId, Touch } from './dragons.ts';
 import { enemies, NET, VIAL } from './enemies.ts';
-import type { EnemyKind, Vial } from './enemies.ts';
+import type { EnemyKind } from './enemies.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
 import { definitionOf } from './fusions.ts';
 import type { Fusions } from './gacha.ts';
 import { bury, raiseFallen, tendGhosts } from './ghosts.ts';
 import type { Fallen, Ghost } from './ghosts.ts';
+import { isHalted, isMolten, isStruck, LAVA } from './hazards.ts';
 import { hexKey, sameHex, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex, Point } from './hex.ts';
 import { buildableCells } from './levels.ts';
@@ -16,13 +18,13 @@ import { createRandom } from './random.ts';
 import { powerCostOf, powerRangeOf, rangeOf } from './reach.ts';
 import { landRocks, throwRocks } from './rocks.ts';
 import type { Rock, Volley } from './rocks.ts';
-import { enemyPosition, footingOf, progressAt, roadCells, routeLengths } from './routes.ts';
+import { CELL_LENGTH, enemyPosition, footingOf, progressAt, roadCells, routeLengths, stepAt } from './routes.ts';
 import type { Route } from './routes.ts';
-import { densestGroup, isWalking, livingEnemies, selectTargets } from './targets.ts';
+import { densestGroup, isDiving, isWalking, livingEnemies, selectTargets } from './targets.ts';
 import type { Candidate } from './targets.ts';
 import { soulOf } from './souls.ts';
 import type { SoulEffects, Souls } from './souls.ts';
-import { hurt, isDoomed, wound } from './wounds.ts';
+import { brace, hurt, isDoomed, overpower, wound } from './wounds.ts';
 import { coverRoad, grow, isInside, raiseWall, tendZones } from './zones.ts';
 import type { Zone } from './zones.ts';
 
@@ -36,6 +38,7 @@ const SPAWN_JITTER = 5;
 export const PACE = 100;
 const BROOD_GAP = 220;
 const STOP_BEFORE = 450;
+const STEADY_BURN = 4;
 
 export type Ranks = Partial<Record<DragonId, number>>;
 
@@ -74,6 +77,10 @@ export interface Enemy {
   poisonStacks: number;
   poisonedBy: DragonId | null;
   stunTicks: number;
+  braced: number;
+  barred: boolean;
+  shell: number;
+  dropped: number;
   heldBy: DragonId | null;
   born: number;
 }
@@ -101,6 +108,9 @@ export type BattleEvent =
   | { type: 'net'; dragon: DragonId; from: Point }
   | { type: 'free'; dragon: DragonId }
   | { type: 'vial'; dragons: DragonId[]; from: Point; at: Point }
+  | { type: 'harpoon'; dragon: DragonId; from: Point; hex: Hex }
+  | { type: 'forge'; enemies: number[]; from: Point }
+  | { type: 'drop'; enemy: number; from: Point }
   | { type: 'end'; status: BattleStatus };
 
 interface Spawn {
@@ -109,6 +119,12 @@ interface Spawn {
   kind: EnemyKind;
   route: Route;
   health: number;
+  progress: number;
+}
+
+export interface Returned {
+  dragon: DragonId;
+  since: number;
 }
 
 export interface BattleStats {
@@ -120,6 +136,8 @@ export interface BattleStats {
   freed: number;
   longestHold: number;
   widestVial: number;
+  longestAway: number;
+  widestForge: number;
   leaks: Record<EnemyKind, number>;
   dealt: Partial<Record<DragonId, number>>;
   spared: Partial<Record<DragonId, number>>;
@@ -137,6 +155,7 @@ export interface Battle {
   status: BattleStatus;
   enemies: Enemy[];
   dragons: PlacedDragon[];
+  returned: Returned[];
   zones: Zone[];
   ghosts: Ghost[];
   volleys: Volley[];
@@ -164,6 +183,7 @@ const countEnemies = (): Record<EnemyKind, number> => Object.fromEntries(Object.
 function scheduleSpawns(level: Level, seed: number): Spawn[] {
   const random = createRandom(seed);
   const spawns: Spawn[] = [];
+  const surge = level.spring ? progressAt(level, 'path', level.spring)! : 0;
   let start = 0;
   let walkers = 0;
   level.waves.forEach((wave, index) => {
@@ -173,8 +193,8 @@ function scheduleSpawns(level: Level, seed: number): Spawn[] {
       for (let i = 0; i < group.count; i++) {
         const tick = start + i * group.every + random.below(SPAWN_JITTER);
         const health = enemies[group.enemy].health * (wave.health ?? 100);
-        const route: Route = enemies[group.enemy].flies ? 'air' : level.detour && walkers++ % 2 === 1 ? 'detour' : 'path';
-        spawns.push({ tick, wave: index + 1, kind: group.enemy, route, health });
+        const route: Route = enemies[group.enemy].flies ? 'air' : !group.ambush && level.detour && walkers++ % 2 === 1 ? 'detour' : 'path';
+        spawns.push({ tick, wave: index + 1, kind: group.enemy, route, health, progress: group.ambush ? surge : 0 });
         end = Math.max(end, tick);
       }
     }
@@ -202,6 +222,7 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     status: 'running',
     enemies: [],
     dragons: [],
+    returned: [],
     zones: [],
     ghosts: [],
     volleys: [],
@@ -215,7 +236,7 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
     spawned: 0,
     hatched: 0,
     ahead: 0,
-    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, widestVial: 0, leaks: countEnemies(), dealt: {}, spared: {} },
+    stats: { placed: [], retreats: 0, powers: 0, widestPower: 0, calls: 0, freed: 0, longestHold: 0, widestVial: 0, longestAway: 0, widestForge: 0, leaks: countEnemies(), dealt: {}, spared: {} },
     buildable: new Set(buildableCells(level).map(hexKey)),
     road: new Set(roadCells(level).map(hexKey)),
     guards: team.filter((id) => dragons[id].holds),
@@ -225,11 +246,15 @@ export function createBattle(level: Level, seed: number, ranks: Ranks = starterR
   };
 }
 
+export function costOf({ returned }: Battle, dragon: DragonId): number {
+  return returned.some((sent) => sent.dragon === dragon) ? 0 : dragons[dragon].cost;
+}
+
 export function canPlace(battle: Battle, dragon: DragonId, hex: Hex): PlacementCheck {
   if (battle.dragons.some((d) => d.id === dragon)) return 'placed';
   const ground = dragons[dragon].holds ? battle.road : battle.buildable;
   if (battle.ranks[dragon] === undefined || !ground.has(hexKey(hex)) || battle.dragons.some((d) => sameHex(d.hex, hex))) return 'blocked';
-  return battle.energy < dragons[dragon].cost ? 'energy' : 'ok';
+  return battle.energy < costOf(battle, dragon) ? 'energy' : 'ok';
 }
 
 export function refundOf(dragon: DragonId): number {
@@ -269,7 +294,8 @@ export function canCall(battle: Battle): boolean {
 
 function place(battle: Battle, dragon: DragonId, hex: Hex): void {
   if (canPlace(battle, dragon, hex) !== 'ok') return;
-  battle.energy -= dragons[dragon].cost;
+  battle.energy -= costOf(battle, dragon);
+  battle.returned = battle.returned.filter((sent) => sent.dragon !== dragon);
   battle.dragons.push({ id: dragon, hex, cooldown: FIRST_ATTACK_DELAY * PACE, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 });
   if (!battle.stats.placed.includes(dragon)) battle.stats.placed.push(dragon);
   battle.fingerprint = mix(mix(battle.fingerprint, hex.q), hex.r);
@@ -291,7 +317,7 @@ function bolts(battle: Battle, targets: readonly Candidate[], count: number): Ca
 
 function gather(battle: Battle, targets: readonly Candidate[]): void {
   const routes = routeLengths(battle.level);
-  const movable = targets.filter(({ enemy }) => !enemies[enemy.kind].steady);
+  const movable = targets.filter(({ enemy }) => !enemies[enemy.kind].steady && !enemies[enemy.kind].dauntless);
   if (movable.length === 0) return;
   const shareOf = ({ enemy }: Candidate): number => Math.trunc((enemy.progress * 1000) / routes[enemy.route].length);
   const meeting = Math.trunc(movable.reduce((sum, target) => sum + shareOf(target), 0) / movable.length);
@@ -318,7 +344,7 @@ function unleash(battle: Battle, dragon: DragonId, events: BattleEvent[]): void 
   battle.stats.powers += 1;
   battle.stats.widestPower = Math.max(battle.stats.widestPower, targets.length);
   battle.recharge[dragon] = power.recharge;
-  for (const { enemy } of targets) wound(battle, placed, enemy, power);
+  for (const { enemy } of targets) overpower(battle, placed, enemy, power);
   if (power.wall) raiseWall(battle, placed, power.wall);
   if (power.thorns) coverRoad(battle, placed, power.thorns);
   if (power.haste) battle.haste = { ...power.haste };
@@ -377,6 +403,10 @@ function arrive(battle: Battle, id: number, { kind, route, health }: Pick<Spawn,
     poisonStacks: 0,
     poisonedBy: null,
     stunTicks: 0,
+    braced: 0,
+    barred: false,
+    shell: enemies[kind].shell?.hits ?? 0,
+    dropped: 0,
     heldBy: null,
     born: battle.tick,
   };
@@ -390,7 +420,7 @@ function spawnDue(battle: Battle, events: BattleEvent[]): void {
       events.push({ type: 'wave', wave: next.wave });
     }
     battle.spawned += 1;
-    battle.enemies.push(arrive(battle, battle.spawned, next, 0));
+    battle.enemies.push(arrive(battle, battle.spawned, next, next.progress));
     next = battle.spawns[battle.spawned];
   }
 }
@@ -412,7 +442,7 @@ function barriersOf(battle: Battle): Barrier[] {
   for (const enemy of battle.enemies) {
     if (!enemy.heldBy) continue;
     const barrier = barriers.find(({ dragon }) => dragon === enemy.heldBy);
-    if (barrier && enemy.health > 0 && enemy.progress >= stopAt(battle, enemy, barrier)) barrier.room -= weightOf(enemy);
+    if (barrier && enemy.health > 0 && enemy.progress >= stopAt(battle, enemy, barrier) && !isDiving(enemy, battle.tick)) barrier.room -= weightOf(enemy);
     else enemy.heldBy = null;
   }
   return barriers;
@@ -423,20 +453,27 @@ function stopAt(battle: Battle, enemy: Enemy, { hex }: Barrier): number {
   return progress === null ? Infinity : progress - STOP_BEFORE;
 }
 
+function wallAt(battle: Battle, enemy: Enemy, walls: readonly Zone[]): Zone | undefined {
+  const { flies, steady, dauntless } = enemies[enemy.kind];
+  if (walls.length === 0 || flies || steady || dauntless || isDiving(enemy, battle.tick)) return undefined;
+  const at = enemyPosition(battle.level, enemy.progress, enemy.route);
+  return walls.find((wall) => isInside(wall, at));
+}
+
 function isStopped(battle: Battle, enemy: Enemy, walls: readonly Zone[]): boolean {
   if (enemy.stunTicks > 0 || enemy.heldBy) return true;
-  const { flies, steady } = enemies[enemy.kind];
-  if (walls.length === 0 || flies || steady) return false;
-  const at = enemyPosition(battle.level, enemy.progress, enemy.route);
-  return walls.some((wall) => isInside(wall, at));
+  const wall = wallAt(battle, enemy, walls);
+  enemy.barred = wall !== undefined && (enemy.barred || enemy.braced === 0);
+  if (wall && enemy.barred && enemy.braced === 0) brace(enemy, wall.left);
+  return enemy.barred;
 }
 
 function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly Barrier[]): void {
-  const { speed: base, steady } = enemies[enemy.kind];
+  const { speed: base, steady, dauntless } = enemies[enemy.kind];
   const from = enemy.progress;
   const speed = Math.trunc((base * pace * footingOf(battle.level, from, enemy.route)) / 10_000);
   enemy.progress += enemy.slowTicks > 0 ? Math.trunc((speed * (100 - enemy.slowPercent)) / 100) : speed;
-  if (steady) return;
+  if (steady || dauntless || isDiving(enemy, battle.tick)) return;
   for (const barrier of barriers) {
     const stop = stopAt(battle, enemy, barrier);
     if (from > stop || enemy.progress < stop || barrier.room < weightOf(enemy)) continue;
@@ -450,6 +487,7 @@ function advance(battle: Battle, enemy: Enemy, pace: number, barriers: readonly 
 function sicken(battle: Battle, enemy: Enemy): void {
   if (enemy.slowTicks > 0) enemy.slowTicks -= 1;
   if (enemy.stunTicks > 0) enemy.stunTicks -= 1;
+  if (enemy.braced > 0) enemy.braced -= 1;
   if (enemy.burnTicks > 0) {
     enemy.burnTicks -= 1;
     if (enemy.burnedBy) hurt(battle, enemy.burnedBy, enemy, enemy.burnDamage);
@@ -460,6 +498,11 @@ function sicken(battle: Battle, enemy: Enemy): void {
   }
 }
 
+function scald(battle: Battle, enemy: Enemy): void {
+  if (!isMolten(battle.level, stepAt(battle.level, enemy.progress, enemy.route), battle.tick)) return;
+  enemy.health -= Math.trunc((enemy.maxHealth * LAVA.burn) / (enemies[enemy.kind].steady ? 10_000 * STEADY_BURN : 10_000));
+}
+
 function moveEnemies(battle: Battle, events: BattleEvent[]): void {
   const { speed } = ruleOf(battle.level.rule);
   const routes = routeLengths(battle.level);
@@ -468,6 +511,7 @@ function moveEnemies(battle: Battle, events: BattleEvent[]): void {
   for (const enemy of battle.enemies) {
     if (!isStopped(battle, enemy, walls)) advance(battle, enemy, speed, barriers);
     sicken(battle, enemy);
+    if (battle.level.lava) scald(battle, enemy);
     if (enemy.health > 0 && enemy.progress >= routes[enemy.route].length) {
       battle.stats.leaks[enemy.kind] += 1;
       battle.lives = Math.max(0, battle.lives - enemies[enemy.kind].damage);
@@ -492,43 +536,25 @@ function healEnemies(battle: Battle): void {
   }
 }
 
-function throwNets(battle: Battle, events: BattleEvent[]): void {
-  for (const hunter of battle.enemies) {
-    const { net } = enemies[hunter.kind];
-    const age = battle.tick - hunter.born;
-    if (!net || hunter.health <= 0 || age === 0 || age % net.every !== 0) continue;
-    const from = enemyPosition(battle.level, hunter.progress, hunter.route);
-    const away = ({ hex }: PlacedDragon): number => squaredDistance(from, toPlane(hex));
-    const caught = battle.dragons.filter((d) => d.held === 0).reduce<PlacedDragon | undefined>((best, d) => (!best || away(d) < away(best) ? d : best), undefined);
-    if (!caught) continue;
-    caught.held = net.hold;
-    battle.fingerprint = mix(battle.fingerprint, battle.dragons.indexOf(caught));
-    events.push({ type: 'net', dragon: caught.id, from });
-  }
+function nearestStep({ path }: Level, at: Point): number {
+  const away = path.map((hex) => squaredDistance(toPlane(hex), at));
+  return away.indexOf(Math.min(...away));
 }
 
-export function splashOf({ dragons: placed }: Battle, { range, least }: Vial): { at: Point; splashed: PlacedDragon[] } {
-  let best = { at: { x: 0, z: 0 }, splashed: [] as PlacedDragon[] };
-  for (const { hex } of placed) {
-    const at = toPlane(hex);
-    const splashed = placed.filter((other) => squaredDistance(at, toPlane(other.hex)) <= squaredReach(range));
-    if (splashed.length >= least && splashed.length > best.splashed.length) best = { at, splashed };
+function dropSoldiers(battle: Battle, events: BattleEvent[]): void {
+  const landed: Enemy[] = [];
+  for (const carrier of battle.enemies) {
+    const { drops } = enemies[carrier.kind];
+    const age = battle.tick - carrier.born;
+    if (!drops || carrier.health <= 0 || carrier.dropped === drops.most || age === 0 || age % drops.every !== 0) continue;
+    const from = enemyPosition(battle.level, carrier.progress, carrier.route);
+    const health = Math.trunc((carrier.maxHealth * enemies[drops.enemy].health) / enemies[carrier.kind].health);
+    carrier.dropped += 1;
+    battle.hatched += 1;
+    landed.push(arrive(battle, battle.spawns.length + battle.hatched, { kind: drops.enemy, route: 'path', health }, nearestStep(battle.level, from) * CELL_LENGTH));
+    events.push({ type: 'drop', enemy: landed.at(-1)!.id, from });
   }
-  return best;
-}
-
-function throwVials(battle: Battle, events: BattleEvent[]): void {
-  for (const thrower of battle.enemies) {
-    const { vial } = enemies[thrower.kind];
-    const age = battle.tick - thrower.born;
-    if (!vial || thrower.health <= 0 || age === 0 || age % vial.every !== 0) continue;
-    const { at, splashed } = splashOf(battle, vial);
-    if (splashed.length === 0) continue;
-    for (const placed of splashed) placed.dulled = vial.ticks;
-    battle.stats.widestVial = Math.max(battle.stats.widestVial, splashed.length);
-    battle.fingerprint = mix(battle.fingerprint, splashed.length);
-    events.push({ type: 'vial', dragons: splashed.map(({ id }) => id), from: enemyPosition(battle.level, thrower.progress, thrower.route), at });
-  }
+  battle.enemies.push(...landed);
 }
 
 function struggle(battle: Battle, placed: PlacedDragon): void {
@@ -551,7 +577,7 @@ function hasteOf(battle: Battle, { hex, id, fury }: PlacedDragon): number {
 }
 
 export function paceOf(battle: Battle, placed: PlacedDragon): number {
-  const pace = PACE + hasteOf(battle, placed);
+  const pace = (PACE + hasteOf(battle, placed)) * (isStruck(battle.level, placed.hex, battle.tick) ? 2 : 1);
   return placed.dulled > 0 ? Math.trunc((pace * (100 - VIAL.percent)) / 100) : pace;
 }
 
@@ -633,6 +659,7 @@ function attack(battle: Battle, events: BattleEvent[]): void {
       placed.cooldown = Math.max(0, placed.cooldown - paceOf(battle, placed));
       continue;
     }
+    if (isHalted(battle.level, placed.hex, battle.tick)) continue;
     const dragon = definitionOf(battle, placed.id);
     const strike = strikeOf(battle, placed);
     candidates ??= livingEnemies(battle);
@@ -718,6 +745,9 @@ export function step(battle: Battle, commands: readonly Command[]): BattleEvent[
   attack(battle, events);
   throwNets(battle, events);
   throwVials(battle, events);
+  hurlHarpoons(battle, events);
+  forgeShells(battle, events);
+  dropSoldiers(battle, events);
   collectDefeated(battle, events);
   updateStatus(battle, events);
   updateFingerprint(battle);

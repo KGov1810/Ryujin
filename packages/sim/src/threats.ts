@@ -7,11 +7,13 @@ export type ThreatId = 'horde' | 'stampede' | 'raid' | 'siege';
 type Stage = 'opening' | 'early' | 'middle' | 'late' | 'finale';
 
 export const FIRST_RAID = 3;
-export const arrivals = { bearer: 3, healer: 5, huntsman: 6, colossus: 7 } as const satisfies Partial<Record<EnemyKind, number>>;
+export const arrivals = { bearer: 3, healer: 5, huntsman: 6, colossus: 7, berserker: 10 } as const satisfies Partial<Record<EnemyKind, number>>;
 
 export type Locals = Readonly<Partial<Record<Stage, readonly WaveGroup[]>>>;
 
 export const group = (enemy: EnemyKind, count: number, every: number): WaveGroup => ({ enemy, count, every });
+
+export const ambush = (enemy: EnemyKind, count: number, every: number): WaveGroup => ({ enemy, count, every, ambush: true });
 
 const templates: Readonly<Record<ThreatId, Record<Stage, WaveGroup[][]>>> = {
   horde: {
@@ -57,6 +59,7 @@ function reinforce(threat: ThreatId, stage: Stage, difficulty: number, random: R
   if (difficulty >= arrivals.bearer && (stage === 'late' || stage === 'finale' || (heavy && stage === 'middle'))) groups.push(group('bearer', heavy ? 6 : 3, heavy ? 34 : 60));
   if (difficulty >= arrivals.healer && (stage === 'finale' || (stage === 'late' && (heavy || random.below(2) === 0)))) groups.push(group('healer', heavy ? 3 : 2, 70));
   if (difficulty >= arrivals.colossus && stage === 'finale') groups.push(group('colossus', heavy ? 3 : 1, 110));
+  if (difficulty >= arrivals.berserker && stage !== 'opening' && stage !== 'early') groups.push(group('berserker', { middle: 1, late: 2, finale: 4 }[stage], 50));
   return groups;
 }
 

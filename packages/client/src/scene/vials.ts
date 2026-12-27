@@ -11,8 +11,10 @@ import { hexToWorld } from './units.ts';
 
 const CAPACITY = 20;
 const BUBBLES = 7;
-const FLIGHT = 0.55;
-const ARC = 2.4;
+const FLIGHT = 0.68;
+const ARC = 2.8;
+const FLASK = 1.9;
+const FLASH_HEIGHT = 0.9;
 const TUMBLE = 9;
 const LANDING_HEIGHT = 0.5;
 const RADIUS = 1.02;
@@ -94,12 +96,13 @@ const fragmentShader = `
   }
 `;
 
+export function bubbleOf(shape: THREE.BufferGeometry, bubble: number): THREE.BufferGeometry {
+  for (const name of ['normal', 'uv']) shape.deleteAttribute(name);
+  return shape.setAttribute('aBubble', new THREE.Float32BufferAttribute(new Float32Array(shape.getAttribute('position').count).fill(bubble), 1));
+}
+
 function puddleShape(): THREE.BufferGeometry {
-  const marked = (shape: THREE.BufferGeometry, bubble: number): THREE.BufferGeometry => {
-    for (const name of ['normal', 'uv']) shape.deleteAttribute(name);
-    return shape.setAttribute('aBubble', new THREE.Float32BufferAttribute(new Float32Array(shape.getAttribute('position').count).fill(bubble), 1));
-  };
-  const shape = mergeGeometries([marked(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), 0), ...Array.from({ length: BUBBLES }, (_, i) => marked(new THREE.SphereGeometry(1, 8, 5), i + 1))]);
+  const shape = mergeGeometries([bubbleOf(new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), 0), ...Array.from({ length: BUBBLES }, (_, i) => bubbleOf(new THREE.SphereGeometry(1, 8, 5), i + 1))]);
   return shape.setAttribute('aState', new THREE.InstancedBufferAttribute(new Float32Array(CAPACITY * 2), 2));
 }
 
@@ -117,6 +120,7 @@ export class Vials {
     this.puddles.count = 0;
     this.puddles.frustumCulled = false;
     this.flask.visible = false;
+    this.flask.scale.setScalar(FLASK);
     this.object.add(this.flask, this.puddles);
   }
 
@@ -127,6 +131,7 @@ export class Vials {
   cast(dragons: readonly DragonId[], from: THREE.Vector3, cells: readonly THREE.Vector3[]): void {
     this.break();
     this.flight = { dragons, cells, from: from.clone(), to: cells[0]!.clone().setY(cells[0]!.y + LANDING_HEIGHT), age: 0 };
+    this.effects.sparks.emit({ look: 'sun', at: from, color: DROPS[1], size: 3.6, span: 0.35 });
     if (isCalm()) this.break();
   }
 
@@ -168,7 +173,9 @@ export class Vials {
     this.flask.visible = true;
     this.flask.position.lerpVectors(from, to, share).setY(THREE.MathUtils.lerp(from.y, to.y, share) + Math.sin(share * Math.PI) * ARC);
     this.flask.rotation.set(share * TUMBLE, 0, share * TUMBLE * 0.4);
-    if (elapsed > 0) this.effects.sparks.emit({ look: 'drop', at: this.flask.position, color: pick(DROPS), size: 0.18, span: 0.4, gravity: 3 });
+    if (elapsed === 0) return;
+    this.effects.sparks.emit({ look: 'sun', at: this.flask.position, color: DROPS[1], size: 2.9, span: 0.18 });
+    this.effects.sparks.emit({ look: 'drop', at: this.flask.position, color: pick(DROPS), size: 0.24, span: 0.55, gravity: 3 });
   }
 
   private break(): void {
@@ -178,7 +185,8 @@ export class Vials {
     this.flask.visible = false;
     const { effects } = this;
     effects.spreads.cover('brew', cells, { from: cells[0]!, ...SPLASH });
-    effects.several(18, (share) => effects.sparks.emit({ look: 'drop', at: to, velocity: around(share * FULL_TURN, between(1.8, 3.6), between(2, 3.6)), color: pick(DROPS), size: between(0.12, 0.22), span: between(0.45, 0.7), gravity: 8 }));
-    effects.several(8, (share) => effects.sparks.emit({ look: 'shard', at: to, velocity: around(share * FULL_TURN, between(1.4, 2.8), between(1.2, 3)), color: '#e4fbff', size: 0.12, span: 0.45, gravity: 6 }));
+    effects.sparks.emit({ look: 'sun', at: to.clone().setY(to.y + FLASH_HEIGHT), color: DROPS[1], size: 2.8, span: 0.4 });
+    effects.several(18, (share) => effects.sparks.emit({ look: 'drop', at: to, velocity: around(share * FULL_TURN, between(1.8, 3.6), between(2, 3.6)), color: pick(DROPS), size: between(0.18, 0.32), span: between(0.5, 0.8), gravity: 8 }));
+    effects.several(8, (share) => effects.sparks.emit({ look: 'shard', at: to, velocity: around(share * FULL_TURN, between(1.4, 2.8), between(1.2, 3)), color: '#e4fbff', size: 0.18, span: 0.5, gravity: 6 }));
   }
 }

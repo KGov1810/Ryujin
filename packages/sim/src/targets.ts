@@ -11,11 +11,16 @@ export interface Candidate {
   remaining: number;
 }
 
+export function isDiving({ kind, born }: Pick<Enemy, 'kind' | 'born'>, tick: number): boolean {
+  const { dive } = enemies[kind];
+  return dive !== undefined && (tick - born) % dive.every >= dive.every - dive.ticks;
+}
+
 export function livingEnemies(battle: Battle): Candidate[] {
   const routes = routeLengths(battle.level);
   const candidates: Candidate[] = [];
   for (const enemy of battle.enemies) {
-    if (enemy.health <= 0) continue;
+    if (enemy.health <= 0 || isDiving(enemy, battle.tick)) continue;
     candidates.push({ enemy, at: enemyPosition(battle.level, enemy.progress, enemy.route), remaining: routes[enemy.route].length - enemy.progress });
   }
   return candidates;

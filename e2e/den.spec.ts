@@ -5,7 +5,7 @@ import type { Card, Hex } from '@ryujin/sim';
 import { openMap, tapPlace, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
-const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den)!;
+const den = Array.from({ length: 700 }, (_, index) => describeCard(spiral(index))).find((card) => card.den && card.biome === 'forest')!;
 
 function wayTo(target: Hex): Hex[] {
   const way: Hex[] = [];

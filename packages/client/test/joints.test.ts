@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
+import { enemies } from '@ryujin/sim';
 import type { EnemyKind } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Rig } from '../src/scene/joints.ts';
+import type { Walker } from '../src/scene/kinds.ts';
 
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
 vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
@@ -11,12 +13,11 @@ vi.stubGlobal('window', { matchMedia: () => ({ matches: false }) });
 const { CAPTIVE, rigs, joint, weigh } = await import('../src/scene/joints.ts');
 const { gaits } = await import('../src/scene/hunters.ts');
 
-type Walker = Exclude<EnemyKind, 'glider'>;
 type At = [number, number, number];
 
 const walkers = Object.keys(rigs) as Walker[];
 const sculpted = walkers.filter((kind) => rigs[kind].sculpted);
-const order: EnemyKind[] = ['soldier', 'swarm', 'runner', 'glider', 'bearer', 'healer', 'colossus', 'huntsman', 'cager', 'apothecary'];
+const order = Object.keys(enemies) as EnemyKind[];
 const shapes = new Map<string, THREE.BufferGeometry>();
 
 async function sculpture(kind: Walker): Promise<THREE.BufferGeometry> {

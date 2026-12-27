@@ -48,10 +48,10 @@ test('the events of the day show on their towers and lead to their cards', async
   await expect(page.locator('#sheet-shards')).toHaveText(`+${rewardFor(describeCard(rained, 'rain'), false).shards}`);
   expect(rewardFor(describeCard(rained, 'rain'), false).shards).toBe(2 * rewardFor(describeCard(rained), false).shards);
   await badge(page, 'Boss errant, difficulté 6').click();
-  await expect(page.locator('#sheet-event')).toContainText('Le Grand Veneur arrive en dernière vague');
+  await expect(page.locator('#sheet-event')).toContainText('Le Harponneur arrive en dernière vague');
   await expect(page.locator('#sheet-shards')).toHaveText('+60');
   await expect(page.locator('#sheet-rule')).toBeHidden();
-  await expect(page.locator('#sheet-challenge')).toHaveText('libérer chaque dragon en moins de 2 secondes');
+  await expect(page.locator('#sheet-challenge')).toHaveText('reposer chaque dragon renvoyé en moins de 4 secondes');
   await page.locator('#open-squad').click();
   await expect(page.locator('#squad-event')).toContainText('Boss errant');
 });
@@ -93,7 +93,7 @@ test('a battle keeps its event, and its gains tell why they are bigger', async (
   await badge(page, 'Boss errant').click();
   const battle = await startCard(page);
   expect(server.requests).toMatchObject([{ hex: visited, event: 'wanderer' }]);
-  expect(await page.evaluate(() => window.ryujin!.game.battle.level.waves.at(-1)!.groups.map(({ enemy }) => enemy))).toContain('huntsman');
+  expect(await page.evaluate(() => window.ryujin!.game.battle.level.waves.at(-1)!.groups.map(({ enemy }) => enemy))).toContain('harpooner');
   await playToVictory(page, battle);
   await expect(page.locator('#gains-event')).toHaveText('Boss errant : 60 éclats');
   await expect(page.locator('#gains-shards')).toHaveText('+60');

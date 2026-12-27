@@ -1,4 +1,4 @@
-import { CELL_LENGTH, dragons, fusedDragon, TICKS_PER_SECOND } from '@ryujin/sim';
+import { CELL_LENGTH, dragons, fusedDragon, RESISTANCE, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { DragonDefinition, DragonId, Rarity } from '@ryujin/sim';
 import type { Element } from './rouse.ts';
 
@@ -65,21 +65,23 @@ const abilities: Readonly<Record<DragonId, (definition: DragonDefinition) => str
   ryusei: () => 'Fait tomber 5 météores sur le plus gros groupe à sa portée.',
   gaikotsu: ({ haunting }) => `Relève un ennemi vaincu à sa portée : pendant ${secondsText(haunting!.ticks)}, il remonte le chemin et blesse les autres. Pas les colosses ni le boss.`,
   nichirin: () => 'Son rayon gagne 10 % de dégâts par seconde sur la même cible, jusqu’à les doubler.',
-  kurayami: ({ rhythm }) => `Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de ${cellsText(rhythm!.push! / CELL_LENGTH)}, sauf le boss.`,
+  kurayami: ({ rhythm }) => `Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de ${cellsText(rhythm!.push! / CELL_LENGTH)}, sauf le boss et les Enragés.`,
 };
 
 export const abilityOf = (dragon: DragonId, fusions = 0): string => abilities[dragon](fusedDragon(dragon, fusions));
 
+const resistance = `Ensuite, ils résistent ${RESISTANCE / TICKS_PER_SECOND} secondes à ce genre d’effet.`;
+
 export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> = {
   okibi: (range) => `Embrase tous les ennemis à ${cellsText(range)} ou moins.`,
-  shizuku: (range) => `Inonde les ennemis à ${cellsText(range)} ou moins et les ralentit de 80 % pendant 4 secondes.`,
+  shizuku: (range) => `Inonde les ennemis à ${cellsText(range)} ou moins et les ralentit de 80 % pendant 4 secondes. ${resistance}`,
   hibana: () => 'Foudroie les 8 ennemis les plus avancés, où qu’ils soient.',
-  ishigaki: (range) => `Dresse un mur qui bloque les ennemis au sol à ${cellsText(range)} ou moins pendant 4 secondes.`,
+  ishigaki: (range) => `Dresse un mur qui bloque les ennemis au sol à ${cellsText(range)} ou moins pendant 4 secondes. ${resistance}`,
   wakaba: () => 'Couvre de ronces les 8 cases de chemin les plus proches pendant 6 secondes.',
-  hayate: (range) => `Repousse de 3 cases les ennemis à ${cellsText(range)} ou moins.`,
-  tsurara: (range) => `Gèle les ennemis à ${cellsText(range)} ou moins pendant 3 secondes.`,
+  hayate: (range) => `Repousse de 3 cases les ennemis à ${cellsText(range)} ou moins. ${resistance}`,
+  tsurara: (range) => `Gèle les ennemis à ${cellsText(range)} ou moins pendant 3 secondes. ${resistance}`,
   dokunuma: (range) => `Empoisonne à fond les ennemis à ${cellsText(range)} ou moins pendant 8 secondes.`,
-  kurogane: (range) => `Blesse et étourdit 1,5 seconde les ennemis à ${cellsText(range)} ou moins, puis 4 à 10 rochers leur retombent dessus.`,
+  kurogane: (range) => `Blesse et étourdit 1,5 seconde les ennemis à ${cellsText(range)} ou moins, puis 4 à 10 rochers leur retombent dessus. ${resistance}`,
   tsukikage: () => 'Tous tes dragons attaquent 2 fois plus vite pendant 6 secondes.',
   sango: () => 'Une vague remonte tout le chemin et frappe les ennemis au sol.',
   kazan: (range) => `Recouvre de lave le chemin à ${cellsText(range)} ou moins pendant 8 secondes.`,
@@ -90,7 +92,7 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   ryusei: () => 'Une comète écrase l’endroit le plus rempli de la carte.',
   gaikotsu: () => 'Relève les 10 derniers ennemis vaincus pendant 10 secondes.',
   nichirin: () => 'Son rayon balaie toute la carte et frappe tous les ennemis.',
-  kurayami: () => 'Aspire tous les ennemis vers un même point et les blesse. Le boss ne bouge pas.',
+  kurayami: () => 'Aspire tous les ennemis vers un même point et les blesse. Le boss et les Enragés ne bougent pas.',
 };
 
 export const groundOf = (dragon: DragonId): string => (dragons[dragon].holds ? 'une case du chemin' : 'une case d’herbe');

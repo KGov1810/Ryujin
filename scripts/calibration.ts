@@ -7,7 +7,7 @@ import { createRandom } from '../packages/sim/src/random.ts';
 import { parseTerrain } from '../packages/sim/src/terrains.ts';
 import type { TerrainDefinition } from '../packages/sim/src/terrains.ts';
 import type { ThreatId } from '../packages/sim/src/threats.ts';
-import { wavesOf } from '../packages/sim/src/world.ts';
+import { groundOf, wavesOf } from '../packages/sim/src/world.ts';
 
 const TARGET = 0.75;
 const DIFFICULTY = 8;
@@ -18,8 +18,7 @@ const LAST_STEP = 0.04;
 const threats: ThreatId[] = ['horde', 'stampede', 'raid', 'siege'];
 
 function wins(biome: Biome, rows: readonly string[], threat: ThreatId, twin: boolean, toughness: number, seed: number): boolean {
-  const { path, detour, mud, obstacles, highlands, circles } = parseTerrain(rows);
-  const level: Level = { ...forestEdge, path, ...(twin ? { detour } : {}), mud, obstacles, highlands, circles, waves: wavesOf(threat, DIFFICULTY, Math.round(toughness), 1, createRandom(seed), biomeRules[biome].locals) };
+  const level: Level = { ...forestEdge, ...groundOf(biome, parseTerrain(rows), twin), waves: wavesOf(threat, DIFFICULTY, Math.round(toughness), 1, createRandom(seed), biomeRules[biome].locals) };
   return playPlan(level, seed, skilled(level, seed), true).status === 'won';
 }
 

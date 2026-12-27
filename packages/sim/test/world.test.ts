@@ -32,7 +32,7 @@ describe('the world', () => {
   it('uses every terrain, every rule and every challenge', () => {
     for (const [biome, { terrains }] of Object.entries(biomeRules)) expect(new Set(world.filter((c) => c.biome === biome).map((c) => c.terrain)).size).toBe(terrains.length);
     expect(new Set(world.flatMap((c) => c.rule ?? [])).size).toBe(ruleIds.length);
-    expect(new Set(world.map((c) => c.challenge)).size).toBe(10);
+    expect(new Set(world.map((c) => c.challenge)).size).toBe(13);
     expect(new Set(world.map((c) => c.threat)).size).toBe(4);
   });
 
@@ -75,7 +75,7 @@ describe('the world', () => {
       expect(level.startEnergy).toBe(card.rule === 'famine' ? 3 : 5);
       expect(Boolean(level.detour)).toBe(card.rule === 'twin');
       expect((level.highlands?.length ?? 0) + (level.circles?.length ?? 0) > 0).toBe(card.difficulty >= 2);
-      expect(buildableCells(level).length).toBeGreaterThan(25);
+      expect(buildableCells(level).length).toBeGreaterThanOrEqual(card.biome === 'marsh' ? 12 : 26);
       expect(level.biome).toBe(biomeAt(card.hex));
     }
   });
