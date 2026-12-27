@@ -142,6 +142,23 @@ it('replaces the bearer, healer and colossus by their models during a battle', a
   expect(upgraded.map((mesh) => mesh.count)).toEqual([1, 1, 1]);
 });
 
+it('fetches the model of a boss as soon as its battle starts, without waiting for it to appear', async () => {
+  const { show } = await createCrowd();
+  const battle = battleWith('glider');
+  battle.level = { ...forestEdge, waves: [{ delay: 1, groups: [{ enemy: 'soldier', count: 1, every: 1 }, { enemy: 'commodore', count: 1, every: 1 }] }] };
+  for (let i = 0; i < 5; i++) show(battle);
+  expect(models.modelOf.mock.calls).toEqual([['commodore']]);
+});
+
+it('replaces the commodore by its model, and keeps it in the air without joints', async () => {
+  const { show, meshes } = await createCrowd();
+  models.readyModel.mockImplementation((name) => (name === 'commodore' ? model : null));
+  show(battleWith('commodore'));
+  const body = meshes[Object.keys(enemies).indexOf('commodore')]!;
+  expect((body.material as THREE.MeshLambertMaterial).map).toBe(model.map);
+  expect(Object.keys(body.geometry.attributes).sort()).toEqual(['jolt', 'normal', 'position', 'stride', 'uv']);
+});
+
 it('remembers the height of a glider that dies, and lays its shadow on the land', async () => {
   const { show, meshes, crowd } = await createCrowd();
   const battle = battleWith('soldier', 'glider');

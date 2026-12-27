@@ -71,6 +71,15 @@ it('can be looked at every frame without starting a download', async () => {
   expect(download).not.toHaveBeenCalled();
 });
 
+it('leaves the bosses out of the first download', async () => {
+  const download = serveModel();
+  const { modelOf } = await import('../src/scene/models.ts');
+  page.dispatchEvent(new Event('load'));
+  expect(download).not.toHaveBeenCalledWith('./models/smith.glb');
+  expect(modelOf('smith')).toBeNull();
+  expect(download).toHaveBeenCalledWith('./models/smith.glb');
+});
+
 it('downloads the other dragons only when they are asked for', async () => {
   const download = serveModel();
   const { modelOf } = await import('../src/scene/models.ts');

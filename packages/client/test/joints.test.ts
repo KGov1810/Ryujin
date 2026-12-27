@@ -31,7 +31,7 @@ async function sculpture(kind: Walker): Promise<THREE.BufferGeometry> {
 }
 
 function jointed(source: THREE.BufferGeometry, rig: Rig): THREE.BufferGeometry {
-  const geometry = new THREE.BufferGeometry().setAttribute('position', source.getAttribute('position'));
+  const geometry = new THREE.BufferGeometry().setAttribute('position', source.getAttribute('position')).setIndex(source.getIndex());
   joint(geometry, rig);
   return geometry;
 }
@@ -93,6 +93,15 @@ const held: [string, string, At, number[]][] = [
   ['sculpted healer', 'orb of the staff', [-0.26, 1.24, 0.14], RIGHT],
   ['sculpted colossus', 'top of the club', [-0.2, 1.4, 0.68], RIGHT],
   ['sculpted colossus', 'butt of the club', [-1.04, 0.36, -0.2], RIGHT],
+  ['sculpted huntsman', 'tip of the spear', [0.8, 3.24, 0.59], LEFT],
+  ['sculpted huntsman', 'net', [-1.08, 0.76, 0.42], RIGHT],
+  ['sculpted apothecary', 'hanging cauldron', [1.45, 2.3, 0.42], LEFT],
+  ['sculpted apothecary', 'cork of the vial', [-0.78, 1.67, 0.57], RIGHT],
+  ['sculpted harpooner', 'tip of the harpoon', [-0.84, 1.36, 1.82], RIGHT],
+  ['sculpted harpooner', 'coil of rope', [1.11, 0.93, 0.4], LEFT],
+  ['sculpted smith', 'face of the hammer', [-0.9, 1.72, 1.3], RIGHT],
+  ['sculpted smith', 'end of the handle', [-0.9, 1, -0.5], RIGHT],
+  ['sculpted smith', 'red-hot iron', [0.92, 1.41, 1.2], LEFT],
   ['built soldier', 'tip of the spear', [0.24, 1.35, 0.08], LEFT],
   ['built soldier', 'rim of the shield', [-0.33, 0.44, 0.2], RIGHT],
   ['built bearer', 'top of the shield', [0, 1.03, 0.44], LEFT],
@@ -143,6 +152,11 @@ const chests: [string, At][] = [
   ['sculpted bearer', [-0.02, 0.75, -0.25]],
   ['sculpted healer', [0.06, 0.85, -0.12]],
   ['sculpted colossus', [0, 1.3, -0.75]],
+  ['sculpted huntsman', [0, 1.36, -0.77]],
+  ['sculpted huntsman', [0.5, 2.4, -0.5]],
+  ['sculpted apothecary', [0, 1.32, -0.56]],
+  ['sculpted harpooner', [0.91, 1.7, 0]],
+  ['sculpted smith', [0, 2.2, -1]],
   ['built soldier', [0.065, 0.62, -0.135]],
   ['built huntsman', [0, 1.5, -0.46]],
   ['built cager', [0, 0.6, -0.15]],
@@ -176,6 +190,15 @@ it('carries the rack of vials above the coat, apart from the head', () => {
 });
 
 const heads: [string, string, At][] = [
+  ['sculpted huntsman', 'muzzle', [0, 2, 0.85]],
+  ['sculpted huntsman', 'tip of the horn', [0.86, 3.4, -0.5]],
+  ['sculpted huntsman', 'beard', [0, 1.33, 0.66]],
+  ['sculpted apothecary', 'tip of the hat', [0.35, 2.81, -0.45]],
+  ['sculpted apothecary', 'tip of the beak', [0, 1.66, 1.13]],
+  ['sculpted harpooner', 'rim of the hat', [0, 2.1, 0.55]],
+  ['sculpted harpooner', 'beard', [0, 1.35, 0.7]],
+  ['sculpted smith', 'top of the bun', [0, 2.75, 0.1]],
+  ['sculpted smith', 'beard', [0, 1.14, 0.9]],
   ['built apothecary', 'tip of the hat', [0.15, 3.05, -0.4]],
   ['built apothecary', 'tip of the beak', [0, 1.5, 1.13]],
   ['built cager', 'rim of the hat', [0, 0.87, 0.75]],
@@ -184,6 +207,26 @@ const heads: [string, string, At][] = [
 
 it.each(heads)('%s: the %s follows the head, even below the shoulders', (shape, _, at) => {
   expect(weightsAt(shape, nearest(shape, at)).body[1]).toBe(1);
+});
+
+const bosses = ['huntsman', 'apothecary', 'harpooner', 'smith'] as const;
+
+it.each(bosses)('sculpted %s: no joint tears the clothes nor any other piece', async (kind) => {
+  const whole = (await sculpture(kind)).getIndex()!.count;
+  expect(shapes.get(`sculpted ${kind}`)!.getIndex()!.count).toBe(whole);
+});
+
+it.each(bosses)('sculpted %s: the robe hangs from the body in one piece', (kind) => {
+  const position = shapes.get(`sculpted ${kind}`)!.getAttribute('position');
+  let hem = 0;
+  for (let i = 0; i < position.count; i++) {
+    if (Math.hypot(position.getX(i), position.getZ(i)) < 0.72 || position.getY(i) > 0.2) continue;
+    const { legs, arms } = weightsAt(`sculpted ${kind}`, i);
+    if (arms[3] === 1) continue;
+    expect([...legs, ...arms]).toEqual([0, 0, 0, 0, 0, 0, 0, 0]);
+    hem += 1;
+  }
+  expect(hem).toBeGreaterThan(20);
 });
 
 const footed = all.filter((shape) => shape !== 'built healer');

@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Walker } from './kinds.ts';
 import { isPage, loadPicture } from './pictures.ts';
 
-export type HunterName = Walker;
+export type HunterName = Walker | 'commodore';
 export type ModelName = DragonId | HunterName;
 
 export interface HunterModel {
@@ -27,8 +27,9 @@ export const sculptedIds = [
 export const homeDragon = 'okibi' satisfies DragonId;
 
 const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];
+const bossNames: readonly HunterName[] = ['huntsman', 'apothecary', 'harpooner', 'smith', 'commodore'];
 const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
-const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames]);
+const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames, ...bossNames]);
 const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
 const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2' };
