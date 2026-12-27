@@ -2,18 +2,19 @@ import { buildableCells, fromOffset, hexKey, isShoreOfLava, TERRAIN_COLUMNS, TER
 import type { Hex, Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { seeded, V } from '../models/parts.ts';
-import type { Biome, Weather } from './biomes.ts';
+import type { Biome, Dressing, Weather } from './biomes.ts';
 import { Forge } from './forge.ts';
 import type { Land } from './ground.ts';
-import { smooth } from './ground.ts';
 import { LavaFlow } from './lava-flow.ts';
 import { paint } from './marsh.ts';
 import { breeze, kept } from './materials.ts';
-import { ball, fade, limb, Sculpt, tuft } from './props.ts';
+import { carved, fade, limb, Sculpt, tuft } from './props.ts';
 import { hexToWorld, worldToHex } from './units.ts';
+import { volcanoProps } from './volcano-props.ts';
 
 const EMBERS = 46;
 const PUFFS = 4;
+const RIFT_COUNT = 4;
 const SOFT = 0.13;
 const BLUR = [[0, 0], ...Array.from({ length: 6 }, (_, i) => [Math.cos((i * Math.PI) / 3) * SOFT, Math.sin((i * Math.PI) / 3) * SOFT])] as [number, number][];
 const FAR_CORNER = hexToWorld(fromOffset(TERRAIN_COLUMNS - 1, 1)).setZ((TERRAIN_ROWS - 1) * 1.5);
@@ -43,39 +44,32 @@ const soil = `
   float rope = 0.5 + 0.5 * sin(vWorld.x * 9.0 - vWorld.z * 7.0 + fine.b * 16.0 + slab.b * 14.0);
 
   vec3 ash = mix(uGround, uGroundLight, smoothstep(0.36, 0.66, cloud + grit * 0.25)) * (0.72 + 0.56 * fine.r);
-  ash = mix(ash, ${paint('#a8552f')} * (0.5 + 0.9 * fine.r), 0.55 * smoothstep(0.5, 0.62, slab.b) * (1.0 - wilds));
+  ash = mix(ash, ${paint('#86838a')} * (0.5 + 0.9 * fine.r), 0.2 * smoothstep(0.5, 0.62, slab.b) * (1.0 - wilds));
   ash = mix(ash, uRock * (1.1 + 0.5 * fine.b) * mix(0.5, 1.0, smoothstep(0.04, 0.3, slab.g)) * (0.8 + 0.4 * slab.g), smoothstep(0.24, 0.32, vWorld.y) * (1.0 - wilds));
-  vec3 char = mix(${paint('#1d1719')}, ${paint('#3b2d2c')}, smoothstep(0.3, 0.7, fine.b)) * (0.75 + 0.5 * slab.g);
-  char = mix(char, ${paint('#6d2716')}, joint * 0.75);
-  char = mix(char, ${paint('#8f857f')}, 0.28 * smoothstep(0.6, 0.74, fine.b));
+  vec3 char = mix(${paint('#0f0d10')}, ${paint('#262327')}, smoothstep(0.3, 0.7, fine.b)) * (0.75 + 0.5 * slab.g);
+  char = mix(char, ${paint('#7a2f1c')}, joint * 0.75);
+  char = mix(char, ${paint('#847f82')}, 0.28 * smoothstep(0.6, 0.74, fine.b));
   vec3 ground = mix(ash, char, burnt * 0.88 * (1.0 - smoothstep(0.24, 0.32, vWorld.y) * 0.75));
   ground = mix(ground, uRock * (0.5 + 0.7 * fine.b), smoothstep(0.06, 0.2, 1.0 - vUpright) * smoothstep(0.72, 0.8, away) * (1.0 - wilds));
 
   vec3 waste = uWild * (0.6 + 0.8 * fine.b) * (0.7 + 0.5 * slab.g);
   ground = mix(ground, waste, wilds);
-  float vein = smoothstep(0.3, 0.04, slab.g) * smoothstep(0.44, 0.6, cloud + slab.b * 0.3 - 0.12) * smoothstep(0.5, 1.4, beyond);
-  float ember = smoothstep(0.75, 0.0, slab.g) * smoothstep(0.44, 0.6, cloud + slab.b * 0.3 - 0.12) * smoothstep(0.5, 1.4, beyond);
+  float vein = smoothstep(0.3, 0.04, slab.g) * smoothstep(0.36, 0.5, cloud + slab.b * 0.3 - 0.12) * smoothstep(0.35, 1.1, beyond);
+  float ember = smoothstep(0.75, 0.0, slab.g) * smoothstep(0.36, 0.5, cloud + slab.b * 0.3 - 0.12) * smoothstep(0.35, 1.1, beyond);
 
   ground *= 1.0 - 0.6 * smoothstep(0.98, 0.7, away) * burnt - 0.36 * smoothstep(0.92, 0.66, away) * (1.0 - burnt);
 
   vec3 paving = uPath * mix(0.5, 1.0, smoothstep(0.0, 0.75, fine.g)) * (0.72 + 0.5 * fine.g) * (0.9 + 0.2 * cloud);
-  vec3 lava = mix(${paint('#5d555b')}, ${paint('#92878a')}, smoothstep(0.25, 0.95, slab.g * 0.62 + rope * 0.26 + grit * 0.6)) * (1.0 - 0.72 * joint);
-  lava = mix(lava, ${paint('#59281d')}, 0.55 * joint + 0.3 * smoothstep(0.42, 0.62, away));
+  vec3 lava = mix(${paint('#837c7a')}, ${paint('#c0b8b2')}, smoothstep(0.25, 0.95, slab.g * 0.62 + rope * 0.26 + grit * 0.6)) * (1.0 - 0.6 * joint);
+  lava = mix(lava, ${paint('#4a3a38')}, 0.55 * joint + 0.3 * smoothstep(0.42, 0.62, away));
   paving = mix(paving, lava, burnt);
   float blades = away + (fine.b - 0.5) * 0.14;
   diffuseColor.rgb = mix(paving, ground, smoothstep(0.6, 0.66, blades)) * (1.0 - 0.6 * marks.g);
-  diffuseColor.rgb += (${paint('#ff5a14')} * 0.35 * ember * ember + ${paint('#ffb03a')} * 3.4 * vein) * (1.0 - 0.5 * marks.g);
+  diffuseColor.rgb += (${paint('#ff5a14')} * 0.6 * ember * ember + ${paint('#ffb03a')} * 3.4 * vein) * (1.0 - 0.5 * marks.g);
 `;
 
-const facets = (geometry: THREE.BufferGeometry): THREE.BufferGeometry => {
-  const flat = geometry.toNonIndexed();
-  flat.computeVertexNormals();
-  return flat;
-};
-
-const lerp = (dark: string, light: string, share: number): THREE.Color => new THREE.Color(dark).lerp(new THREE.Color(light), share);
-const BARK = { color: fade('#1b1416', '#4a3a3a', 0, 1.5) };
-const EMBER_LEAVES = ['#2c1417', '#d8451f'] as const;
+const BARK = { color: fade('#141215', '#4d474c', 0, 1.5) };
+const EMBER_LEAVES = ['#231316', '#a83a1e'] as const;
 
 function charredPine(): THREE.BufferGeometry {
   const tree = new Sculpt()
@@ -97,68 +91,32 @@ function snag(): THREE.BufferGeometry {
   return tree.build();
 }
 
-const BASALT = ['#332d35', '#6f6670'] as const;
-const DUSTED = '#b3a49c';
-
-function columns(pillars: readonly [x: number, z: number, tall: number, radius: number][], rubble = 0): THREE.BufferGeometry {
-  const g = new Sculpt();
-  pillars.forEach(([x, z, tall, radius], i) => {
-    const turn: [number, number, number] = [z * 0.12, i * 0.2, -x * 0.12];
-    g.add(facets(new THREE.CylinderGeometry(radius, radius * 1.05, tall + 0.1, 6, 1, true)), { color: ({ y }, { x: nx }) => lerp(...BASALT, 0.55 * smooth(-0.1, tall, y) + 0.35 * nx) }, { at: [x, tall / 2 - 0.05, z], turn });
-    g.add(new THREE.CircleGeometry(radius, 6).rotateX(-Math.PI / 2).rotateY(Math.PI / 6), { color: () => lerp(BASALT[1], DUSTED, i % 3 === 0 ? 0.85 : 0.5) }, { at: [x * (1 + 0.06 * tall), tall, z * (1 + 0.06 * tall)], turn });
-  });
-  for (let i = 0; i < rubble; i++) g.add(ball(0.13, 0, 0.3, i + 3), { color: BASALT[1] }, { at: [Math.sin(i * 2.2 + 0.6) * 0.62, 0.02, Math.cos(i * 2.2 + 0.6) * 0.52], turn: [i, i * 2, 0] });
-  return g.build();
-}
-
-const causeway = (): THREE.BufferGeometry => columns([[0, -0.14, 1.1, 0.19], [0.32, -0.06, 0.82, 0.18], [-0.32, -0.08, 0.68, 0.19], [0.17, 0.22, 0.58, 0.18], [-0.16, 0.22, 0.42, 0.18], [0.48, 0.22, 0.3, 0.17], [-0.46, 0.24, 0.2, 0.16]], 3);
-const organ = (): THREE.BufferGeometry => columns([[0, 0, 1.9, 0.2], [0.33, 0.08, 1.45, 0.19], [-0.33, 0.06, 1.6, 0.19], [0.16, 0.32, 0.95, 0.19], [-0.18, 0.34, 0.7, 0.18], [0.5, 0.36, 0.5, 0.17], [-0.52, 0.34, 0.34, 0.17]]);
-
-function obsidian(g: Sculpt, shards: readonly [x: number, z: number, tall: number, lean: number, turn: number][]): Sculpt {
-  for (const [x, z, tall, lean, turn] of shards) {
-    const shard = facets(new THREE.ConeGeometry(tall * 0.23, tall, 4, 1, true).scale(1, 1, 0.6).translate(0, tall * 0.42, 0).rotateZ(-lean).rotateY(turn));
-    g.add(shard, { color: ({ y }, { x: nx, z: nz }) => lerp('#1a1420', '#8a77a8', 0.12 + 0.62 * Math.max(0, nx * 0.7 + nz * 0.7) + 0.2 * smooth(0, tall, y)) }, { at: [x, 0, z] });
-  }
-  return g;
-}
-
-const shards = (): THREE.BufferGeometry => obsidian(new Sculpt(), [[0, 0, 0.9, 0.08, 0.3], [0.16, 0.1, 0.62, 0.5, 0.2], [-0.18, 0.06, 0.56, 0.5, 2.7], [0.05, 0.2, 0.42, 0.6, 4.9], [-0.05, -0.14, 0.5, 0.55, 1.6]]).build();
-
 function emberGrass(): THREE.BufferGeometry {
   const g = new Sculpt();
   for (let i = 0; i < 7; i++) {
     const [turn, out, tall] = [i * 0.898 + 0.2, 0.06 + (i % 3) * 0.09, 0.56 + (i % 2) * 0.16];
-    g.card(new THREE.PlaneGeometry(0.5, tall).translate(0, tall / 2 - 0.04, 0).rotateX(0.2 + (i % 3) * 0.16).rotateY(turn).translate(Math.sin(turn) * out, 0, Math.cos(turn) * out), 2, '#4a1518', i % 3 ? '#e2532a' : '#ffa04a');
+    g.card(new THREE.PlaneGeometry(0.5, tall).translate(0, tall / 2 - 0.04, 0).rotateX(0.2 + (i % 3) * 0.16).rotateY(turn).translate(Math.sin(turn) * out, 0, Math.cos(turn) * out), 2, '#2a1416', i % 3 ? '#b8431f' : '#ff9a3c');
   }
   return g.build();
 }
 
-function vent(): THREE.BufferGeometry {
-  const g = new Sculpt()
-    .add(facets(new THREE.CylinderGeometry(0.19, 0.58, 0.36, 8, 1, true)), { color: ({ y }) => lerp('#2a2023', '#8d5a43', smooth(0.05, 0.34, y)) }, { at: [0, 0.14, 0] })
-    .add(new THREE.CylinderGeometry(0.19, 0.1, 0.12, 8, 1, true), { color: '#ff5a1c', glow: 1 }, { at: [0, 0.265, 0] })
-    .add(new THREE.CircleGeometry(0.14, 8).rotateX(-Math.PI / 2), { color: '#ffd060', glow: 1 }, { at: [0, 0.22, 0] });
-  for (const [turn, reach] of [[0.6, 0.55], [2.9, 0.5], [4.7, 0.56]] as const) g.add(new THREE.PlaneGeometry(0.05, reach * 0.62).rotateX(-Math.PI / 2 + 0.66).translate(0, 0.175, 0.37), { color: '#ff7a24', glow: 1 }, { turn: [0, turn, 0] });
-  return obsidian(g, [[0.5, 0.2, 0.42, 0.4, 0.2], [-0.5, 0.12, 0.5, 0.35, 2.9], [-0.36, 0.42, 0.28, 0.6, 3.6]]).build();
-}
+const opened = kept(() => carved(volcanoProps.fissure));
 
-function spring(): THREE.BufferGeometry {
-  const g = new Sculpt()
-    .add(new THREE.CircleGeometry(0.6, 14).rotateX(-Math.PI / 2), { color: ({ x, z }) => lerp('#d6fff4', '#1f9fa6', smooth(0.05, 0.6, Math.hypot(x - 0.1, z - 0.1))), glow: 0.55 }, { at: [0, 0.09, 0] });
-  for (let i = 0; i < 9; i++) {
-    const angle = (i / 9) * Math.PI * 2 + 0.2;
-    const size = 0.19 + ((i * 5) % 4) * 0.025;
-    g.add(ball(size, 0, 0.24, i + 2), { color: (_, { y }) => lerp('#4a4148', '#b5a59b', 0.15 + 0.7 * Math.max(0, y)) }, { at: [Math.sin(angle) * 0.68, 0.06, Math.cos(angle) * 0.68], turn: [i, i * 1.7, 0], scale: [1.15, 0.85, 1.15] });
+function rifts(level: Level, land: Land): Dressing[] {
+  const random = seeded(level.path.reduce((sum, { q, r }) => Math.imul(sum, 31) + q * 5 + r, 71));
+  const scorched = scorchOf(level, land);
+  const busy = [...level.obstacles, ...(level.circles ?? [])].map((hex) => hexToWorld(hex));
+  const found: Dressing[] = [];
+  for (let i = 0; i < 400 && found.length < RIFT_COUNT; i++) {
+    const [x, z] = [BOARD.x + (random() - 0.5) * 2 * BOARD.width, BOARD.z + (random() - 0.5) * 2 * BOARD.depth];
+    const around = [0, 1, 2, 3, 4, 5].map((k) => [x + Math.sin(k * 1.047) * 0.9, z + Math.cos(k * 1.047) * 0.9] as const);
+    const floor = land.height(x, z);
+    if (land.pathDistance(x, z) < 1.7 || around.some(([ax, az]) => scorched(ax, az) > 0 || Math.abs(land.height(ax, az) - floor) > 0.03)) continue;
+    if (busy.some((at) => Math.hypot(at.x - x, at.z - z) < 1.3) || found.some((other) => Math.hypot(other.x - x, other.z - z) < 3.4)) continue;
+    found.push({ geometry: opened(), x, z, scale: 0.75 + random() * 0.25, shade: 0 });
   }
-  const bamboo = { color: '#c9b25e' };
-  return g
-    .add(limb([[-0.62, 0, -0.5, 0.05], [-0.6, 0.62, -0.48, 0.05]], 5, 1), bamboo)
-    .add(limb([[-0.7, 0.6, -0.56, 0.045], [-0.2, 0.42, -0.14, 0.045]], 5, 1), bamboo)
-    .add(limb([[-0.2, 0.42, -0.14, 0.03], [-0.15, 0.09, -0.1, 0.045]], 4, 1), { color: '#c6fff4', glow: 0.8 })
-    .build();
+  return found;
 }
-
-const flagstone = (): THREE.BufferGeometry => new Sculpt().add(facets(ball(0.4, 0, 0.36, 21)), { color: (_, { y }) => lerp('#3d353b', '#94877f', 0.2 + 0.7 * Math.max(0, y)) }, { at: [0, 0.05, 0], scale: [1.15, 0.6, 0.9] }).build();
 
 function springsOf(level: Level, wild: (x: number, z: number) => number): { vents: Hex[]; springs: Hex[] } {
   const isMasked = (hex: Hex): boolean => wild(hexToWorld(hex).x, hexToWorld(hex).z) > 0.5;
@@ -223,7 +181,7 @@ function stir(level: Level): THREE.Mesh {
         if (vLife.y > 0.5) {
           float puff = (1.0 - away) * (0.8 + 0.2 * sin(vAt.x * 5.0 + vLife.z * 30.0) * sin(vAt.y * 4.0 + vLife.x * 6.0));
           float body = smoothstep(0.0, 0.7, puff) * alive * 0.1;
-          gl_FragColor = vec4(${paint('#f3e4dc')} * body, body);
+          gl_FragColor = vec4(${paint('#e8e2df')} * body, body);
         } else {
           float glow = pow(1.0 - away, 1.6);
           gl_FragColor = vec4(mix(${paint('#ff5a18')}, ${paint('#ffd27a')}, glow) * glow * alive * 1.2, 0.0);
@@ -236,33 +194,34 @@ function stir(level: Level): THREE.Mesh {
 
 export const volcano: Biome = {
   id: 'volcano',
-  ground: ['#5b4744', '#8a6b5c'],
-  wild: '#2c2126',
+  ground: ['#15171f', '#272a36'],
+  wild: '#151216',
   bloom: '#ff7a3c',
-  path: '#ab9a92',
-  rock: '#6c6068',
-  mist: '#7f4c50',
-  sky: '#7f4c50',
-  sun: { color: '#ffd2a6', intensity: 3 },
-  shade: { sky: '#dccfe6', ground: '#7a5248', intensity: 1.5 },
-  crafts: { stone: '#9b9092', moss: '#b98a62', timber: '#3a2826', lacquer: '#d23c26', roof: '#2b2630', gold: '#ffc456', flame: '#ff9330', magic: '#8fe9ff' },
+  path: '#bdb6b1',
+  rock: '#4a4750',
+  mist: '#43302f',
+  sky: '#43302f',
+  sun: { color: '#f6ece6', intensity: 4.4 },
+  shade: { sky: '#cfcbd8', ground: '#8a4a34', intensity: 3.2 },
+  crafts: { stone: '#807a7b', moss: '#5f5962', timber: '#26201f', lacquer: '#d23c26', roof: '#2b2630', gold: '#ffc456', flame: '#ff9330', magic: '#8fe9ff' },
   plants: kept(() => [
     { geometry: charredPine(), share: 0.46 },
-    { geometry: spring(), share: 0.05 },
+    { geometry: carved(volcanoProps.spring), share: 0.05 },
     { geometry: snag(), share: 0.26 },
-    { geometry: organ(), share: 0.23 },
+    { geometry: carved(volcanoProps.organ), share: 0.23 },
   ]),
   shrubs: kept(() => [
     { geometry: emberGrass(), share: 0.55 },
-    { geometry: shards(), share: 0.45 },
+    { geometry: carved(volcanoProps.shards), share: 0.45 },
   ]),
   rocks: kept(() => [
-    { geometry: causeway(), share: 0.3 },
-    { geometry: flagstone(), share: 0.7 },
+    { geometry: carved(volcanoProps.lavaRock), share: 0.3 },
+    { geometry: carved(volcanoProps.boulder), share: 0.46 },
+    { geometry: carved(volcanoProps.causeway), share: 0.24 },
   ]),
-  tufts: kept(() => [{ geometry: tuft({ dark: '#7a4a2c', light: '#e0a860' }), share: 1 }]),
-  particle: null,
-  soil: { name: 'volcano', color: soil, relief: 0.75, wild: scorchOf, pond: kept(vent), stir },
+  tufts: kept(() => [{ geometry: tuft({ dark: '#322f37', light: '#8a8486' }), share: 1 }]),
+  particle: { color: '#d6cecd', size: 0.075, fall: 0.32 },
+  soil: { name: 'volcano', color: soil, relief: 0.75, wild: scorchOf, pond: kept(() => carved(volcanoProps.vent)), dress: rifts, stir },
   weather({ level, effects, crowd, rise }): Weather {
     const [flow, forge] = [new LavaFlow(level, effects, rise), new Forge(effects, crowd)];
     return {

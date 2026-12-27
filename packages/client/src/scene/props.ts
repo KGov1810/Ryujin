@@ -114,6 +114,39 @@ export class Sculpt {
   }
 }
 
+export interface Carving {
+  span: number;
+  place: string;
+  normal: string;
+  color: string;
+  index: string;
+}
+
+const bytesOf = (text: string): ArrayBuffer => Uint8Array.from(atob(text), (letter) => letter.charCodeAt(0)).buffer;
+
+export function carved({ span, place, normal, color: tints, index }: Carving): THREE.BufferGeometry {
+  const paint = new Uint8Array(bytesOf(tints));
+  const count = paint.length / 4;
+  const colors = new Float32Array(count * 3);
+  const trait = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
+    const [red, green, blue, glow] = paint.subarray(i * 4, i * 4 + 4);
+    new THREE.Color().setRGB(red! / 255, green! / 255, blue! / 255, THREE.SRGBColorSpace).toArray(colors, i * 3);
+    trait[i * 2] = glow! / 255;
+  }
+  const corners = new Uint16Array(bytesOf(index));
+  const whole = new THREE.BufferGeometry()
+    .setAttribute('position', new THREE.BufferAttribute(Float32Array.from(new Int16Array(bytesOf(place)), (value) => (value / 32767) * span), 3))
+    .setAttribute('normal', new THREE.BufferAttribute(Float32Array.from(new Int8Array(bytesOf(normal)), (value) => value / 127), 3))
+    .setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    .setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * 2), 2))
+    .setAttribute('trait', new THREE.BufferAttribute(trait, 2))
+    .setIndex(new THREE.BufferAttribute(corners, 1));
+  whole.addGroup(0, corners.length, SOLID);
+  whole.computeBoundingSphere();
+  return markShared(whole);
+}
+
 export function limb(points: [number, number, number, number][], sides = 7, rings = points.length * 2): THREE.BufferGeometry {
   const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => V(x, y, z)));
   const { normals, binormals } = curve.computeFrenetFrames(rings);
