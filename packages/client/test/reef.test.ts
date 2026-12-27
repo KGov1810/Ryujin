@@ -355,3 +355,24 @@ it('moves less in the lagoon than the petals of the forest', () => {
   for (const reef of levels) expect(trianglesOf(biomes.reef.soil!.stir(reef))).toBeLessThan(trianglesOf(petals));
   discard(object);
 });
+
+it('carves whole props whose faces look the way their light falls', async () => {
+  const { carved } = await import('../src/scene/props.ts');
+  const { reefProps } = await import('../src/scene/reef-props.ts');
+  for (const [name, carving] of Object.entries(reefProps)) {
+    const geometry = carved(carving);
+    const [position, normal, index] = [geometry.getAttribute('position'), geometry.getAttribute('normal'), geometry.index!];
+    expect(Math.max(...index.array), name).toBeLessThan(position.count);
+    let [agree, area] = [0, 0];
+    for (let i = 0; i < index.count; i += 3) {
+      const corners = [0, 1, 2].map((k) => index.getX(i + k));
+      const [a, b, c] = corners.map((corner) => new THREE.Vector3().fromBufferAttribute(position, corner)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+      const face = b.sub(a).cross(c.sub(a));
+      const light = corners.reduce((sum, corner) => sum.add(new THREE.Vector3().fromBufferAttribute(normal, corner)), new THREE.Vector3());
+      area += face.length();
+      if (face.dot(light) > 0) agree += face.length();
+    }
+    expect(agree / area, name).toBeGreaterThan(0.95);
+    expect(geometry.boundingSphere!.radius, name).toBeLessThan(1.7);
+  }
+});
