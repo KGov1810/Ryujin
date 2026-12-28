@@ -160,7 +160,7 @@ Rien n’attend après lui : je livre une version simple, qu’il remplace quand
 
 1. L’écran des quêtes, dans le style des plaquettes de vœux.
 2. Un symbole par famille : quêtes du jour, voyage, succès.
-3. Ryujin qui accueille le nouveau joueur.
+3. Ryujin qui accueille le nouveau joueur : fait le 28 décembre 2026.
 
 ## Choix techniques
 

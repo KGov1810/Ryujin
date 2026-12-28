@@ -41,7 +41,7 @@
 - Consumes: les fichiers validés de la maquette, dans `.superpowers/ryujin/model/` : `kit.py`, `toonkit.py`, `ryujin-final.py`, lancés avec `MASK=1`.
 - Produces: `packages/client/src/icons/ryujin.webp`, repris par la tâche 2.
 
-- [ ] **Step 1: Écrire le test qui échoue**
+- [x] **Step 1: Écrire le test qui échoue**
 
 ```ts
 it('Ryujin stays light', () => {
@@ -49,11 +49,11 @@ it('Ryujin stays light', () => {
 });
 ```
 
-- [ ] **Step 2: Le lancer.** `npx vitest run packages/client/test/ryujin.test.ts`. Attendu : échec, fichier absent.
-- [ ] **Step 3: Ranger les scripts.** `kit.py` réunit `kit.py` et `toonkit.py`. `ryujin.py` ne garde que la version sans visage : ni `MASK`, ni les parties du visage humain, ni les caméras `face`, `side`, `back`. Aucun commentaire.
-- [ ] **Step 4: Écrire `render.mjs`**, lancé par `node docs/art/ryujin-welcome/render.mjs <blender>`. Il rend l'image à 1600 px et 128 passes, coupe le vide autour, la ramène à 900 px de haut et écrit le `.webp` en qualité 0,86. Reprendre la découpe de `.superpowers/ryujin/welcome.mjs`.
-- [ ] **Step 5: Lancer le script et relancer le test.** Attendu : réussi. Comparer l'image à `docs/art/ryujin-welcome.webp` : même personnage, aucun morceau manquant.
-- [ ] **Step 6: Commit** `feat: paint Ryujin in his New Year costume`
+- [x] **Step 2: Le lancer.** `npx vitest run packages/client/test/ryujin.test.ts`. Attendu : échec, fichier absent.
+- [x] **Step 3: Ranger les scripts.** `kit.py` réunit `kit.py` et `toonkit.py`. `ryujin.py` ne garde que la version sans visage : ni `MASK`, ni les parties du visage humain, ni les caméras `face`, `side`, `back`. Aucun commentaire.
+- [x] **Step 4: Écrire `render.mjs`**, lancé par `node docs/art/ryujin-welcome/render.mjs <blender>`. Il rend l'image à 1600 px et 128 passes, coupe le vide autour, la ramène à 900 px de haut et écrit le `.webp` en qualité 0,86. Reprendre la découpe de `.superpowers/ryujin/welcome.mjs`.
+- [x] **Step 5: Lancer le script et relancer le test.** Attendu : réussi. Comparer l'image à `docs/art/ryujin-welcome.webp` : même personnage, aucun morceau manquant.
+- [x] **Step 6: Commit** `feat: paint Ryujin in his New Year costume`
 
 ---
 
@@ -66,7 +66,7 @@ it('Ryujin stays light', () => {
 **Interfaces:**
 - Consumes: `icons/ryujin.webp` ; l'animation `lesson-join`, déjà dans `lesson.css`.
 
-- [ ] **Step 1: Écrire les tests qui échouent**, avec `openAs` et `newcomer` du même fichier
+- [x] **Step 1: Écrire les tests qui échouent**, avec `openAs` et `newcomer` du même fichier
 
 | Test | Vérifie |
 |---|---|
@@ -74,12 +74,12 @@ it('Ryujin stays light', () => {
 | `Ryujin keeps clear of the title on every phone` | aux trois tailles, étape 0 : 64 % de la hauteur de la boîte, moins de 100 % de sa largeur, et la boîte finit au-dessus de `#lesson-title` (en largeur : à gauche de `#lesson`) |
 | `a player past the lesson never downloads Ryujin` | `lesson: null`, invocation ouverte : aucune requête vers `/ryujin-` |
 
-- [ ] **Step 2: Les lancer.** `npm run build -w packages/client`, puis `npx playwright test e2e/lesson.spec.ts --project=android`. Attendu : les deux premiers échouent ; le troisième réussit déjà et protège la suite.
-- [ ] **Step 3: Ajouter une règle** `#lesson-dragons:empty` : fond `ryujin.webp`, `center bottom / auto 64% no-repeat`, ombre portée `0 10px 12px rgb(6 8 18 / 0.6)`, animation `lesson-join` identique à celle des portraits.
-- [ ] **Step 4: Relancer la commande de l'étape 2.** Attendu : tout réussit.
-- [ ] **Step 5: Captures** aux trois tailles, avec le décor 3D puis sans la classe `has-sanctuary`. Les comparer à `docs/art/ryujin-welcome.webp`.
-- [ ] **Step 6: Mettre à jour les documents.** `docs/step-6.md` : Ryujin est fait. Spec : état « construit », mesures, et ce qui n'a pas été vérifié.
-- [ ] **Step 7: Commit** `feat: let Ryujin welcome the new player`
+- [x] **Step 2: Les lancer.** `npm run build -w packages/client`, puis `npx playwright test e2e/lesson.spec.ts --project=android`. Attendu : les deux premiers échouent ; le troisième réussit déjà et protège la suite.
+- [x] **Step 3: Ajouter une règle** `#lesson-dragons:empty` : fond `ryujin.webp`, `center bottom / auto 64% no-repeat`, ombre portée `0 10px 12px rgb(6 8 18 / 0.6)`, animation `lesson-join` identique à celle des portraits.
+- [x] **Step 4: Relancer la commande de l'étape 2.** Attendu : tout réussit.
+- [x] **Step 5: Captures** aux trois tailles, avec le décor 3D puis sans la classe `has-sanctuary`. Les comparer à `docs/art/ryujin-welcome.webp`.
+- [x] **Step 6: Mettre à jour les documents.** `docs/step-6.md` : Ryujin est fait. Spec : état « construit », mesures, et ce qui n'a pas été vérifié.
+- [x] **Step 7: Commit** `feat: let Ryujin welcome the new player`
 
 ---
 

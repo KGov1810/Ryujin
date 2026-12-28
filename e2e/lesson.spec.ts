@@ -191,6 +191,45 @@ test('every page of the lesson fits on a phone, with a long name', async ({ page
   }
 });
 
+const hostOf = (page: Page) => page.locator('#lesson-dragons').evaluate((stand) => getComputedStyle(stand).backgroundImage);
+
+test('Ryujin greets the newcomer, then leaves his place to the dragon', async ({ page }) => {
+  await openAs(page, { ...newcomer, lesson: 0, dragons: [], team: [] });
+  await expect(title(page)).toHaveText('Bienvenue');
+  expect(await hostOf(page)).toContain('ryujin');
+  await openAs(page, { ...newcomer, lesson: 1, dragons: own(['okibi']), team: ['okibi'] });
+  await expect(portraits(page)).toHaveCount(1);
+  expect(await hostOf(page)).toBe('none');
+});
+
+test('Ryujin keeps clear of the title on every phone', async ({ page }) => {
+  await openAs(page, { ...newcomer, lesson: 0, dragons: [], team: [] });
+  await expect(title(page)).toHaveText('Bienvenue');
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    const { size, isClear, isWhole } = await page.locator('#lesson-dragons').evaluate(async (stand) => {
+      const { backgroundImage, backgroundSize } = getComputedStyle(stand);
+      const picture = new Image();
+      picture.src = backgroundImage.slice(5, -2);
+      await picture.decode();
+      const [box, words, panel] = [stand, ...['#lesson-title', '#lesson'].map((part) => document.querySelector(part)!)].map((part) => part!.getBoundingClientRect());
+      const tall = 0.64 * box!.height;
+      return { size: backgroundSize, isClear: box!.bottom <= words!.top || box!.right <= panel!.left, isWhole: (tall * picture.naturalWidth) / picture.naturalHeight <= box!.width };
+    });
+    expect({ size, isClear, isWhole }, `at ${phone.width}`).toEqual({ size: 'auto 64%', isClear: true, isWhole: true });
+  }
+});
+
+test('a player past the lesson never downloads Ryujin', async ({ page }) => {
+  const pictures: string[] = [];
+  page.on('request', (request) => pictures.push(request.url()));
+  await openAs(page, { ...newcomer, lesson: null });
+  await page.locator('#open-summon').click();
+  await expect(page.locator('#summon-one')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect(pictures.filter((url) => url.includes('/ryujin-'))).toEqual([]);
+});
+
 test('the lesson stays in the night', async ({ page }) => {
   await openAs(page, { ...newcomer, lesson: 0, dragons: [], team: [] });
   await expect(title(page)).toHaveText('Bienvenue');

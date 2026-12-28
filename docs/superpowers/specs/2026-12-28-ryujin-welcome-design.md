@@ -1,6 +1,6 @@
 # Ryujin accueille le nouveau joueur
 
-**État : à valider.** Image de référence : `docs/art/ryujin-welcome.webp`.
+**État : construit le 28 décembre 2026. Reste un essai sur un vrai iPhone.** Image de référence : `docs/art/ryujin-welcome.webp`.
 
 ## Pourquoi
 
@@ -70,3 +70,12 @@ Branche `feat/ryujin-welcome`, partie du `main` du 28 décembre 2026. La pull re
 ## Hors de ce lot
 
 Ryujin animé, Ryujin aux autres étapes du tutoriel, et la page où le joueur choisit son pseudo.
+
+## Résultat
+
+Mesuré le 28 décembre 2026, sur le dernier `main`.
+
+- L'image pèse 125 Ko. Une ligne ajoutée dans `lesson.css`.
+- Types corrects ; le test du poids et les 11 tests de navigateur du tutoriel réussis. La suite complète n'a pas été lancée.
+- Captures vérifiées aux trois tailles, et avec le torii simple quand le décor 3D manque.
+- Pas encore vérifié : un vrai iPhone.
