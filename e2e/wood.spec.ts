@@ -100,3 +100,59 @@ test('the entry pages fit on every phone', async ({ page }) => {
     await expectFits(page, id);
   }
 });
+
+const lightOf = (color: string): number => Math.max(...color.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number));
+
+const openDragon = async (page: Page, name: string): Promise<void> => {
+  if (await page.locator('#dossier').isVisible()) await page.locator('#dossier-close').click();
+  await page.locator('#gallery').getByRole('button', { name: new RegExp(`^${name},`) }).click();
+  await expect(page.getByRole('dialog', { name })).toBeVisible();
+};
+
+test('the souls keep their colours on charred plates', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#open-hoard').click();
+  expect((await paintOf(page, '#hoard .soul-shelf')).image).toContain('rgb(31, 13, 7)');
+  expect((await paintOf(page, '#hoard-odds li')).fill).toBe('rgb(31, 13, 7)');
+  expect((await paintOf(page, '.lot button')).fill).toBe('rgb(58, 31, 16)');
+  expect(lightOf((await paintOf(page, '#hoard-shelves h4')).text)).toBeGreaterThan(150);
+  expect(await page.locator('#nest').evaluate((nest) => getComputedStyle(nest).borderImageSource)).toContain('burnt-frame');
+  await expectFits(page, 'hoard');
+  const [purse, nest] = await page.evaluate(() => ['#nest .purse', '#nest'].map((id) => document.querySelector(id)!.getBoundingClientRect().top));
+  expect(purse! - nest!).toBeGreaterThanOrEqual(20);
+});
+
+test('the sheet of a dragon is carved, whatever its state', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#open-collection').click();
+  for (const [name, part] of [['Okibi', '#dossier-fusions'], ['Shizuku', '#dossier-spares'], ['Nichirin', '#dossier-odds']] as const) {
+    await openDragon(page, name);
+    await expectBoard(page, '#dossier');
+    expect((await paintOf(page, part)).text, name).toBe(BURN);
+    await expectFits(page, 'dossier');
+  }
+  await page.locator('#dossier-error').evaluate((node) => { node.textContent = 'Le serveur ne répond pas. Réessaie.'; });
+  const error = await paintOf(page, '#dossier-error');
+  expect(error.fill).toBe(CHAR);
+  expect(lightOf(error.text)).toBeGreaterThan(200);
+});
+
+test('the soul picker rises as a board', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#open-collection').click();
+  await openDragon(page, 'Shizuku');
+  await page.locator('#dossier-soul').click();
+  await expectBoard(page, '#soul-sheet');
+  expect((await paintOf(page, '#soul-wearer')).text).toBe(BURN);
+  expect((await paintOf(page, '#soul-shelves .soul-shelf:has(.soul:not([hidden]))')).image).toContain('rgb(31, 13, 7)');
+  expect(await page.locator('#soul-shelves .soul[aria-pressed="true"]').evaluate((row) => getComputedStyle(row, '::after').backgroundImage)).toContain('svg');
+});
+
+test('a card in battle keeps its look', async ({ page }) => {
+  await openAs(page);
+  await page.evaluate(() => window.ryujin!.start(42));
+  await expect(page.locator('#tray .card').first()).toBeVisible();
+  expect((await paintOf(page, '#details')).fill).toBe('rgba(30, 34, 51, 0.94)');
+  const symbol = await page.locator('#tray .soul-badge').first().evaluate((badge) => getComputedStyle(badge, '::after').backgroundColor);
+  expect(symbol).toBe('rgb(20, 23, 42)');
+});
