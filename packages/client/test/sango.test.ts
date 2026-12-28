@@ -86,6 +86,18 @@ it.each([['below the dragon', 4.3, 7.5, 9, -1], ['near a hairpin', 8, 4.5, 6, 1]
   expect((path.at(-1)!.x - path[0]!.x) * way).toBeGreaterThan(5);
 });
 
+it.each([['at the top of the road', 3], ['at the bottom of the road', 9]])('rolls over the enemies near the dragon, %s', async (_, row) => {
+  const { powers, effects, rolled, wait } = await watch();
+  const road: Cast['road'] = [3, 6, 9].flatMap((z, turn) => Array.from({ length: 6 }, (_cell, i) => ({ at: new THREE.Vector3(turn % 2 ? 8.7 - i * 1.73 : i * 1.73, -0.12, z), order: 18 - turn * 6 - i })));
+  const group = [3, 4, 5].map((x) => new THREE.Vector3(x, 0.4, row));
+  const faraway = new THREE.Vector3(4, 0.4, row === 3 ? 9 : 3);
+  powers.sango(effects, castAt([...group, faraway], { center: new THREE.Vector3(4.3, 0, 6), radius: NO_RANGE, road }));
+  wait(0.3);
+  const path = rolled();
+  for (const enemy of group) expect(Math.min(...path.map((at) => flat(at, enemy)))).toBeLessThan(1.2);
+  expect(path.at(-1)!.x).toBeLessThan(path[0]!.x);
+});
+
 it('leaves coral and starfish one after another, then takes them back in the same order', async () => {
   const { powers, effects, pieces, wait } = await watch();
   powers.sango(effects, castAt([], { radius: NO_RANGE }));

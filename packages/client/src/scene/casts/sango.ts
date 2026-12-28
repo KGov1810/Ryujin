@@ -31,6 +31,8 @@ const AFLOAT = 0.28;
 const SLOPE = 0.14;
 const TURN_COST = 1.3;
 const BEHIND_COST = 0.8;
+const CAUGHT = 1.3;
+const PREY = 12;
 const SHOWN = 0.75;
 const LEAVING = 0.8;
 const TREASURES = 18;
@@ -57,7 +59,7 @@ function reef(effects: Effects, from: THREE.Vector3, to: THREE.Vector3): void {
   }));
 }
 
-function stretchOf({ center, road }: Cast): Course {
+function stretchOf({ center, road, points }: Cast): Course {
   let best = courseOf([new THREE.Vector3(LENGTH / 2, 0, 1.4).add(center), new THREE.Vector3(-LENGTH / 2, 0, 1.4).add(center)]);
   let least = Infinity;
   for (const run of roadPath(road, center, REACH)) {
@@ -76,7 +78,8 @@ function stretchOf({ center, road }: Cast): Course {
       const places = [0, 0.25, 0.5, 0.75, 1].map((share) => placeOn(course, share));
       const turning = places.slice(1).reduce((sum, { ahead }, i) => sum + ahead.angleTo(places[i]!.ahead), 0);
       const middle = places[2]!.at;
-      const cost = gap(middle, center) + turning * TURN_COST + (middle.z < center.z ? BEHIND_COST : 0);
+      const caught = points.filter((enemy) => places.some(({ at }) => gap(at, enemy) < CAUGHT)).length;
+      const cost = gap(middle, center) + turning * TURN_COST + (middle.z < center.z ? BEHIND_COST : 0) - caught * PREY;
       if (cost >= least) continue;
       least = cost;
       best = course;
