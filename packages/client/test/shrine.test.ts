@@ -299,6 +299,18 @@ describe('the dragon of light', () => {
     }
   });
 
+  it('passes close to the player without filling the screen, whatever the distance of the view', () => {
+    for (const distance of [10.1, 13, 16.2]) {
+      const near = new THREE.Vector3(0, 1, distance);
+      const closest = Math.max(...Array.from({ length: flights.legendary / 50 }, (_, i) => {
+        spirit.update(shotAt({ phase: 'flight', time: i * 50, rarity: 'legendary', isFirst: true }, false).opening, new THREE.Color(), near);
+        return Math.max(...body().filter((_, at) => at % 3 === 2));
+      }));
+      expect((distance - closest) / distance).toBeGreaterThan(0.42);
+      expect((distance - closest) / distance).toBeLessThan(0.52);
+    }
+  });
+
   it('keeps no memory of the picture before', () => {
     fly(900);
     const before = body();

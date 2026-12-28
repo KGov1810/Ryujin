@@ -21,6 +21,9 @@ export interface Track {
 const JOINTS = 72;
 const RING_STEPS = 18;
 const GONE = 260;
+const RING_FRONT = 3.7;
+const CLOSEST = 8.6;
+const CLOSEST_SHARE = 0.53;
 const vectors = (): THREE.Vector3[] => Array.from({ length: JOINTS + 1 }, () => new THREE.Vector3());
 
 export const PORTRAIT = new THREE.Vector3(0, 1, 2.5);
@@ -32,7 +35,7 @@ const dances: Readonly<Record<Rarity, Dance>> = {
   uncommon: calm,
   rare: { size: 5.8, ring: 1.64, turns: 1.3, stops: [...aroundThePillar, [-0.4, -0.8, 2.7], [-1.5, -0.35, 3.1]] },
   epic: { size: 6.6, ring: 1.66, turns: 1.35, stops: [...aroundThePillar, [-0.4, -0.8, 2.7], [-1.55, -0.35, 3.1]] },
-  legendary: { size: 7.6, ring: 1.68, turns: 1.4, stops: [...aroundThePillar, [-1.1, -0.2, 3], [-1, 0.5, 6.6], [-0.1, 1.05, 8.6], [0.95, 0.75, 8.2], [1.1, -0.35, 6], [0, -0.95, 4.2], [-1.25, -0.2, 3.1]] },
+  legendary: { size: 7.6, ring: 1.68, turns: 1.4, stops: [...aroundThePillar, [-1.1, -0.2, 3], [-1, 0.5, 6.6], [-0.1, 1.05, CLOSEST], [0.95, 0.75, 8.2], [1.1, -0.35, 6], [0, -0.95, 4.2], [-1.25, -0.2, 3.1]] },
 };
 
 function draw(dance: Dance): Track {
@@ -129,10 +132,12 @@ export class ShrineSpirit {
     const { points, sides, order, strips } = this;
     const [out, up] = this.spare;
     const reached = head * length;
+    const closeness = clamp((eye.z * CLOSEST_SHARE - RING_FRONT) / (CLOSEST - RING_FRONT));
     points.forEach((point, joint) => {
       const behind = 1 - joint / JOINTS;
       const along = reached - behind * dance.size;
       curve.getPointAt(clamp(along / length), point);
+      point.z = Math.min(point.z, RING_FRONT) + Math.max(0, point.z - RING_FRONT) * closeness;
       out.subVectors(point, PORTRAIT).setZ(0);
       const ringed = smooth(0.45, 0.15, Math.abs(out.length() - dance.ring)) * smooth(1, 0.4, Math.abs(point.z - PORTRAIT.z));
       up.set(0, 1, 0.0001).lerp(out.normalize(), ringed).normalize();

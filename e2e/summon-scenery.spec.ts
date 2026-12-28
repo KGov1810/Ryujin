@@ -95,6 +95,8 @@ const recordPhases = (page: Page) => page.evaluate(() => {
 });
 const phasesOf = (page: Page) => page.evaluate(() => (window as unknown as { phases: string[] }).phases);
 
+const comingOf = (page: Page) => ceremony(page).evaluate((dialog) => Number.parseInt(dialog.style.getPropertyValue('--come')));
+
 const lookAtGate = (page: Page) => page.evaluate(async () => {
   for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
   const { camera } = window.ryujin!.scenery['shrine']!;
@@ -210,6 +212,36 @@ test('a tap during the flight shows the dragon without closing the summon', asyn
   }));
   expect(tapped).toEqual({ after: 'reveal', isOpen: true });
   await expect(page.locator('#ceremony-name')).toHaveText(dragons.kurayami.name);
+});
+
+test('a dragon that comes out while the game is hidden is there on the return', async ({ page }) => {
+  await visit(page, [drawOf('okibi')]);
+  await openSanctuary(page);
+  await recordPhases(page);
+  await page.locator('#summon-one').click();
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
+  await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true }));
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'reveal');
+  expect(await phasesOf(page)).toEqual(['climb', 'reveal']);
+  expect(await comingOf(page)).toBe(0);
+});
+
+test('a flight that starts late does not delay the portrait', async ({ page }) => {
+  await visit(page, [drawOf('okibi')]);
+  await openSanctuary(page);
+  await page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('#ceremony')!;
+    new MutationObserver((_, watch) => {
+      watch.disconnect();
+      window.setTimeout(() => {
+        const until = performance.now() + 1000;
+        while (performance.now() < until);
+      }, 3800);
+    }).observe(dialog, { attributeFilter: ['data-phase'] });
+  });
+  await page.locator('#summon-one').click();
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.okibi.name);
+  expect(await comingOf(page)).toBeLessThan(400);
 });
 
 for (const size of [iphone, lying]) {

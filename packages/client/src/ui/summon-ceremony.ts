@@ -117,8 +117,8 @@ export class Ceremony {
 
   private release(open: number, home: number): void {
     const left = home - performance.now();
-    if (left <= 0 || !document.body.classList.contains('has-sanctuary')) return this.reveal();
-    this.come(home - open - COMING);
+    if (left <= 0 || document.hidden || !document.body.classList.contains('has-sanctuary')) return this.reveal();
+    this.come(Math.max(0, left - COMING));
     this.enter('flight', 'Passer', open);
     this.tell();
     this.burst = window.setTimeout(() => this.reveal(home), left);
