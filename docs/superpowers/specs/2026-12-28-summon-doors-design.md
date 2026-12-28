@@ -1,6 +1,6 @@
 # Les portes du sanctuaire
 
-**État : à valider par SamsGhDev.** Le film des portes et la fin sans carte ont été choisis le 28 décembre 2026. Image de référence : `docs/art/summon-doors.webp`, une légendaire du repos à la révélation.
+**État : construit et essayé par SamsGhDev sur son iPhone le 28 décembre 2026.** Image de référence : `docs/art/summon-doors.webp`, prise dans le jeu, une ligne par rareté, de commune à légendaire.
 
 ## Pourquoi
 
@@ -80,6 +80,15 @@ SamsGhDev a comparé les deux films, choisi les portes et gardé la fin de la gl
 - **Tests de navigateur :** invocation, sanctuaire, leçon, boutons, équipe et `gacha`. La pull request dira que la suite complète n'a pas été lancée.
 - **Captures :** les cinq raretés aux trois tailles, montrées à SamsGhDev avant l'envoi.
 - **À la main :** dix invocations de suite sur l'iPhone, dont une légendaire.
+
+## Résultat du 28 décembre 2026
+
+- **iPhone, jeu complet, définition 2 :** 56 à 60 images par seconde en moyenne à chaque étape, pour un commun, un peu commun accéléré et une légendaire. Le plus bas : 43, au tout début des coups ; à partir de l'ouverture, jamais sous 56.
+- **Contraste des mots :** 6,6 pour 1 au plus bas (cinq raretés, trois tailles, Chromium et WebKit). Aucun mot ne sort de l'écran.
+- **Dessin :** 15 appels au plus par image.
+- **Vérifié aussi :** les animations réduites, le portail dessiné sans 3D, « Passer » pendant l'attente et pendant le vol, trois dragons d'affilée dans WebKit.
+- **Pas mesuré sur l'iPhone :** rare, épique, et dix invocations jusqu'au bout.
+- **Pas essayé :** un téléphone Android, un lecteur d'écran.
 
 ## Livraison
 
