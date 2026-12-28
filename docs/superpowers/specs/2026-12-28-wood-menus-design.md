@@ -1,6 +1,6 @@
 # Les autres menus gravés dans le bois
 
-**État : à valider.** Image de référence : `docs/art/wood-menus.webp`.
+**État : construit le 28 décembre 2026. Reste un essai sur un vrai iPhone.** Image de référence : `docs/art/wood-menus.webp`.
 
 ## Pourquoi
 
@@ -77,3 +77,23 @@ Branche `feat/wood-menus`, partie du `main` du 28 décembre 2026, séparée de c
 ## Laissé au constructeur
 
 La teinte exacte des plaques noircies, et la taille du dragon gravé sur petit écran.
+
+## Résultat
+
+Mesuré le 28 décembre 2026, sur le dernier `main`.
+
+- Un fichier, `ui/wood.css`, et une ligne dans `main.ts`. Aucune image de plus.
+- Types corrects ; 127 tests de navigateur réussis au format Android : les pages touchées, `iphone`, `buttons` et le nouveau `wood`. La suite complète n'a pas été lancée.
+- `iphone.spec.ts` change pour « Mon compte » : le haut de l'écran est en bois, plus en brume.
+- Contraste mesuré sur 792 textes, dans Chromium et WebKit. Seul « Niveau 8 », sur la vignette d'un dragon, est à 4,49 pour une limite de 4,5 : ses couleurs n'ont pas changé.
+- Dans WebKit, au format iPhone : le bois défile avec la page et monte sous l'encoche.
+
+Corrigé pendant la construction :
+
+- les deux défauts vus sur les essais (fente derrière les titres, nombre d'âmes trop près du cadre) ;
+- le message d'erreur de « Mes âmes » et le bouton « Passer » de la visite, illisibles ;
+- les comptes de la collection, pris dans le bord sombre de la planche ;
+- le code de récupération, qui débordait déjà sur un écran de 320 px ;
+- le dragon gravé, caché sur les écrans de moins de 600 px de haut, où il devenait une tache.
+
+Pas encore vérifié : un vrai iPhone.

@@ -44,7 +44,7 @@
 **Interfaces:**
 - Produces: la liste des neuf menus en tête de `wood.css` ; dans `wood.spec.ts`, `openAs(page, part?)`, `showOnly(page, id)` (cache les autres `.panel`) et `expectBoard(page, id)`, repris par les tâches 2 et 3.
 
-- [ ] **Step 1: Écrire les tests qui échouent**, dans `e2e/wood.spec.ts`
+- [x] **Step 1: Écrire les tests qui échouent**, dans `e2e/wood.spec.ts`
 
 | Test | Vérifie |
 |---|---|
@@ -53,12 +53,12 @@
 | `an error stays readable on the wood` | `#recover-error` et `#join-error` remplis : fond `rgb(26, 10, 5)` ; vides : cachés |
 | `the entry pages fit on every phone` | `#join` (avec `#join-install`), `#recover`, `#code`, `#account`, `#training` : aucun débordement en largeur aux trois tailles, et chaque bouton fait au moins 44 px |
 
-- [ ] **Step 2: Les lancer.** `npm run build -w packages/client`, puis `npx playwright test e2e/wood.spec.ts --project=android`. Attendu : les trois premiers échouent.
-- [ ] **Step 3: Écrire `wood.css`** avec, depuis `menus.css` : la planche et la couleur des neuf menus, le fond de `body`, les textes, les erreurs, les barres, `.notice`, `.form input`, `#code-value`, `.wearer`, `#drill-everyone`, et le dragon gravé des quatre pages d'entrée. Différence avec la maquette :
+- [x] **Step 2: Les lancer.** `npm run build -w packages/client`, puis `npx playwright test e2e/wood.spec.ts --project=android`. Attendu : les trois premiers échouent.
+- [x] **Step 3: Écrire `wood.css`** avec, depuis `menus.css` : la planche et la couleur des neuf menus, le fond de `body`, les textes, les erreurs, les barres, `.notice`, `.form input`, `#code-value`, `.wearer`, `#drill-everyone`, et le dragon gravé des quatre pages d'entrée. Différence avec la maquette :
   - En paysage (`max-height: 520px`), la couche de cèdre passe à `118% auto`, centrée. Les fentes sortent de l'écran au lieu de passer derrière les titres.
-- [ ] **Step 4: Mettre à jour `iphone.spec.ts`.** Pour `#account`, la bande du haut attend maintenant le bois : fond `rgb(156, 114, 72)` et `cedar`. `#veil` garde `expectMistAtTheTop`.
-- [ ] **Step 5: Relancer** `npx playwright test e2e/wood.spec.ts e2e/iphone.spec.ts e2e/account.spec.ts e2e/training.spec.ts e2e/buttons.spec.ts --project=android`. Attendu : tout réussit.
-- [ ] **Step 6: Commit** `feat: carve the entry pages and the training in used cedar`
+- [x] **Step 4: Mettre à jour `iphone.spec.ts`.** Pour `#account`, la bande du haut attend maintenant le bois : fond `rgb(156, 114, 72)` et `cedar`. `#veil` garde `expectMistAtTheTop`.
+- [x] **Step 5: Relancer** `npx playwright test e2e/wood.spec.ts e2e/iphone.spec.ts e2e/account.spec.ts e2e/training.spec.ts e2e/buttons.spec.ts --project=android`. Attendu : tout réussit.
+- [x] **Step 6: Commit** `feat: carve the entry pages and the training in used cedar`
 
 ---
 
@@ -71,7 +71,7 @@
 **Interfaces:**
 - Consumes: `openAs`, `expectBoard`.
 
-- [ ] **Step 1: Écrire les tests qui échouent**
+- [x] **Step 1: Écrire les tests qui échouent**
 
 | Test | Vérifie |
 |---|---|
@@ -80,11 +80,11 @@
 | `the soul picker rises as a board` | `#soul-sheet` contient `cedar` ; l'âme portée garde sa coche |
 | `a card in battle keeps its look` | en combat, `background-color` et `border-color` de `#details` et des cartes de `#tray` identiques avec et sans `wood.css` (feuille désactivée dans la page) |
 
-- [ ] **Step 2: Les lancer** comme à la tâche 1. Attendu : les trois premiers échouent, le dernier réussit et protège le combat.
-- [ ] **Step 3: Reprendre de `menus.css`** les règles de `#nest`, `#hoard-odds`, `.soul-shelf`, `.lot`, `.collectible`, `.shelf`, `#dossier`, `.dossier-*`, `.marks`, `.soul-slot`, `#soul-sheet`, `#soul-shelves`. Différence :
+- [x] **Step 2: Les lancer** comme à la tâche 1. Attendu : les trois premiers échouent, le dernier réussit et protège le combat.
+- [x] **Step 3: Reprendre de `menus.css`** les règles de `#nest`, `#hoard-odds`, `.soul-shelf`, `.lot`, `.collectible`, `.shelf`, `#dossier`, `.dossier-*`, `.marks`, `.soul-slot`, `#soul-sheet`, `#soul-shelves`. Différence :
   - En paysage, `#nest` a 22 px d'espace en haut : le nombre d'âmes ne touche plus le cadre.
-- [ ] **Step 4: Relancer** `npx playwright test e2e/wood.spec.ts e2e/hoard.spec.ts e2e/collection.spec.ts e2e/souls.spec.ts --project=android`. Attendu : tout réussit.
-- [ ] **Step 5: Commit** `feat: carve the souls and the collection in used cedar`
+- [x] **Step 4: Relancer** `npx playwright test e2e/wood.spec.ts e2e/hoard.spec.ts e2e/collection.spec.ts e2e/souls.spec.ts --project=android`. Attendu : tout réussit.
+- [x] **Step 5: Commit** `feat: carve the souls and the collection in used cedar`
 
 ---
 
@@ -97,7 +97,7 @@
 **Interfaces:**
 - Consumes: `openAs`, `expectBoard` ; `openMap`, `openCard`, `startCard` de `explorer.ts`.
 
-- [ ] **Step 1: Écrire les tests qui échouent**
+- [x] **Step 1: Écrire les tests qui échouent**
 
 | Test | Vérifie |
 |---|---|
@@ -105,10 +105,10 @@
 | `a victory and a defeat are carved, and fit` | victoire avec bilan des âmes, âme gagnée et trois lignes de quêtes ; défaite : `#gains` encadré, lignes de quêtes `rgb(26, 8, 3)`, aucun débordement aux trois tailles |
 | `the guide speaks from a wooden sign` | `#visit-card` contient `cedar`, texte `rgb(26, 8, 3)`, boutons d'au moins 44 px |
 
-- [ ] **Step 2: Les lancer** comme à la tâche 1. Attendu : les trois échouent.
-- [ ] **Step 3: Reprendre de `menus.css`** les règles de `.threat`, `#squad-*`, `#squad footer`, `#gains`, `#gains-quests`, `#gains-soul`, `#report-*`, `#visit-*`.
-- [ ] **Step 4: Relancer** `npx playwright test e2e/wood.spec.ts e2e/squad.spec.ts e2e/visits.spec.ts e2e/quests.spec.ts e2e/back.spec.ts --project=android`. Attendu : tout réussit.
-- [ ] **Step 5: Commit** `feat: carve the team, the end of a battle and the guide in used cedar`
+- [x] **Step 2: Les lancer** comme à la tâche 1. Attendu : les trois échouent.
+- [x] **Step 3: Reprendre de `menus.css`** les règles de `.threat`, `#squad-*`, `#squad footer`, `#gains`, `#gains-quests`, `#gains-soul`, `#report-*`, `#visit-*`.
+- [x] **Step 4: Relancer** `npx playwright test e2e/wood.spec.ts e2e/squad.spec.ts e2e/visits.spec.ts e2e/quests.spec.ts e2e/back.spec.ts --project=android`. Attendu : tout réussit.
+- [x] **Step 5: Commit** `feat: carve the team, the end of a battle and the guide in used cedar`
 
 ---
 
@@ -117,12 +117,12 @@
 **Files:**
 - Modify: `docs/superpowers/specs/2026-12-28-wood-menus-design.md` (état et résultat) ; `wood.css` si une mesure échoue
 
-- [ ] **Step 1: Captures** des neuf menus, de la fiche, du choix d'une âme, de la défaite et d'une visite, aux trois tailles. Les comparer à `docs/art/wood-menus.webp`.
-- [ ] **Step 2: Contraste.** Adapter `contrast.mjs` des quêtes à ces écrans, états d'erreur compris. Attendu : aucun texte sous la limite.
-- [ ] **Step 3: Format iPhone.** Dans WebKit à 393 × 852 : la planche défile avec Mes âmes et la Collection, et le bois monte sous l'encoche.
-- [ ] **Step 4: Corriger ce qui échoue**, chaque correction avec son test dans `wood.spec.ts`.
-- [ ] **Step 5: Écrire le résultat dans la spec** : mesures, défauts corrigés, et ce qui n'a pas été vérifié.
-- [ ] **Step 6: Commit** `docs: record how the wooden menus were checked`
+- [x] **Step 1: Captures** des neuf menus, de la fiche, du choix d'une âme, de la défaite et d'une visite, aux trois tailles. Les comparer à `docs/art/wood-menus.webp`.
+- [x] **Step 2: Contraste.** Adapter `contrast.mjs` des quêtes à ces écrans, états d'erreur compris. Attendu : aucun texte sous la limite.
+- [x] **Step 3: Format iPhone.** Dans WebKit à 393 × 852 : la planche défile avec Mes âmes et la Collection, et le bois monte sous l'encoche.
+- [x] **Step 4: Corriger ce qui échoue**, chaque correction avec son test dans `wood.spec.ts`.
+- [x] **Step 5: Écrire le résultat dans la spec** : mesures, défauts corrigés, et ce qui n'a pas été vérifié.
+- [x] **Step 6: Commit** `docs: record how the wooden menus were checked`
 
 ---
 
