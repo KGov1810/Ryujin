@@ -2,14 +2,17 @@ import { dragons, rarities } from '@ryujin/sim';
 import type { Rarity } from '@ryujin/sim';
 import type { Draw } from '@ryujin/server/protocol';
 import { element, setText, setVariable } from './dom.ts';
+import { flights } from './hatch-shots.ts';
+import { paceOf } from './summon-shots.ts';
 import type { Moment } from './summon-shots.ts';
 import { climbs, describeFate, describeHaul, lightsOf } from './summon-texts.ts';
 import { create, createDrawTile, portraitOf, titleOf } from './summon-tiles.ts';
 
-type Phase = 'climb' | 'reveal' | 'haul';
+type Phase = 'climb' | 'flight' | 'reveal' | 'haul';
 
 const SPARKS = 40;
 const REST = 500;
+const COMING = 260;
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 const between = (low: number, high: number): number => low + Math.random() * (high - low);
@@ -47,6 +50,7 @@ export class Ceremony {
   private ready = false;
   private burst = 0;
   private rest = 0;
+  private coming = 0;
   private shown = (): void => {};
   private leave = (): void => {};
 
@@ -73,7 +77,7 @@ export class Ceremony {
     const time = performance.now() - this.since;
     if (phase === 'haul') return { phase, time };
     const { rarity } = dragons[this.draws[index]!.dragon];
-    return phase === 'climb' ? { phase, time, rarity, isFirst: index === 0 } : { phase, time, rarity };
+    return phase === 'reveal' ? { phase, time, rarity } : { phase, time, rarity, isFirst: index === 0 };
   }
 
   play(draws: Draw[], shown: () => void): Promise<void> {
@@ -94,26 +98,54 @@ export class Ceremony {
     const { dragon, fate } = this.draws[index]!;
     const { rarity } = dragons[dragon];
     const { burst, end } = climbs[rarity];
+    const pace = paceOf(index === 0);
     this.dialog.dataset['rarity'] = rarity;
     this.dialog.dataset['fate'] = fate;
-    setVariable(this.dialog, '--burst', `${burst}ms`);
-    setVariable(this.dialog, '--entrance', `${end - burst}ms`);
+    setVariable(this.dialog, '--pace', String(pace));
+    setVariable(this.dialog, '--burst', `${burst * pace}ms`);
+    setVariable(this.dialog, '--entrance', `${(end - burst) * pace}ms`);
     for (const id of ['ceremony-light', 'ceremony-portrait']) element<HTMLImageElement>(id).src = portraitOf(dragon);
     setText(element('ceremony-count'), `${index + 1} sur ${this.draws.length}`);
     this.write('', '', '');
+    this.come(0);
     if (calm.matches) return this.reveal();
     this.light(lightsOf(rarity));
     this.enter('climb', 'Passer');
-    this.burst = window.setTimeout(() => this.reveal(), burst);
+    const open = this.since + burst * pace;
+    this.burst = window.setTimeout(() => this.release(open, open + flights[rarity] * pace), burst * pace);
   }
 
-  private reveal(): void {
+  private release(open: number, home: number): void {
+    const left = home - performance.now();
+    if (left <= 0 || !document.body.classList.contains('has-sanctuary')) return this.reveal();
+    this.come(home - open - COMING);
+    this.enter('flight', 'Passer', open);
+    this.tell();
+    this.burst = window.setTimeout(() => this.reveal(home), left);
+  }
+
+  private reveal(since = performance.now()): void {
+    const { rarity } = dragons[this.draws[this.index]!.dragon];
+    this.light([rarity]);
+    this.enter('reveal', 'Continuer', since);
+    this.tell();
+  }
+
+  private tell(): void {
     const draw = this.draws[this.index]!;
     const { name, rarity } = dragons[draw.dragon];
-    this.light([rarity]);
-    this.enter('reveal', 'Continuer');
     this.write(titleOf(rarity), name, describeFate(draw));
     if (this.draws.length === 1) this.shown();
+  }
+
+  private skipAhead(): void {
+    if (this.phase === 'flight') this.come(Math.min(this.coming, performance.now() - this.since));
+    this.reveal();
+  }
+
+  private come(delay: number): void {
+    this.coming = delay;
+    setVariable(this.dialog, '--come', `${Math.round(delay)}ms`);
   }
 
   private gather(): void {
@@ -130,7 +162,7 @@ export class Ceremony {
 
   private advance(): void {
     if (!this.ready) return;
-    if (this.phase === 'climb') return this.reveal();
+    if (this.phase === 'climb' || this.phase === 'flight') return this.skipAhead();
     if (this.phase === 'haul' || this.draws.length === 1) return this.dialog.close();
     if (this.index + 1 < this.draws.length) this.begin(this.index + 1);
     else this.gather();
@@ -147,11 +179,12 @@ export class Ceremony {
     this.leave();
   }
 
-  private enter(phase: Phase, label: string): void {
+  private enter(phase: Phase, label: string, since = performance.now()): void {
     this.phase = phase;
-    this.since = performance.now();
+    this.since = since;
     this.dialog.dataset['phase'] = phase;
     setText(this.next, label);
+    if (phase === 'flight') return;
     this.settle(false);
     this.rest = window.setTimeout(() => this.settle(true), REST);
   }
