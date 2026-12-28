@@ -1,6 +1,6 @@
 # L'éclosion d'une âme
 
-**État : validé par SamsGhDev le 28 décembre 2026, avec un décor immobile et une petite avancée finale.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
+**État : construit et essayé par SamsGhDev sur son iPhone le 28 décembre 2026.** Image de référence : `docs/art/soul-hatching.webp`, prise dans le jeu, une ligne par rareté, de commune à légendaire.
 
 ## Pourquoi
 
@@ -40,7 +40,7 @@ Tout est mat et peint, comme le reste du jeu. Rien ne brille comme du vernis.
 | Épique | 7,5 s | 1,9 s | Dragon plus grand, les lanternes baissent |
 | Légendaire | 9 s | 2,25 s | Colonne de lumière, le dragon passe tout près, pluie d'écailles d'or |
 
-Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et épique ne sont pas sur les images** : elles seront montrées avant la fusion.
+Les durées avant l'ouverture sont celles d'aujourd'hui. Les cinq raretés ont été montrées à SamsGhDev, qui les a acceptées.
 
 ### Passer
 
@@ -90,15 +90,15 @@ La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc 
 
 ### Contraintes
 
-- **Poids :** 620 Ko au plus pour toutes les nouvelles images (608 Ko sur l'essai). Elles sont demandées à la première ouverture, pas au lancement du jeu.
+- **Poids :** 620 Ko au plus pour toutes les nouvelles images (580 Ko à l'arrivée). Elles sont demandées à la première ouverture, pas au lancement du jeu.
 - **Fluidité :** au moins 50 images par seconde sur un vrai iPhone. Si le téléphone n'y arrive pas, la scène passe seule à une définition plus basse.
 - **Flous préparés d'avance :** Safari ignore les flous dessinés à la volée. Les halos sont donc calculés une fois au chargement, en réduisant puis en agrandissant l'image.
 - **Image en retard :** au bout de 2 s, l'ouverture commence quand même. Une image qui manque laisse son plan vide et ne bloque ni le médaillon ni les mots.
 - **Animations réduites :** la pièce sans mouvement ni avancée, le médaillon et les mots tout de suite.
 - **Éclair :** un seul par œuf. Sa lumière est colorée et part de l'œuf, l'écran entier ne passe pas au blanc.
 - **Lecteurs d'écran :** la scène est ignorée. Les mots sont annoncés dès l'ouverture, sans attendre la fin du vol.
-- **Tailles :** 320 × 568, 393 × 852 et 852 × 393. Les mots restent lisibles : contraste d'au moins 4,5 pour 1.
-- **En largeur :** la pièce se fond dans le noir sur les côtés, le médaillon à gauche et les mots à droite, comme aujourd'hui. **Pas sur les images.**
+- **Tailles :** 320 × 568, 393 × 852 et 852 × 393. Les mots restent lisibles : contraste d'au moins 4,5 pour 1, grâce à un fondu sombre derrière eux.
+- **En largeur :** la pièce se fond dans le noir sur les côtés, le médaillon à gauche et les mots à droite, comme aujourd'hui. La scène reste à gauche du début à la fin, pour que le décor ne saute pas à l'arrivée des mots.
 - **Arrêt :** plus rien n'est dessiné une fois la fenêtre fermée ou le jeu en arrière-plan.
 
 ## Vérification
@@ -108,6 +108,15 @@ La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc 
 - **Tests de navigateur :** `hoard` (adapté à la nouvelle scène), `gacha` et `buttons`. Nouveaux cas : un toucher pendant le vol, une image manquante, les animations réduites, le poids des images. La pull request dira que la suite complète n'a pas été lancée.
 - **Captures :** les cinq raretés, aux trois tailles, dans Chromium et WebKit.
 - **À la main :** dix œufs d'affilée sur un iPhone.
+
+## Résultat du 28 décembre 2026
+
+- **iPhone, jeu complet, définition 2 :** 60 images par seconde pour les cinq raretés, à l'attente, au vol et au médaillon. Le plus bas : 57, pendant un vol de dragon commun en accéléré.
+- **Un premier essai de la scène seule était à 30 images par seconde,** le suivant à 60 sur le même téléphone. La cause n'est pas connue ; le mode économie d'énergie est possible. La définition baisse seule si le téléphone ralentit, ce qui n'a pas été vu sur un vrai téléphone lent.
+- **Décor :** aucun déplacement entre le repos et le dernier coup.
+- **Contraste des mots :** 6,3 pour 1 au plus bas, sur 150 mesures (cinq raretés, trois tailles, Chromium et WebKit).
+- **Vérifié aussi :** l'écran qui tourne, les animations réduites, dix œufs d'affilée.
+- **Pas essayé :** un téléphone Android, un lecteur d'écran.
 
 ## Livraison
 
