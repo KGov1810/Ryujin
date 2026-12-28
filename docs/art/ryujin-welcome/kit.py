@@ -101,7 +101,7 @@ def frame(shape, u, t, lift=0.0):
 COLS = np.linspace(-1, 1, 7); LINES = [(0, .8), (.3, 1), (.55, .95), (.75, .76), (.9, .48), (1, .12)]
 
 
-def scales(name, shape, rows, size, red, gold, palette, u0=0, u1=1, long=1.35, tip=.16, keep=None, lift=.0):
+def scales(name, shape, rows, size, red, gold, palette, u0=0, u1=1, long=1.35, tip=.16, keep=None, lift=.0, edge=1.16):
     U, T, S = [], [], []
     for r in range(rows):
         u = u0 + (u1 - u0) * r / rows; ring = shape.at(np.full(60, u), np.linspace(0, TAU, 60)); girth = np.linalg.norm(np.diff(ring, axis=0), axis=1).sum()
@@ -110,7 +110,7 @@ def scales(name, shape, rows, size, red, gold, palette, u0=0, u1=1, long=1.35, t
     U, T, S = map(np.array, (U, T, S)); p, along, around, n = frame(shape, U, T, lift)
     if keep is not None: k = keep(p); p, along, around, n, S = p[k], along[k], around[k], n[k], S[k]
     m = len(p); tone = rng.random(m)
-    for layer, (grow, down, mt) in enumerate(((1.0, 0, red), (1.16, -.012, gold))):
+    for layer, (grow, down, mt) in enumerate(((1.0, 0, red), (edge, -.012, gold))):
         local = np.array([(x * w * grow, (s * grow - .02) * long, .2 * (1 - x * x) * (1 - .4 * s) + tip * s + (down / size)) for s, w in LINES for x in COLS])
         v = p[:, None] + (around[:, None] * local[None, :, :1] + along[:, None] * local[None, :, 1:2] + n[:, None] * local[None, :, 2:]) * S[:, None, None]
         q = np.array([(r * 7 + c, r * 7 + c + 1, (r + 1) * 7 + c + 1, (r + 1) * 7 + c) for r in range(5) for c in range(6)])
