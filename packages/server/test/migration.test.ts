@@ -127,3 +127,18 @@ describe('an update of the game', () => {
     expect((await me(cookie)).body).toEqual({ ...summoning.body.player, events: [] });
   });
 });
+
+describe('the accounts made to try the game', () => {
+  it('are erased once, with all they had, and never again', async () => {
+    const cookies: string[] = [];
+    for (const name of ['test', 'Fred', 'Testtuto', 'Frédéric', 'Test 2']) cookies.push((await join(name)).cookie);
+    await query('DELETE FROM chores');
+    await restartRealm();
+    expect((await query<{ name: string }>('SELECT name FROM players ORDER BY name')).map(({ name }) => name)).toEqual(['Frédéric', 'Test 2']);
+    expect(await query('SELECT player FROM souls WHERE player NOT IN (SELECT id FROM players)')).toEqual([]);
+    expect(await Promise.all(cookies.map(async (cookie) => (await me(cookie)).status))).toEqual([401, 401, 401, 200, 200]);
+    expect((await join('Fred')).status).toBe(201);
+    await restartRealm();
+    expect(await query("SELECT name FROM players WHERE name = 'Fred'")).toHaveLength(1);
+  });
+});

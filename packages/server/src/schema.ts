@@ -101,6 +101,7 @@ const TABLES = `
     paid_at INTEGER NOT NULL,
     PRIMARY KEY (battle, player)
   );
+  CREATE TABLE IF NOT EXISTS chores (name TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS rooms (
     code TEXT PRIMARY KEY,
     host TEXT,
@@ -132,6 +133,8 @@ const ADDED_COLUMNS = [
 const FIRST_WIN = "FROM expeditions AS won WHERE won.player = victories.player AND won.q = victories.q AND won.r = victories.r AND won.outcome ->> 'experience' > 0";
 const RECALL_VICTORIES = `UPDATE victories SET won_event = (SELECT won.event ${FIRST_WIN}), won_challenge = coalesce((SELECT won.outcome ->> 'challenge' ${FIRST_WIN}), 0) WHERE won_challenge IS NULL`;
 
+const TRIAL_ACCOUNTS = ['test', 'fred', 'testtuto'];
+
 export function prepareSchema(sql: SqlStorage): void {
   sql.exec(TABLES);
   for (const { table, column, definition } of ADDED_COLUMNS) {
@@ -139,4 +142,9 @@ export function prepareSchema(sql: SqlStorage): void {
     if (!columns.some(({ name }) => name === column)) sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
   sql.exec(RECALL_VICTORIES);
+}
+
+export function eraseTrialAccounts(sql: SqlStorage): void {
+  const isDue = sql.exec("INSERT OR IGNORE INTO chores (name) VALUES ('trial-accounts') RETURNING name").toArray().length > 0;
+  if (isDue) sql.exec('DELETE FROM players WHERE name_key IN (?, ?, ?)', ...TRIAL_ACCOUNTS);
 }

@@ -10,7 +10,7 @@ import type { Guest } from './lobby.ts';
 import { Players } from './players.ts';
 import type { FloorOutcome, RoomListing } from './protocol.ts';
 import { RoomBook } from './rooms.ts';
-import { prepareSchema } from './schema.ts';
+import { eraseTrialAccounts, prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
 
@@ -27,6 +27,7 @@ export class Realm extends DurableObject<Env> {
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     prepareSchema(ctx.storage.sql);
+    eraseTrialAccounts(ctx.storage.sql);
     offerFirstSouls(ctx.storage.sql);
   }
 
