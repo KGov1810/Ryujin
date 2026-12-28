@@ -14,6 +14,7 @@ export interface Insets {
 export const TILT = 1.07;
 const MIN_ZOOM = 0.45;
 const TREMOR = 26;
+const CLOSE_UP = 60;
 
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(36, 1, 0.5, 120);
@@ -62,6 +63,10 @@ export class CameraRig {
 
   get reach(): number {
     return this.distance * this.zoom;
+  }
+
+  get isFar(): boolean {
+    return this.size.height / (2 * Math.tan((this.camera.fov * Math.PI) / 360) * this.reach) < CLOSE_UP;
   }
 
   drag(dx: number, dy: number): void {

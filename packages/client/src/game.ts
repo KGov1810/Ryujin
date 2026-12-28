@@ -303,6 +303,7 @@ export class Game extends Board {
     this.vials.update(this.battle, alpha, this.paused ? 0 : visible, this.time, this.rise);
     this.weather?.update(this.battle, alpha, this.paused ? 0 : visible, this.time);
     for (const [id, view] of this.views) view.dull(this.vials.has(id));
+    for (const view of this.views.values()) view.standBack(this.rig.isFar);
     if (!isCalm()) this.aimDragons();
     for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);

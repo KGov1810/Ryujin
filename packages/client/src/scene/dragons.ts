@@ -115,6 +115,7 @@ export class DragonView {
   private readonly materials: THREE.Material[] = [];
   private readonly sculpture: Sculpture | null;
   private readonly sky: Celestial | null = null;
+  private statue: { mesh: THREE.Mesh; model: Model } | null = null;
   private readonly shape: Shape;
   private readonly bends: Bends;
   private strikes: Strikes;
@@ -151,7 +152,8 @@ export class DragonView {
 
   private addSculpted(model: Model, { light }: Sculpture): Celestial {
     const sky = celestial(model, light, this.bends);
-    this.body.add(new THREE.Mesh(model.geometry, sky.material));
+    this.statue = { mesh: new THREE.Mesh(model.geometry, sky.material), model };
+    this.body.add(this.statue.mesh);
     this.materials.push(sky.material);
     return sky;
   }
@@ -183,6 +185,10 @@ export class DragonView {
 
   get isBusy(): boolean {
     return this.fury > 0 || this.landing > 0 || this.strikes.some(({ isAtRest }) => !isAtRest);
+  }
+
+  standBack(isFar: boolean): void {
+    if (this.statue) this.statue.mesh.geometry = this.statue.model[isFar ? 'far' : 'geometry'];
   }
 
   moveTo(hex: Hex): void {

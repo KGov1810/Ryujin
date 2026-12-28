@@ -30,3 +30,15 @@ test('the security policy lets the dragon models load', async ({ page }) => {
   await placeOkibi(page);
   expect(blocked).toEqual([]);
 });
+
+test('a dragon is drawn lighter from afar, and whole when the player zooms in', async ({ page }) => {
+  await page.goto('/?debug&drawing=page');
+  await placeOkibi(page);
+  const triangles = () => page.evaluate(() => {
+    const { views } = window.ryujin!.game as unknown as { views: Map<string, { statue: { mesh: { geometry: { index: { count: number } } } } | null }> };
+    return (views.get('okibi')?.statue?.mesh.geometry.index.count ?? 0) / 3;
+  });
+  await expect.poll(async () => Math.round((await triangles()) / 1000)).toBe(5);
+  await page.evaluate(() => window.ryujin!.game.zoomBy(10));
+  await expect.poll(triangles).toBe(12_000);
+});

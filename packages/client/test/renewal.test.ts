@@ -6,7 +6,8 @@ const downloaded = { current: null as object | null };
 
 vi.mock('../src/scene/models.ts', () => ({ sculptedIds: [], modelOf: () => downloaded.current, readyModel: () => downloaded.current }));
 
-const model = { geometry: new THREE.BoxGeometry(), map: new THREE.Texture(), mask: new THREE.Texture() };
+const shape = new THREE.BoxGeometry();
+const model = { geometry: shape, far: shape, map: new THREE.Texture(), mask: new THREE.Texture() };
 const target = new THREE.Vector3(5, 0, 1);
 
 function bodyOf(view: DragonView): THREE.Object3D {

@@ -123,6 +123,20 @@ it('keeps the dragons of the team, the one of the home screen and the hunters, a
   expect(download).not.toHaveBeenCalled();
 });
 
+it('takes the lighter shape of a dragon when its file has one, and its only shape otherwise', async () => {
+  const [near, far] = [new THREE.BufferGeometry(), new THREE.BufferGeometry()];
+  const scene = new THREE.Group().add(new THREE.Mesh(near), Object.assign(new THREE.Mesh(far), { name: 'far' }));
+  serveModel().mockResolvedValueOnce({ scene } as never);
+  const { modelOf, readyModel } = await import('../src/scene/models.ts');
+  modelOf('kazan');
+  await vi.waitFor(() => expect(readyModel('kazan')).not.toBeNull());
+  expect(readyModel('kazan')!.geometry).toBe(near);
+  expect(readyModel('kazan')!.far).toBe(far);
+  modelOf('sango');
+  await vi.waitFor(() => expect(readyModel('sango')).not.toBeNull());
+  expect(readyModel('sango')!.far).toBe(readyModel('sango')!.geometry);
+});
+
 it('fetches a released dragon again when it is asked for', async () => {
   const download = serveFreshModels();
   const [before] = await arrived('kazan');

@@ -10,6 +10,7 @@ export type ModelName = DragonId | HunterName;
 
 export interface HunterModel {
   geometry: THREE.BufferGeometry;
+  far: THREE.BufferGeometry;
   map: THREE.Texture;
 }
 
@@ -30,6 +31,7 @@ const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'heal
 const bossNames: readonly HunterName[] = ['huntsman', 'apothecary', 'harpooner', 'smith', 'commodore'];
 const sculpted: ReadonlySet<ModelName> = new Set(sculptedIds);
 const drawable: ReadonlySet<ModelName> = new Set([...sculptedIds, ...hunterNames, ...bossNames]);
+const FAR = 'far';
 const firstNames: readonly ModelName[] = [...starterIds, ...hunterNames];
 
 const renewed: Partial<Record<ModelName, string>> = { shizuku: '?v=2', commodore: '?v=2' };
@@ -50,11 +52,14 @@ async function load(name: ModelName): Promise<void> {
   const [gltf, map, mask] = await Promise.all([new GLTFLoader().loadAsync(`${url}.glb${version}`), picture(`${url}.webp${version}`), sculpted.has(name) ? picture(`${url}-mask.webp${version}`) : undefined]);
   map.colorSpace = THREE.SRGBColorSpace;
   let geometry: THREE.BufferGeometry | undefined;
+  let far: THREE.BufferGeometry | undefined;
   gltf.scene.traverse((node) => {
-    if (node instanceof THREE.Mesh) geometry ??= node.geometry as THREE.BufferGeometry;
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.name === FAR) far = node.geometry as THREE.BufferGeometry;
+    else geometry ??= node.geometry as THREE.BufferGeometry;
   });
   if (!geometry) throw new Error(`No mesh in ${url}.glb`);
-  ready.set(name, { geometry, map, ...(mask ? { mask } : {}) });
+  ready.set(name, { geometry, far: far ?? geometry, map, ...(mask ? { mask } : {}) });
 }
 
 function download(name: ModelName): void {
@@ -80,9 +85,9 @@ export function readyModel(name: ModelName): HunterModel | null {
 
 export function releaseDragonModels(team: readonly DragonId[]): void {
   const kept: ReadonlySet<ModelName> = new Set([...team, homeDragon]);
-  for (const [name, { geometry, map, mask }] of ready) {
+  for (const [name, { geometry, far, map, mask }] of ready) {
     if (!sculpted.has(name) || kept.has(name)) continue;
-    for (const part of [geometry, map, mask]) part?.dispose();
+    for (const part of new Set([geometry, far, map, mask])) part?.dispose();
     ready.delete(name);
   }
 }
