@@ -185,6 +185,11 @@ test('the boss of every biome can be tried at once', async ({ page }) => {
   const level = await begin(page);
   expect(level).toMatchObject({ biome: 'volcano', lava: true });
   await expect(page.locator('#toast')).toHaveText('Glisse un dragon sur une case de cendre.');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(67, 48, 47)');
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Quitter le niveau' }).click();
+  await page.getByRole('button', { name: 'Accueil', exact: true }).click();
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(67, 48, 47)');
   expect(level.waves.at(-1)!.groups[0]!.enemy).toBe('smith');
   expect(await page.evaluate(() => window.ryujin!.game.battle.level)).toEqual(level);
 });

@@ -240,6 +240,7 @@ async function boot(): Promise<void> {
     seeded = seed;
     report.hide();
     document.body.classList.add('is-waiting');
+    document.body.dataset['land'] = level.biome;
     controls.cancel();
     game.paused = true;
     game.open(level);
