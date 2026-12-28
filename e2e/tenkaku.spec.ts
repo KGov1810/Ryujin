@@ -7,6 +7,7 @@ import { expect, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const TINY = 0.2;
+const UNHURRIED = 500;
 const NAMES = ['Alexandre-Louis', 'Marie-Antoinette', 'Bartholomé 2000', 'Wwwwwwwwwwwwwwww'];
 const player: Player = { name: NAMES[1]!, rank: 60, experience: 0, shards: 1240, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 2, spares: 0 })), team: dragonIds.slice(0, 9), sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 const mateNamed = (name: string, i: number): Mate => ({ name, rank: 60, team: dragonIds.slice(0, 5), isReady: i > 1, isHere: i !== 3, isFast: false });
@@ -160,9 +161,14 @@ test('a shared victory shows the damage of each player and never sends the last 
   await expect(page.locator('#mates')).toBeHidden();
 });
 
+const drawSeldom = (wait: number): void => {
+  window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), wait);
+};
+
 async function invite(browser: Browser, baseURL: string, name: string): Promise<Page> {
   const context = await browser.newContext({ baseURL });
   await context.addInitScript((ratio) => Object.defineProperty(window, 'devicePixelRatio', { get: () => ratio }), TINY);
+  await context.addInitScript(drawSeldom, UNHURRIED);
   const page = await context.newPage();
   await createGame(page, name);
   return page;
@@ -171,16 +177,18 @@ async function invite(browser: Browser, baseURL: string, name: string): Promise<
 test('two phones see the same battle to the end, even after a cut and a closed game', async ({ page, browser, baseURL }) => {
   const run = String(Date.now() % 1e7);
   const lines: WebSocketRoute[] = [];
+  await page.addInitScript(drawSeldom, UNHURRIED);
   const guest = await invite(browser, baseURL!, `Ren ${run}`);
   await guest.routeWebSocket('**/api/rooms/*', (route) => {
     lines.push(route);
     route.connectToServer();
   });
+  await guest.goto('about:blank');
   await createGame(page, `Aki ${run}`);
   await openTenkaku(page);
   await page.getByRole('button', { name: 'Ouvrir un salon' }).click();
   await expect(code(page)).toHaveText(/^[A-Z]{4}$/);
-  await guest.reload();
+  await guest.goto('/?debug&drawing=page');
   await openTenkaku(guest);
   await guest.getByRole('button', { name: new RegExp(`Salon de Aki ${run}`) }).click();
   await act(guest).click();
