@@ -1,0 +1,87 @@
+:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result),
+#edge:not([hidden]) ~ :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) { background: var(--board); background-attachment: scroll, scroll, local; color: var(--burn); }
+body:has(:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result):not([hidden])) { background: #9c7248; }
+:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) :is(h2, h3, h4, label, .lead, .purse, .code, .code span, .choice p, .choice output, .ledger > p, #hoard-shards, #gallery-count, #drill-ground, #drill-note, #hoard-note, #squad-next, #squad-note, #squad-alert) { color: var(--burn); text-shadow: var(--scorch); }
+:is(#hoard, #collection, #training, #account, #join, #recover, #squad, #result, #soul-picker) .error:not(:empty) { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); }
+
+:is(#collection, #result) .bar { height: 12px; border-radius: 6px; background: var(--burn); box-shadow: var(--groove); }
+:is(#collection, #result) .bar i { background: var(--ember); }
+
+#join .notice { padding: 16px 20px 18px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; color: var(--burn); text-shadow: var(--scorch); }
+.form input:not([type='range']), #code-value { border: 2px solid var(--burn); background: #f6e6c6; color: var(--burn); box-shadow: inset 0 2px 4px rgb(70 28 6 / 0.45), 0 1px 0 rgb(255 210 146 / 0.5); }
+.form input::placeholder { color: #7d6248; }
+:is(#join, #recover, #code, #account)::after { content: ''; flex: 0 1 210px; width: 210px; margin-bottom: auto; background: var(--etched-dragon) center / contain no-repeat; pointer-events: none; }
+
+.wearer { border-color: var(--glow, #6b3a18); background: linear-gradient(100deg, var(--deep, var(--char)), var(--char) 70%); box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+.wearer small { color: var(--tone, #e2c39a); }
+#drill-everyone { background: var(--char); }
+
+.soul-slot { border-color: #6b3a18; background: var(--char); box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+.soul-slot small { color: var(--tone, #e2c39a); }
+.soul-slot .soul-badge:not([data-soul])::after { background: var(--char); }
+
+#nest { padding: 6px 12px 16px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; color: var(--burn); }
+.nest-bed i { opacity: 0.35; }
+#hoard-odds li { background: #1f0d07; color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+.soul-shelf { background: linear-gradient(var(--depth), #1f0d07 120px); color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+#hoard #hoard-shelves h4, #soul-picker .soul-shelf h3 { color: var(--shine); text-shadow: none; }
+#hoard .lot button:not(.is-armed) { border-color: #8a5a2e; background: #3a1f10; }
+#hoard :is(#hoard-gain, #hoard-error) { border-color: #6b3a18; background: var(--char); text-shadow: none; }
+#hoard #hoard-gain { color: var(--gold); }
+#hoard #hoard-error { color: #ffb0a5; }
+
+.shelf .choice { padding-inline: 22px; }
+:is(.shelf .choice p, #hoard-shards) { font-size: 19px; font-weight: 600; }
+.shelf .choice h3::before { width: 11px; height: 11px; outline: 2px solid var(--burn); }
+.collectible { box-shadow: 0 0 8px 2px rgb(48 18 4 / 0.75), 0 1px 0 2px rgb(255 210 146 / 0.3); }
+.collectible.is-missing { border-color: #2a1008; background: radial-gradient(circle at 50% 36%, #6d4526, #3a1f10 68%); color: #e2c39a; }
+
+#dossier, #soul-sheet { border: 3px solid #2a1208; background: linear-gradient(rgb(255 200 130 / 0.1) 0 0), var(--cedar) center top / 100% auto; color: var(--burn); box-shadow: 0 0 0 1px rgb(255 210 146 / 0.35), 0 8px 22px rgb(20 8 2 / 0.7); }
+#dossier :is(p, dt, dd, h3, b) { color: var(--burn); text-shadow: var(--scorch); }
+#dossier #dossier-name { background: linear-gradient(rgb(26 10 5 / 0), rgb(26 10 5 / 0.8) 60%, var(--char)); color: #ffffff; text-shadow: none; }
+#dossier #dossier-rarity { background: var(--char); color: var(--tone); text-shadow: none; }
+#dossier #dossier-error { color: #ffb0a5; text-shadow: none; }
+#dossier .soul-slot b { color: #ffffff; text-shadow: none; }
+.dossier-stage { background: radial-gradient(circle at 50% 45%, var(--deep), var(--char) 92%); box-shadow: 0 3px 7px rgb(48 18 4 / 0.8); }
+#dossier-text { padding-top: 10px; }
+.dossier-facts, .dossier-facts > :not([hidden]) + div { border-color: rgb(26 8 3 / 0.45); }
+#dossier .dossier-box { padding: 14px 20px 16px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; }
+.dossier-end { box-shadow: none; }
+#dossier .marks i { border-color: var(--burn); }
+#dossier .marks [data-state='waiting'] { border-color: #a03a10; }
+#dossier .marks [data-state='done'] { background: #ff9a2e; }
+
+#soul-picker h2, #soul-invitation { color: var(--burn); text-shadow: var(--scorch); }
+#soul-shelves { border-color: rgb(26 8 3 / 0.55); }
+
+.threat { padding: 14px 20px 17px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; color: var(--burn); text-shadow: var(--scorch); }
+:is(#squad-rule, #squad-event) { background: var(--char); color: #ffffff; text-shadow: none; }
+#squad footer { border-top: 2px solid var(--burn); background: linear-gradient(rgb(255 200 130 / 0.08) 0 0), var(--cedar) center / 100% auto; box-shadow: 0 -6px 12px rgb(48 18 4 / 0.5); }
+
+#gains { padding: 16px 22px 18px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; text-shadow: var(--scorch); }
+#gains :is(b, p, #gains-quests, .is-done) { color: var(--burn); }
+#gains :is(#gains-soul, #gains-quests) { border-color: rgb(26 8 3 / 0.45); }
+#report-bare, #report-efforts { border: 0; background: var(--char); color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+#report-note { color: var(--burn); text-shadow: var(--scorch); }
+
+#visit-card { padding: 18px 22px 20px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 10px; background: linear-gradient(rgb(255 200 130 / 0.12) 0 0), var(--cedar) center / 420px auto; color: var(--burn); text-shadow: var(--scorch); }
+#visit-count { color: var(--burn); white-space: nowrap; }
+#visit-skip { text-shadow: none; }
+#visit-next { text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+
+@media (max-width: 350px) {
+  #code-value { padding-inline: 12px; font-size: 22px; }
+  #visit-card { padding-inline: 18px; }
+  #visit-next { min-width: 110px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result),
+  #edge:not([hidden]) ~ :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) { background-position: 0 0, 0 0, center top; background-size: auto, auto, 118% auto; }
+  #nest { padding-top: 22px; }
+  #squad footer { padding-left: max(36px, env(safe-area-inset-left) + 20px); border: 0; background: none; box-shadow: none; }
+}
+
+@media (max-height: 600px) {
+  :is(#join, #recover, #code, #account)::after { display: none; }
+}
