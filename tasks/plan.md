@@ -48,3 +48,5 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Compteurs :** les combats au-delà des 200 derniers sont effacés. Chaque victoire garde donc son événement et son défi dans `victories.won_event` et `victories.won_challenge`. `prepareSchema` remplit ces deux colonnes pour les victoires d'avant, à partir des combats encore présents.
 - **Objectifs baissés :** les succès des 15 fusions de rares et des 6 fusions d'épiques gardent leurs noms `rare-20` et `epic-10`. Un joueur déjà payé ne l'est donc pas une seconde fois.
 - **Retour à l'ancienne version :** les nouveaux noms de colonnes n'existent dans aucune ancienne requête, donc l'ancien serveur lit encore la sauvegarde.
+- **Halo dans l'orage :** même table que le volcan, dans `scene/glows.ts`, pour Shikkoku, Kurayami, Kurogane et Kazan.
+- **Raiko :** seul le nom affiché du boss change. L'identifiant `commodore` reste, car il compte dans les règles de combat. Le nom s'écrit sans accent long, comme Ryujin : la police du jeu ne contient pas la lettre « ō ».

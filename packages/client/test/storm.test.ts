@@ -290,7 +290,7 @@ describe('the flying hunters', () => {
     }
   };
 
-  it('stay light, and the Commodore towers over a balloon', () => {
+  it('stay light, and Raiko towers over a balloon', () => {
     const [small, big] = [balloon(), commodore()];
     expect(trianglesOf(small)).toBeLessThanOrEqual(1400);
     expect(trianglesOf(big)).toBeLessThanOrEqual(3500);
@@ -318,7 +318,7 @@ describe('the flying hunters', () => {
     simple.forEach((edge, i) => expect(Math.abs(edge - sculpted[i]!)).toBeLessThan(0.25));
   });
 
-  it('cast a shadow on the ground, much bigger under the Commodore', async () => {
+  it('cast a shadow on the ground, much bigger under Raiko', async () => {
     const { battle, crowd } = await openWeather();
     battle.spawns = (['balloon', 'commodore'] as const).map((kind) => ({ ...battle.spawns[0]!, tick: 1, kind, route: 'air', progress: 2000, health: enemies[kind].health * 100 }));
     step(battle, []);

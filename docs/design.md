@@ -222,7 +222,7 @@ La forêt est seule jusqu’à la difficulté 5. Plus loin, le monde est découp
 | Marais | Peu de place : 12 à 15 cases, en îlots. Des ennemis sortent de l’eau au milieu du chemin. La vase ralentit de moitié les ennemis à pied | Porte-cage | L’Apothicaire : toutes les 7 secondes, sa fiole ralentit de 75 % un dragon pendant 4 secondes. 8 secondes s’il en touche 2, 12 s’il en touche 3 ou plus. Il change de cible à chaque fois |
 | Récif | La marée : toutes les 13 secondes, elle couvre le sable mouillé pendant 5 secondes. Les dragons qui y sont posés n’attaquent plus, mais leur pouvoir reste utilisable | Plongeur | Le Harponneur : toutes les 12 secondes, son harpon renvoie le dragon le plus proche dans la main, à reposer gratuitement |
 | Volcan | La lave : toutes les 15 secondes, elle descend le chemin et brûle les ennemis à pied. Les dragons posés au bord n’attaquent plus quand elle passe | Cuirassier | Le Forgeron : toutes les 10 secondes, il donne une armure de 4 coups aux ennemis proches, ou à lui-même s’il est seul |
-| Ciel d’orage | La foudre : elle frappe 4 paratonnerres chacun leur tour. Le dragon posé là attaque 2 fois plus vite pendant 8 secondes | Ballon | Le Commodore : il vole tout droit, ni Ishigaki ni les ronces ne l’arrêtent |
+| Ciel d’orage | La foudre : elle frappe 4 paratonnerres chacun leur tour. Le dragon posé là attaque 2 fois plus vite pendant 8 secondes | Ballon | Raiko : il vole tout droit, ni Ishigaki ni les ronces ne l’arrêtent |
 
 Chaque boss utilise son pouvoir dans les 5 secondes après son arrivée, sauf le Grand Veneur, qui attend 12 secondes. L’entraînement permet de les affronter tous, sans rien gagner.
 

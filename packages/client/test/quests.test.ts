@@ -53,7 +53,7 @@ describe('the quests done once', () => {
   });
 
   it('name the bosses still to beat', () => {
-    expect(describeLadder('boss', done, feats)).toEqual({ title: 'Battre le boss de chaque biome', detail: 'Il reste : le Harponneur, le Forgeron et le Commodore.', progress: 2, goal: 5, gain: '+50 éclats chacun' });
+    expect(describeLadder('boss', done, feats)).toEqual({ title: 'Battre le boss de chaque biome', detail: 'Il reste : le Harponneur, le Forgeron et Raiko.', progress: 2, goal: 5, gain: '+50 éclats chacun' });
     expect(describeLadder('boss', questIds, feats)).toMatchObject({ detail: '', progress: 5, goal: 5 });
   });
 

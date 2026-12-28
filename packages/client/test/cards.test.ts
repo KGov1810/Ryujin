@@ -18,7 +18,7 @@ describe('the texts of a card', () => {
     const { name, advice } = noticeOf(find('marsh', true));
     expect(name).toBe('Tanière de l’Apothicaire');
     expect(advice).toContain(`Toutes les ${VIAL.every / 20} secondes, sa fiole`);
-    expect((['reef', 'volcano', 'storm'] as const).map((biome) => noticeOf(find(biome, true)).name)).toEqual(['Tanière du Harponneur', 'Tanière du Forgeron', 'Tanière du Commodore']);
+    expect((['reef', 'volcano', 'storm'] as const).map((biome) => noticeOf(find(biome, true)).name)).toEqual(['Tanière du Harponneur', 'Tanière du Forgeron', 'Tanière de Raiko']);
   });
 
   it('give the real rhythm of every danger', () => {

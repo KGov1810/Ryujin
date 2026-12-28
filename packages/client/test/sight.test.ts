@@ -80,13 +80,12 @@ describe('the light around the dark dragons', () => {
     return { layer, battle, cells };
   }
 
-  const tintOf = (id: DragonId): THREE.Color => glows.volcano![id]!;
-  const middleOf = (id: DragonId): Band[] => bandsOf(new Glows().object, tintOf(id)).filter(({ radius }) => radius < 0.8);
+  const middleOf = (biome: BiomeId, id: DragonId): Band[] => bandsOf(new Glows().object, glows[biome]![id]).filter(({ radius }) => radius < 0.8);
 
-  it('surrounds each of them on the volcano, where it stands', () => {
-    const { layer, cells } = shownOn('volcano');
-    const lit = dragonIds.filter((id) => glows.volcano![id]);
-    expect(lit).toEqual(expect.arrayContaining(['shikkoku', 'ishigaki']));
+  it.each([['volcano', ['shikkoku', 'ishigaki']], ['storm', ['shikkoku', 'kurayami']]] as const)('surrounds each of them on the %s, where it stands', (biome, darkest) => {
+    const { layer, cells } = shownOn(biome);
+    const lit = dragonIds.filter((id) => glows[biome]![id]);
+    expect(lit).toEqual(expect.arrayContaining([...darkest]));
     expect(layer.object.count).toBe(lit.length);
     lit.forEach((id, i) => {
       const matrix = new THREE.Matrix4();
@@ -103,15 +102,15 @@ describe('the light around the dark dragons', () => {
     expect(layer.object.count).toBe(0);
   });
 
-  it.each(ids.filter((id) => id !== 'volcano'))('stays out on the %s', (id) => {
+  it.each(['forest', 'marsh', 'reef'] as const)('stays out on the %s', (id) => {
     expect(shownOn(id).layer.object.count).toBe(0);
   });
 
-  it('stands out on the ash under Shikkoku', () => {
-    for (const ash of biomes.volcano.ground) expect(best(middleOf('shikkoku'), lit('volcano', new THREE.Color(ash)))).toBeGreaterThanOrEqual(VISIBLE);
+  it.each(['volcano', 'storm'] as const)('stands out on the ground of the %s under Shikkoku', (biome) => {
+    for (const ground of biomes[biome].ground) expect(best(middleOf(biome, 'shikkoku'), lit(biome, new THREE.Color(ground)))).toBeGreaterThanOrEqual(VISIBLE);
   });
 
   it('stands out on the road under Ishigaki', () => {
-    expect(best(middleOf('ishigaki'), lit('volcano', new THREE.Color(biomes.volcano.path)))).toBeGreaterThanOrEqual(VISIBLE);
+    expect(best(middleOf('volcano', 'ishigaki'), lit('volcano', new THREE.Color(biomes.volcano.path)))).toBeGreaterThanOrEqual(VISIBLE);
   });
 });

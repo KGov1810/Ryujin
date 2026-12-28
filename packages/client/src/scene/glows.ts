@@ -12,6 +12,7 @@ const dark = new THREE.Color('#08070a');
 
 export const glows: Partial<Record<Level['biome'], Partial<Record<DragonId, THREE.Color>>>> = {
   volcano: { shikkoku: pale, kurayami: pale, kurogane: pale, dokunuma: pale, kazan: pale, ishigaki: dark },
+  storm: { shikkoku: pale, kurayami: pale, kurogane: pale, kazan: pale },
 };
 
 export class Glows {

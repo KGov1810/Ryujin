@@ -109,7 +109,7 @@ test('the harpooner sends a dragon back, and it is put down again for nothing', 
   expect(await page.evaluate(() => window.ryujin!.game.battle.energy)).toBe(0);
 });
 
-for (const [biome, name, skill] of [['volcano', 'Le Forgeron', /Armure dans \d+ s/], ['storm', 'Le Commodore', 'Il vole']] as const) {
+for (const [biome, name, skill] of [['volcano', 'Le Forgeron', /Armure dans \d+ s/], ['storm', 'Raiko', 'Il vole']] as const) {
   test(`${name} is announced with what he does`, async ({ page }) => {
     const level = await open(page, cardOf(biome, true));
     const boss = level.waves.at(-1)!.groups[0]!.enemy;

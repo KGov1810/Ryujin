@@ -74,8 +74,8 @@ export const biomeTexts: Readonly<Record<Biome, BiomeTexts>> = {
     within: 'dans l’orage',
     unknown: 'Ciel inconnu',
     ground: { name: 'Foudre', brief: 'elle renforce les cases à paratonnerre.', effect: 'elle frappe les paratonnerres chacun leur tour : le dragon posé là attaque 2 fois plus vite pendant 8 secondes.' },
-    den: { name: 'Tanière du Commodore', advice: 'Il vole tout droit, au-dessus d’Ishigaki et des ronces : place tes dragons sous sa ligne de vol. S’il atteint le sanctuaire, tu perds.' },
-    wanderer: 'Le Commodore arrive en dernière vague. Place des dragons sous sa ligne de vol.',
+    den: { name: 'Tanière de Raiko', advice: 'Il vole tout droit, au-dessus d’Ishigaki et des ronces : place tes dragons sous sa ligne de vol. S’il atteint le sanctuaire, tu perds.' },
+    wanderer: 'Raiko arrive en dernière vague. Place des dragons sous sa ligne de vol.',
   },
 };
 
@@ -122,5 +122,5 @@ export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trai
   smith: { name: 'Le Forgeron', trait: 'bats les ennemis à qui il donne une armure et ne le laisse pas passer !' },
   berserker: { name: 'Enragés', trait: 'rien ne les ralentit, ne les gèle ni ne les bloque.' },
   balloon: { name: 'Ballons', trait: 'ils larguent des soldats en chemin.' },
-  commodore: { name: 'Le Commodore', trait: 'il vole au-dessus de tout : frappe-le et ne le laisse pas passer !' },
+  commodore: { name: 'Raiko', trait: 'il vole au-dessus de tout : frappe-le et ne le laisse pas passer !' },
 };

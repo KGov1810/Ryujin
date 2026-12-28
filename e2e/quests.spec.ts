@@ -104,7 +104,7 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Compagnon du jour')).toContainText('Terminé');
   await expect(line(page, 'Les 3 quêtes du jour')).toContainText('1 sur 3');
   await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
-  await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et le Commodore.');
+  await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et Raiko.');
   await expect(page.locator('#quest-condition')).toHaveText('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
   await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
   await expect(line(page, 'Gagner 5 cartes dans chaque biome')).toContainText('Il reste : sur le récif (4/5), au volcan (3/5) et dans l’orage (0/5).');

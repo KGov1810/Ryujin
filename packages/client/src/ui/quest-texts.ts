@@ -17,8 +17,7 @@ export const dailyTexts: Readonly<Record<DailyId, { name: string; task(goal: num
 };
 
 function bossOf(biome: Biome): string {
-  const { name } = enemyTexts[biomeRules[biome].finale[0]!.enemy]!;
-  return name.charAt(0).toLowerCase() + name.slice(1);
+  return enemyTexts[biomeRules[biome].finale[0]!.enemy]!.name.replace(/^L/, 'l');
 }
 
 export type QuestKind = Quest['kind'];
