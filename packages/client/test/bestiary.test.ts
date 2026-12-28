@@ -1,7 +1,7 @@
-import { dragonIds, MAX_FUSIONS } from '@ryujin/sim';
-import type { DragonId } from '@ryujin/sim';
+import { biomeRules, dragonIds, MAX_FUSIONS } from '@ryujin/sim';
+import type { Biome, DragonId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { abilityOf, cellsText, counted } from '../src/ui/bestiary.ts';
+import { abilityOf, cellsText, counted, groundOf } from '../src/ui/bestiary.ts';
 
 const FUSIONS = Array.from({ length: MAX_FUSIONS + 1 }, (_, fusions) => fusions);
 
@@ -28,6 +28,11 @@ const growing: [DragonId, string[]][] = [
   ['gaikotsu', ['6 secondes', '6,8 secondes', '7,6 secondes', '8,4 secondes', '9,2 secondes', '10 secondes']],
   ['kurayami', ['3 cases', '3,4 cases', '3,8 cases', '4,2 cases', '4,6 cases', '5 cases']],
 ];
+
+it('names the ground of each biome where a dragon goes', () => {
+  expect((Object.keys(biomeRules) as Biome[]).map((biome) => groundOf('okibi', biome))).toEqual(['une case d’herbe', 'une case d’herbe', 'une case de sable', 'une case de cendre', 'une case d’herbe']);
+  expect((Object.keys(biomeRules) as Biome[]).map((biome) => groundOf('ishigaki', biome))).toEqual(Array(5).fill('une case du chemin'));
+});
 
 describe('the ability of a dragon', () => {
   it('reads as before without fusions', () => {

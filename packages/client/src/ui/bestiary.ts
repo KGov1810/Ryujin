@@ -1,5 +1,5 @@
 import { CELL_LENGTH, dragons, fusedDragon, TICKS_PER_SECOND } from '@ryujin/sim';
-import type { DragonDefinition, DragonId, Rarity } from '@ryujin/sim';
+import type { Biome, DragonDefinition, DragonId, Rarity } from '@ryujin/sim';
 import type { Element } from './rouse.ts';
 
 export const elements: Readonly<Record<DragonId, Element>> = {
@@ -95,4 +95,6 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   kurayami: () => 'Aspire tous les ennemis vers un même point et les blesse. Le boss et les Enragés ne bougent pas.',
 };
 
-export const groundOf = (dragon: DragonId): string => (dragons[dragon].holds ? 'une case du chemin' : 'une case d’herbe');
+const soils: Readonly<Record<Biome, string>> = { forest: 'd’herbe', marsh: 'd’herbe', reef: 'de sable', volcano: 'de cendre', storm: 'd’herbe' };
+
+export const groundOf = (dragon: DragonId, biome: Biome): string => `une case ${dragons[dragon].holds ? 'du chemin' : soils[biome]}`;

@@ -184,6 +184,7 @@ test('the boss of every biome can be tried at once', async ({ page }) => {
   await expect(page.locator('#drill-advice')).toContainText('il met une armure aux ennemis proches');
   const level = await begin(page);
   expect(level).toMatchObject({ biome: 'volcano', lava: true });
+  await expect(page.locator('#toast')).toHaveText('Glisse un dragon sur une case de cendre.');
   expect(level.waves.at(-1)!.groups[0]!.enemy).toBe('smith');
   expect(await page.evaluate(() => window.ryujin!.game.battle.level)).toEqual(level);
 });

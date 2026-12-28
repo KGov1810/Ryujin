@@ -8,6 +8,8 @@ import type { SoulShelf } from './soul-texts.ts';
 import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
 
+export const CHOSEN = 'chosen';
+
 export interface SoulOffer {
   receivers: readonly DragonId[];
   invitation: string;
@@ -46,6 +48,7 @@ export class SoulPicker {
     this.none.disabled = isBare;
     this.none.hidden = this.shelves.hidden = lines.size === 0;
     for (const [soul, row] of this.rows) this.describe(row, lines.get(soul));
+    this.dialog.returnValue = '';
     this.dialog.showModal();
     this.shelves.scrollTop = 0;
     this.shelves.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'center' });
@@ -61,7 +64,7 @@ export class SoulPicker {
 
   private pick(soul: SoulId | null): void {
     this.offer!.give(soul);
-    this.dialog.close();
+    this.dialog.close(CHOSEN);
   }
 
   private createShelf({ rarity, name, ids }: SoulShelf): HTMLElement {

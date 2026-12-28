@@ -17,11 +17,10 @@ const picker = (page: Page) => page.getByRole('dialog', { name: 'Okibi' });
 interface Server {
   player: Player;
   seen: TipId[];
-  isRefusing: boolean;
 }
 
 async function openAs(page: Page, player: Player = newcomer): Promise<Server> {
-  const server: Server = { player, seen: [], isRefusing: false };
+  const server: Server = { player, seen: [] };
   await page.route('**/api/me', (route) => route.fulfill({ json: server.player }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/tips', (route) => {
@@ -36,7 +35,6 @@ async function openAs(page: Page, player: Player = newcomer): Promise<Server> {
     return route.fulfill({ json: { player: server.player, souls } });
   });
   await page.route('**/api/souls/wear', (route) => {
-    if (server.isRefusing) return route.abort();
     const { dragon } = route.request().postDataJSON() as { dragon: DragonId };
     server.player = { ...server.player, souls: [{ id: 7, soul: 'force', dragon }] };
     return route.fulfill({ json: server.player });
@@ -56,6 +54,12 @@ async function openSoul(page: Page): Promise<void> {
     await expect(ceremony).toBeHidden({ timeout: 200 });
   }).toPass();
 }
+
+const cutAtOnce = (page: Page, isCut: boolean) => page.evaluate((cut) => {
+  const here = window as Window & { kept?: typeof fetch };
+  here.kept ??= here.fetch;
+  here.fetch = cut ? () => Promise.reject(new TypeError('cut')) : here.kept;
+}, isCut);
 
 async function expectReadable(page: Page, stop: string): Promise<void> {
   for (const phone of PHONES) {
@@ -134,13 +138,13 @@ test('the first soul is led to a dragon, even after a change of mind and a cut',
   await picker(page).getByRole('button', { name: 'Retour' }).click();
   await expect(visit(page)).toContainText('Touche cet emplacement');
 
-  server.isRefusing = true;
+  await cutAtOnce(page, true);
   await button(page, 'Choisir').click();
   await picker(page).getByRole('button', { name: /^Force/ }).click();
   await expect(page.locator('#dossier-error')).not.toBeEmpty();
   await expect(visit(page)).toBeHidden();
 
-  server.isRefusing = false;
+  await cutAtOnce(page, false);
   await page.locator('#dossier-soul').click();
   await picker(page).getByRole('button', { name: /^Force/ }).click();
   await expect(visit(page)).toContainText('Okibi porte l’âme Force');

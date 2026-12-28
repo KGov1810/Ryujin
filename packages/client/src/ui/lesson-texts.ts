@@ -35,7 +35,7 @@ export interface Hint {
 export function hintOf(battle: Battle, dragon: DragonId): Hint {
   const { name, power, holds } = dragons[dragon];
   if (battle.stats.powers > 0) return { id: 'defend', text: 'Bravo ! Son pouvoir se recharge : relance-le dès qu’il brille. Tiens jusqu’à la dernière vague.' };
-  if (!battle.dragons.some(({ id }) => id === dragon)) return { id: 'place', text: `Glisse la carte ${name} sur ${groundOf(dragon)}${holds ? '' : ', près du chemin'}.` };
+  if (!battle.dragons.some(({ id }) => id === dragon)) return { id: 'place', text: `Glisse la carte ${name} sur ${groundOf(dragon, battle.level.biome)}${holds ? '' : ', près du chemin'}.` };
   if (canUnleash(battle, dragon) === 'ok') return { id: 'power', text: `Tu as assez d’énergie ! Touche la carte ${power.name} pour lancer son pouvoir.` };
   return { id: 'gather', text: `${name} attaque tout seul. Chaque ennemi vaincu te donne de l’énergie : il en faut ${power.cost} pour son pouvoir.` };
 }

@@ -248,7 +248,7 @@ async function boot(): Promise<void> {
     show('play');
     hud.showSpeed(game.speed, false);
     if (guide.isActive) hud.hush();
-    else hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki')}.`, 0);
+    else hud.say(`Glisse un dragon sur ${groundOf(team.find((id) => !dragons[id].holds) ?? 'ishigaki', level.biome)}.`, 0);
   }
 
   function openMap(near: Hex | null = null, isChosen = false): void {

@@ -1,5 +1,5 @@
 import { CALLS_FOR_CHALLENGE, canCall, canUnleash, CELL_LENGTH, challengeState, costOf, dragons, enemies, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
-import type { Battle, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck, Souls } from '@ryujin/sim';
+import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck, Souls } from '@ryujin/sim';
 import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, edgeText, enemyTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
@@ -13,8 +13,8 @@ const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
 
 type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
 
-const refusals: Record<Refusal, string | ((dragon: DragonId) => string)> = {
-  blocked: (dragon) => `Pose ${dragons[dragon].name} sur ${groundOf(dragon)} libre.`,
+const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome) => string)> = {
+  blocked: (dragon, biome) => `Pose ${dragons[dragon].name} sur ${groundOf(dragon, biome)} libre.`,
   energy: 'Pas assez d’énergie : bats des ennemis pour en gagner.',
   placed: 'Ce dragon est déjà posé.',
   absent: 'Pose d’abord ce dragon sur le terrain.',
@@ -174,7 +174,7 @@ export class Hud {
 
   refuse(check: Refusal, dragon: DragonId): void {
     const text = refusals[check];
-    this.say(typeof text === 'string' ? text : text(dragon));
+    this.say(typeof text === 'string' ? text : text(dragon, this.battle!.level.biome));
   }
 
   say(message: string, duration = 2200): void {

@@ -6,6 +6,7 @@ import type { MapSight } from '../scene/map-sight.ts';
 import type { Atlas } from './atlas.ts';
 import type { Collection } from './collection.ts';
 import { element } from './dom.ts';
+import { CHOSEN } from './soul-picker.ts';
 import { soulWornBy } from './soul-stock.ts';
 import { boxOf, Visit } from './visit.ts';
 import type { Box, Stop } from './visit.ts';
@@ -45,8 +46,9 @@ export class Visits {
     this.atlas = atlas;
     this.map = map;
     this.openCollection = openCollection;
-    element('soul-picker').addEventListener('close', () => {
-      if (this.receiver && this.slot.getAttribute('aria-busy') !== 'true') this.visit.goTo(SLOT_STOP);
+    const picker = element<HTMLDialogElement>('soul-picker');
+    picker.addEventListener('close', () => {
+      if (this.receiver && picker.returnValue !== CHOSEN) this.visit.goTo(SLOT_STOP);
     });
   }
 

@@ -115,7 +115,7 @@ export class Controls {
     this.selected = dragon;
     this.hud.select(dragon);
     this.game.aim(dragon, null);
-    this.hud.say(`Touche ${groundOf(dragon)} pour le poser.`);
+    this.hud.say(`Touche ${groundOf(dragon, this.game.battle.level.biome)} pour le poser.`);
   }
 
   private settle(dragon: DragonId, hex: Hex): void {
