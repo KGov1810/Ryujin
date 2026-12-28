@@ -1,7 +1,9 @@
 import type { Rarity } from '@ryujin/sim';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import cedar from '../icons/cedar.webp?url';
 import type { Shot } from '../ui/summon-shots.ts';
+import { ShrineDoors, rawColor } from './shrine-doors.ts';
 
 export interface Target {
   x: number;
@@ -16,6 +18,8 @@ export interface Frame {
 }
 
 export const tones: Readonly<Record<Rarity, string>> = { common: '#c3ccda', uncommon: '#6fd67c', rare: '#5fb0ff', epic: '#b679ff', legendary: '#ffc93a' };
+const MOON = new THREE.Color(0.55, 0.72, 1);
+const dyes = Object.fromEntries(Object.entries(tones).map(([rarity, tone]) => [rarity, rawColor(tone)])) as Readonly<Record<Rarity, THREE.Color>>;
 const BALANCED_POWER: Readonly<Record<Rarity, number>> = { common: 0.7, uncommon: 0.85, rare: 0.95, epic: 1, legendary: 1 };
 
 interface Bank {
@@ -193,13 +197,15 @@ export function frameOf(target: Target, screen: { width: number; height: number 
 
 const nextFrame = (): Promise<unknown> => new Promise(requestAnimationFrame);
 
-async function premultipliedPictureOf(name: string): Promise<THREE.Texture> {
-  const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha: 'premultiply' });
-  const texture = new THREE.Texture(await loader.loadAsync(`./summon/${name}.webp`));
+async function pictureOf(path: string, premultiplyAlpha: PremultiplyAlpha = 'none'): Promise<THREE.Texture> {
+  const loader = new THREE.ImageBitmapLoader().setOptions({ premultiplyAlpha });
+  const texture = new THREE.Texture(await loader.loadAsync(path));
   texture.flipY = false;
   texture.needsUpdate = true;
   return texture;
 }
+
+const premultipliedPictureOf = (name: string): Promise<THREE.Texture> => pictureOf(`./summon/${name}.webp`, 'premultiply');
 
 async function wrapOf(name: string): Promise<THREE.Texture> {
   return Object.assign(await premultipliedPictureOf(name), { colorSpace: THREE.SRGBColorSpace, anisotropy: 4 });
@@ -239,15 +245,17 @@ export class Shrine {
   private readonly back = { uSkyPlace: placed(), uFarPlace: placed(), uHeart: amount(), uRest: amount(), uBall: amount(), uTint: amount() };
   private readonly front = { uFirstPlace: placed(), uSecondPlace: placed(), uTop: amount(), uAdvance: amount(), uBanks: amount(), uNight: amount(), uVeil: amount(), uDusk: { value: new THREE.Vector2() } };
   private readonly mesh: THREE.Mesh;
+  private readonly glow = new THREE.Color();
+  private readonly doors: ShrineDoors;
   private readonly textures: readonly THREE.Texture[];
 
   static async load(): Promise<Shrine> {
-    const [model, color, reach, sky, clouds] = await Promise.all([modelOf(), wrapOf('shrine'), wrapOf('shrine-light'), layerOf('sky', THREE.ClampToEdgeWrapping), layerOf('clouds', THREE.RepeatWrapping)]);
-    return new Shrine(model.object, model.mesh, color, reach, sky, clouds);
+    const [model, color, reach, sky, clouds, wood, seal] = await Promise.all([modelOf(), wrapOf('shrine'), wrapOf('shrine-light'), layerOf('sky', THREE.ClampToEdgeWrapping), layerOf('clouds', THREE.RepeatWrapping), pictureOf(new URL(cedar, import.meta.url).href), pictureOf('./souls/hatch/seal.webp')]);
+    return new Shrine(model.object, model.mesh, color, reach, sky, clouds, wood, seal);
   }
 
-  private constructor(object: THREE.Object3D, mesh: THREE.Mesh, color: THREE.Texture, reach: THREE.Texture, sky: THREE.Texture, clouds: THREE.Texture) {
-    this.textures = [color, reach, sky, clouds];
+  private constructor(object: THREE.Object3D, mesh: THREE.Mesh, color: THREE.Texture, reach: THREE.Texture, sky: THREE.Texture, clouds: THREE.Texture, wood: THREE.Texture, seal: THREE.Texture) {
+    this.textures = [color, reach, sky, clouds, wood, seal];
     this.mesh = mesh;
     mesh.material = new THREE.ShaderMaterial({ ...stoneShader, uniforms: { ...this.stone, uColor: { value: color }, uReach: { value: reach } } });
     const uClouds = { value: clouds };
@@ -256,7 +264,8 @@ export class Shrine {
     const front = new THREE.Mesh(quad, new THREE.ShaderMaterial({ ...frontShader, uniforms: { ...this.shared, ...this.front, uClouds }, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false }));
     Object.assign(back, { frustumCulled: false, renderOrder: 1 });
     Object.assign(front, { frustumCulled: false, renderOrder: 2 });
-    this.scene.add(object, back, front);
+    this.doors = new ShrineDoors(wood, seal);
+    this.scene.add(object, back, front, this.doors.group);
   }
 
   async prepare(renderer: THREE.WebGLRenderer, isWanted: () => boolean): Promise<boolean> {
@@ -283,10 +292,13 @@ export class Shrine {
     const { opening } = this;
     opening.x = lerp(wide.x, front.x, shot.advance);
     opening.y = lerp(wide.y, front.y, shot.advance);
-    opening.width = Math.max(1, lerp(wide.width, front.width, shot.advance));
+    opening.width = Math.max(1, lerp(wide.width, front.width * shot.near, shot.advance));
     const ahead = this.moveCamera(shot);
     this.light(shot, ahead, time);
     this.placeLayers(shot, time);
+    this.glow.copy(shot.from ? dyes[shot.from] : MOON).lerp(shot.to ? dyes[shot.to] : MOON, shot.blend);
+    this.doors.group.visible = this.mesh.visible;
+    this.doors.update(shot, this.glow, time);
   }
 
   private moveCamera({ advance, cross }: Shot): number {

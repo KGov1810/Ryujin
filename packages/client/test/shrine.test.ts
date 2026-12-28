@@ -3,9 +3,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ShrineDoors } from '../src/scene/shrine-doors.ts';
 import { Shrine, frameOf, tones } from '../src/scene/shrine.ts';
 import type { Target } from '../src/scene/shrine.ts';
 import { shotAt } from '../src/ui/summon-shots.ts';
+import type { Moment } from '../src/ui/summon-shots.ts';
 
 const folder = new URL('../public/summon/', import.meta.url);
 const KB = 1024;
@@ -134,12 +136,12 @@ describe('the sanctuary on screen', () => {
     return shrine;
   }
 
-  it('asks for its five files, once told to', async () => {
+  it('asks for its five files, and the wood and the seal the game already has, once told to', async () => {
     const [model, picture] = [vi.mocked(GLTFLoader.prototype.loadAsync), vi.mocked(THREE.ImageBitmapLoader.prototype.loadAsync)];
     expect([...model.mock.calls, ...picture.mock.calls]).toEqual([]);
     await Shrine.load();
-    const asked = [...model.mock.calls, ...picture.mock.calls].map(([url]) => url.replace('./summon/', ''));
-    expect(asked.sort()).toEqual(Object.keys(heaviest).sort());
+    const asked = [...model.mock.calls, ...picture.mock.calls].map(([url]) => url.replace(/^.*\/(summon|icons|souls)\//, ''));
+    expect(asked.sort()).toEqual([...Object.keys(heaviest), 'cedar.webp', 'hatch/seal.webp'].sort());
   });
 
   it('is refused whole when a picture or the model is missing', async () => {
@@ -184,6 +186,18 @@ describe('the sanctuary on screen', () => {
     expect(lights()).toEqual(dark);
   });
 
+  it('moves closer to the gate once the seal is broken', async () => {
+    const shrine = await open();
+    shrine.update(shotAt({ phase: 'reveal', time: 0, rarity: 'rare' }, false), wide, front, 0);
+    expectOpening(shrine.camera, screen, { ...front, width: front.width * 1.08 });
+  });
+
+  it('gives every picture back', async () => {
+    const given = vi.spyOn(THREE.Texture.prototype, 'dispose');
+    (await open()).release();
+    expect(given).toHaveBeenCalledTimes(6);
+  });
+
   it('survives a gate that is not laid out yet', async () => {
     const shrine = await open();
     const nowhere = { x: 0, y: 0, width: 0 };
@@ -191,6 +205,54 @@ describe('the sanctuary on screen', () => {
     shrine.update(shotAt({ phase: 'rest', time: 0 }, false), nowhere, nowhere, 0);
     expect(shrine.camera.projectionMatrix.elements.every(Number.isFinite)).toBe(true);
     expect(shrine.camera.position.toArray().every(Number.isFinite)).toBe(true);
+  });
+});
+
+describe('the doors of the sanctuary', () => {
+  const doors = new ShrineDoors(new THREE.Texture(), new THREE.Texture());
+  const at = (moment: Moment) => {
+    doors.update(shotAt(moment, false), new THREE.Color(), 0);
+    doors.group.updateMatrixWorld(true);
+  };
+  const boxOf = (name: string) => new THREE.Box3().setFromObject(doors.group.getObjectByName(name)!, true);
+  const seals = () => ['seal-left', 'seal-right'].map((name) => doors.group.getObjectByName(name)!.visible);
+  const reveal = { phase: 'reveal', time: 2000, rarity: 'legendary' } as const;
+  const rest = { phase: 'rest', time: 1000 } as const;
+
+  it('are shut edge to edge on the summon screen', () => {
+    at(rest);
+    expect(Math.abs(boxOf('leaf-left').max.x)).toBeLessThan(0.01);
+    expect(Math.abs(boxOf('leaf-right').min.x)).toBeLessThan(0.01);
+    expect(boxOf('leaf-left').min.x).toBeLessThan(-1.03);
+    expect(boxOf('leaf-right').max.x).toBeGreaterThan(1.03);
+  });
+
+  it('let a thread of light through at a knock', () => {
+    at({ phase: 'climb', time: 2500, rarity: 'common', isFirst: true });
+    expect(boxOf('leaf-right').min.x - boxOf('leaf-left').max.x).toBeGreaterThan(0.02);
+    expect(boxOf('leaf-right').min.x - boxOf('leaf-left').max.x).toBeLessThan(0.3);
+  });
+
+  it('are wide open towards the player behind the dragon', () => {
+    at(reveal);
+    expect(boxOf('leaf-left').max.x).toBeLessThan(-0.75);
+    expect(boxOf('leaf-right').min.x).toBeGreaterThan(0.75);
+    expect(boxOf('leaf-left').max.z).toBeGreaterThan(0.95);
+  });
+
+  it('hang their seal again for the next summon', () => {
+    at(rest);
+    expect(seals()).toEqual([true, true]);
+    at(reveal);
+    expect(seals()).toEqual([false, false]);
+    at({ phase: 'climb', time: 0, rarity: 'common', isFirst: false });
+    expect(seals()).toEqual([true, true]);
+  });
+
+  it('cost a phone few drawings', () => {
+    let drawings = 0;
+    doors.group.traverse((node) => (drawings += Number(node instanceof THREE.Mesh)));
+    expect(drawings).toBeLessThanOrEqual(10);
   });
 });
 

@@ -8,7 +8,7 @@ import { expect, SHARP, test } from './test.ts';
 
 const FILES = '**/summon/*.{glb,webp}';
 const ROOF_IN_OPENINGS = 1.71;
-const PICTURES = 4;
+const PICTURES = 6;
 const iphone = { width: 390, height: 844 };
 const small = { width: 320, height: 568 };
 const lying = { width: 852, height: 393 };
