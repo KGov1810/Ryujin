@@ -33,9 +33,9 @@ export class Handbook {
   private readonly dialog = element<HTMLDialogElement>('handbook');
   private readonly pages = new Map<ChapterId, HTMLDetailsElement>();
 
-  constructor() {
+  constructor(chapterNow: () => ChapterId) {
     element('open-handbook').addEventListener('click', () => this.open());
-    element('pause-handbook').addEventListener('click', () => this.open('battle'));
+    element('pause-handbook').addEventListener('click', () => this.open(chapterNow()));
   }
 
   private open(chosen?: ChapterId): void {

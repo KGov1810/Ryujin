@@ -127,6 +127,29 @@ test('the sanctuary of the map leads to the tower', async ({ page }) => {
   await expect(page.locator('#tenkaku-tower')).toBeVisible();
 });
 
+test('a tip points at the tower once, without covering its button', async ({ page }) => {
+  const ready: Player = { ...player, tips: ['tower'], quests: noQuests };
+  await page.route('**/api/me', (route) => route.fulfill({ json: ready }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/tips', (route) => route.fulfill({ json: { ...ready, tips: [] } }));
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await openMap(page);
+  const button = page.locator('#map-tenkaku');
+  await expect(page.locator('#toast')).toContainText('Touche « Tenkaku »');
+  await expect(button).toHaveClass(/is-pointed/);
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    await expect.poll(() => page.evaluate(() => {
+      const [first, second] = ['map-tenkaku', 'toast'].map((id) => document.getElementById(id)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+    }), `at ${phone.width}`).toBe(false);
+  }
+  await page.locator('#map-home').click();
+  await openMap(page);
+  await expect(button).not.toHaveClass(/is-pointed/);
+});
+
 test('a player has to take fewer dragons when a third one comes', async ({ page }) => {
   const { say, heard } = await pretend(page, []);
   await page.getByLabel('Code d’un salon').fill('wmwm');
@@ -162,6 +185,9 @@ test('the battle goes on behind the menu, and only its own dragons obey', async 
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.locator('#veil')).toContainText('Le combat continue pour les autres');
   await expect(page.locator('#restart')).toBeHidden();
+  await page.locator('#pause-handbook').click();
+  await expect(page.locator('#handbook details[open] h3')).toHaveText(['Tenkaku']);
+  await page.keyboard.press('Escape');
   const hex = await page.evaluate(() => {
     const { game } = window.ryujin!;
     const { path, obstacles, columns, rows } = game.battle.level;

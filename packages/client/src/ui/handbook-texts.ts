@@ -1,12 +1,13 @@
-import { biomeRules, CHALLENGE_EXPERIENCE, DAILY_SHARDS, dragons, EVENTS_PER_DAY, eventIds, forestEdge, FULL_DAY_SHARDS, FUSION_DAMAGE, fusionPrice, GROWTH_PER_RANK, lowestRank, MAX_FUSIONS, MAX_RANK, QUESTS_PER_DAY, recycledShards, shardsFor, souls, STARTING_TEAM, SUMMON_PRICE, teamSize, TICKS_PER_SECOND } from '@ryujin/sim';
+import { biomeRules, CHALLENGE_EXPERIENCE, DAILY_SHARDS, describeFloor, dragons, EVENTS_PER_DAY, eventIds, FLOOR_SHARDS, FLOORS, floorsOf, forestEdge, FULL_DAY_SHARDS, FUSION_DAMAGE, fusionPrice, GROWTH_PER_RANK, lands, LEAST_PLAYERS, lowestRank, MAX_FUSIONS, MAX_RANK, MOST_PLAYERS, QUESTS_PER_DAY, recycledShards, shardsFor, shareOf, souls, STARTING_TEAM, SUMMON_PRICE, teamSize, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Biome, Effort, EnemyKind, RuleId } from '@ryujin/sim';
 import { listed } from './bestiary.ts';
 import { biomeTexts, circleText, edgeText, effortTexts, enemyTexts, eventTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
+import { bossOf } from './quest-texts.ts';
 import { formatChance } from './soul-offers.ts';
 import { effectOf, soulShelves } from './soul-texts.ts';
 import { describeShards } from './summon-texts.ts';
 
-export type ChapterId = 'battle' | 'map' | 'dragons' | 'souls' | 'quests';
+export type ChapterId = 'battle' | 'map' | 'tower' | 'dragons' | 'souls' | 'quests';
 
 export interface Topic {
   title: string;
@@ -40,6 +41,13 @@ function landOf(biome: Biome): readonly [string, string] {
   return [name, ground ? `${ground.name}. ${capital(ground.effect)}` : 'Aucune particularité.'];
 }
 
+function floorsIn(biome: Biome): readonly [string, string] {
+  const [first, last] = [floorsOf(biome)[0]!, floorsOf(biome).at(-1)!];
+  return [biomeTexts[biome].name, `Étages ${first} à ${last}, difficulté ${describeFloor(first).difficulty} à ${describeFloor(last).difficulty}. Boss : ${bossOf(biome)}.`];
+}
+
+const crews = Array.from({ length: MOST_PLAYERS - LEAST_PLAYERS + 1 }, (_, i) => LEAST_PLAYERS + i);
+
 export const chapters: readonly Chapter[] = [
   {
     id: 'battle',
@@ -66,6 +74,20 @@ export const chapters: readonly Chapter[] = [
       { title: 'Les règles', text: 'Certaines cartes en imposent une, écrite en violet sur leur fiche.', list: (Object.keys(ruleTexts) as RuleId[]).map((id) => [ruleTexts[id].name, ruleTexts[id].effect]) },
       { title: 'Les défis', text: `Ils sont facultatifs. Réussir celui d’une carte donne ${CHALLENGE_EXPERIENCE} % d’expérience en plus.` },
       { title: 'Tes amis', text: 'Un bouton en haut à droite de la carte montre leur niveau et jusqu’où ils sont allés.' },
+    ],
+  },
+  {
+    id: 'tower',
+    title: 'Tenkaku',
+    topics: [
+      { title: 'La tour à plusieurs', text: `Défendez le même sanctuaire en direct, de ${LEAST_PLAYERS} à ${MOST_PLAYERS} joueurs, chacun sur son téléphone. Touche « Tenkaku », en haut de la carte du monde.` },
+      { title: 'Le salon', text: 'Choisis un étage et ouvre un salon, ou rejoins celui d’un ami. Chacun prend ses dragons et touche « Prêt ». Celui qui a ouvert le salon lance le combat.' },
+      { title: 'Vos dragons', text: 'Plus vous êtes nombreux, moins chacun en prend. Un anneau de couleur montre à qui est chaque dragon.', list: crews.map((players) => [`${players} joueurs`, `${shareOf(players)} dragons chacun au plus.`]) },
+      { title: 'Combattre ensemble', text: 'Chacun a son énergie, et un ennemi battu en donne à tout le monde. Tu ne commandes que tes dragons, mais tu peux libérer du filet celui d’un ami.' },
+      { title: 'Décider ensemble', text: 'La vague suivante en avance et la vitesse ×2 demandent l’accord de tous. Il n’y a pas de pause : le combat continue pendant que tu ouvres le menu.' },
+      { title: 'Les étages', text: `Il y en a ${FLOORS}. Gagner un étage ouvre le suivant. Avec un ami, tu peux aussi en rejoindre un plus haut.`, list: lands.map(floorsIn) },
+      { title: 'Gagner un étage', text: `La première victoire donne ${FLOOR_SHARDS} éclats, et une âme scellée si l’étage a un boss. Le regagner ne donne que la moitié de l’expérience. Perdre ne coûte rien.` },
+      { title: 'Une coupure', text: 'Tes dragons continuent d’attaquer sans toi, et tu reprends le combat dès ton retour. Même absent à la fin, tu reçois tes gains.' },
     ],
   },
   {

@@ -26,6 +26,15 @@ describe('the handbook', () => {
     expect(topicOf('En trouver').text).toMatch(/12\s%/);
   });
 
+  it('tells the rules of the tower with its own figures', () => {
+    expect(topicOf('La tour à plusieurs').text).toContain('de 2 à 4 joueurs');
+    expect(topicOf('Vos dragons').list).toEqual([['2 joueurs', '9 dragons chacun au plus.'], ['3 joueurs', '6 dragons chacun au plus.'], ['4 joueurs', '5 dragons chacun au plus.']]);
+    expect(topicOf('Les étages').text).toContain('Il y en a 20');
+    expect(topicOf('Les étages').list![0]).toEqual(['Forêt', 'Étages 1 à 4, difficulté 3 à 12. Boss : le Grand Veneur.']);
+    expect(topicOf('Les étages').list!.at(-1)).toEqual(['Ciel d’orage', 'Étages 17 à 20, difficulté 51 à 60. Boss : Raiko.']);
+    expect(topicOf('Gagner un étage').text).toContain('60 éclats');
+  });
+
   it('stays short, in whole sentences', () => {
     for (const { title, text, list = [] } of chapters.flatMap(({ topics }) => topics)) {
       expect(text.length, title).toBeLessThanOrEqual(230);

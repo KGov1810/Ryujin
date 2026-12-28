@@ -6,7 +6,7 @@ import { buildableCells, forestEdge } from './levels.ts';
 import type { Level } from './levels.ts';
 
 export const LESSON_DRAWS = [1, 0, 2] as const;
-export const tipIds = ['play', 'squad', 'fusions', 'souls', 'quests', 'map', 'wear'] as const;
+export const tipIds = ['play', 'squad', 'fusions', 'souls', 'quests', 'map', 'wear', 'tower'] as const;
 
 export type LessonStep = 0 | 1 | 2;
 export type TipId = (typeof tipIds)[number];

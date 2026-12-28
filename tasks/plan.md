@@ -69,6 +69,15 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 
 **Fichiers du design touchés :** quelques lignes dans `scene/models.ts` et `scene/dragons.ts`, pour choisir la forme allégée. Cinq lignes dans `scene/casts/sango.ts` : la vague du Tsunami passe sur le bout de chemin où elle touche le plus d'ennemis. Deux lignes du test `e2e/tower-map.spec.ts` : la fiche du sanctuaire est plus haute, il ouvre donc une carte gagnée à la place.
 
+### Livraison 3 : les finitions
+
+- **Guide :** chapitre `tower` de `ui/handbook-texts.ts`. Ses chiffres viennent de `tower.ts` et `crew.ts`. Pendant un combat à plusieurs, le Guide s'ouvre sur ce chapitre.
+- **Conseil :** `tower`, ajouté à `tipIds`. Comme les autres, seuls les nouveaux comptes le reçoivent.
+- **Coût :** compté sur une copie du serveur, avec `rowsWritten` et `rowsRead` de chaque requête, pendant un combat en temps réel. Le résultat est dans `docs/step-7.md`.
+- **Tests fragiles :** `summon-scenery.spec.ts` attend maintenant que l'image se pose, au lieu de la regarder une seule fois. `hoard.spec.ts` laisse plus de temps aux images sur une machine chargée.
+
+**Fichier du design touché :** 3 lignes du test `e2e/summon-scenery.spec.ts`.
+
 ### Livraison 1, rappel
 
 **Fichiers du design touchés :** `scene/vials.ts`, `nets.ts`, `defiance.ts` et `harpoons.ts`, où seul le nom du dragon change de type.

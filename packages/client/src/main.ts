@@ -633,7 +633,7 @@ async function boot(): Promise<void> {
 }
 
 watchButtons(document.body);
-new Handbook();
+new Handbook(() => (element('mates').hidden ? 'battle' : 'tower'));
 element('check').addEventListener('click', () => void testPhone());
 
 async function launch(): Promise<void> {

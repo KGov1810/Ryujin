@@ -30,7 +30,14 @@ describe('the tips', () => {
   it('speak of the team once there are more dragons than places', () => {
     const crowded = { ...newcomer, dragons: own([...three, 'ryusei']) };
     expect(nextTip('map', crowded)?.text(crowded)).toBe(`Touche une tour, puis « Équipe » pour choisir tes ${teamSize(1)} dragons.`);
-    expect(nextTip('map', { ...crowded, rank: 60 })).toBeNull();
+    expect(nextTip('map', { ...crowded, rank: 60 })?.id).not.toBe('squad');
+  });
+
+  it('speak of the tower once its first floor is within reach, and never after a climb', () => {
+    const ready = { ...winner, rank: 3 };
+    expect(nextTip('map', { ...winner, rank: 2 })).toBeNull();
+    expect(nextTip('map', ready)).toMatchObject({ id: 'tower', target: 'map-tenkaku' });
+    expect(nextTip('map', { ...ready, quests: { ...noQuests, feats: { ...noQuests.feats, climbed: [1] } } })).toBeNull();
   });
 
   it('are only for new players', () => {

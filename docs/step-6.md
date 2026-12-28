@@ -120,7 +120,7 @@ La seconde ligne compte un joueur qui finit ses 3 quêtes du jour 7 jours sur 10
 - Après plusieurs combats chargés, l’image pouvait rester floue 2 minutes alors que le jeu était redevenu fluide. Elle redevient nette à chaque nouveau combat et à chaque retour sur la carte.
 - Dans les moments les plus chargés, la netteté ne descend plus sous 1,5 au lieu de 1,3, soit un tiers de points en plus.
 
-**Page « Guide ».** Elle explique tout le jeu en 5 chapitres : combat, carte du monde, dragons, âmes, quêtes et partie. Elle s’ouvre depuis l’accueil et depuis la pause, sur le chapitre du combat dans ce cas. Tout le monde y a accès, même sans partie.
+**Page « Guide ».** Elle explique tout le jeu en 6 chapitres : combat, carte du monde, Tenkaku, dragons, âmes, quêtes et partie. Elle s’ouvre depuis l’accueil et depuis la pause, sur le chapitre du combat dans ce cas. Tout le monde y a accès, même sans partie.
 
 **Couleurs des biomes.** Le message de départ nomme le bon sol : herbe, sable ou cendre. La barre du bas sur Android et la bande de l’heure sur iPhone prennent la couleur du biome.
 
@@ -154,7 +154,7 @@ Les fusions et les quêtes sont expliquées plus tard, en une phrase, la premiè
 - Un bouton « Passer » saute le combat guidé, jamais les invocations.
 - Une visite se quitte avec « Passer » et ne revient pas. Si le joueur ferme le jeu au milieu, elle recommence au début.
 - La visite des âmes attend si le joueur referme la liste sans choisir, ou si le réseau coupe.
-- Cinq conseils s’affichent aussi, un seul à la fois et une seule fois chacun : jouer, choisir son équipe, ouvrir une âme, fusionner, suivre les quêtes. Le bouton concerné brille.
+- Six conseils s’affichent aussi, un seul à la fois et une seule fois chacun : jouer, choisir son équipe, ouvrir une âme, fusionner, suivre les quêtes, essayer Tenkaku à partir du niveau 3. Le bouton concerné brille.
 - Les joueurs actuels gardent leur partie et ne voient ni le tutoriel ni les visites.
 - **Pour l’essayer toi-même :** ouvre ton lien d’invitation dans un onglet privé, puis supprime cette partie dans « Mon compte ». Elle occupe une des 10 places en attendant.
 

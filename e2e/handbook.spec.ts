@@ -4,7 +4,7 @@ import { expect, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const MIN_TAP = 44;
-const TITLES = ['Combat', 'Carte du monde', 'Dragons', 'Âmes', 'Quêtes et partie'];
+const TITLES = ['Combat', 'Carte du monde', 'Tenkaku', 'Dragons', 'Âmes', 'Quêtes et partie'];
 
 const handbook = (page: Page) => page.getByRole('dialog', { name: 'Guide' });
 const chapter = (page: Page, title: string) => handbook(page).locator('details').filter({ has: page.getByRole('heading', { name: title, exact: true, level: 3 }) });

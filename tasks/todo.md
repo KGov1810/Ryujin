@@ -10,7 +10,7 @@
 **Vérification :** `npm test`, `npm run e2e -- tenkaku`
 
 - [ ] Point de contrôle : un étage gagné à deux, avec un départ et un retour
-- [ ] Point de contrôle : combat à 20 dragons fluide sur l'iPhone et le Galaxy A54
+- [ ] Point de contrôle : combat à 20 dragons fluide sur l'iPhone (57 images par seconde, validé) et le Galaxy A54 (à essayer)
 
 ## Livraison 2 : les 20 étages
 
@@ -28,8 +28,8 @@
 
 ## Livraison 3 : les finitions
 
-- [ ] Tâche 8 : Guide et conseil (la quête des 5 boss est faite)
-- [ ] Tâche 9 : fluidité avec 20 dragons et coût réel
+- [x] Tâche 8 : Guide et conseil (la quête des 5 boss est faite)
+- [x] Tâche 9 : fluidité avec 20 dragons (57 images par seconde au plus bas sur l'iPhone) et coût mesuré
 
 - [ ] Point de contrôle : 4 téléphones finissent un étage, avec une déconnexion
 

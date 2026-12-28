@@ -130,7 +130,17 @@ Rien n’attend après lui : je livre une version simple, qu’il habille quand 
 
 ### Le coût reste à 0 €
 
-L’offre gratuite accorde [100 000 requêtes et 13 000 Go-secondes par jour](https://developers.cloudflare.com/durable-objects/platform/pricing). Une heure de combat en utilise environ 460 Go-secondes et moins de 200 requêtes, soit 28 heures de combat possibles par jour, tous salons réunis. Un salon en attente ne coûte presque rien.
+L’offre gratuite accorde [100 000 requêtes et 13 000 Go-secondes par jour](https://developers.cloudflare.com/durable-objects/platform/pricing). Elle accorde aussi 100 000 écritures par jour dans la base.
+
+Mesuré le 28 décembre 2026 sur un vrai combat gagné à 4 joueurs et 20 dragons, à l’étage 14, joué en temps réel par des robots :
+
+| Ce qui est limité | Par combat de 2 min 37 | Combats possibles par jour |
+| --- | --- | --- |
+| Écritures dans la base | 330 environ | **300** |
+| Durée | 20 Go-secondes | 650 |
+| Requêtes | 30 environ | 3 000 |
+
+Les écritures sont donc la première limite, bien au-delà de ce que 10 amis peuvent jouer. Un salon en attente ne coûte presque rien. La mesure vient du serveur d’essai, avec les compteurs que Cloudflare utilise pour facturer. Le jeu en solo partage ces limites.
 
 Aucune nouvelle dépendance.
 
