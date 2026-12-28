@@ -249,6 +249,21 @@ body.has-sanctuary #edge ~ #summon { background: none; }
 .has-sanctuary #altar { --fade: 60px; border-image: linear-gradient(rgb(24 27 46 / 0) calc(var(--gateway) - 16px), rgb(24 27 46 / 0.75) calc(var(--gateway) + var(--fade) * 0.2), var(--ground) calc(var(--gateway) + var(--fade))) fill 0 / 0 / 0 100vw 20px; }
 .has-sanctuary .gateway { background: none; }
 .has-sanctuary .ledgers { border-image: linear-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vw 200px; }
+#summon:not(.is-lesson) .ledgers { flex: 1 0 auto; padding-top: 44px; }
+.has-sanctuary #summon:not(.is-lesson) .ledgers { --gutter: 28px; position: relative; isolation: isolate; }
+.has-sanctuary #summon:not(.is-lesson) .ledgers::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -74px calc(var(--gutter) * -1) calc(var(--safe-bottom) * -1 - 44px);
+  background: linear-gradient(rgb(20 17 32 / 0.95), rgb(28 13 12 / 0.6) 74px, rgb(40 18 8 / 0.12) 122px, transparent 160px), var(--board);
+  mask: var(--grain) top / 100% 190px no-repeat, linear-gradient(#000 0 0) 0 189px no-repeat;
+}
+.has-sanctuary #altar > :is(.purse, .offers, #summon-note, #summon-retry) { position: relative; z-index: 1; }
+.has-sanctuary #summon .return { z-index: 2; }
+.has-sanctuary #summon .ledger > :is(h3, p) { color: var(--burn); text-shadow: var(--scorch); }
+.has-sanctuary #tally { width: calc(100% - 20px); margin: 18px 10px 10px; border-radius: 3px; background: var(--char); box-shadow: 0 0 0 10px var(--char), 0 0 9px 11px rgb(70 28 6 / 0.5); }
+.has-sanctuary #history-days { margin-top: 10px; padding: 2px 10px 12px; border-radius: 12px; background: var(--char); box-shadow: 0 0 9px 1px rgb(70 28 6 / 0.5); }
 .has-sanctuary :is(.halo, .gate) { display: none; }
 .has-sanctuary #ceremony { --ball: calc(min(74vw, 37dvh) * 0.46); background: none; }
 .has-sanctuary #ceremony::backdrop { background: none; }
@@ -264,6 +279,7 @@ body.has-sanctuary #edge ~ #summon { background: none; }
 
 @media (max-width: 350px) {
   :is(#summon, #hoard) { padding-inline: 20px; }
+  .has-sanctuary #summon:not(.is-lesson) .ledgers { --gutter: 20px; }
   .offers .button { font-size: 22px; }
   #history .summon-tile { width: calc((100% - 15px) / 4); }
   #ceremony-haul { gap: 6px; }

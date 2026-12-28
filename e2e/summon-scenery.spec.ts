@@ -233,6 +233,28 @@ test('the buttons and the rates stay in place when the sanctuary arrives', async
   expect(await places()).toEqual(before);
 });
 
+test('the night fades into the carved board', async ({ page }) => {
+  await visit(page, []);
+  const release = await holdFiles(page);
+  await open(page);
+  const board = () => page.locator('#summon .ledgers').evaluate((part) => {
+    const { backgroundImage, maskImage } = getComputedStyle(part, '::before');
+    return { backgroundImage, maskImage };
+  });
+  expect((await board()).backgroundImage).toBe('none');
+  release();
+  await expect(body(page)).toHaveClass(/has-sanctuary/);
+  const { backgroundImage, maskImage } = await board();
+  expect(backgroundImage).toContain('cedar');
+  expect(maskImage).toMatch(/^url\("data:image\/webp/);
+  await expect(page.locator('#odds-title')).toHaveCSS('color', 'rgb(26, 8, 3)');
+  for (const plate of ['#tally', '#history-days']) await expect(page.locator(plate)).toHaveCSS('background-color', 'rgb(26, 10, 5)');
+  for (const size of [iphone, small, lying]) {
+    await page.setViewportSize(size);
+    expect(await page.locator('#summon').evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+  }
+});
+
 test('the pictures leave the graphics card with the screen, and come back without a download', async ({ page }) => {
   const asked = filesAskedBy(page);
   await visit(page, []);

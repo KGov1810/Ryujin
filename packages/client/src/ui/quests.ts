@@ -7,14 +7,22 @@ import type { QuestLine } from './quest-texts.ts';
 import { formatCount } from './summon-texts.ts';
 import { create } from './summon-tiles.ts';
 
+function createGain(gain: string): HTMLElement {
+  const parts = gain.split(/( éclats?,?| âmes?)/).filter(Boolean);
+  const reward = create('b', 'quest-gain');
+  reward.append(...parts.map((part) => (part.startsWith(' éclat') ? create('span', 'quest-unit is-shard', part) : part.startsWith(' âme') ? create('span', 'quest-unit is-soul', part) : part)));
+  return reward;
+}
+
 function createLine(line: QuestLine): HTMLElement {
   const row = create('li', 'quest');
   row.classList.toggle('is-done', line.progress === line.goal);
+  row.classList.toggle('is-begun', line.progress > 0 && line.progress < line.goal);
   const bar = create('div', 'bar');
   const share = create('i');
   share.style.setProperty('--share', String(line.progress / line.goal));
   bar.append(share);
-  row.append(create('h4', '', line.title), create('b', 'quest-gain', line.gain), create('p', '', line.detail), bar, create('span', 'quest-count', describeCount(line)));
+  row.append(create('h4', '', line.title), createGain(line.gain), create('p', '', line.detail), bar, create('span', 'quest-count', describeCount(line)));
   return row;
 }
 
