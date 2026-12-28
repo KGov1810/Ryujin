@@ -33,7 +33,7 @@ async function finishLessons(page: Page): Promise<DragonId[]> {
   return (await ask<Summoning>(page, 'lesson', { step: 2 })).player.team;
 }
 
-const isReliable = (team: DragonId[]): boolean => neighbors(SANCTUARY).every((hex, seed) => findVictory(describeCard(hex), { seed: seed + 1, ranks: sameRank(team, 1), fusions: {}, souls: {} }, EASY_ATTEMPTS) !== null);
+export const isReliable = (team: DragonId[]): boolean => neighbors(SANCTUARY).every((hex, seed) => findVictory(describeCard(hex), { seed: seed + 1, ranks: sameRank(team, 1), fusions: {}, souls: {} }, EASY_ATTEMPTS) !== null);
 
 export async function createGame(page: Page, name: string): Promise<string> {
   let code = await joinGame(page, name);

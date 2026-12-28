@@ -1,4 +1,4 @@
-import { careful, describeCard, dragonIds, dragons, dragonsOfRarity, drawDragon, drawSoul, isSoulFound, levelOf, MAX_FUSIONS, oddsOf, ODDS_UNIT, rarities, rarityOdds, recordPlan, recycledShards, sameRank, SOUL_CHANCE, soulIds, soulOdds, soulOddsOf, souls as kinds, soulsOfRarity, starterIds, starterRanks } from '@ryujin/sim';
+import { careful, describeCard, dragonIds, dragons, dragonsOfRarity, drawDragon, drawSoul, isSoulFound, levelOf, oddsOf, ODDS_UNIT, rarities, rarityOdds, recordPlan, recycledShards, sameRank, SOUL_CHANCE, soulIds, soulOdds, soulOddsOf, souls as kinds, soulsOfRarity, starterIds, starterRanks } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { drawDragons } from '../src/drawing.ts';
@@ -75,23 +75,25 @@ describe('odds', () => {
   });
 });
 
+const SPARES_FOR_EVERY_FUSION = 1 + 2 + 4 + 8 + 16;
+
 describe('drawing', () => {
   it('keeps the promised refunds', () => {
     expect(recycledShards).toEqual({ common: 10, uncommon: 15, rare: 25, epic: 50, legendary: 100 });
   });
 
   it.each(['shizuku', 'sango', 'kazan', 'suigin', 'kurayami'] as const)('gives %s, then its duplicates, then shards', (dragon) => {
-    const draws = drawDragons(10, [], always(dragon));
+    const draws = drawDragons(40, [], always(dragon));
     const gain = recycledShards[dragons[dragon].rarity];
     expect(draws).toEqual([
       { dragon, fate: 'new', shards: 0 },
-      ...Array.from({ length: MAX_FUSIONS }, () => ({ dragon, fate: 'spare', shards: 0 })),
-      ...Array.from({ length: 9 - MAX_FUSIONS }, () => ({ dragon, fate: 'shards', shards: gain })),
+      ...Array.from({ length: SPARES_FOR_EVERY_FUSION }, () => ({ dragon, fate: 'spare', shards: 0 })),
+      ...Array.from({ length: 39 - SPARES_FOR_EVERY_FUSION }, () => ({ dragon, fate: 'shards', shards: gain })),
     ]);
   });
 
-  it('counts the fusions and the waiting duplicates together', () => {
-    const fates = drawDragons(3, [{ id: 'okibi', fusions: 3, spares: 1 }], always('okibi')).map(({ fate }) => fate);
+  it('keeps only the duplicates that the next fusions need', () => {
+    const fates = drawDragons(3, [{ id: 'okibi', fusions: 3, spares: 8 + 16 - 1 }], always('okibi')).map(({ fate }) => fate);
     expect(fates).toEqual(['spare', 'shards', 'shards']);
   });
 

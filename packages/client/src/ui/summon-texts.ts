@@ -44,7 +44,7 @@ export function describePurse(shards: number): string {
 
 export function describeFate({ fate, shards }: Draw): string {
   if (fate === 'new') return 'Nouveau dragon\u00a0!';
-  if (fate === 'spare') return 'Doublon\u00a0: à fusionner dans ta collection';
+  if (fate === 'spare') return 'Doublon\u00a0: gardé pour ses fusions';
   return `Doublon en trop\u00a0: +${describeShards(shards)}`;
 }
 

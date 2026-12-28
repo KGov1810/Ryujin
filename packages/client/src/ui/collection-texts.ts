@@ -1,5 +1,5 @@
-import { dragons, dragonsOfRarity, FUSION_DAMAGE, MAX_FUSIONS, oddsOf, rarities, recycledShards } from '@ryujin/sim';
-import type { DragonId, Rarity, SoulId } from '@ryujin/sim';
+import { canFuse, dragons, dragonsOfRarity, FUSION_DAMAGE, fusionPrice, MAX_FUSIONS, oddsOf, rarities, recycledShards } from '@ryujin/sim';
+import type { Copies, DragonId, Rarity, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import { abilityOf, counted, rarityTexts } from './bestiary.ts';
 import { wornText } from './soul-offers.ts';
@@ -11,8 +11,6 @@ export interface Shelf {
 }
 
 export type Mark = 'done' | 'waiting' | 'empty';
-
-type Copies = Pick<DragonProgress, 'fusions' | 'spares'>;
 
 const shelfNames: Readonly<Record<Rarity, string>> = {
   common: 'Communs',
@@ -26,17 +24,18 @@ const damageText = (fusions: number): string => `+${fusions * FUSION_DAMAGE}\u00
 
 export const shelves: readonly Shelf[] = rarities.map((rarity) => ({ rarity, name: shelfNames[rarity], ids: dragonsOfRarity(rarity) }));
 
-export const canFuse = ({ fusions, spares }: Copies): boolean => spares > 0 && fusions < MAX_FUSIONS;
+export const readyFusions = ({ fusions, spares }: Copies): number => (canFuse({ fusions, spares }) ? 1 + readyFusions({ fusions: fusions + 1, spares: spares - fusionPrice(fusions) }) : 0);
 
 export function marksOf({ fusions, spares }: Copies): Mark[] {
-  return Array.from({ length: MAX_FUSIONS }, (_, index) => (index < fusions ? 'done' : index < fusions + spares ? 'waiting' : 'empty'));
+  const ready = fusions + readyFusions({ fusions, spares });
+  return Array.from({ length: MAX_FUSIONS }, (_, index) => (index < fusions ? 'done' : index < ready ? 'waiting' : 'empty'));
 }
 
 export function labelOf(id: DragonId, owned: DragonProgress | undefined, soul?: SoulId): string {
   const { name, rarity } = dragons[id];
   if (!owned) return `${name}, ${rarityTexts[rarity]}, pas encore obtenu`;
-  const { rank, fusions, spares } = owned;
-  const waiting = canFuse(owned) ? `, ${counted(spares, 'doublon')} à fusionner` : '';
+  const { rank, fusions } = owned;
+  const waiting = canFuse(owned) ? `, ${counted(readyFusions(owned), 'fusion')} à faire` : '';
   return `${name}, ${rarityTexts[rarity]}, niveau ${rank}, ${fusions} sur ${MAX_FUSIONS} fusions${waiting}${wornText(soul)}`;
 }
 
@@ -47,8 +46,9 @@ export function fusionsText(fusions: number): string {
 
 export function sparesText(id: DragonId, { fusions, spares }: Copies): string {
   if (fusions >= MAX_FUSIONS) return `${dragons[id].name} est au maximum. Chaque nouveau doublon devient tout de suite ${recycledShards[dragons[id].rarity]} éclats.`;
-  if (spares === 0) return 'Aucun doublon en attente.';
-  return spares === 1 ? '1 doublon attend d’être fusionné.' : `${spares} doublons attendent d’être fusionnés.`;
+  const price = fusionPrice(fusions);
+  if (!canFuse({ fusions, spares })) return `Doublons : ${spares} sur ${price}.`;
+  return `Fusion prête : elle prend ${counted(price, 'doublon')}${spares > price ? ` sur tes ${spares}` : ''}.`;
 }
 
 export function nextFusion(id: DragonId, fusions: number): { damage: string; ability: string | null } | null {

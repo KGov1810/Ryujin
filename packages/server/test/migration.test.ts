@@ -54,7 +54,7 @@ const FIRST_ONLINE_SCHEMA = `
 
 const PARENTS_LAST = ['daily_quests', 'done_quests', 'draws', 'events', 'souls', 'dragons', 'sessions', 'expeditions', 'victories', 'failures', 'players'];
 const DRAWN = { hex: { q: expect.any(Number), r: expect.any(Number) }, event: expect.any(String) };
-const ASKED = { id: expect.any(String), dragon: expect.toBeOneOf([null, ...starterIds]), goal: expect.any(Number), progress: 0 };
+const ASKED = { id: expect.any(String), dragon: expect.toBeOneOf([null, ...starterIds]), goal: expect.any(Number), difficulty: 2, progress: 0 };
 const QUESTS = { daily: [ASKED, ASKED, ASKED], feats: { lesson: 1, reach: 1, rank: 7, rare: 0, epic: 0, souls: 0, bosses: [] }, done: ['lesson-1'], news: { count: 1, shards: 100 } };
 const KEPT = { name: 'Hana', rank: 7, experience: 45, shards: 350, dragons: starterIds.map((id) => ({ id, rank: 6, experience: 30, fusions: 0, spares: 0 })), team: starterIds, sealed: 1, souls: [], won: [[0, 1]], events: [DRAWN, DRAWN], quests: QUESTS, lesson: null, tips: [], eventsEndIn: 0 };
 const BEFORE: Ticket = { id: 'before', seed: 1234, hex: FIRST, ranks: { okibi: 6, shizuku: 6, hibana: 6 }, fusions: {}, souls: {}, event: null };

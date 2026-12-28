@@ -61,7 +61,7 @@
     <div id="sheet-rule"><dt id="sheet-rule-name"></dt><dd id="sheet-rule-effect"></dd></div>
     <div id="sheet-ground"><dt id="sheet-ground-name"></dt><dd><span id="sheet-ground-effect"></span></dd></div>
     <div><dt>Défi</dt><dd><span id="sheet-challenge"></span> <b id="sheet-bonus"></b></dd></div>
-    <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <i class="shard"></i> <b id="sheet-shards"></b> éclats</dd></div>
+    <div><dt>Gains</dt><dd><b id="sheet-experience"></b> expérience, <i class="shard"></i> <b id="sheet-shards"></b> éclats<span id="sheet-quests">, quêtes du jour</span></dd></div>
   </dl>
   <button id="open-squad" class="for-card" type="button"><b>Équipe</b><span id="squad-places"></span></button>
   <button id="explore" class="button for-card" type="button">Combattre</button>
@@ -288,7 +288,7 @@
   <p id="quest-news" role="status"></p>
   <section class="ledger" aria-labelledby="quest-daily-title">
     <div class="choice"><h3 id="quest-daily-title">Du jour</h3><p>Jusqu’à minuit</p></div>
-    <p>Seuls les combats gagnés comptent.</p>
+    <p id="quest-condition"></p>
     <ul id="quest-daily"></ul>
   </section>
   <section class="ledger" aria-labelledby="quest-journey-title">

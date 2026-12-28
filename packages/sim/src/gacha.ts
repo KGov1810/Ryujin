@@ -58,7 +58,18 @@ export const soulChanceOf = (event: EventId | null): number => (event === 'spiri
 
 export const isSoulFound = (below: Below, event: EventId | null = null): boolean => below(ODDS_UNIT) < soulChanceOf(event);
 
-export function fateOf(owned: { fusions: number; spares: number } | undefined): Fate {
+export interface Copies {
+  fusions: number;
+  spares: number;
+}
+
+export const fusionPrice = (fusions: number): number => 2 ** fusions;
+
+const sparesWanted = (fusions: number): number => fusionPrice(MAX_FUSIONS) - fusionPrice(fusions);
+
+export const canFuse = ({ fusions, spares }: Copies): boolean => fusions < MAX_FUSIONS && spares >= fusionPrice(fusions);
+
+export function fateOf(owned: Copies | undefined): Fate {
   if (!owned) return 'new';
-  return owned.fusions + owned.spares < MAX_FUSIONS ? 'spare' : 'shards';
+  return owned.spares < sparesWanted(owned.fusions) ? 'spare' : 'shards';
 }

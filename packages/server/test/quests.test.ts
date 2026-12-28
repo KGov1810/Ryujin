@@ -17,7 +17,7 @@ async function joinFresh(name: string): Promise<{ cookie: string; body: Player }
   await query("INSERT INTO done_quests SELECT id, 'lesson-1', 0 FROM players WHERE TRUE ON CONFLICT DO NOTHING");
   return { cookie, body: (await me(cookie)).body };
 }
-const daily = (id: DailyId, progress: number, goal: number, dragon: DragonId | null = null) => ({ id, dragon, goal, progress });
+const daily = (id: DailyId, progress: number, goal: number, dragon: DragonId | null = null) => ({ id, dragon, goal, difficulty: 1, progress });
 
 async function ask(...asked: ReturnType<typeof daily>[]): Promise<void> {
   await query('DELETE FROM daily_quests');
@@ -111,6 +111,16 @@ describe('a victory', () => {
     expect(outcome.player).toMatchObject({ shards: outcome.shards + 80, quests: { news: { count: 3, shards: 80 } } });
   });
 
+  it('moves nothing on a card too easy for the day, and says how hard it must be', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    await ask(daily('explorer', 0, 3), daily('companion', 0, 1, 'okibi'), daily('bulwark', 0, 600));
+    await query('UPDATE daily_quests SET difficulty = 2');
+    const { quests: steps, player } = await win(cookie);
+    expect(steps).toEqual([]);
+    expect(player.quests.daily.map(({ difficulty, progress }) => [difficulty, progress])).toEqual([[2, 0], [2, 0], [2, 0]]);
+  });
+
   it('counts once, even when it is sent twice', async () => {
     const { cookie } = await join('Hana');
     await strengthenAll();
@@ -143,7 +153,7 @@ describe('a victory', () => {
     await ask(daily('explorer', 2, 3), daily('hasty', 0, 3), daily('festive', 0, 1));
     await passMidnight();
     const { body } = await finishBattle(cookie, ticket.id, winningRecording(ticket));
-    expect(body.player.quests.daily).toHaveLength(3);
+    expect(body.player.quests.daily.map(({ difficulty }) => difficulty)).toEqual([1, 1, 1]);
     for (const { progress, goal, id } of body.player.quests.daily) expect(progress, id).toBeLessThanOrEqual(goal);
     expect(body.player.quests.daily.find(({ id }) => id === 'explorer')?.progress ?? 1).toBe(1);
   });

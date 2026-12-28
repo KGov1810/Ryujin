@@ -2,7 +2,7 @@ import type { QuestLog } from '@ryujin/server/protocol';
 import { dailyIds, questIds, quests } from '@ryujin/sim';
 import type { Feats } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { dailyTexts, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
+import { advances, dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
 import { noQuests } from './players.ts';
 
 const feats: Feats = { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] };
@@ -24,9 +24,23 @@ describe('the quests of the day', () => {
   });
 
   it('are counted on Home, with the ones finished since the last visit', () => {
-    const daily: QuestLog['daily'] = [{ id: 'explorer', dragon: null, goal: 3, progress: 3 }, { id: 'hasty', dragon: null, goal: 3, progress: 1 }, { id: 'intact', dragon: null, goal: 1, progress: 0 }];
+    const daily: QuestLog['daily'] = [{ id: 'explorer', dragon: null, goal: 3, difficulty: 1, progress: 3 }, { id: 'hasty', dragon: null, goal: 3, difficulty: 1, progress: 1 }, { id: 'intact', dragon: null, goal: 1, difficulty: 1, progress: 0 }];
     expect(finishedToday({ ...noQuests, daily })).toBe(1);
     expect([0, 1, 8].map((count) => labelQuests({ ...noQuests, daily, news: { count, shards: 0 } }))).toEqual(['Quêtes du jour, 1 sur 3', 'Quêtes du jour, 1 sur 3, 1 finie depuis ta dernière visite', 'Quêtes du jour, 1 sur 3, 8 finies depuis ta dernière visite']);
+  });
+});
+
+describe('the difficulty of the day', () => {
+  const daily = (difficulty: number, progress = 0): QuestLog => ({ ...noQuests, daily: [{ id: 'explorer', dragon: null, goal: 3, difficulty, progress }] });
+
+  it('is told, unless every card counts', () => {
+    expect(describeCondition(daily(15))).toBe('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
+    expect([describeCondition(daily(1)), describeCondition(noQuests)]).toEqual(Array(2).fill('Seuls les combats gagnés comptent.'));
+  });
+
+  it('tells which cards move a quest', () => {
+    expect([14, 15, 30].map((difficulty) => advances(daily(15), { difficulty }))).toEqual([false, true, true]);
+    expect(advances(daily(15, 3), { difficulty: 30 })).toBe(false);
   });
 });
 

@@ -1,9 +1,9 @@
-import { dragonIds, dragons } from '@ryujin/sim';
+import { canFuse, dragonIds, dragons } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { abilityOf, cellsText, elements, powerTexts, rarityTexts } from './bestiary.ts';
-import { canFuse, fusionsText, labelOf, marksOf, nextFusion, oddsText, shelves, sparesText } from './collection-texts.ts';
+import { fusionsText, labelOf, marksOf, nextFusion, oddsText, readyFusions, shelves, sparesText } from './collection-texts.ts';
 import type { Mark, Shelf } from './collection-texts.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
 import type { Equipment } from './equipment.ts';
@@ -52,7 +52,7 @@ class Tile {
     this.badge.hidden = !owned || !canFuse(owned);
     if (!owned) return;
     setText(this.rank, `Niveau ${owned.rank}`);
-    setText(this.badge, `+${owned.spares}`);
+    setText(this.badge, `+${readyFusions(owned)}`);
     showMarks(this.marks, marksOf(owned));
   }
 }

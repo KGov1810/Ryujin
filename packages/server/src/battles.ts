@@ -87,6 +87,7 @@ export class Battles {
       const result: Result = { ...NOTHING, won, ...(fresh ? gainsOf(expedition, battle, randomBelow) : {}) };
       this.record(id, result);
       if (fresh) {
+        this.players.prepareQuests(player);
         this.sql.exec('INSERT INTO victories (player, q, r, won_at) VALUES (?, ?, ?, ?)', player, hex.q, hex.r, Date.now());
         this.reward(player, expedition, result);
         if (result.soul) giveSealedSoul(this.sql, player);

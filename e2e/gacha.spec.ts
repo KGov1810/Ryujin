@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
-import { dragons, recycledShards, rewardFor, souls, teamSize } from '@ryujin/sim';
+import { dragons, recycledShards, rewardFor, souls } from '@ryujin/sim';
+import type { DragonId } from '@ryujin/sim';
 import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
-import { ask, createGame, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
+import { ask, createGame, isReliable, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 async function leaveMap(page: Page): Promise<void> {
@@ -34,9 +35,10 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await expect(page.locator('#tally-note')).toHaveText('4 dragons invoqués');
 
   let player = await ask<Player>(page, 'me');
-  const recruit = () => player.dragons.find(({ id }) => !rich.dragons.some((known) => known.id === id));
+  const recruits = () => player.dragons.map(({ id }) => id).filter((id) => !rich.dragons.some((known) => known.id === id));
+  const swap = () => recruits().flatMap((recruit) => player.team.map((leaving) => ({ recruit, leaving }))).find(({ recruit, leaving }) => isReliable([...player.team.filter((id) => id !== leaving), recruit]));
   const double = () => player.dragons.find(({ spares }) => spares > 0);
-  while (!recruit() || !double()) {
+  while (!swap() || !double()) {
     await saveShards(page, 100);
     player = (await ask<Summoning>(page, 'summons', { id: crypto.randomUUID(), count: 1 })).player;
   }
@@ -55,16 +57,18 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await openMap(page);
   await openCard(page);
   await page.locator('#open-squad').click();
-  const { name } = dragons[recruit()!.id];
+  const { recruit, leaving } = swap()!;
   const crew = page.locator('#squad-dragons');
-  if (player.team.length === teamSize(player.rank)) await crew.getByRole('button', { name: new RegExp(`^${dragons[player.team[0]!].name}`) }).click();
-  await crew.getByRole('button', { name: new RegExp(`^${name}`) }).click();
-  await expect(crew.getByRole('button', { name: new RegExp(`^${name}`) })).toHaveAttribute('aria-pressed', 'true');
+  const tileOf = (id: DragonId) => crew.getByRole('button', { name: new RegExp(`^${dragons[id].name}`) });
+  await tileOf(leaving).click();
+  await tileOf(recruit).click();
+  await expect(tileOf(recruit)).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#squad-done').click();
   const card = await winCard(page);
   await expect(page.locator('#gains-shards')).toHaveText(`+${rewardFor(card, false).shards}`);
   const { team } = await ask<Player>(page, 'me');
-  expect(team).toContain(recruit()!.id);
+  expect(team).toContain(recruit);
+  expect(team).not.toContain(leaving);
 
   await leaveMap(page);
   await eraseGame(page);

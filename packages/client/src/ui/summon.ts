@@ -1,7 +1,8 @@
-import { dragonsOfRarity, HISTORY_LENGTH, MAX_FUSIONS, ODDS_UNIT, oddsOf, rarities, rarityOdds, recycledShards } from '@ryujin/sim';
+import { dragonsOfRarity, fusionPrice, HISTORY_LENGTH, MAX_FUSIONS, ODDS_UNIT, oddsOf, rarities, rarityOdds, recycledShards } from '@ryujin/sim';
 import type { Rarity } from '@ryujin/sim';
 import type { Chronicle, Draw, Player, SummonRequest } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
+import { listed } from './bestiary.ts';
 import { element, setLabel, setText } from './dom.ts';
 import { Rite } from './rite.ts';
 import { Ceremony } from './summon-ceremony.ts';
@@ -51,7 +52,7 @@ export class Summon extends Rite {
     super(account, 'summon', { calling: CALLING, kept: KEPT, waiting: WAITING, away: AWAY });
     for (const [count, button] of this.offers) this.prepare(button, count);
     element('odds').append(...rarities.map(createOdds));
-    setText(element('odds-note'), `Un dragon garde ${MAX_FUSIONS} doublons au maximum, fusionnés ou non. Les suivants deviennent des éclats.`);
+    setText(element('odds-note'), `Les ${MAX_FUSIONS} fusions d’un dragon demandent ${listed(Array.from({ length: MAX_FUSIONS }, (_, fusions) => String(fusionPrice(fusions))))} doublons. Ensuite, chaque doublon devient des éclats.`);
     setText(element('history-title'), `Tes ${HISTORY_LENGTH} derniers tirages`);
   }
 

@@ -284,9 +284,9 @@ it('never pays twice when the storage is full', async () => {
   warn.mockRestore();
 });
 
-it('tells how many spare dragons are kept', async () => {
+it('tells how many duplicates the fusions need', async () => {
   await openSummon();
-  expect(part('odds-note').textContent).toBe('Un dragon garde 5 doublons au maximum, fusionnés ou non. Les suivants deviennent des éclats.');
+  expect(part('odds-note').textContent).toBe('Les 5 fusions d’un dragon demandent 1, 2, 4, 8 et 16 doublons. Ensuite, chaque doublon devient des éclats.');
 });
 
 it('sends a kept opening again by itself until the network is back', async () => {

@@ -4,7 +4,8 @@ import type { Battle, Card, DailyId, DailyQuest, Feats } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
 const DAYS = 20_000;
-const veteran = { rank: 30, owned: dragonIds, hasEvent: true };
+const farAway = Array.from({ length: 3000 }, (_, place) => spiral(place)).find((hex) => describeCard(hex).difficulty === 28)!;
+const veteran = { rank: 30, reach: 40, owned: dragonIds, events: [{ hex: farAway }] };
 const nobody: Feats = { lesson: 0, reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] };
 const card = describeCard(spiral(0));
 
@@ -18,7 +19,7 @@ function fought(changes: Partial<Battle> = {}, stats: Partial<Battle['stats']> =
   return { ...battle, status: 'won', ...changes, stats: { ...battle.stats, ...stats } };
 }
 
-const progressOf = (id: DailyId, battle: Battle, on: Card = card, quest: Partial<DailyQuest> = {}): number => progressIn({ id, goal: 1, dragon: null, ...quest }, battle, on);
+const progressOf = (id: DailyId, battle: Battle, on: Card = card, quest: Partial<DailyQuest> = {}): number => progressIn({ id, goal: 1, dragon: null, difficulty: 1, ...quest }, battle, on);
 
 describe('the quests of a day', () => {
   it('come by three, all different', () => {
@@ -35,8 +36,13 @@ describe('the quests of a day', () => {
     for (const count of counts.values()) expect(Math.abs(count / DAYS - QUESTS_PER_DAY / dailyIds.length)).toBeLessThan(0.015);
   });
 
-  it('never ask for an event on a day without one', () => {
-    expect(new Set(drawMany({ ...veteran, hasEvent: false }, 2000).flat().map(({ id }) => id))).toEqual(new Set(dailyIds.filter((id) => id !== 'festive')));
+  it('never ask for an event on a day without one, or with events too easy to count', () => {
+    for (const events of [[], [{ hex: spiral(1) }]]) expect(new Set(drawMany({ ...veteran, events }, 2000).flat().map(({ id }) => id))).toEqual(new Set(dailyIds.filter((id) => id !== 'festive')));
+  });
+
+  it('ask for cards near the level of the player, that the map already offers', () => {
+    const asked = (rank: number, reach: number) => [...new Set(drawMany({ ...veteran, rank, reach }, 20).flat().map(({ difficulty }) => difficulty))];
+    expect([asked(30, 40), asked(30, 27), asked(30, 12), asked(3, 9), asked(2, 9), asked(1, 0)]).toEqual([[28], [28], [13], [1], [1], [1]]);
   });
 
   it('ask for a dragon the player owns, and only in the quest of the companion', () => {
@@ -75,6 +81,12 @@ describe('a won battle', () => {
   it('counts for the companion only when that dragon was placed', () => {
     const battle = fought({}, { placed: ['okibi', 'hibana'] });
     expect([progressOf('companion', battle, card, { dragon: 'okibi' }), progressOf('companion', battle, card, { dragon: 'shizuku' })]).toEqual([1, 0]);
+  });
+
+  it('counts nothing on a card too easy for the day', () => {
+    const battle = fought({ lives: 20 }, { powers: 9, calls: 3, placed: ['okibi'] });
+    const on = (difficulty: number): number => progressOf('caster', battle, { ...card, difficulty }, { difficulty: 12 });
+    expect([on(1), on(11), on(12), on(40)]).toEqual([0, 0, 9, 9]);
   });
 
   it('counts nothing when it is lost', () => {

@@ -27,7 +27,7 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 Le code a fait apparaître 4 questions que le document ne tranchait pas. Les réponses retenues :
 
 1. **Dragons laissés de côté :** seuls ceux de l’équipe gagnent de l’expérience, donc les autres deviendraient vite inutiles. Aucun dragon ne descendrait à plus de 3 niveaux sous toi. C’est la règle des nouveaux dragons, appliquée à tous.
-2. **Fusions à la main :** un doublon attend dans la collection, et tu appuies pour le fusionner. Un dragon garde 5 doublons au maximum, fusionnés ou non. Les suivants deviennent tout de suite des éclats.
+2. **Fusions à la main :** un doublon attend dans la collection, et tu appuies pour le fusionner. Un dragon garde 5 doublons au maximum, fusionnés ou non. Les suivants deviennent tout de suite des éclats. Ce prix a changé à l’[étape 6](step-6.md#après-tes-premiers-essais).
 3. **Entraînement gardé :** il reste ouvert après l’arrivée du gacha, avec les 20 dragons. Tu peux donc essayer un légendaire avant de l’avoir. Il ne rapporte rien.
 4. **Bouton « Invoquer 10 » :** il coûte 1 000 éclats, sans remise ni avantage. Il fait seulement gagner du temps.
 

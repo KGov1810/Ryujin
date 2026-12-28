@@ -1,4 +1,4 @@
-import { dragons, teamSize } from '@ryujin/sim';
+import { canFuse, dragons, teamSize } from '@ryujin/sim';
 import type { TipId } from '@ryujin/sim';
 import type { Player } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
@@ -17,12 +17,12 @@ interface Tip {
 
 const READING_TIME = 9000;
 
-const doubleOf = ({ dragons: owned }: Player): string => dragons[owned.find(({ spares }) => spares > 0)!.id].name;
+const doubleOf = ({ dragons: owned }: Player): string => dragons[owned.find(canFuse)!.id].name;
 
 export const tips: readonly Tip[] = [
   { id: 'play', place: 'home', target: 'play', isDue: ({ won }) => won.length === 0, text: () => 'Ton équipe est prête : touche « Jouer » pour ouvrir la carte du monde.' },
   { id: 'souls', place: 'home', target: 'open-hoard', isDue: ({ sealed }) => sealed > 0, text: () => 'Tu as une âme scellée : ouvre-la dans « Mes âmes », puis équipe-la sur un dragon.' },
-  { id: 'fusions', place: 'home', target: 'open-collection', isDue: ({ dragons: owned }) => owned.some(({ spares }) => spares > 0), text: (player) => `Tu as ${doubleOf(player)} en double : ouvre ta « Collection » pour le fusionner et le renforcer.` },
+  { id: 'fusions', place: 'home', target: 'open-collection', isDue: ({ dragons: owned }) => owned.some(canFuse), text: (player) => `Tu as ${doubleOf(player)} en double : ouvre ta « Collection » pour le fusionner et le renforcer.` },
   { id: 'quests', place: 'home', target: 'open-quests', isDue: ({ won }) => won.length > 0, text: () => 'Tes victoires font avancer les quêtes du jour : touche-les pour voir tes gains.' },
   { id: 'squad', place: 'map', target: 'open-squad', isDue: ({ rank, dragons: owned }) => owned.length > teamSize(rank), text: ({ rank }) => `Touche une tour, puis « Équipe » pour choisir tes ${teamSize(rank)} dragons.` },
 ];

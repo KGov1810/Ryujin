@@ -9,6 +9,7 @@ interface DailyRow extends Row {
   id: DailyId;
   dragon: DragonId | null;
   goal: number;
+  difficulty: number;
   progress: number;
 }
 
@@ -27,7 +28,7 @@ export class QuestBook {
     const { day } = this.sql.exec<{ day: number | null }>('SELECT quests_day AS day FROM players WHERE id = ?', player).one();
     if (day === today) return;
     this.sql.exec('DELETE FROM daily_quests WHERE player = ?', player);
-    for (const { id, goal, dragon } of drawQuests(contextOf(), randomBelow)) this.sql.exec('INSERT INTO daily_quests (player, quest, dragon, goal) VALUES (?, ?, ?, ?)', player, id, dragon, goal);
+    for (const { id, goal, dragon, difficulty } of drawQuests(contextOf(), randomBelow)) this.sql.exec('INSERT INTO daily_quests (player, quest, dragon, goal, difficulty) VALUES (?, ?, ?, ?, ?)', player, id, dragon, goal, difficulty);
     this.sql.exec('UPDATE players SET quests_day = ? WHERE id = ?', today, player);
   }
 
@@ -67,7 +68,7 @@ export class QuestBook {
   }
 
   private dailyOf(player: string): DailyProgress[] {
-    return this.sql.exec<DailyRow>('SELECT quest AS id, dragon, goal, progress FROM daily_quests WHERE player = ? ORDER BY rowid', player).toArray();
+    return this.sql.exec<DailyRow>('SELECT quest AS id, dragon, goal, difficulty, progress FROM daily_quests WHERE player = ? ORDER BY rowid', player).toArray();
   }
 
   private doneBy(player: string): string[] {

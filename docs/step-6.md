@@ -49,6 +49,7 @@ Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent 
 **Cas particuliers**
 
 - Seuls les combats gagnés comptent, car le serveur ne vérifie que ceux-là. L’écran le dit.
+- La carte doit être à 2 niveaux du joueur ou plus dure. Voir [Après tes premiers essais](#après-tes-premiers-essais).
 - Les 3 quêtes d’une journée sont toujours différentes.
 - Une quête n’est tirée que si tu peux la finir le jour même. « Jour de fête » demande donc un événement encore disponible.
 - Un combat commencé avant minuit et fini après compte pour le nouveau jour.
@@ -67,6 +68,26 @@ Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent 
 | Succès | Ouvrir 10, 25, puis 50 âmes | 50, 100, puis 200 éclats |
 
 Le document demandait 25 fusions de rares. C’est impossible : 4 dragons rares et 5 fusions chacun font 20 au plus. Les succès des tours arrivent avec elles, à l’étape 7.
+
+## Après tes premiers essais
+
+Retours du 27 décembre 2026, après la mise en ligne des quêtes.
+
+**Quêtes du jour : une difficulté minimale.** Une carte de niveau 1 suffisait à finir la journée. Seules comptent maintenant les cartes dont la difficulté atteint ton niveau moins 2.
+
+- Elle est fixée au tirage de minuit et affichée au-dessus des quêtes. La fiche d’une carte dit si elle fait avancer tes quêtes.
+- Si tu n’as pas encore exploré aussi loin, elle descend à la carte la plus dure que tu peux atteindre.
+- « Jour de fête » n’est tirée que si un événement du jour est assez difficile.
+- Dans mes combats simulés, un joueur correct gagne 68 à 98 % du temps à cette difficulté, selon son niveau. À la difficulté 1, il gagne presque toujours.
+
+**Fusions : le prix double à chaque étoile.** Il faut 1, 2, 4, 8, puis 16 doublons, au lieu d’un seul à chaque fois. Les fusions déjà faites restent.
+
+| | Étoiles des 6 meilleurs dragons après 30 jours | Après 90 jours | Après 180 jours |
+| --- | --- | --- | --- |
+| Avant | 4,8 | 5 | 5 |
+| **Maintenant** | **2,3** | **3,7** | **4,5** |
+
+Un dragon garde donc jusqu’à 31 doublons, fusionnés ou non, au lieu de 5. Les suivants deviennent des éclats.
 
 ## Les écrans des quêtes
 

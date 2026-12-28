@@ -10,7 +10,7 @@ const messages: Record<ServerError['code'], string> = {
   code: 'Ce code ne correspond à aucune partie. Vérifie chaque caractère.',
   event: 'Il est minuit passé : les événements ont changé.',
   full: 'Les 10 places sont déjà prises.',
-  fusion: 'Ce dragon n’a pas de doublon à fusionner.',
+  fusion: 'Ce dragon n’a pas assez de doublons pour fusionner.',
   internal: 'Le serveur a rencontré un problème. Réessaie dans un instant.',
   invite: 'Ce code d’invitation n’est pas le bon.',
   member: 'Tu as déjà une partie sur ce téléphone. Recharge la page.',

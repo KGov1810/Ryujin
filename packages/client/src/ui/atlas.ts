@@ -4,6 +4,7 @@ import type { Friend, Player } from '@ryujin/server/protocol';
 import type { MapSight } from '../scene/map-sight.ts';
 import { biomeTexts, challengeTexts, effortTexts, eventTexts, noticeOf, ruleTexts } from './cards.ts';
 import { createButton, element, setLabel, setText } from './dom.ts';
+import { advances } from './quest-texts.ts';
 import { formatCount } from './summon-texts.ts';
 
 const TAP_DISTANCE = 10;
@@ -207,6 +208,7 @@ export class Atlas {
     setText(element('sheet-bonus'), `(+${CHALLENGE_EXPERIENCE} % d’expérience)`);
     setText(element('sheet-experience'), `+${reward.experience}`);
     setText(element('sheet-shards'), `+${reward.shards}`);
+    element('sheet-quests').hidden = !this.player || !advances(this.player.quests, card);
   }
 
   private isShown(): boolean {

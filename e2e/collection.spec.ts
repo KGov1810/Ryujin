@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
-import { dragonIds, dragons } from '@ryujin/sim';
+import { dragonIds, dragons, fusionPrice } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
@@ -17,7 +17,7 @@ const player: Player = {
   rank: 12,
   experience: 0,
   shards: 340,
-  dragons: [keep('okibi', 12, 2, 1), keep('shizuku', 12, 5), keep('hibana', 11), keep('wakaba', 9, 0, 3), keep('kurayami', 9, 4, 1)],
+  dragons: [keep('okibi', 12, 2, 4), keep('shizuku', 12, 5), keep('hibana', 11), keep('wakaba', 9, 0, 3), keep('kurayami', 9, 4, 16)],
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 0,
   events: [],
@@ -30,7 +30,7 @@ const player: Player = {
 };
 
 function fused(before: Player, id: DragonId): Player {
-  return { ...before, dragons: before.dragons.map((dragon) => (dragon.id === id ? { ...dragon, fusions: dragon.fusions + 1, spares: dragon.spares - 1 } : dragon)) };
+  return { ...before, dragons: before.dragons.map((dragon) => (dragon.id === id ? { ...dragon, fusions: dragon.fusions + 1, spares: dragon.spares - fusionPrice(dragon.fusions) } : dragon)) };
 }
 
 const tile = (page: Page, name: string) => page.locator('#gallery').getByRole('button', { name: new RegExp(`^${name},`) });
@@ -94,7 +94,7 @@ test('the twenty dragons stand by rarity, the missing ones as silhouettes', asyn
   await expect(page.locator('.shelf p')).toHaveText(['4 sur 6', '0 sur 5', '0 sur 4', '0 sur 3', '1 sur 2']);
 
   const okibi = tile(page, 'Okibi');
-  await expect(okibi).toHaveAccessibleName('Okibi, commun, niveau 12, 2 sur 5 fusions, 1 doublon à fusionner');
+  await expect(okibi).toHaveAccessibleName('Okibi, commun, niveau 12, 2 sur 5 fusions, 1 fusion à faire');
   await expect(okibi.locator('.collectible-rank')).toHaveText('Niveau 12');
   await expect(okibi.locator('.collectible-badge')).toHaveText('+1');
   await expect(okibi.locator('[data-state=done]')).toHaveCount(2);
@@ -125,7 +125,7 @@ test('the sheet of an owned dragon tells everything, then gives the place back',
   await expect(page.locator('#dossier-power')).toHaveText('Néant');
   await expect(page.locator('#dossier-power-text')).toContainText('Aspire tous les ennemis');
   await expect(page.locator('#dossier-fusions')).toHaveText('4 sur 5\u00a0: +40\u00a0% de dégâts');
-  await expect(page.locator('#dossier-spares')).toHaveText('1 doublon attend d’être fusionné.');
+  await expect(page.locator('#dossier-spares')).toHaveText('Fusion prête : elle prend 16 doublons.');
   await expect(page.locator('#dossier-next-damage')).toHaveText('+10\u00a0% de dégâts');
   await expect(page.locator('#dossier-missing')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Invoquer' })).toBeHidden();
@@ -164,6 +164,7 @@ test('a fusion spends the duplicate, lights a mark and strengthens the dragon', 
   });
   await tile(page, 'Okibi').click();
   expect(await marks(page)).toEqual(['done', 'done', 'waiting', 'empty', 'empty']);
+  await expect(page.locator('#dossier-spares')).toHaveText('Fusion prête : elle prend 4 doublons.');
   await fuseButton(page).click();
   await expect(fuseButton(page)).toBeDisabled();
   await expect.poll(() => waiting.length).toBe(1);
@@ -178,7 +179,7 @@ test('a fusion spends the duplicate, lights a mark and strengthens the dragon', 
   expect(Math.max(...effects.map(({ end }) => end))).toBeLessThanOrEqual(LONGEST_EFFECT);
   expect(effects.flatMap(({ changed }) => changed).filter((name) => !allowed.includes(name))).toEqual([]);
   expect(await marks(page)).toEqual(['done', 'done', 'done', 'empty', 'empty']);
-  await expect(page.locator('#dossier-spares')).toHaveText('Aucun doublon en attente.');
+  await expect(page.locator('#dossier-spares')).toHaveText('Doublons : 0 sur 8.');
   await expect(page.locator('#dossier-done')).toBeVisible();
   await expect(fuseButton(page)).toBeHidden();
   expect(requests).toEqual([{ dragon: 'okibi' }]);
@@ -211,12 +212,12 @@ test('a refused fusion is explained and changes nothing', async ({ page }) => {
   await fuseButton(page).click();
   await expect(page.locator('#dossier-error')).toHaveText('Le serveur ne répond pas. Vérifie ta connexion et réessaie.');
   await expect(fuseButton(page)).toBeEnabled();
-  expect(await marks(page)).toEqual(['waiting', 'waiting', 'waiting', 'empty', 'empty']);
+  expect(await marks(page)).toEqual(['waiting', 'waiting', 'empty', 'empty', 'empty']);
 
   await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, dragons: [keep('wakaba', 9)] } }));
   await page.route('**/api/fusions', (route) => route.fulfill({ status: 409, json: { error: 'fusion' } }));
   await fuseButton(page).click();
-  await expect(page.locator('#dossier-error')).toHaveText('Ce dragon n’a pas de doublon à fusionner.');
+  await expect(page.locator('#dossier-error')).toHaveText('Ce dragon n’a pas assez de doublons pour fusionner.');
   await expect(fuseButton(page)).toBeHidden();
   await expect(page.locator('#dossier.is-fusing')).toHaveCount(0);
   await page.getByRole('button', { name: 'Retour à la collection' }).click();

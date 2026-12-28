@@ -36,3 +36,9 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Guide du combat :** `ui/guide.ts` lit seulement l'état du combat et choisit une phrase. Il met le combat en pause quand le pouvoir est prêt, sans ouvrir le menu de pause.
 - **Conseils :** `ui/tips.ts`. `players.tips` garde ceux qui restent à montrer, donc chacun ne s'affiche qu'une fois, même sur un autre téléphone.
 - **Tests avec le vrai serveur :** l'équipe de départ est tirée au hasard. `createGame` termine le tutoriel par le serveur et recommence tant que l'équipe ne gagne pas facilement les 6 premières cartes.
+
+### Retours du 27 décembre : fusions et quêtes du jour
+
+- **Prix d'une fusion :** `fusionPrice` dans `packages/sim/src/gacha.ts`, soit 2 puissance le nombre de fusions déjà faites. `fateOf` garde les doublons utiles aux fusions suivantes et recycle les autres. Aucune sauvegarde à convertir : une fusion faite reste faite.
+- **Force des dragons :** inchangée. Les parties simulées qui règlent la difficulté comptent 1 fusion au niveau 25 et 2 au niveau 50, ce que donne le nouveau prix.
+- **Difficulté minimale :** `lowestDifficulty` dans `packages/sim/src/quests.ts`, le plus petit entre le niveau moins 2 et la difficulté atteinte plus 1. Elle est écrite avec la quête dans `daily_quests.difficulty`. Les quêtes tirées avant la mise à jour gardent 1, donc rien ne change en cours de journée.

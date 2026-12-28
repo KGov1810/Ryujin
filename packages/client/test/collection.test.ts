@@ -1,7 +1,7 @@
 import { dragonIds, dragons, rarities } from '@ryujin/sim';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { abilityOf } from '../src/ui/bestiary.ts';
-import { canFuse, fusionsText, labelOf, marksOf, nextFusion, oddsText, shelves, sparesText } from '../src/ui/collection-texts.ts';
+import { fusionsText, labelOf, marksOf, nextFusion, oddsText, readyFusions, shelves, sparesText } from '../src/ui/collection-texts.ts';
 
 vi.mock('../src/ui/bestiary.ts', async (load) => ({ ...(await load<typeof import('../src/ui/bestiary.ts')>()), abilityOf: vi.fn() }));
 
@@ -19,20 +19,23 @@ it('puts every dragon once on its shelf, from common to legendary', () => {
 
 it('fills one mark per fusion, then outlines the waiting duplicates', () => {
   expect(marksOf({ fusions: 0, spares: 0 })).toEqual(['empty', 'empty', 'empty', 'empty', 'empty']);
-  expect(marksOf({ fusions: 2, spares: 1 })).toEqual(['done', 'done', 'waiting', 'empty', 'empty']);
+  expect(marksOf({ fusions: 2, spares: 3 })).toEqual(['done', 'done', 'empty', 'empty', 'empty']);
+  expect(marksOf({ fusions: 2, spares: 4 })).toEqual(['done', 'done', 'waiting', 'empty', 'empty']);
+  expect(marksOf({ fusions: 0, spares: 7 })).toEqual(['waiting', 'waiting', 'waiting', 'empty', 'empty']);
   expect(marksOf({ fusions: 5, spares: 3 })).toEqual(['done', 'done', 'done', 'done', 'done']);
 });
 
-it('fuses only with a duplicate and below five fusions', () => {
-  expect(canFuse({ fusions: 0, spares: 0 })).toBe(false);
-  expect(canFuse({ fusions: 4, spares: 1 })).toBe(true);
-  expect(canFuse({ fusions: 5, spares: 1 })).toBe(false);
+it('needs twice as many duplicates for each fusion, up to five', () => {
+  expect([0, 1, 2, 3, 6, 7, 30, 31].map((spares) => readyFusions({ fusions: 0, spares }))).toEqual([0, 1, 1, 2, 2, 3, 4, 5]);
+  expect(readyFusions({ fusions: 4, spares: 15 })).toBe(0);
+  expect(readyFusions({ fusions: 5, spares: 40 })).toBe(0);
 });
 
 it('describes a tile to a screen reader', () => {
   expect(labelOf('kurayami', undefined)).toBe('Kurayami, légendaire, pas encore obtenu');
   expect(labelOf('okibi', owned(1, 0))).toBe('Okibi, commun, niveau 12, 1 sur 5 fusions');
-  expect(labelOf('okibi', owned(3, 2))).toBe('Okibi, commun, niveau 12, 3 sur 5 fusions, 2 doublons à fusionner');
+  expect(labelOf('okibi', owned(3, 7))).toBe('Okibi, commun, niveau 12, 3 sur 5 fusions');
+  expect(labelOf('okibi', owned(3, 8))).toBe('Okibi, commun, niveau 12, 3 sur 5 fusions, 1 fusion à faire');
   expect(labelOf('okibi', owned(5, 1))).toBe('Okibi, commun, niveau 12, 5 sur 5 fusions');
 });
 
@@ -43,9 +46,10 @@ it('adds up the damage of the fusions', () => {
 });
 
 it('tells what happens to the duplicates', () => {
-  expect(sparesText('okibi', owned(0, 0))).toBe('Aucun doublon en attente.');
-  expect(sparesText('okibi', owned(0, 1))).toBe('1 doublon attend d’être fusionné.');
-  expect(sparesText('okibi', owned(0, 2))).toBe('2 doublons attendent d’être fusionnés.');
+  expect(sparesText('okibi', owned(0, 0))).toBe('Doublons : 0 sur 1.');
+  expect(sparesText('okibi', owned(2, 3))).toBe('Doublons : 3 sur 4.');
+  expect(sparesText('okibi', owned(2, 4))).toBe('Fusion prête : elle prend 4 doublons.');
+  expect(sparesText('okibi', owned(0, 2))).toBe('Fusion prête : elle prend 1 doublon sur tes 2.');
   expect(sparesText('okibi', owned(5, 0))).toBe('Okibi est au maximum. Chaque nouveau doublon devient tout de suite 10 éclats.');
   expect(sparesText('kurayami', owned(5, 0))).toContain('100 éclats');
 });

@@ -56,7 +56,7 @@ Les dégâts exacts des dragons seront réglés au premier jalon, avec des parti
 
 ## Les 20 dragons
 
-Chaque dragon a une portée et une capacité uniques. Une fusion consomme un doublon et renforce la capacité, jusqu’à 5 fois ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
+Chaque dragon a une portée et une capacité uniques. Une fusion renforce la capacité, jusqu’à 5 fois. Elle demande 1 doublon, puis 2, 4, 8 et 16, donc 31 en tout ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
 
 **Style :** des dragons lisses, générés avec Meshy, remplacent peu à peu les dragons à facettes des premières planches. Noms, éléments et capacités ne changent pas.
 
@@ -255,7 +255,7 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 | --- | --- | --- |
 | Voyage | Gagner une carte de difficulté 5 à 45, battre le boss de chaque biome | 25 à 75 éclats |
 | Voyage | Atteindre le niveau 10, 20, 30… avec son personnage | 50 éclats et 1 âme scellée |
-| Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… | 20 éclats chacune, 20 de plus pour les 3 |
+| Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… Seules comptent les cartes à 2 niveaux du joueur ou plus dures | 20 éclats chacune, 20 de plus pour les 3 |
 | Succès | Fusionner 5, 10 puis 20 fois des dragons rares | 50, 100 puis 200 éclats |
 | Succès | Fusionner 1, 3 puis 10 fois des dragons épiques | 75, 150 puis 300 éclats |
 | Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |

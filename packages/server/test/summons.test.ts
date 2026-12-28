@@ -178,7 +178,7 @@ describe('chronicle', () => {
 });
 
 describe('fusions', () => {
-  it('uses one duplicate each time, up to five', async () => {
+  it('uses twice as many duplicates each time, up to five fusions', async () => {
     const { cookie } = await join('Hana');
     await ownEverything(0, 0);
     await setShards(100);
@@ -191,8 +191,13 @@ describe('fusions', () => {
     expect((await me(cookie)).body).toEqual(fused.body);
     const refused = await fuse(cookie, dragon);
     expect([refused.status, refused.body]).toEqual([409, { error: 'fusion' }]);
-    await query('UPDATE dragons SET fusions = 4, spares = 2 WHERE dragon = ?', dragon);
-    expect((await fuse(cookie, dragon)).body.dragons.find(({ id }) => id === dragon)).toMatchObject({ fusions: 5, spares: 1 });
+    for (const [fusions, price] of [[1, 2], [2, 4], [3, 8], [4, 16]] as const) {
+      await query('UPDATE dragons SET spares = ? WHERE dragon = ?', price - 1, dragon);
+      expect((await fuse(cookie, dragon)).body, `${price - 1} duplicates`).toEqual({ error: 'fusion' });
+      await query('UPDATE dragons SET spares = ? WHERE dragon = ?', price + 1, dragon);
+      expect((await fuse(cookie, dragon)).body.dragons.find(({ id }) => id === dragon)).toMatchObject({ fusions: fusions + 1, spares: 1 });
+    }
+    await query('UPDATE dragons SET spares = 40 WHERE dragon = ?', dragon);
     expect((await fuse(cookie, dragon)).body).toEqual({ error: 'fusion' });
   });
 

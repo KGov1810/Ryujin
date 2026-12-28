@@ -104,8 +104,15 @@ export class Players {
     return rows.map(({ q, r, event }) => ({ hex: { q, r }, event }));
   }
 
+  prepareQuests(player: string): void {
+    if (this.lessonOf(player) !== null) return;
+    this.quests.prepare(player, dayOf(Date.now()), () => {
+      const { rank, reach } = this.featsOf(player, this.victoriesOf(player));
+      return { rank, reach, owned: this.dragonsOf(player).map(({ id }) => id), events: this.eventsOf(player) };
+    });
+  }
+
   advanceQuests(player: string, battle: Battle, card: Card): QuestStep[] {
-    this.prepareQuests(player);
     return [...this.quests.advance(player, battle, card), ...this.quests.settle(player, this.featsOf(player, this.victoriesOf(player)))];
   }
 
@@ -119,11 +126,6 @@ export class Players {
     this.prepareQuests(player);
     this.quests.settle(player, feats);
     return this.quests.describe(player, feats);
-  }
-
-  private prepareQuests(player: string): void {
-    if (this.lessonOf(player) !== null) return;
-    this.quests.prepare(player, dayOf(Date.now()), () => ({ rank: this.progressOf(player).rank, owned: this.dragonsOf(player).map(({ id }) => id), hasEvent: this.eventsOf(player).length > 0 }));
   }
 
   private featsOf(player: string, won: readonly [number, number][]): Feats {

@@ -19,3 +19,9 @@
 **Vérification :** `npm test`, `npm run e2e -- lesson`
 
 - [ ] Point de contrôle : un proche a fini le tutoriel sans aide
+
+## Retours sur les quêtes
+
+- [x] Fusions : 1, 2, 4, 8, puis 16 doublons
+- [x] Quêtes du jour : difficulté minimale proche du niveau du joueur
+- [ ] Plus de quêtes de voyage et de succès, liste à valider

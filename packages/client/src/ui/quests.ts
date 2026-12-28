@@ -2,7 +2,7 @@ import { DAILY_SHARDS, FULL_DAY_SHARDS } from '@ryujin/sim';
 import type { QuestLog, QuestStep } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
 import { element, setLabel, setText } from './dom.ts';
-import { dailyTexts, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from './quest-texts.ts';
+import { dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from './quest-texts.ts';
 import type { QuestLine } from './quest-texts.ts';
 import { formatCount } from './summon-texts.ts';
 import { create } from './summon-tiles.ts';
@@ -69,6 +69,7 @@ export class Quests {
 
   private showBook(log: QuestLog): void {
     const ladders = (kinds: typeof journeyKinds): HTMLElement[] => kinds.map((kind) => createLine(describeLadder(kind, log.done, log.feats)));
+    setText(element('quest-condition'), describeCondition(log));
     element('quest-daily').replaceChildren(...[...describeDaily(log), describeFullDay(log)].map(createLine));
     element('quest-journey').replaceChildren(...ladders(journeyKinds));
     element('quest-success').replaceChildren(...ladders(successKinds));

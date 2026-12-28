@@ -1,4 +1,4 @@
-import { dragons, HISTORY_LENGTH, isDragonId, lowestRank, MAX_FUSIONS, rarities, SUMMON_COUNTS, SUMMON_PRICE } from '@ryujin/sim';
+import { canFuse, dragons, fusionPrice, HISTORY_LENGTH, isDragonId, lowestRank, rarities, SUMMON_COUNTS, SUMMON_PRICE } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
 import { drawDragons } from './drawing.ts';
 import { isRequestId, Refusal } from './http.ts';
@@ -55,8 +55,9 @@ export class Summons {
 
   fuse(player: string, { dragon }: Record<string, unknown>): Player {
     if (!isDragonId(dragon)) throw new Refusal(422, 'request');
-    const fused = this.sql.exec('UPDATE dragons SET spares = spares - 1, fusions = fusions + 1 WHERE player = ? AND dragon = ? AND spares > 0 AND fusions < ? RETURNING dragon', player, dragon, MAX_FUSIONS).toArray();
-    if (fused.length === 0) throw new Refusal(409, 'fusion');
+    const owned = this.players.dragonsOf(player).find(({ id }) => id === dragon);
+    if (!owned || !canFuse(owned)) throw new Refusal(409, 'fusion');
+    this.sql.exec('UPDATE dragons SET spares = spares - ?, fusions = fusions + 1 WHERE player = ? AND dragon = ?', fusionPrice(owned.fusions), player, dragon);
     return this.players.find(player);
   }
 

@@ -10,9 +10,9 @@ const MIN_TAP = 44;
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const quests: QuestLog = {
   daily: [
-    { id: 'caster', dragon: null, goal: 40, progress: 17 },
-    { id: 'companion', dragon: 'tsukikage', goal: 1, progress: 1 },
-    { id: 'bulwark', dragon: null, goal: 600, progress: 389 },
+    { id: 'caster', dragon: null, goal: 40, difficulty: 15, progress: 17 },
+    { id: 'companion', dragon: 'tsukikage', goal: 1, difficulty: 15, progress: 1 },
+    { id: 'bulwark', dragon: null, goal: 600, difficulty: 15, progress: 389 },
   ],
   feats: { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] },
   done: ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'],
@@ -83,6 +83,7 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Les 3 quêtes du jour')).toContainText('1 sur 3');
   await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et le Commodore.');
+  await expect(page.locator('#quest-condition')).toHaveText('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
   await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
   await expect(page.locator('.quest')).toHaveCount(11);
 });

@@ -1,5 +1,5 @@
-import { biomeRules, dailyIds, dragons, INTACT_LIVES, quests, reached } from '@ryujin/sim';
-import type { Biome, DailyId, DragonId, Feats, Quest } from '@ryujin/sim';
+import { biomeRules, counts, dailyIds, dragons, INTACT_LIVES, quests, reached } from '@ryujin/sim';
+import type { Biome, Card, DailyId, DragonId, Feats, Quest } from '@ryujin/sim';
 import type { QuestLog, QuestStep } from '@ryujin/server/protocol';
 import { counted, listed } from './bestiary.ts';
 import { enemyTexts } from './cards.ts';
@@ -85,6 +85,13 @@ export function nameStep(id: string): string {
 export const describeMoves = (steps: readonly QuestStep[]): string => steps.map(({ id, progress, goal }) => `${nameStep(id)} ${formatCount(progress)}/${formatCount(goal)}`).join(' · ');
 
 export const finishedToday = ({ daily }: QuestLog): number => daily.filter(({ progress, goal }) => progress === goal).length;
+
+export function describeCondition({ daily }: QuestLog): string {
+  const difficulty = Math.max(1, ...daily.map((quest) => quest.difficulty));
+  return difficulty > 1 ? `Seules comptent les cartes gagnées de difficulté ${difficulty} ou plus.` : 'Seuls les combats gagnés comptent.';
+}
+
+export const advances = ({ daily }: QuestLog, card: Pick<Card, 'difficulty'>): boolean => daily.some((quest) => quest.progress < quest.goal && counts(quest, card));
 
 export const describeNews = ({ count, shards }: QuestLog['news']): string => `${count > 1 ? `${formatCount(count)} quêtes finies` : 'Une quête finie'} : +${describeShards(shards)} !`;
 

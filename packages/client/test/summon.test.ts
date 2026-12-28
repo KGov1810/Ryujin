@@ -59,7 +59,7 @@ it('tells how far the next summon is', () => {
 
 it('tells what each dragon becomes', () => {
   expect(plain(describeFate(draw()))).toBe('Nouveau dragon !');
-  expect(plain(describeFate(draw({ fate: 'spare' })))).toBe('Doublon : à fusionner dans ta collection');
+  expect(plain(describeFate(draw({ fate: 'spare' })))).toBe('Doublon : gardé pour ses fusions');
   expect(plain(describeFate(draw({ fate: 'shards', shards: recycledShards.common })))).toBe('Doublon en trop : +10 éclats');
   expect([draw(), draw({ fate: 'spare' }), draw({ fate: 'shards', shards: recycledShards.legendary })].map(labelFate).map(plain)).toEqual(['Nouveau', 'Doublon', '+100 éclats']);
 });

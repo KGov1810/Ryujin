@@ -57,6 +57,17 @@ test('the map opens alone, and a tower shows its card', async ({ page }) => {
   expect(await page.evaluate(() => window.ryujin!.atlas.chosen!.hex)).toEqual(next);
 });
 
+test('a card says when it moves the quests of the day', async ({ page }) => {
+  const { difficulty } = describeCard(tower);
+  const asking = (wanted: number, progress = 0): Player => ({ ...player, quests: { ...noQuests, daily: [{ id: 'explorer', dragon: null, goal: 3, difficulty: wanted, progress }] } });
+  for (const [me, isUseful] of [[asking(difficulty), true], [asking(difficulty + 1), false], [asking(difficulty, 3), false]] as const) {
+    await openMap(page, me);
+    await touch(page, tower);
+    await expect(sheet(page)).toContainText('éclats');
+    await expect(page.locator('#sheet-quests')).toBeVisible({ visible: isUseful });
+  }
+});
+
 test('the card closes with its cross, a second touch, a touch in the mist or a move of the map', async ({ page }) => {
   await openMap(page);
   await touch(page, tower);

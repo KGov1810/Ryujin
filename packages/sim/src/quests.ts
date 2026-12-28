@@ -3,7 +3,9 @@ import { biomeRules } from './biomes.ts';
 import { isChallengeWon } from './challenges.ts';
 import type { DragonId } from './dragons.ts';
 import type { Below } from './gacha.ts';
+import type { DailyEvent } from './events.ts';
 import type { Biome } from './levels.ts';
+import { describeCard } from './world.ts';
 import type { Card } from './world.ts';
 
 export const dailyIds = ['explorer', 'bulwark', 'caster', 'daring', 'festive', 'intact', 'hasty', 'companion'] as const;
@@ -14,12 +16,14 @@ export interface DailyQuest {
   id: DailyId;
   goal: number;
   dragon: DragonId | null;
+  difficulty: number;
 }
 
 export interface QuestContext {
   rank: number;
+  reach: number;
   owned: readonly DragonId[];
-  hasEvent: boolean;
+  events: readonly Pick<DailyEvent, 'hex'>[];
 }
 
 export const QUESTS_PER_DAY = 3;
@@ -27,6 +31,7 @@ export const DAILY_SHARDS = 20;
 export const FULL_DAY_SHARDS = 20;
 export const INTACT_LIVES = 15;
 const FIRST_LONG_QUESTS = 6;
+const RANKS_BELOW = 2;
 
 interface DailyRule {
   goal: number;
@@ -50,16 +55,22 @@ function goalOf(id: DailyId, rank: number): number {
   return rank < FIRST_LONG_QUESTS ? shorter : goal;
 }
 
-export function drawQuests({ rank, owned, hasEvent }: QuestContext, below: Below): DailyQuest[] {
+export const lowestDifficulty = (rank: number, reach: number): number => Math.max(1, Math.min(rank - RANKS_BELOW, reach + 1));
+
+export function drawQuests({ rank, reach, owned, events }: QuestContext, below: Below): DailyQuest[] {
+  const difficulty = lowestDifficulty(rank, reach);
+  const hasEvent = events.some(({ hex }) => describeCard(hex).difficulty >= difficulty);
   const left = dailyIds.filter((id) => id !== 'festive' || hasEvent);
   return Array.from({ length: QUESTS_PER_DAY }, () => {
     const [id] = left.splice(below(left.length), 1) as [DailyId];
-    return { id, goal: goalOf(id, rank), dragon: id === 'companion' ? owned[below(owned.length)]! : null };
+    return { id, goal: goalOf(id, rank), dragon: id === 'companion' ? owned[below(owned.length)]! : null, difficulty };
   });
 }
 
-export function progressIn({ id, dragon }: DailyQuest, battle: Battle, card: Card): number {
-  return battle.status === 'won' ? rules[id].count(battle, card, dragon) : 0;
+export const counts = ({ difficulty }: Pick<DailyQuest, 'difficulty'>, card: Pick<Card, 'difficulty'>): boolean => card.difficulty >= difficulty;
+
+export function progressIn({ id, dragon, difficulty }: DailyQuest, battle: Battle, card: Card): number {
+  return battle.status === 'won' && counts({ difficulty }, card) ? rules[id].count(battle, card, dragon) : 0;
 }
 
 export const questShards = (done: number): number => done * DAILY_SHARDS + (done === QUESTS_PER_DAY ? FULL_DAY_SHARDS : 0);
