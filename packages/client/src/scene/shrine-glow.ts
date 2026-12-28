@@ -282,7 +282,7 @@ export class ShrineGlow {
   private leak({ doors: { ajar, hush }, to, cross }: Shot, breath: number): void {
     const gap = GAP * ajar;
     this.set('room', smooth(0, 0.2, ajar));
-    this.set('thread', Math.min(1.15, 0.06 + 0.16 * breath + ajar * 0.95) * (1 - 0.8 * hush) * (1 - cross), gap + 0.0008);
+    this.set('thread', Math.min(1.15, 0.16 + 0.42 * breath + ajar * 0.8) * (1 - 0.92 * hush) * (1 - cross), gap + 0.0008);
     this.set('fan', to ? 0.62 * Math.min(1.2, ajar * ajar) : 0);
     this.set('spill', Math.min(1, ajar * 1.1) * (to ? 1 : 0.4), gap);
     for (const name of ['column', 'halo', 'flash'] as const) this.set(name, 0);
