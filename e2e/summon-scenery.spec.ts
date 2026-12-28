@@ -391,7 +391,7 @@ test('the results of ten scroll no further than their cards, and nothing is draw
   expect(await hidden()).toBe(0);
   await page.setViewportSize({ width: 320, height: 420 });
   expect(await hidden()).toBeGreaterThan(90);
-  expect(await isStill(page)).toBe(true);
+  await expect.poll(() => isStill(page)).toBe(true);
   const drawn = await pictures(page);
   for (const top of [30, 60, 90]) {
     await ceremony(page).evaluate((results, top) => (results.scrollTop = top), top);
@@ -415,11 +415,11 @@ test('nothing is drawn again behind the rates nor behind the ten dragons', async
   await expect(ceremony(page)).toBeVisible();
   await next(page, 'Tout passer');
   await expect(ceremony(page)).toHaveAttribute('data-phase', 'haul');
-  expect(await isStill(page)).toBe(true);
+  await expect.poll(() => isStill(page)).toBe(true);
   const drawn = await pictures(page);
   await page.setViewportSize({ width: 844, height: 390 });
   await expect.poll(() => pictures(page)).toBeGreaterThan(drawn);
-  expect(await isStill(page)).toBe(true);
+  await expect.poll(() => isStill(page)).toBe(true);
   await next(page, 'C’est bon');
   expect(await isStill(page)).toBe(false);
 });

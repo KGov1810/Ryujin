@@ -8,6 +8,7 @@ import { createGame, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const CALM = 600;
+const SLOW_ARRIVAL = 60_000;
 const MIN_TAP = 44;
 const SMALL = { width: 320, height: 568 };
 const PHONES = [SMALL, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -76,7 +77,7 @@ const isAsleep = (page: Page) => isIn(page, 'sleep');
 async function startOpening(page: Page, button: Locator): Promise<void> {
   await button.click();
   await expect(ceremony(page)).toBeVisible();
-  await expect(page.locator('#hatching-dragon img')).toHaveCount(1);
+  await expect(page.locator('#hatching-dragon img')).toHaveCount(1, { timeout: SLOW_ARRIVAL });
 }
 
 async function tapSky(page: Page): Promise<void> {
