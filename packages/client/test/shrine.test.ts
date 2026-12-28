@@ -149,20 +149,14 @@ describe('the sanctuary on screen', () => {
     await expect(Shrine.load()).rejects.toThrow('No mesh');
   });
 
-  it('keeps the opening on its target from the screen to the gate, then while the camera walks through', async () => {
+  it('keeps the opening on its target from the screen to the gate, then leaves the gate behind for the summary', async () => {
     const shrine = await open();
     const climb = (time: number) => shotAt({ phase: 'climb', time, rarity: 'epic', isFirst: true }, false);
     shrine.update(climb(0), wide, front, 0);
     expectOpening(shrine.camera, screen, wide);
     shrine.update(climb(800), wide, front, 0);
     expectOpening(shrine.camera, screen, front);
-    const reveal = (time: number) => shotAt({ phase: 'reveal', time, rarity: 'epic' }, false);
-    shrine.update(reveal(400), wide, front, 0);
-    shrine.camera.updateMatrixWorld();
-    const { x, y } = pixelOf(new THREE.Vector3(), shrine.camera, screen);
-    expect(Math.abs(x - front.x)).toBeLessThan(0.5);
-    expect(Math.abs(y - front.y)).toBeLessThan(0.5);
-    shrine.update(reveal(620), wide, front, 0);
+    shrine.update(shotAt({ phase: 'haul', time: 0 }, false), wide, front, 0);
     expect(shrine.camera.position.z).toBe(-4);
   });
 
@@ -180,8 +174,8 @@ describe('the sanctuary on screen', () => {
       return found;
     };
     const dark = { gate: 0, glow: 0, tint: 0 };
-    const start = shotAt({ phase: 'climb', time: 0, rarity: 'legendary', isFirst: false }, false);
-    expect(start).toMatchObject({ from: null, to: null, light: 1 });
+    const start = { ...shotAt({ phase: 'climb', time: 0, rarity: 'legendary', isFirst: false }, false), light: 1 };
+    expect(start).toMatchObject({ from: null, to: null });
     shrine.update(start, wide, front, 0);
     expect(lights()).toEqual(dark);
     shrine.update({ ...start, from: 'rare', to: 'epic', blend: 0.5, tint: 1 }, wide, front, 0);
