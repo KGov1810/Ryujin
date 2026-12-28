@@ -27,7 +27,11 @@ body:has(:is(#hoard, #collection, #training, #account, #join, #recover, #code, #
 #hoard #hoard-shelves h4, #soul-picker .soul-shelf h3 { color: var(--shine); text-shadow: none; }
 #hoard .lot button:not(.is-armed) { border-color: #8a5a2e; background: #3a1f10; }
 #hoard :is(#hoard-gain, #hoard-error) { border-color: #6b3a18; background: var(--char); text-shadow: none; }
+#hoard #hoard-gain { color: var(--gold); }
+#hoard #hoard-error { color: #ffb0a5; }
 
+.shelf .choice { padding-inline: 22px; }
+:is(.shelf .choice p, #hoard-shards) { font-size: 19px; font-weight: 600; }
 .shelf .choice h3::before { width: 11px; height: 11px; outline: 2px solid var(--burn); }
 .collectible { box-shadow: 0 0 8px 2px rgb(48 18 4 / 0.75), 0 1px 0 2px rgb(255 210 146 / 0.3); }
 .collectible.is-missing { border-color: #2a1008; background: radial-gradient(circle at 50% 36%, #6d4526, #3a1f10 68%); color: #e2c39a; }
@@ -50,14 +54,32 @@ body:has(:is(#hoard, #collection, #training, #account, #join, #recover, #code, #
 #soul-picker h2, #soul-invitation { color: var(--burn); text-shadow: var(--scorch); }
 #soul-shelves { border-color: rgb(26 8 3 / 0.55); }
 
+.threat { padding: 14px 20px 17px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; color: var(--burn); text-shadow: var(--scorch); }
+:is(#squad-rule, #squad-event) { background: var(--char); color: #ffffff; text-shadow: none; }
+#squad footer { border-top: 2px solid var(--burn); background: linear-gradient(rgb(255 200 130 / 0.08) 0 0), var(--cedar) center / 100% auto; box-shadow: 0 -6px 12px rgb(48 18 4 / 0.5); }
+
+#gains { padding: 16px 22px 18px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; text-shadow: var(--scorch); }
+#gains :is(b, p, #gains-quests, .is-done) { color: var(--burn); }
+#gains :is(#gains-soul, #gains-quests) { border-color: rgb(26 8 3 / 0.45); }
+#report-bare, #report-efforts { border: 0; background: var(--char); color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+#report-note { color: var(--burn); text-shadow: var(--scorch); }
+
+#visit-card { padding: 18px 22px 20px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 10px; background: linear-gradient(rgb(255 200 130 / 0.12) 0 0), var(--cedar) center / 420px auto; color: var(--burn); text-shadow: var(--scorch); }
+#visit-count { color: var(--burn); white-space: nowrap; }
+#visit-skip { text-shadow: none; }
+#visit-next { text-shadow: 0 1px 2px rgb(0 0 0 / 0.45); }
+
 @media (max-width: 350px) {
   #code-value { padding-inline: 12px; font-size: 22px; }
+  #visit-card { padding-inline: 18px; }
+  #visit-next { min-width: 110px; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
   :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result),
   #edge:not([hidden]) ~ :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) { background-position: 0 0, 0 0, center top; background-size: auto, auto, 118% auto; }
   #nest { padding-top: 22px; }
+  #squad footer { padding-left: max(36px, env(safe-area-inset-left) + 20px); border: 0; background: none; box-shadow: none; }
 }
 
 @media (max-height: 600px) {

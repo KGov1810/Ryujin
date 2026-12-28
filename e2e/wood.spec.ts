@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
-import type { Player } from '@ryujin/server/protocol';
+import type { Outcome, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
 import { noQuests } from '../packages/client/test/players.ts';
-import { waitForGame } from './explorer.ts';
+import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -31,6 +31,15 @@ const player: Player = {
 async function openAs(page: Page, part: Partial<Player> = {}): Promise<void> {
   await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, ...part } }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/battles', (route) => {
+    const { hex, event, team } = route.request().postDataJSON() as StartRequest;
+    const ticket: Ticket = { id: 'battle', seed: 7, hex, event, ranks: Object.fromEntries(team.map((id) => [id, 9])), fusions: {}, souls: { shizuku: 'twin' } };
+    return route.fulfill({ json: ticket });
+  });
+  await page.route('**/api/battles/*/finish', (route) => {
+    const outcome: Outcome = { won: true, challenge: true, event: null, soul: true, experience: 58, shards: 22, quests: [{ id: 'companion', progress: 1, goal: 1, shards: 20, souls: 0 }, { id: 'bulwark', progress: 389, goal: 600, shards: 0, souls: 0 }, { id: 'caster', progress: 40, goal: 40, shards: 15, souls: 0 }], player: { ...player, rank: 10, sealed: 3 } };
+    return route.fulfill({ json: outcome });
+  });
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
 }
@@ -62,7 +71,7 @@ async function expectFits(page: Page, id: string): Promise<void> {
 test('every menu is carved in the same board', async ({ page }) => {
   await openAs(page);
   for (const isInstalled of [false, true]) {
-    await page.locator('#edge').evaluate((edge, isHidden) => { edge.hidden = isHidden; }, !isInstalled);
+    await page.locator('#edge').evaluate((edge: HTMLElement, isHidden) => { edge.hidden = isHidden; }, !isInstalled);
     for (const id of MENUS) {
       await showOnly(page, id);
       await expectBoard(page, `#${id}`);
@@ -117,6 +126,11 @@ test('the souls keep their colours on charred plates', async ({ page }) => {
   expect((await paintOf(page, '.lot button')).fill).toBe('rgb(58, 31, 16)');
   expect(lightOf((await paintOf(page, '#hoard-shelves h4')).text)).toBeGreaterThan(150);
   expect(await page.locator('#nest').evaluate((nest) => getComputedStyle(nest).borderImageSource)).toContain('burnt-frame');
+  for (const word of ['#hoard-gain', '#hoard-error']) {
+    await page.locator(word).evaluate((node) => { node.textContent = 'Le serveur ne répond pas. Réessaie.'; });
+    expect((await paintOf(page, word)).fill, word).toBe(CHAR);
+    expect(lightOf((await paintOf(page, word)).text), word).toBeGreaterThan(200);
+  }
   await expectFits(page, 'hoard');
   const [purse, nest] = await page.evaluate(() => ['#nest .purse', '#nest'].map((id) => document.querySelector(id)!.getBoundingClientRect().top));
   expect(purse! - nest!).toBeGreaterThanOrEqual(20);
@@ -155,4 +169,75 @@ test('a card in battle keeps its look', async ({ page }) => {
   expect((await paintOf(page, '#details')).fill).toBe('rgba(30, 34, 51, 0.94)');
   const symbol = await page.locator('#tray .soul-badge').first().evaluate((badge) => getComputedStyle(badge, '::after').backgroundColor);
   expect(symbol).toBe('rgb(20, 23, 42)');
+});
+
+async function endBattle(page: Page, isWon: boolean): Promise<void> {
+  await openMap(page);
+  await startCard(page);
+  await page.evaluate((won) => {
+    const { game } = window.ryujin!;
+    if (won) Object.assign(game.battle, { spawned: game.battle.spawns.length, enemies: [] });
+    else game.battle.lives = 0;
+    game.skip(1);
+  }, isWon);
+  await expect(page.locator('#result-title')).toHaveText(isWon ? 'Victoire' : 'Défaite');
+  await expect(page.locator('#result')).toBeVisible();
+}
+
+test('the team page and its footer are one board', async ({ page }) => {
+  await openAs(page);
+  await openMap(page);
+  await openCard(page);
+  await page.locator('#open-squad').click();
+  for (const part of ['#squad', '#squad footer']) expect((await paintOf(page, part)).image, part).toContain('cedar');
+  for (const part of ['#squad-event', '#squad-rule']) expect((await paintOf(page, part)).fill, part).toBe(CHAR);
+  expect(await page.locator('.threat').evaluate((threat) => getComputedStyle(threat).borderImageSource)).toContain('burnt-frame');
+  await expectFits(page, 'squad');
+  expect((await paintOf(page, '#squad footer')).image).toBe('none');
+  expect((await page.locator('#squad-note').boundingBox())!.x).toBeGreaterThanOrEqual(34);
+});
+
+test('a victory is carved, and fits', async ({ page }) => {
+  await openAs(page);
+  await endBattle(page, true);
+  await expect(page.locator('#gains-quests li')).toHaveCount(3);
+  expect(await page.locator('#gains').evaluate((gains) => getComputedStyle(gains).borderImageSource)).toContain('burnt-frame');
+  for (const part of ['#gains-experience', '#gains-challenge', '#gains-soul b', '#gains-soul p', '#gains-luck', '#gains-quests li']) expect((await paintOf(page, part)).text, part).toBe(BURN);
+  await expectFits(page, 'result');
+});
+
+test('a defeat is carved, and fits', async ({ page }) => {
+  await openAs(page);
+  await endBattle(page, false);
+  await expectBoard(page, '#result');
+  expect((await paintOf(page, '#result-text')).text).toBe(BURN);
+  await expectFits(page, 'result');
+});
+
+test('the guide speaks from a wooden sign', async ({ page }) => {
+  await openAs(page, { tips: ['map'] });
+  await page.locator('#play').click();
+  await expect(page.locator('#visit-card')).toBeVisible();
+  await expectBoard(page, '#visit-card');
+  expect((await paintOf(page, '#visit-count')).text).toBe(BURN);
+  expect(lightOf((await paintOf(page, '#visit-skip')).text)).toBe(255);
+  await page.setViewportSize(PHONES[0]!);
+  expect((await page.locator('#visit-count').boundingBox())!.height).toBeLessThan(30);
+  expect(await page.locator('#visit-actions').evaluate((row) => row.scrollWidth - row.clientWidth)).toBeLessThanOrEqual(0);
+  for (const button of await page.locator('#visit-card button:visible').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+});
+
+test('small counts are bold enough to be read across the grain', async ({ page }) => {
+  await openAs(page);
+  for (const count of ['.shelf .choice p', '#hoard-shards']) await expect(page.locator(count).first()).toHaveCSS('font-weight', '600');
+});
+
+test('the counts of the collection stay off the burnt edge of the board', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#open-collection').click();
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    const count = (await page.locator('.shelf .choice p').first().boundingBox())!;
+    expect(phone.width - count.x - count.width, `${phone.width}`).toBeGreaterThanOrEqual(34);
+  }
 });
