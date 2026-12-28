@@ -1,7 +1,7 @@
 import { RULES, starterIds, tipIds } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import type { Player } from '../src/protocol.ts';
-import { call, callSlowly, FIRST, INVITE, join, me, query, signUp, startServer } from './harness.ts';
+import { call, callSlowly, FIRST, friends, INVITE, join, me, query, signUp, startServer } from './harness.ts';
 
 startServer();
 
@@ -188,5 +188,47 @@ describe('sessions', () => {
     const request = { rules: RULES, hex: FIRST, team: starterIds, id: crypto.randomUUID(), count: 1, dragon: 'okibi', recording: [] };
     const answer = await callSlowly(path, cookie, request, () => call('/api/me', { method: 'DELETE', cookie }));
     expect(answer).toEqual({ status: 401, body: { error: 'signed-out' } });
+  });
+});
+
+describe('changing name', () => {
+  const rename = (cookie: string, name: unknown) => call<Player>('/api/name', { cookie, body: { name } });
+
+  it('keeps everything but the name, for the player and for the friends', async () => {
+    const { cookie, body } = await join('Hana');
+    const { cookie: friend } = await join('Ren');
+    const before = (await me(cookie)).body;
+    const { status, body: renamed } = await rename(cookie, '  Hana   du Lac ');
+    expect(status).toBe(200);
+    expect(renamed).toEqual({ ...before, name: 'Hana du Lac' });
+    expect((await me(cookie)).body).toEqual(renamed);
+    expect((await friends(friend)).body.map(({ name }) => name)).toEqual(['Hana du Lac']);
+    expect((await call('/api/recover', { body: { code: body.recovery } })).body).toMatchObject({ name: 'Hana du Lac' });
+  });
+
+  it('frees the old name, and lets a player change only its case', async () => {
+    const { cookie } = await join('Hana');
+    expect((await rename(cookie, 'HANA')).body.name).toBe('HANA');
+    expect((await rename(cookie, 'Yuna')).status).toBe(200);
+    expect((await join('hana')).status).toBe(201);
+    expect((await join('YUNA')).body.error).toBe('taken');
+  });
+
+  it('refuses the name of someone else, whatever the case', async () => {
+    const { cookie } = await join('Hana');
+    await join('Ren');
+    const { status, body } = await rename(cookie, 'REN');
+    expect([status, body.error]).toEqual([409, 'taken']);
+    expect((await me(cookie)).body.name).toBe('Hana');
+  });
+
+  it.each(['', 'a', 'x'.repeat(17), '<b>hé</b>', 'a\u3164b', 42, null])('refuses the name %j', async (name) => {
+    const { cookie } = await join('Hana');
+    const { status, body } = await rename(cookie, name);
+    expect([status, body.error]).toEqual([422, 'name']);
+  });
+
+  it('is only for a player who is signed in', async () => {
+    expect((await rename('', 'Hana')).body.error).toBe('signed-out');
   });
 });

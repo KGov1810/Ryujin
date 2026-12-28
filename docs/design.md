@@ -307,7 +307,7 @@ Pour rester aussi léger, chaque téléphone calcule le combat et le serveur ne 
 
 ### Compte et sauvegarde
 
-Pas d’e-mail ni de mot de passe : chaque joueur entre avec un lien d’invitation, choisit un pseudo et reçoit un code de récupération. Ce code sert à retrouver sa partie sur un autre téléphone.
+Pas d’e-mail ni de mot de passe : chaque joueur entre avec un lien d’invitation, choisit un pseudo et reçoit un code de récupération. Ce code sert à retrouver sa partie sur un autre téléphone. Le pseudo se change ensuite dans « Mon compte ».
 
 ### Organisation du code
 

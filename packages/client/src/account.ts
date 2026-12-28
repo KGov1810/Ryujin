@@ -1,6 +1,6 @@
 import { isLessonStep, LESSON_DRAWS, RULES } from '@ryujin/sim';
 import type { Card, DragonId, LessonStep, Recording, TipId } from '@ryujin/sim';
-import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, RoomListing, RoomRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
+import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, RenameRequest, RoomListing, RoomRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
 import type { CountedRequest } from './kept-request.ts';
 import { KeptVictories } from './kept-victories.ts';
@@ -102,6 +102,15 @@ export class Account {
 
   async renewRecoveryCode(): Promise<string> {
     return (await call<{ recovery: string }>('POST', 'recovery-code')).recovery;
+  }
+
+  async rename(name: string): Promise<string> {
+    const owner = this.player?.name;
+    const request: RenameRequest = { name };
+    const player = await call<Player>('POST', 'name', request);
+    if (owner !== undefined) for (const kept of [this.keptSummon, this.keptOpening, this.keptLesson]) kept.hand(owner, player.name);
+    this.welcome(player);
+    return player.name;
   }
 
   async erase(): Promise<void> {

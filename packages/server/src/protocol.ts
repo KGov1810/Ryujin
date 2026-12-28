@@ -132,6 +132,10 @@ export interface LessonRequest {
   step: LessonStep;
 }
 
+export interface RenameRequest {
+  name: string;
+}
+
 export interface TipRequest {
   tip: TipId;
 }

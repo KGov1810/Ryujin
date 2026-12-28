@@ -176,7 +176,14 @@
 <section id="account" class="panel" hidden>
   <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Compte</h2>
-  <p class="lead">Un nouveau code de récupération remplace l’ancien. Il faudra entrer le nouveau sur tes autres téléphones.</p>
+  <form id="rename-form" class="form">
+    <label for="rename-name">Pseudo</label>
+    <input id="rename-name" name="name" type="text" minlength="2" maxlength="16" required autocomplete="nickname" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done">
+    <p id="rename-error" class="error" role="alert"></p>
+    <p id="rename-note" role="status"></p>
+    <button class="button plain" type="submit">Changer de pseudo</button>
+  </form>
+  <p class="lead">Un nouveau code de récupération remplace l’ancien, aussi sur tes autres téléphones.</p>
   <p id="account-error" class="error" role="alert"></p>
   <button id="renew" class="button plain" type="button">Nouveau code</button>
   <button id="erase" class="button danger" type="button">Supprimer mon compte</button>

@@ -78,6 +78,8 @@ export class Realm extends DurableObject<Env> {
         return this.accounts.recover(request);
       case 'POST /api/recovery-code':
         return this.accounts.renewRecoveryCode(request);
+      case 'POST /api/name':
+        return reply(await this.receive(request, (player, body) => this.accounts.rename(player, body)));
       case 'GET /api/me':
         return this.accounts.describe(request);
       case 'DELETE /api/me':

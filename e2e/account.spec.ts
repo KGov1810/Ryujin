@@ -57,7 +57,7 @@ test('a new recovery code closes the game on the other phones', async ({ page, b
   expect((await thief.request.post(`${origin}/api/recover`, { data: { code }, headers: { origin } })).status()).toBe(200);
   expect(await readGame()).toBe(200);
   await page.getByRole('button', { name: 'Mon compte' }).click();
-  await expect(page.locator('#account')).toContainText('Il faudra entrer le nouveau sur tes autres téléphones');
+  await expect(page.locator('#account')).toContainText('remplace l’ancien, aussi sur tes autres téléphones');
   await page.route('**/recovery-code', (route) => route.abort());
   await page.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(page.locator('#account-error')).toContainText('Ton ancien code ne marche peut-être plus');
@@ -77,7 +77,7 @@ test('an account whose answer was lost keeps its place and shows its code', asyn
   }, { times: 1 });
   const name = `Coupure ${retry}`;
   await page.goto(`/?debug&drawing=page#invitation=${INVITATION}`);
-  await page.getByLabel('Pseudo').fill(name);
+  await page.getByRole('textbox', { name: 'Pseudo' }).fill(name);
   await page.locator('#join-form button').click();
   await expect(page.locator('#join-error')).toContainText('Le serveur ne répond pas');
   await page.locator('#join-form button').click();
@@ -115,7 +115,7 @@ test('a slow answer does not sign out a player who has just joined', async ({ pa
 test('a wrong invitation is explained and an erased game is gone', async ({ page }, { retry }) => {
   await page.goto('/?debug&drawing=page');
   await page.getByRole('button', { name: 'Créer ma partie' }).click();
-  await page.getByLabel('Pseudo').fill('Intrus');
+  await page.getByRole('textbox', { name: 'Pseudo' }).fill('Intrus');
   await page.getByLabel('Code d’invitation').fill('au-hasard');
   await page.locator('#join-form button').click();
   await expect(page.locator('#join-error')).toHaveText('Ce code d’invitation n’est pas le bon.');
@@ -127,4 +127,43 @@ test('a wrong invitation is explained and an erased game is gone', async ({ page
   await page.getByLabel('Code de récupération').fill(code);
   await page.locator('#recover-form button').click();
   await expect(page.locator('#recover-error')).toContainText('ne correspond à aucune partie');
+});
+
+test('a player changes name from the account page, and the friends see it', async ({ page, browser, baseURL }, { retry }) => {
+  const [first, second] = [`Avant ${retry}`, `Après ${retry}`];
+  await createGame(page, first);
+  await page.getByRole('button', { name: 'Mon compte' }).click();
+  const field = page.locator('#rename-name');
+  const submit = page.getByRole('button', { name: 'Changer de pseudo' });
+  await expect(field).toHaveValue(first);
+  for (const phone of [{ width: 320, height: 568 }, { width: 393, height: 852 }]) {
+    await page.setViewportSize(phone);
+    for (const button of await page.locator('#account button:visible').all()) {
+      await expect(button).toBeInViewport({ ratio: 0.99 });
+      expect(await button.evaluate(({ scrollHeight, clientHeight }) => scrollHeight - clientHeight)).toBeLessThanOrEqual(0);
+    }
+  }
+
+  const friend = await browser.newContext({ baseURL: baseURL! });
+  const other = await friend.newPage();
+  await createGame(other, `Amie ${retry}`);
+  await field.fill(`amie ${retry}`);
+  await submit.click();
+  await expect(page.locator('#rename-error')).toHaveText('Ce pseudo est déjà pris.');
+
+  await field.fill(`  ${second} `);
+  await submit.click();
+  await expect(page.locator('#rename-note')).toHaveText(`C’est fait : tu t’appelles ${second}.`);
+  await expect(page.locator('#rename-error')).toBeHidden();
+  await expect(field).toHaveValue(second);
+  await page.locator('#account').getByRole('button', { name: 'Accueil' }).click();
+  await expect(page.locator('#player-name')).toHaveText(second);
+  await page.reload();
+  await expect(page.locator('#player-name')).toHaveText(second);
+  const friends = (await (await other.request.get('/api/friends')).json()) as { name: string }[];
+  expect(friends.map(({ name }) => name)).toContain(second);
+  expect(friends.map(({ name }) => name)).not.toContain(first);
+  await leaveGame(other);
+  await friend.close();
+  await leaveGame(page);
 });

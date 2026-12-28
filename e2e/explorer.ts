@@ -20,7 +20,7 @@ export async function ask<T>(page: Page, path: string, data?: Request): Promise<
 export async function joinGame(page: Page, name: string): Promise<string> {
   await page.goto(`/?debug&drawing=page#invitation=${INVITATION}`);
   await expect(page.getByLabel('Code d’invitation')).toHaveValue(INVITATION);
-  await page.getByLabel('Pseudo').fill(name);
+  await page.getByRole('textbox', { name: 'Pseudo' }).fill(name);
   await page.getByRole('button', { name: 'Créer ma partie' }).click();
   await expect(page.locator('#code-value')).toHaveText(/^[0-9A-Z]{4}(-[0-9A-Z]{4}){3}$/);
   const code = (await page.locator('#code-value').textContent())!;

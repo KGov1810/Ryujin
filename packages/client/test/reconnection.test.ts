@@ -495,3 +495,22 @@ it('shows the code of a new account after the sheet of a dragon that is missing'
   click('dossier-summon');
   expect([part('dossier').hidden, part('gallery').hidden]).toEqual([true, false]);
 });
+
+it('keeps a summon that waits for the network when the player changes name', async () => {
+  const { account } = await openSummon();
+  server.isCut = true;
+  click('summon-one');
+  await wait();
+  const waiting = account.pendingSummon;
+  expect(waiting).not.toBeNull();
+  await expect(account.rename('Hana')).rejects.toMatchObject({ code: 'offline' });
+  expect(account.pendingSummon).toEqual(waiting);
+  server.isCut = false;
+  server.player = { ...server.player, name: 'Hana' };
+  await expect(account.rename('Hana')).resolves.toBe('Hana');
+  expect(account.player?.name).toBe('Hana');
+  expect(account.pendingSummon).toEqual(waiting);
+  await wait(RECONNECTION_DELAY * 2);
+  expect(account.pendingSummon).toBeNull();
+  expect(new Set(server.summons.map(({ id }) => id))).toEqual(new Set([waiting!.id]));
+});

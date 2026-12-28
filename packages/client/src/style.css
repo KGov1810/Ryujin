@@ -825,6 +825,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 .form input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .error { max-width: 320px; margin-bottom: 10px; font-size: 18px; line-height: 1.25; color: #ffb0a5; }
 .error:empty { display: none; }
+#rename-note:not(:empty) { margin-bottom: 10px; font-size: 18px; line-height: 1.25; }
 
 .actions.for-member { width: min(100%, 320px); margin: 0; }
 .choice { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 12px; font-size: 17px; line-height: 1.2; }

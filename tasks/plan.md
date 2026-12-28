@@ -81,3 +81,10 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 ### Livraison 1, rappel
 
 **Fichiers du design touchés :** `scene/vials.ts`, `nets.ts`, `defiance.ts` et `harpoons.ts`, où seul le nom du dragon change de type.
+
+# Plan de l'étape 8 : ouvrir le jeu aux proches
+
+Référence : [plan de l'étape 8](../docs/step-8.md). Ce fichier garde les décisions techniques.
+
+- **Changement de pseudo :** `POST /api/name`, `Accounts.rename`. `readName` et `assertFree` servent aussi à l'inscription. Le téléphone range ses demandes en attente (invocation, âme, tutoriel) sous le pseudo du joueur : `KeptRequest.hand` les transmet au nouveau.
+- **Comptes de test :** `eraseTrialAccounts`, dans `schema.ts`. La table `chores` retient que c'est fait, pour qu'un futur joueur puisse reprendre un de ces pseudos sans être supprimé.

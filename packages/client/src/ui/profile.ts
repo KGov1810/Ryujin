@@ -41,7 +41,7 @@ export class Profile {
     element('join-install').hidden = !isUninstalledIphone();
     element('open-join').addEventListener('click', () => show('join'));
     element('open-recover').addEventListener('click', () => show('recover'));
-    element('open-account').addEventListener('click', () => show('account'));
+    element('open-account').addEventListener('click', () => this.openAccount());
     element('retry').addEventListener('click', () => void this.retry());
     for (const button of document.querySelectorAll('[data-home]')) button.addEventListener('click', () => show('home'));
     this.onSubmit('join', async (form) => {
@@ -52,6 +52,12 @@ export class Profile {
     this.onSubmit('recover', async (form) => {
       await account.recover(String(form.get('code')));
       show('home');
+    });
+    this.onSubmit('rename', async (form) => {
+      setText(element('rename-note'), '');
+      const name = await account.rename(String(form.get('name')));
+      element<HTMLInputElement>('rename-name').value = name;
+      setText(element('rename-note'), `C’est fait : tu t’appelles ${name}.`);
     });
     element('renew').addEventListener('click', () => void this.attempt('account-error', async () => this.revealCode(await account.renewRecoveryCode()), explainRenewal));
     element('copy').addEventListener('click', () => void this.copyCode());
@@ -122,6 +128,12 @@ export class Profile {
     element('gains-bar').style.setProperty('--share', String(shareOf(player)));
   }
 
+  private openAccount(): void {
+    element<HTMLInputElement>('rename-name').value = this.account.player?.name ?? '';
+    for (const id of ['rename-error', 'rename-note', 'account-error']) setText(element(id), '');
+    this.show('account');
+  }
+
   private openInvitation(): void {
     const invitation = readInvitation();
     if (!invitation || this.account.status === 'member') return;
@@ -180,7 +192,7 @@ export class Profile {
     setText(element('erase'), 'Supprimer mon compte');
   }
 
-  private onSubmit(name: 'join' | 'recover', action: (form: FormData) => Promise<void>): void {
+  private onSubmit(name: 'join' | 'recover' | 'rename', action: (form: FormData) => Promise<void>): void {
     const form = element<HTMLFormElement>(`${name}-form`);
     form.addEventListener('submit', (event) => {
       event.preventDefault();

@@ -25,6 +25,11 @@ export class KeptRequest {
     this.write((storage) => storage.setItem(this.key, JSON.stringify(this.kept)));
   }
 
+  hand(owner: string, heir: string): void {
+    const request = this.of(owner);
+    if (request) this.keep(request, heir);
+  }
+
   forget(): void {
     this.kept = null;
     this.write((storage) => storage.removeItem(this.key));

@@ -36,3 +36,18 @@
 ## Reste de l'étape 6
 
 - [ ] Image nette et fluide sur le Galaxy A54 en économie d'énergie
+
+# Étape 8 : ouvrir le jeu aux proches
+
+Référence : [plan de l'étape 8](../docs/step-8.md)
+
+- [x] Tâche 1 : changement de pseudo et suppression des comptes de test
+- [x] Tâche 2 : chargement en 4G mesuré, 2,6 secondes sur un réseau moyen
+- [ ] Tâche 3 : parcours d'un nouveau joueur
+- [ ] Tâche 4 : restauration des parties essayée sur une copie
+- [ ] Tâche 5 : erreurs du serveur visibles dans les journaux
+
+**Vérification :** `npm test`, `npm run e2e -- account`
+
+- [ ] Retirer `eraseTrialAccounts` de `schema.ts` une fois les 3 comptes supprimés en ligne
+- [ ] Point de contrôle : 10 joueurs jouent une semaine sans dépasser l'offre gratuite
