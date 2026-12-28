@@ -178,8 +178,7 @@ export class HatchScene {
       picture.src = `./souls/hatch/${name}.webp`;
       await picture.decode().then(() => this.pictures.set(name, picture), () => undefined);
     }));
-    if (missing.length > 0) this.dyes.clear();
-    if (missing.length > 0) this.spirits.clear();
+    if (missing.length > 0) for (const made of [this.dyes, this.spirits]) made.clear();
     const shards = this.pictures.get('shards');
     if (shards && !this.distant) {
       this.distant = createSheet(shards.width / 4, shards.height / 4);
@@ -197,13 +196,18 @@ export class HatchScene {
 
   land(rarity: Rarity): void {
     if (!isCalm()) return this.run(rarity, 1, waits[rarity] + flights[rarity]);
-    this.stop();
+    this.halt();
     this.rarity = rarity;
     this.isStill = true;
     this.resize();
   }
 
   stop(): void {
+    this.halt();
+    this.canvas.width = 1;
+  }
+
+  private halt(): void {
     window.cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.isStill = false;
@@ -214,7 +218,7 @@ export class HatchScene {
   }
 
   private run(rarity: Rarity, pace: number, from: number): void {
-    this.stop();
+    this.halt();
     this.rarity = rarity;
     this.pace = pace;
     this.start = performance.now() - from * pace;
@@ -261,8 +265,8 @@ export class HatchScene {
   }
 
   private fit(sheet: Sheet, definition: number): void {
-    sheet.width = Math.max(1, Math.round(this.canvas.width * definition));
-    sheet.height = Math.max(1, Math.round(this.canvas.height * definition));
+    const [width, height] = [Math.max(1, Math.round(this.canvas.width * definition)), Math.max(1, Math.round(this.canvas.height * definition))];
+    if (sheet.width !== width || sheet.height !== height) [sheet.width, sheet.height] = [width, height];
   }
 
   private prepare(colour: Rarity): Dye {

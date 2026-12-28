@@ -1,7 +1,7 @@
 #hatching {
   --size: min(72vw, 36dvh);
   --middle: 50%;
-  --level: 38%;
+  --level: 34%;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -11,7 +11,7 @@
   margin: 0;
   padding: calc(var(--safe-top) + 14px) 16px calc(var(--safe-bottom) + 22px);
   border: 0;
-  background: radial-gradient(circle at var(--middle) var(--level), #2b1f3d, #150f22 48%, #0a0712 82%);
+  background: #0a0712;
   color: #ffffff;
   text-align: center;
   overflow: hidden;
@@ -23,21 +23,10 @@
 #hatching[open] { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; }
 #hatching::backdrop, body:has(#hatching[open]) { background: #0a0712; }
 
+#hatching-scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-position: var(--middle) var(--level); }
 #hatching-stage { position: absolute; left: var(--middle); top: var(--level); width: 0; height: 0; pointer-events: none; }
 #hatching-stage > div { position: absolute; inset: calc(var(--span) / -2); }
-#hatching-flash { position: absolute; left: calc(var(--middle) - 32px); top: calc(var(--level) - 32px); width: 64px; height: 64px; background: radial-gradient(closest-side, #ffffff, var(--shine) 24%, var(--tone) 72%); opacity: 0; transform: scale(40); pointer-events: none; }
-
-#hatching-lights { --span: calc(var(--size) * 1.1); }
 #hatching-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
-#hatching-lights img { transform: scale(var(--reach)); }
-#hatching-lights [data-rarity='common'] { --reach: 1; }
-#hatching-lights [data-rarity='uncommon'] { --reach: 1.1; }
-#hatching-lights [data-rarity='rare'] { --reach: 1.2; }
-#hatching-lights [data-rarity='epic'] { --reach: 1.3; }
-#hatching-lights [data-rarity='legendary'] { --reach: 1.4; }
-
-#hatching-egg { --span: calc(var(--size) * 0.94); transform-origin: 50% 80%; }
-#hatching-halves { position: absolute; inset: 0; transform-origin: 50% 90%; }
 #hatching-soul { --span: calc(var(--size) * 1.24); opacity: 0; }
 #hatching-dragon { position: absolute; inset: 0; }
 #hatching-symbol { --badge: calc(var(--size) * 0.3); position: absolute; left: 50%; bottom: -3%; margin-left: calc(var(--badge) * -0.44); }
@@ -61,40 +50,24 @@
 #hatching-board b { align-self: end; font-size: 19px; font-weight: 600; line-height: 1; }
 #hatching-board span { font-size: 16px; line-height: 1.1; color: var(--tone); }
 
-[data-phase='sleep'] #hatching-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
-[data-phase='sleep'] #hatching-halves { animation: hatching-breathe 1100ms ease-in-out infinite alternate; }
-[data-phase='sleep'] #hatching-lights img { animation: hatching-light 520ms var(--press) var(--at) backwards; }
-
-[data-phase='reveal'] #hatching-lights img { opacity: 0.8; animation: hatching-blaze 900ms var(--press); }
-[data-phase='reveal'] #hatching-halves img { opacity: 0; animation: hatching-lid 700ms ease-out; }
-[data-phase='reveal'] #hatching-halves img:last-child { animation-name: hatching-shell; }
-[data-phase='reveal'] #hatching-flash { animation: hatching-flash 800ms ease-out; }
-[data-phase='reveal'] #hatching-soul { opacity: 1; animation: hatching-rise 800ms var(--press) 120ms backwards; }
+#hatching:is([data-phase='sleep'], [data-phase='flight']) #hatching-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+[data-phase='flight'] #hatching-words { opacity: 0; }
+[data-phase='reveal'] #hatching-soul { opacity: 1; animation: hatching-land 420ms ease-out; }
 [data-phase='reveal'] #hatching-dragon { animation: hatching-float 3s ease-in-out infinite alternate; }
-[data-phase='reveal'] #hatching-symbol { animation: hatching-stamp 420ms var(--press) 640ms backwards; }
-[data-phase='reveal'] #hatching-words p { animation: hatching-word 420ms var(--press) 420ms backwards; }
-[data-phase='reveal'] #hatching-words #hatching-effect { animation-delay: 640ms; }
+[data-phase='reveal'] #hatching-symbol { animation: hatching-stamp 420ms var(--press) 160ms backwards; }
+[data-phase='reveal'] #hatching-words p { animation: hatching-word 420ms var(--press) 60ms backwards; }
+[data-phase='reveal'] #hatching-words #hatching-effect { animation-delay: 260ms; }
 
 #hatching[data-phase='board'] { justify-content: safe center; overflow-y: auto; }
-[data-phase='board'] :is(#hatching-stage, #hatching-flash) { display: none; }
+[data-phase='board'] :is(#hatching-scene, #hatching-stage) { display: none; }
 [data-phase='board'] #hatching-name { font-size: min(13vw, 56px); }
 [data-phase='board'] #hatching-effect { margin-top: 2px; }
 [data-phase='board'] li { animation: hatching-word 380ms var(--press) calc(var(--turn) * 45ms) backwards; }
 
-@keyframes hatching-breathe { to { transform: scale(1.02, 1.04); } }
-@keyframes hatching-light { from { opacity: 0; transform: scale(0.5); } }
-@keyframes hatching-blaze { from { opacity: 1; transform: scale(2.6); } }
-@keyframes hatching-lid { from { opacity: 1; transform: scale(0.86); } to { opacity: 0; transform: translate(-22%, -58%) rotate(-38deg); } }
-@keyframes hatching-shell { from { opacity: 1; transform: scale(0.86); } to { opacity: 0; transform: translate(12%, 46%) rotate(20deg); } }
-@keyframes hatching-flash { from { opacity: 0.9; } to { opacity: 0; } }
-@keyframes hatching-rise { from { opacity: 0; transform: scale(0.3); } 60% { opacity: 1; transform: scale(1.06); } }
+@keyframes hatching-land { from { opacity: 0; transform: scale(1.16); } 55% { opacity: 1; transform: scale(0.97); } }
 @keyframes hatching-float { from { transform: translateY(1.2%); } to { transform: translateY(-1.2%); } }
 @keyframes hatching-stamp { from { opacity: 0; transform: scale(2.2); } }
 @keyframes hatching-word { from { opacity: 0; transform: translateY(16px); } }
-
-@media (max-height: 700px) {
-  #hatching { --level: 34%; }
-}
 
 @media (max-width: 350px) {
   #hatching-board { gap: 6px; }
@@ -107,8 +80,8 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #hatching { --size: min(38vw, 58dvh); --level: 50%; --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); padding: 12px var(--side); }
   #hatching header { inset-inline: var(--side); }
-  #hatching[data-phase='reveal'] { --middle: 28%; align-items: flex-end; justify-content: center; }
-  [data-phase='reveal'] :is(#hatching-words, #hatching-next) { width: 44%; margin-right: 3%; }
+  #hatching:not([data-phase='board']) { --middle: 28%; align-items: flex-end; justify-content: center; }
+  #hatching:not([data-phase='board']) :is(#hatching-words, #hatching-next) { width: 44%; margin-right: 3%; }
   #hatching-board { grid-template-columns: repeat(5, minmax(0, 1fr)); width: 100%; }
   #hatching[data-phase='board'] { gap: 10px; }
   #hatching-name { font-size: 48px; }

@@ -70,7 +70,8 @@ const words = (page: Page) => ceremony(page).getByRole('status');
 const one = (page: Page) => page.getByRole('button', { name: 'Ouvrir', exact: true });
 const lot = (page: Page, soul: SoulId) => page.locator('.lot').filter({ has: page.getByRole('heading', { name: souls[soul].name, exact: true }) });
 const pending = (page: Page) => page.evaluate(() => localStorage.getItem('ryujin.opening'));
-const isAsleep = (page: Page) => expect(page.locator('#hatching')).toHaveAttribute('data-phase', 'sleep');
+const isIn = (page: Page, phase: 'sleep' | 'flight' | 'reveal') => expect(page.locator('#hatching')).toHaveAttribute('data-phase', phase);
+const isAsleep = (page: Page) => isIn(page, 'sleep');
 
 async function startOpening(page: Page, button: Locator): Promise<void> {
   await button.click();
@@ -127,6 +128,10 @@ test('one egg sleeps, cracks after the time of its rarity, and only then joins t
   expect(await page.locator('#hatching-dragon img').evaluate((picture: HTMLImageElement) => [picture.src.split('/').at(-1), picture.naturalWidth])).toEqual(['open-rare.webp', 384]);
   expect(await pending(page)).toBeNull();
 
+  await page.clock.fastForward(1500);
+  await isIn(page, 'flight');
+  await page.clock.fastForward(100);
+  await isIn(page, 'reveal');
   await page.clock.fastForward(CALM);
   await ceremony(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(ceremony(page)).toBeHidden();
@@ -168,6 +173,8 @@ test('ten eggs open one after the other, faster and faster, then fit on a board'
   await expect(page.locator('#hatching-count')).toHaveText('1 sur 10');
   await page.clock.fastForward(6000);
   await expect(words(page)).toContainText('Tueuse de géants');
+  await tapSky(page);
+  await isIn(page, 'reveal');
   await tapSky(page);
   await expect(page.locator('#hatching-count')).toHaveText('2 sur 10');
   await page.clock.fastForward(1500);
@@ -345,20 +352,72 @@ test('without any soul, the egg sleeps and the screen tells how to win one', asy
   for (const soul of soulIds) await expect(page.locator('#hoard-odds')).toContainText(souls[soul].name);
 });
 
-test('the light takes the colours one by one up to the rarity, and only cheap properties move', async ({ page }) => {
+test('a tap during the flight shows the soul without closing it', async ({ page }) => {
   await openHoard(page, serve({ found: ['ryujin'] }));
   await startOpening(page, one(page));
-  const seen = await page.evaluate((moments) => moments.map((moment) => {
-    for (const animation of document.getAnimations()) {
-      animation.pause();
-      animation.currentTime = moment;
-    }
-    return [...document.querySelectorAll<HTMLElement>('#hatching-lights img')].filter((light) => Number(getComputedStyle(light).opacity) > 0).map((light) => light.dataset['rarity']);
-  }), [1900, 2900, 3900, 5400, 6900, 7500]);
-  expect(seen).toEqual(seen.map((_, count) => rarities.slice(0, count)));
+  await page.clock.fastForward(9000);
+  await isIn(page, 'flight');
+  await expect(page.locator('#hatching-next')).toHaveText('Passer');
+  await expect(page.locator('#hatching-soul')).toHaveCSS('opacity', '0');
+  await tapSky(page);
+  await isIn(page, 'reveal');
+  await expect(page.locator('#hatching-next')).toHaveText('Continuer');
+  await page.mouse.click(200, 200);
+  await expect(ceremony(page)).toBeVisible();
+  await tapSky(page);
+  await expect(ceremony(page)).toBeHidden();
+});
+
+test('the words are announced as soon as the egg bursts', async ({ page }) => {
+  await openHoard(page, serve());
+  await startOpening(page, one(page));
+  await page.clock.fastForward(6000);
+  await isIn(page, 'flight');
+  await expect(words(page)).toContainText('Tueuse de géants');
+  await expect(words(page)).toHaveCSS('opacity', '0');
+});
+
+test('without the pictures of the scene, the soul still opens', async ({ page }) => {
+  await page.route('**/souls/hatch/**', (route) => route.abort());
+  await openHoard(page, serve());
+  await startOpening(page, one(page));
+  await page.clock.fastForward(6000);
+  await page.clock.fastForward(1600);
+  await isIn(page, 'reveal');
+  await expect(words(page)).toContainText('Tueuse de géants');
+  await expect(page.locator('#hatching-soul')).toHaveCSS('opacity', '1');
+});
+
+test('coming back from the background finds the soul open', async ({ page }) => {
+  await openHoard(page, serve());
+  await startOpening(page, one(page));
+  await page.clock.fastForward(20_000);
+  await isIn(page, 'reveal');
+  await expect(words(page)).toContainText('Tueuse de géants');
+});
+
+test('the scene is asked for at the first opening only', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => request.url().includes('/souls/hatch/') && asked.push(request.url()));
+  await openHoard(page, serve({ sealed: 2 }));
+  expect(asked).toEqual([]);
+  for (let opening = 0; opening < 2; opening++) {
+    await startOpening(page, one(page));
+    await tapSky(page);
+    await isIn(page, 'reveal');
+    await tapSky(page);
+    await expect(ceremony(page)).toBeHidden();
+    expect(await page.locator('#hatching-scene').evaluate((scene: HTMLCanvasElement) => scene.width)).toBe(1);
+  }
+  expect(asked).toHaveLength(15);
+  expect(new Set(asked).size).toBe(15);
+});
+
+test('only cheap properties move during an opening', async ({ page }) => {
+  await openHoard(page, serve({ found: ['ryujin'] }));
+  await startOpening(page, one(page));
   const frames = () => page.evaluate(() => [...new Set(document.querySelector('#hoard')!.getAnimations({ subtree: true }).flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))]);
   const asleep = await frames();
-  expect(await page.locator('#hatching-egg').evaluate((egg) => egg.getAnimations().length)).toBe(1);
   await tapSky(page);
   await expect(words(page)).toContainText('Ryujin');
   const moving = [...asleep, ...(await frames())];
