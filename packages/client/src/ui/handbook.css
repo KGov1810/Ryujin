@@ -1,0 +1,25 @@
+#handbook { --page: min(100%, 520px); inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: calc(var(--safe-top) + 11px) 20px calc(var(--safe-bottom) + 40px); border: 0; background: var(--ink); color: #ffffff; overflow-y: auto; overscroll-behavior: contain; }
+#handbook[open] { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+#handbook::backdrop, body:has(#handbook[open]) { background: var(--ink); }
+#handbook h2 { flex: none; margin: 0 0 8px; font-family: 'Grenze Gotisch', 'Grenze', serif; font-size: min(13.5vw, 56px); font-weight: 700; line-height: 46px; }
+
+#handbook details { flex: none; width: var(--page); border: 1px solid #565f7e; border-radius: 14px; background: #2a3047; }
+#handbook summary { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 4px 18px 8px; list-style: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+#handbook summary::-webkit-details-marker { display: none; }
+#handbook summary::after { content: ''; flex: none; width: 11px; height: 11px; margin: 0 4px 4px 0; border: solid var(--gold); border-width: 0 3px 3px 0; transform: rotate(45deg); transition: transform 160ms var(--press); }
+#handbook [open] > summary::after { margin-bottom: -6px; transform: rotate(-135deg); }
+#handbook h3 { font-size: 26px; font-weight: 600; line-height: 1.1; }
+
+#handbook section { padding: 12px 18px 14px; border-top: 1px solid #3f4763; }
+#handbook h4 { margin: 0 0 3px; font-size: 21px; font-weight: 600; line-height: 1.2; color: var(--cream); }
+#handbook :is(p, li) { font-size: 18px; line-height: 1.32; color: #dfe3ee; text-wrap: pretty; }
+#handbook ul { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+#handbook p + ul { margin-top: 8px; }
+#handbook li { padding-left: 11px; border-left: 3px solid #565f7e; }
+#handbook b { font-weight: 600; color: #ffffff; }
+#handbook b::after { content: '\00a0:'; }
+
+@media (max-width: 350px) {
+  .links { margin-inline: -12px; }
+  .links .link { padding: 0 5px; font-size: 18px; }
+}

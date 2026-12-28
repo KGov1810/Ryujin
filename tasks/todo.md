@@ -33,4 +33,6 @@
 - [x] Visite guidée des âmes
 - [x] Halo plus discret dans l'orage
 - [x] Image plus nette en économie d'énergie
+- [x] Page « Guide » depuis l'accueil et la pause
+- [x] Sol nommé et bords de l'écran à la couleur du biome
 - [ ] Point de contrôle : image nette et fluide sur le Galaxy A54 en économie d'énergie
