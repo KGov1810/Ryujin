@@ -12,7 +12,7 @@
 
 ## Contraintes globales
 
-- Le décor ne bouge jamais : ni glissement, ni zoom, ni secousse.
+- Le décor est immobile jusqu'au sceau brisé. Ensuite, une seule avancée de 8 % vers l'œuf, toute l'image ensemble, finie à l'ouverture et gardée jusqu'à l'œuf suivant. Aucune secousse.
 - Attente avant l'ouverture : 4000, 5000, 6000, 7500, 9000 ms. Vol : 1350, 1350, 1600, 1900, 2250 ms.
 - Sceau brisé avant l'ouverture : 950 ms (commune, peu commune), 500 ms (rare, épique), 1050 ms (légendaire).
 - Œufs suivants : tout est multiplié par 0,4, vol compris.
@@ -92,7 +92,7 @@
 - Produit :
   - `waits`, `flights` et `gatherings: Readonly<Record<Rarity, number>>`
   - `knocksOf(rarity: Rarity): number[]` (l'attente de chaque couleur moins 2000 ms)
-  - `hatchAt(time: number, rarity: Rarity): Hatch`, où `time` est sans accélération et `Hatch` contient au moins `colour: Rarity | null`, `cracks: readonly number[]` (5 valeurs de 0 à 1), `tilt`, `swell`, `glow`, `lanterns`, `isSealed: boolean`, `burst: number` (temps depuis l'ouverture, négatif avant), `head: number` (0 à 1)
+  - `hatchAt(time: number, rarity: Rarity): Hatch`, où `time` est sans accélération et `Hatch` contient au moins `colour: Rarity | null`, `cracks: readonly number[]` (5 valeurs de 0 à 1), `tilt`, `swell`, `glow`, `lanterns`, `near: number` (1 à 1,08), `isSealed: boolean`, `burst: number` (temps depuis l'ouverture, négatif avant), `head: number` (0 à 1)
   - `class HatchScene { constructor(canvas: HTMLCanvasElement); load(): Promise<void>; play(rarity: Rarity, pace: number): void; land(rarity: Rarity): void; stop(): void }`. `land` montre la fin du vol, sans mouvement si `isCalm()`.
 
 - [ ] **Étape 1 : écrire les tests qui échouent**
@@ -103,12 +103,13 @@
 | `looks the same for every rarity until the next colour could come` | `hatchAt(t, rare)` égale `hatchAt(t, legendary)` pour tout `t` avant le coup suivant (5500 ms), de même pour les autres |
 | `opens the cracks and never closes them` | chaque valeur de `cracks` ne descend jamais ; toutes valent 1 à l'ouverture |
 | `breaks the seal just before the burst` | `isSealed` passe à `false` à `waits - gatherings` |
+| `moves closer once, after the seal breaks` | `near` vaut 1 jusqu'à `waits - gatherings`, ne redescend jamais, vaut 1,08 à l'ouverture et jusqu'à la fin |
 | `lets the dragon out only after the burst, and home at the end of its flight` | `head` vaut 0 jusqu'à l'ouverture, 1 à `waits + flights` |
 | `keeps the lengths of today` | `waits` vaut 4000, 5000, 6000, 7500, 9000 |
 
 - [ ] **Étape 2 :** `npx vitest run packages/client/test/hatch-shots.test.ts`. Attendu : échec, module absent.
 - [ ] **Étape 3 :** écrire `hatch-shots.ts` à partir de `story.js` de l'essai, en corrigeant le moment du sceau.
-- [ ] **Étape 4 :** relancer. Attendu : 6 réussis.
+- [ ] **Étape 4 :** relancer. Attendu : 7 réussis.
 - [ ] **Étape 5 :** écrire `hatch-scene.ts` à partir de `a.js` et `fx.js` :
   - la scène se place d'après `--size`, `--middle` et `--level`, relus à chaque changement de taille ; les côtés se fondent dans `#0a0712` ;
   - les images teintées et les halos sont préparés une fois par couleur ;
@@ -165,7 +166,7 @@
 **Fichiers :** la spec (état et résultat), `docs/art/soul-hatching.webp`.
 
 - [ ] **Étape 1 :** captures des cinq raretés aux trois tailles, dans Chromium et WebKit : repos, dernier coup, éclatement, vol, médaillon.
-- [ ] **Étape 2 :** le décor est immobile : comparer la pièce au repos et au dernier coup, lumière mise à part. Attendu : aucun bord déplacé.
+- [ ] **Étape 2 :** le décor est immobile : comparer la pièce au repos et au dernier coup, avant le sceau brisé, lumière mise à part. Attendu : aucun bord déplacé.
 - [ ] **Étape 3 :** contraste des mots sur ces captures. Attendu : 4,5 pour 1 au moins.
 - [ ] **Étape 4 :** filmer peu commune, rare et épique, et les montrer à SamsGhDev. **Attendre son accord.**
 - [ ] **Étape 5 :** SamsGhDev ouvre dix œufs d'affilée sur son iPhone.

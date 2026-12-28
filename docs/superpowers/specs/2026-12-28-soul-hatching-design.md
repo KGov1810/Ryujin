@@ -1,6 +1,6 @@
 # L'éclosion d'une âme
 
-**État : validé par SamsGhDev le 28 décembre 2026, avec un décor immobile.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
+**État : validé par SamsGhDev le 28 décembre 2026, avec un décor immobile et une petite avancée finale.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
 
 ## Pourquoi
 
@@ -17,9 +17,9 @@ Aujourd'hui l'œuf garde les deux mêmes fissures pendant 4 à 9 secondes, puis 
 5. **Le dragon.** Un dragon de lumière sort en spirale et s'enroule. Il devient le médaillon de l'âme, le même qu'aujourd'hui.
 6. **Les mots.** La rareté, le nom et l'effet apparaissent sous le médaillon.
 
-### Le décor ne bouge pas
+### Le décor ne bouge pas, sauf une fois
 
-La pièce, l'autel et tout le bois restent fixes du début à la fin : ni glissement, ni zoom, ni secousse. Bougent seulement l'œuf, le sceau, les morceaux, le dragon, la fumée et la lumière. La profondeur vient de l'éclairage, des pétales qui passent devant l'œuf et des morceaux qui s'approchent de l'écran.
+La pièce, l'autel et tout le bois restent fixes pendant toute l'attente. Quand le sceau casse, la vue avance doucement vers l'œuf, de 8 %, en un seul mouvement. Elle s'arrête à l'ouverture et y reste jusqu'à l'œuf suivant. Toute l'image avance ensemble : le bois ne glisse jamais par rapport à l'œuf. Aucune secousse. À part cela, bougent seulement l'œuf, le sceau, les morceaux, le dragon, la fumée et la lumière. La profondeur vient de l'éclairage, des pétales qui passent devant l'œuf et des morceaux qui s'approchent de l'écran.
 
 ### La matière
 
@@ -56,7 +56,7 @@ Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et 
 - L'œuf des menus (`sealed.webp`).
 - Aucun son ajouté.
 
-**Ce serait raté si** l'animation saccadait sur un iPhone, si le décor bougeait, si l'ouverture de dix œufs devenait pénible, ou si l'on devinait la rareté avant le bon coup.
+**Ce serait raté si** l'animation saccadait sur un iPhone, si le décor bougeait pendant l'attente, si l'ouverture de dix œufs devenait pénible, ou si l'on devinait la rareté avant le bon coup.
 
 ## Les approches
 
@@ -64,7 +64,7 @@ Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et 
 
 | Approche | Pour | Contre |
 |---|---|---|
-| **A. Des morceaux peints, animés dans la page (choisie)** | La plus belle matière, léger, marche sans 3D | Le point de vue est fixe |
+| **A. Des morceaux peints, animés dans la page (choisie)** | La plus belle matière, léger, marche sans 3D | La vue ne peut pas tourner autour de l'œuf |
 | B. De la vraie 3D | La caméra tourne autour de l'œuf | Environ 2 Mo sur l'essai, matière plus simple, version de secours à faire |
 | C. Un film | Le plus proche d'un dessin animé | Lourd, et un film par rareté |
 
@@ -94,7 +94,7 @@ La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc 
 - **Fluidité :** au moins 50 images par seconde sur un vrai iPhone. Si le téléphone n'y arrive pas, la scène passe seule à une définition plus basse.
 - **Flous préparés d'avance :** Safari ignore les flous dessinés à la volée. Les halos sont donc calculés une fois au chargement, en réduisant puis en agrandissant l'image.
 - **Image en retard :** au bout de 2 s, l'ouverture commence quand même. Une image qui manque laisse son plan vide et ne bloque ni le médaillon ni les mots.
-- **Animations réduites :** la pièce sans mouvement, le médaillon et les mots tout de suite.
+- **Animations réduites :** la pièce sans mouvement ni avancée, le médaillon et les mots tout de suite.
 - **Éclair :** un seul par œuf. Sa lumière est colorée et part de l'œuf, l'écran entier ne passe pas au blanc.
 - **Lecteurs d'écran :** la scène est ignorée. Les mots sont annoncés dès l'ouverture, sans attendre la fin du vol.
 - **Tailles :** 320 × 568, 393 × 852 et 852 × 393. Les mots restent lisibles : contraste d'au moins 4,5 pour 1.
