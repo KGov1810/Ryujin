@@ -1,9 +1,8 @@
-import { drawCompanion, isLessonStep, isTipId, LESSON_DRAWS, tipIds } from '@ryujin/sim';
+import { companionsAt, isLessonStep, isTipId, LESSON_DRAWS, tipIds } from '@ryujin/sim';
 import type { LessonStep } from '@ryujin/sim';
 import { Refusal } from './http.ts';
 import type { Players } from './players.ts';
 import type { Player, Summoning } from './protocol.ts';
-import { randomBelow } from './secrets.ts';
 import type { Summons } from './summons.ts';
 
 const LAST_STEP = LESSON_DRAWS.length - 1;
@@ -45,13 +44,12 @@ export class Lessons {
   }
 
   private advance(player: string, step: LessonStep): void {
-    const team = this.players.dragonsOf(player).map(({ id }) => id);
-    for (let i = 0; i < LESSON_DRAWS[step]; i++) {
-      const dragon = drawCompanion(team, randomBelow);
-      team.push(dragon);
+    const known = this.players.dragonsOf(player).map(({ id }) => id);
+    const companions = companionsAt(step, known);
+    for (const dragon of companions) {
       this.sql.exec('INSERT INTO dragons (player, dragon) VALUES (?, ?)', player, dragon);
       this.sql.exec("INSERT INTO draws (player, summon, dragon, fate, shards, drawn_at) VALUES (?, ?, ?, 'new', 0, ?)", player, summonOf(step), dragon, Date.now());
     }
-    this.sql.exec('UPDATE players SET lesson = ?, team = ? WHERE id = ?', step < LAST_STEP ? step + 1 : null, JSON.stringify(team), player);
+    this.sql.exec('UPDATE players SET lesson = ?, team = ? WHERE id = ?', step < LAST_STEP ? step + 1 : null, JSON.stringify([...known, ...companions]), player);
   }
 }

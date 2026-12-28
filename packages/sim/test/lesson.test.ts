@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildableCells, canUnleash, createBattle, dragonIds, dragons, drawCompanion, enemies, forestEdge, hexDistance, lessonLevel, rarities, rarityOdds, sameRank, step, ODDS_UNIT } from '../src/index.ts';
+import { buildableCells, canUnleash, companionsAt, createBattle, dragonIds, dragons, enemies, forestEdge, hexDistance, lessonLevel, sameRank, starterIds, STARTING_TEAM, step } from '../src/index.ts';
 import type { Battle, DragonId, Hex } from '../src/index.ts';
-import { createRandom } from '../src/random.ts';
 
 const LONGEST = 150 * 20;
 
@@ -61,24 +60,15 @@ describe('the guided battle', () => {
 });
 
 describe('the dragons offered to a new player', () => {
-  const DAYS = 20_000;
-
-  it('follow the displayed chances for the first one', () => {
-    const { below } = createRandom(5);
-    const drawn = Array.from({ length: DAYS }, () => drawCompanion([], below));
-    for (const rarity of rarities) {
-      const share = drawn.filter((id) => dragons[id].rarity === rarity).length / DAYS;
-      expect(Math.abs(share - rarityOdds[rarity] / ODDS_UNIT), rarity).toBeLessThan(0.012);
-    }
-    expect(new Set(drawn).size).toBe(dragonIds.length);
+  it('are the same three commons for everyone, one then two', () => {
+    expect([companionsAt(0, []), companionsAt(1, ['okibi']), companionsAt(2, ['okibi'])]).toEqual([['okibi'], [], ['shizuku', 'hibana']]);
+    for (const id of starterIds) expect(dragons[id].rarity).toBe('common');
   });
 
   it('are never one the player already has', () => {
-    const { below } = createRandom(6);
-    for (let i = 0; i < 2000; i++) {
-      const team: DragonId[] = [];
-      while (team.length < 3) team.push(drawCompanion(team, below));
-      expect(new Set(team).size).toBe(3);
+    for (const first of dragonIds) {
+      const team = [first, ...companionsAt(2, [first])];
+      expect(new Set(team).size, first).toBe(STARTING_TEAM);
     }
   });
 });

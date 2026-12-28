@@ -1,14 +1,12 @@
-import { dragons } from './dragons.ts';
+import { dragons, starterIds } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
-import { drawDragon } from './gacha.ts';
-import type { Below } from './gacha.ts';
 import { hexDistance } from './hex.ts';
 import type { Hex } from './hex.ts';
 import { buildableCells, forestEdge } from './levels.ts';
 import type { Level } from './levels.ts';
 
 export const LESSON_DRAWS = [1, 0, 2] as const;
-export const tipIds = ['play', 'squad', 'fusions', 'souls', 'quests'] as const;
+export const tipIds = ['play', 'squad', 'fusions', 'souls', 'quests', 'map', 'wear'] as const;
 
 export type LessonStep = 0 | 1 | 2;
 export type TipId = (typeof tipIds)[number];
@@ -38,7 +36,4 @@ export function lessonLevel(dragon: DragonId): Level {
   };
 }
 
-export function drawCompanion(known: readonly DragonId[], below: Below): DragonId {
-  const drawn = drawDragon(below);
-  return known.includes(drawn) ? drawCompanion(known, below) : drawn;
-}
+export const companionsAt = (step: LessonStep, known: readonly DragonId[]): DragonId[] => starterIds.filter((id) => !known.includes(id)).slice(0, LESSON_DRAWS[step]);

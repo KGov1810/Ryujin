@@ -2,7 +2,7 @@
 
 Version du 27 décembre 2026, validée le même jour. Voir aussi le [document de conception](design.md).
 
-Tes victoires font avancer des quêtes, qui donnent des éclats et des âmes. Puis un nouveau joueur découvre le jeu en 5 minutes, avec une première équipe tirée au hasard.
+Tes victoires font avancer des quêtes, qui donnent des éclats et des âmes. Puis un nouveau joueur découvre le jeu en 5 minutes, avec une première équipe de 3 dragons, la même pour tous.
 
 ## Les 2 livraisons
 
@@ -16,7 +16,7 @@ Chaque livraison se joue sur ton téléphone. La suivante ne commence qu’aprè
 1. **Trois quêtes par jour, tirées parmi 8.** Le document prévoyait toujours les mêmes, dont « vaincre 100 ennemis ». Une seule carte en compte environ 200 : cette quête se finissait toute seule.
 2. **Des récompenses uniques 2 fois plus petites que prévu.** Le premier mois passe ainsi à environ 70 invocations. Avec les montants du document, ce serait 81.
 3. **Les quêtes déjà accomplies sont payées à ton arrivée.** Tes niveaux, tes boss battus, tes fusions et tes âmes ouvertes comptent.
-4. **100 éclats à la fin du tutoriel, donc un quatrième dragon.** Avec 3 dragons au hasard, 4 joueurs sur 100 perdent au moins la moitié de leurs premiers combats, et 3 sur 1 000 n’en gagnent presque aucun. Avec un quatrième dragon, ce problème disparaît.
+4. **100 éclats à la fin du tutoriel, donc un quatrième dragon.** Tout le monde commence avec les mêmes 3 dragons : celui-ci est le premier que le joueur choisit d’invoquer.
 
 ### Effet sur les invocations
 
@@ -109,6 +109,17 @@ Un dragon garde donc jusqu’à 31 doublons, fusionnés ou non, au lieu de 5. Le
 
 La seconde ligne compte un joueur qui finit ses 3 quêtes du jour 7 jours sur 10, au lieu de 9,5 : elles demandent maintenant des cartes plus dures.
 
+**Tutoriel : validé le 28 décembre, avec trois changements.**
+
+- **Mêmes dragons pour tous :** Okibi, Shizuku et Hibana remplacent les 3 dragons tirés au hasard. Le quatrième, payé avec les 100 éclats, reste au hasard.
+- **Deux visites guidées :** la carte du monde et les âmes n’avaient qu’une phrase chacune.
+- **Orage :** le halo des dragons sombres passe du blanc à un bleu de lune, moins voyant.
+
+**Économie d’énergie : une image plus nette.** Le jeu restait fluide mais flou sur un Galaxy A54.
+
+- Après plusieurs combats chargés, l’image pouvait rester floue 2 minutes alors que le jeu était redevenu fluide. Elle redevient nette à chaque nouveau combat et à chaque retour sur la carte.
+- Dans les moments les plus chargés, la netteté ne descend plus sous 1,5 au lieu de 1,3, soit un tiers de points en plus.
+
 ## Les écrans des quêtes
 
 - **Accueil :** une ligne « Quêtes du jour », avec leur avancement et le nombre de quêtes finies depuis ta dernière visite.
@@ -121,13 +132,15 @@ La seconde ligne compte un joueur qui finit ses 3 quêtes du jour 7 jours sur 10
 | Moment | Ce que voit le joueur |
 | --- | --- |
 | 1. Accueil | Ryujin le salue. Il choisit son pseudo et note son code de récupération |
-| 2. Première invocation | Offerte, avec la vraie animation et les vrais taux |
+| 2. Première invocation | Okibi, offert, avec la vraie animation |
 | 3. Combat guidé | Deux vagues, dont un colosse : poser son dragon, gagner de l’énergie, utiliser son pouvoir. Le jeu se met en pause quand le pouvoir est prêt |
-| 4. Deux autres invocations | Offertes. Les 3 dragons sont toujours différents |
+| 4. Deux autres invocations | Shizuku et Hibana, offerts |
 | 5. Cadeau de fin | 100 éclats, pour invoquer lui-même son quatrième dragon |
-| 6. Première carte | Il choisit ses 3 dragons, puis joue sa première vraie carte |
+| 6. Visite de la carte du monde | Sept étapes, une seule fois : se déplacer, les tours, la brume et les boss, les événements, la fiche, le défi et les gains, l’équipe et le combat |
+| 7. Première carte | Il choisit ses 3 dragons, puis joue sa première vraie carte |
+| 8. Visite des âmes | Après sa première ouverture : son âme, la fiche du dragon qui peut la porter, puis l’âme portée |
 
-Les fusions, les âmes et les quêtes sont expliquées plus tard, en une phrase, la première fois qu’elles servent.
+Les fusions et les quêtes sont expliquées plus tard, en une phrase, la première fois qu’elles servent.
 
 **Cas particuliers**
 
@@ -135,8 +148,10 @@ Les fusions, les âmes et les quêtes sont expliquées plus tard, en une phrase,
 - L’énergie de départ dépend du dragon : il manque toujours 3 énergies pour son pouvoir. Avec les 20 énergies prévues au départ, 7 à 8 dragons sur 20 n’auraient jamais pu l’utiliser.
 - Si le joueur ferme le jeu, il reprend là où il en était, avec les mêmes dragons.
 - Un bouton « Passer » saute le combat guidé, jamais les invocations.
-- Cinq conseils s’affichent ensuite, un seul à la fois et une seule fois chacun : jouer, choisir son équipe, ouvrir une âme, fusionner, suivre les quêtes. Le bouton concerné brille.
-- Les joueurs actuels gardent leur partie et ne voient pas le tutoriel.
+- Une visite se quitte avec « Passer » et ne revient pas. Si le joueur ferme le jeu au milieu, elle recommence au début.
+- La visite des âmes attend si le joueur referme la liste sans choisir, ou si le réseau coupe.
+- Cinq conseils s’affichent aussi, un seul à la fois et une seule fois chacun : jouer, choisir son équipe, ouvrir une âme, fusionner, suivre les quêtes. Le bouton concerné brille.
+- Les joueurs actuels gardent leur partie et ne voient ni le tutoriel ni les visites.
 - **Pour l’essayer toi-même :** ouvre ton lien d’invitation dans un onglet privé, puis supprime cette partie dans « Mon compte ». Elle occupe une des 10 places en attendant.
 
 ## Ce que ton ami peut préparer
@@ -154,7 +169,7 @@ Rien n’attend après lui : je livre une version simple, qu’il remplace quand
 | Compter les quêtes | Sur le serveur, en rejouant chaque victoire comme aujourd’hui | Personne ne peut tricher |
 | Quêtes uniques | Calculées à partir de ta sauvegarde, qui retient l’événement et le défi de chaque victoire | Ce que tu as déjà fait compte |
 | Paiement | Une ligne par quête payée, écrite en même temps que les éclats | Une coupure ne paie jamais deux fois, et ne perd rien |
-| Dragons du tutoriel | Tirés par le serveur et gardés avant l’animation | Fermer le jeu ne permet pas de retirer |
+| Dragons du tutoriel | Okibi, Shizuku et Hibana, donnés par le serveur avant l’animation | Tout le monde part à égalité, et le début du jeu est réglé avec eux |
 | Sauvegardes | Des tables et des colonnes en plus, sans rien effacer | Ta partie continue telle quelle |
 | Règles de combat | Inchangées | Aucun combat en cours n’est refusé à la mise en ligne |
 
@@ -168,7 +183,7 @@ Le coût reste à 0 €, sans nouvelle dépendance.
 | 2 | Quêtes sur le serveur | Une victoire envoyée deux fois ne paie qu’une fois | 1 |
 | 3 | Écran des quêtes, accueil et victoire | Tout se lit sur un petit iPhone | 2 |
 |  | **Essai de la livraison 1** | Tu as fini les 3 quêtes d’une journée | 1 à 3 |
-| 4 | Dragons de départ tirés par le serveur | Les taux affichés sont respectés, et les 3 dragons sont différents | Rien |
+| 4 | Dragons de départ donnés par le serveur | Les 3 dragons sont différents, même après une coupure | Rien |
 | 5 | Combat guidé et explications | Gagnable avec les 20 dragons, même mal posés | 4 |
 | 6 | Conseils au bon moment | Chacun ne s’affiche qu’une fois | 3, 5 |
 |  | **Essai de la livraison 2** | Un proche a fini le tutoriel sans aide | 4 à 6 |

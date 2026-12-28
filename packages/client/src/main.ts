@@ -10,6 +10,7 @@ import './ui/soul-ceremony.css';
 import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
+import './ui/visit.css';
 import type { Player, Ticket } from '@ryujin/server/protocol';
 import { describeCard, dragons, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, DragonId, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
@@ -45,6 +46,7 @@ import { Summon } from './ui/summon.ts';
 import { Tips } from './ui/tips.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
+import { Visits } from './ui/visits.ts';
 
 declare global {
   interface Window {
@@ -176,6 +178,7 @@ async function boot(): Promise<void> {
     hoard.update();
     quests.update();
     collection.update();
+    visits.update();
     if (isAt('home')) tips.show('home');
     if (!isAt('map')) return;
     const { player } = account;
@@ -185,6 +188,7 @@ async function boot(): Promise<void> {
   const summon = new Summon(account);
   const scenery = new Scenery(summon);
   const tips = new Tips(account, hud);
+  const visits = new Visits(account, atlas, game.map, openCollection);
   const lesson = new Lesson(account, summon, {
     fight: (dragon) => {
       ticket = null;
@@ -200,6 +204,7 @@ async function boot(): Promise<void> {
 
   function show(screen: Screen): void {
     tips.leave();
+    visits.leave(screen);
     if (screen === 'home' && lesson.isUnderWay) return openLesson();
     document.body.dataset['screen'] = screen;
     if (screen !== 'summon') element<HTMLDialogElement>('ceremony').close();
@@ -254,7 +259,7 @@ async function boot(): Promise<void> {
     const { player } = account;
     noticeMidnight(() => atlas.open(player, near, arriving, isChosen));
     layout();
-    if (!atlas.chosen && !tips.show('map') && player.won.length === 0) hud.say('Touche une tour pour voir sa carte.', 5000);
+    if (!atlas.chosen && !visits.showMap() && !tips.show('map') && player.won.length === 0) hud.say('Touche une tour pour voir sa carte.', 5000);
     void account.friends().then((friends) => friends && atlas.welcome(friends));
   }
 
@@ -276,6 +281,12 @@ async function boot(): Promise<void> {
     show('summon');
     summon.open();
     scenery.open();
+  }
+
+  function openCollection(): Collection {
+    show('collection');
+    collection.open();
+    return collection;
   }
 
   function openHoard(): void {
@@ -421,10 +432,7 @@ async function boot(): Promise<void> {
     show('quests');
     quests.open();
   });
-  element('open-collection').addEventListener('click', () => {
-    show('collection');
-    collection.open();
-  });
+  element('open-collection').addEventListener('click', openCollection);
   element('open-squad').addEventListener('click', () => atlas.chosen && chooseTeam(atlas.chosen));
   element('squad-done').addEventListener('click', () => {
     squad.close();
@@ -455,7 +463,7 @@ async function boot(): Promise<void> {
 
   show('home');
   const profile = new Profile(account, show);
-  const hoard = new Hoard(account);
+  const hoard = new Hoard(account, () => visits.showSouls());
   const quests = new Quests(account);
   const equipment = new Equipment(account, picker);
   const collection = new Collection(account, equipment, openSummon);

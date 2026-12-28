@@ -1,4 +1,4 @@
-import { dragonIds, dragons, STARTING_TEAM, starterIds, tipIds } from '@ryujin/sim';
+import { starterIds, tipIds } from '@ryujin/sim';
 import type { LessonStep, TipId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import type { Player, Summoning } from '../src/protocol.ts';
@@ -7,28 +7,28 @@ import { call, finishLessons, join, me, query, restartRealm, signUp, startBattle
 const take = (cookie: string, step: unknown) => call<Summoning>('/api/lesson', { cookie, body: { step } });
 const hide = (cookie: string, tip: unknown) => call<Player>('/api/tips', { cookie, body: { tip } });
 
-async function finish(cookie: string): Promise<Player> {
-  for (const step of [0, 1] satisfies LessonStep[]) await take(cookie, step);
-  return (await take(cookie, 2)).body.player;
+async function finishFrom(cookie: string, first: LessonStep) {
+  for (let step = first; step < 2; step++) await take(cookie, step);
+  return take(cookie, 2);
 }
+
+const finish = async (cookie: string): Promise<Player> => (await finishFrom(cookie, 0)).body.player;
 
 startServer();
 
 describe('the lessons', () => {
-  it('give a first dragon, then two others, all different and at level 1', async () => {
+  it('give a first dragon, then two others, the same to everyone and at level 1', async () => {
     const { cookie } = await signUp('Hana');
     const first = await take(cookie, 0);
     expect(first.status).toBe(200);
-    expect(first.body.draws).toEqual([{ dragon: expect.toBeOneOf([...dragonIds]), fate: 'new', shards: 0, at: expect.any(Number) }]);
-    const chosen = first.body.draws[0]!.dragon;
-    expect(first.body.player).toMatchObject({ lesson: 1, team: [chosen], dragons: [{ id: chosen, rank: 1, experience: 0, fusions: 0, spares: 0 }], shards: 0 });
+    expect(first.body.draws).toEqual([{ dragon: 'okibi', fate: 'new', shards: 0, at: expect.any(Number) }]);
+    expect(first.body.player).toMatchObject({ lesson: 1, team: ['okibi'], dragons: [{ id: 'okibi', rank: 1, experience: 0, fusions: 0, spares: 0 }], shards: 0 });
     const fought = await take(cookie, 1);
     expect(fought.body).toEqual({ draws: [], player: { ...first.body.player, lesson: 2 } });
     const last = await take(cookie, 2);
-    const team = [chosen, ...last.body.draws.map(({ dragon }) => dragon)];
-    expect(new Set(team).size).toBe(STARTING_TEAM);
-    expect(last.body.player).toMatchObject({ lesson: null, team, shards: 100, quests: { done: ['lesson-1'], news: { count: 1, shards: 100 } } });
-    expect(last.body.player.dragons.map(({ id, rank }) => [id, rank])).toEqual(team.map((id) => [id, 1]));
+    expect(last.body.draws.map(({ dragon }) => dragon)).toEqual(['shizuku', 'hibana']);
+    expect(last.body.player).toMatchObject({ lesson: null, team: starterIds, shards: 100, quests: { done: ['lesson-1'], news: { count: 1, shards: 100 } } });
+    expect(last.body.player.dragons.map(({ id, rank }) => [id, rank])).toEqual(starterIds.map((id) => [id, 1]));
     expect((await me(cookie)).body).toEqual(last.body.player);
   });
 
@@ -87,14 +87,17 @@ describe('the lessons', () => {
     expect((await me(cookie)).body).toMatchObject({ shards: 100, quests: { done: ['lesson-1'] } });
   });
 
-  it('draw rare dragons as often as the summons, and leave with their player', async () => {
+  it('go on with a first dragon drawn at random by an older version', async () => {
     const { cookie } = await signUp('Hana');
-    const rarities = new Set<string>();
-    for (let i = 0; i < 60; i++) {
-      await query('DELETE FROM dragons; DELETE FROM draws; UPDATE players SET lesson = 0');
-      rarities.add(dragons[(await take(cookie, 0)).body.draws[0]!.dragon].rarity);
-    }
-    expect(rarities.size).toBeGreaterThan(2);
+    await take(cookie, 0);
+    await query("UPDATE dragons SET dragon = 'hibana'");
+    const { body } = await finishFrom(cookie, 1);
+    expect(body.player).toMatchObject({ lesson: null, team: ['hibana', 'okibi', 'shizuku'] });
+  });
+
+  it('leave with their player', async () => {
+    const { cookie } = await signUp('Hana');
+    await take(cookie, 0);
     await call('/api/me', { method: 'DELETE', cookie });
     expect(await query('SELECT dragon FROM draws')).toEqual([]);
   });

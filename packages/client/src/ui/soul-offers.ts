@@ -17,7 +17,7 @@ const IDLE = 'Sans effet à l’entraînement.';
 export const formatChance = (event: EventId | null = null): string => formatShare(soulChanceOf(event) / ODDS_UNIT);
 export const chanceText = (event: EventId | null = null): string => `${formatChance(event)} de chances ${event === 'spirits' ? 'pendant la Nuit des âmes' : 'par victoire'}`;
 
-const ofDragon = (dragon: DragonId): string => `${/^[AEIOU]/.test(dragons[dragon].name) ? 'd’' : 'de\u00a0'}${dragons[dragon].name}`;
+export const ofDragon = (dragon: DragonId): string => `${/^[AEIOU]/.test(dragons[dragon].name) ? 'd’' : 'de\u00a0'}${dragons[dragon].name}`;
 
 export function trialLines(team: readonly DragonId[], worn: Souls): Map<SoulId, SoulLine> {
   return new Map(soulIds.map((soul) => {

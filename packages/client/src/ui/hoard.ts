@@ -76,9 +76,11 @@ export class Hoard extends Rite {
   private readonly shelves = new Map<HTMLElement, SoulShelf>();
   private armed: Lot | null = null;
   private confirmation = 0;
+  private readonly settled: () => void;
 
-  constructor(account: Account) {
+  constructor(account: Account, settled: () => void) {
     super(account, 'hoard', { calling: CALLING, kept: KEPT, waiting: WAITING, away: AWAY });
+    this.settled = settled;
     this.one.addEventListener('click', () => void this.openSouls(1));
     this.many.addEventListener('click', () => void this.openSouls(openableOf(account.player!.sealed)));
     for (const shelf of soulShelves) this.shelves.set(this.createShelf(shelf), shelf);
@@ -107,6 +109,11 @@ export class Hoard extends Rite {
     this.disarm();
     const { souls: opened } = await this.account.openSouls(request);
     if (!this.panel.hidden) await this.ceremony.play(opened, () => this.account.confirmOpening());
+  }
+
+  protected override settle(): void {
+    super.settle();
+    if (!this.panel.hidden && !this.pending) this.settled();
   }
 
   protected describe({ sealed }: Player): string {

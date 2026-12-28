@@ -11,9 +11,8 @@ const newcomer: Player = { name: 'Léa', rank: 1, experience: 0, shards: 0, drag
 const winner: Player = { ...newcomer, won: [[1, 0]], tips: tipIds.filter((id) => id !== 'play') };
 
 describe('the tips', () => {
-  it('cover each subject once', () => {
-    expect(new Set(tips.map(({ id }) => id))).toEqual(new Set(tipIds));
-    expect(tips).toHaveLength(tipIds.length);
+  it('cover each subject once, with the two guided visits', () => {
+    expect([...tips.map(({ id }) => id), 'map', 'wear'].sort()).toEqual([...tipIds].sort());
   });
 
   it('start with the button that leads to the map', () => {

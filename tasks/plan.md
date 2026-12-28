@@ -26,16 +26,16 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 
 ### Livraison 2 : le tutoriel
 
-- **Règles :** `packages/sim/src/lesson.ts`. `lessonLevel` construit le combat guidé pour un dragon, à partir de la forêt. Seules 13 cases bien placées au bord du chemin restent libres. `drawCompanion` tire avec les vrais taux, sans jamais redonner un dragon déjà reçu.
+- **Règles :** `packages/sim/src/lesson.ts`. `lessonLevel` construit le combat guidé pour un dragon, à partir de la forêt. Seules 13 cases bien placées au bord du chemin restent libres. `companionsAt` donne Okibi, Shizuku et Hibana dans cet ordre, sans jamais redonner un dragon déjà reçu : un tutoriel commencé avec l'ancien tirage se termine donc sans erreur.
 - **Énergie du combat guidé :** le coût du dragon, plus celui de son pouvoir, moins 3. Une seconde vague avec un colosse laisse le temps d'utiliser le pouvoir, même avec les dragons chers.
 - **Avancement :** `players.lesson` vaut 0, 1 ou 2 pendant le tutoriel, puis `NULL`. Les parties d'avant ont `NULL` : elles ne voient rien.
-- **Tirages :** `POST /api/lesson` tire et enregistre les dragons avant de répondre. La même étape envoyée deux fois rend les mêmes dragons.
+- **Dragons :** `POST /api/lesson` donne et enregistre les dragons avant de répondre. La même étape envoyée deux fois rend les mêmes dragons.
 - **Animation non vue :** le téléphone garde l'étape demandée (`ryujin.lesson`) jusqu'à la révélation, comme pour une invocation. Fermer le jeu pendant l'animation la rejoue.
 - **100 éclats :** c'est la quête unique `lesson-1`, payée par le même chemin que les autres.
 - **Écran :** `ui/lesson.ts` s'installe dans l'écran d'invocation (`#summon.is-lesson`), pour garder le sanctuaire en 3D et la vraie animation sans toucher aux fichiers du design.
 - **Guide du combat :** `ui/guide.ts` lit seulement l'état du combat et choisit une phrase. Il met le combat en pause quand le pouvoir est prêt, sans ouvrir le menu de pause.
 - **Conseils :** `ui/tips.ts`. `players.tips` garde ceux qui restent à montrer, donc chacun ne s'affiche qu'une fois, même sur un autre téléphone.
-- **Tests avec le vrai serveur :** l'équipe de départ est tirée au hasard. `createGame` termine le tutoriel par le serveur et recommence tant que l'équipe ne gagne pas facilement les 6 premières cartes.
+- **Tests avec le vrai serveur :** `createGame` termine le tutoriel par le serveur, avec la même équipe à chaque fois.
 
 ### Retours du 27 décembre : fusions et quêtes du jour
 
@@ -50,3 +50,11 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Retour à l'ancienne version :** les nouveaux noms de colonnes n'existent dans aucune ancienne requête, donc l'ancien serveur lit encore la sauvegarde.
 - **Halo dans l'orage :** même table que le volcan, dans `scene/glows.ts`, pour Shikkoku, Kurayami, Kurogane et Kazan.
 - **Raiko :** seul le nom affiché du boss change. L'identifiant `commodore` reste, car il compte dans les règles de combat. Le nom s'écrit sans accent long, comme Ryujin : la police du jeu ne contient pas la lettre « ō ».
+
+### Retours du 28 décembre : visites, netteté et halo
+
+- **Visites :** `ui/visit.ts` montre une étape à la fois dans un `<dialog>` : un cadre éclairé, une carte de texte placée là où il y a de la place, « Passer » et « Suivant ». `ui/visits.ts` contient les étapes des deux visites. Une étape peut attendre une action, comme le choix d'une âme.
+- **Une seule fois :** deux conseils de plus dans `tipIds`, `map` et `wear`. Seuls les nouveaux joueurs les reçoivent, sans changement de la sauvegarde.
+- **Netteté :** `Quality.renew()` rend sa netteté à l'image au début de chaque combat et au retour sur la carte. Le délai avant de redevenir net doublait à chaque foule, jusqu'à 2 minutes, et n'était jamais remis à zéro.
+- **Plancher de netteté :** 1,5 au lieu de 1,3. À vérifier sur le Galaxy A54 avec `?debug`, qui affiche les images par seconde et la netteté.
+- **Halo de l'orage :** couleur `moonlit` dans `scene/glows.ts`. Le volcan garde le halo pâle, où il est nécessaire.

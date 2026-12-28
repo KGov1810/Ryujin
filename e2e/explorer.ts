@@ -1,11 +1,11 @@
 import { expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import type { FusionRequest, JoinRequest, LessonRequest, Outcome, Player, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, Welcome } from '@ryujin/server/protocol';
+import type { FusionRequest, LessonRequest, Outcome, Player, StartRequest, Summoning, SummonRequest, Ticket, TipRequest } from '@ryujin/server/protocol';
 import { DAILY_SHARDS, describeCard, hexDistance, isReachable, levelOf, neighbors, recordPlan, RULES, sameHex, sameRank, SANCTUARY, skilled, spiral, teamOf, tipIds } from '@ryujin/sim';
 import type { Card, DragonId, Hex, Recording } from '@ryujin/sim';
 import { INVITATION } from './invitation.ts';
 
-type Request = JoinRequest | StartRequest | SummonRequest | FusionRequest | LessonRequest | TipRequest | { rules: string; recording: Recording };
+type Request = StartRequest | SummonRequest | FusionRequest | LessonRequest | TipRequest | { rules: string; recording: Recording };
 
 const EASY_ATTEMPTS = 3;
 const MOST_TICKETS = 6;
@@ -28,20 +28,12 @@ export async function joinGame(page: Page, name: string): Promise<string> {
   return code;
 }
 
-async function finishLessons(page: Page): Promise<DragonId[]> {
-  for (const step of [0, 1] as const) await ask<Summoning>(page, 'lesson', { step });
-  return (await ask<Summoning>(page, 'lesson', { step: 2 })).player.team;
-}
-
 export const isReliable = (team: DragonId[]): boolean => neighbors(SANCTUARY).every((hex, seed) => findVictory(describeCard(hex), { seed: seed + 1, ranks: sameRank(team, 1), fusions: {}, souls: {} }, EASY_ATTEMPTS) !== null);
 
 export async function createGame(page: Page, name: string): Promise<string> {
-  let code = await joinGame(page, name);
+  const code = await joinGame(page, name);
   await expect(page.locator('#lesson-title')).toHaveText('Bienvenue');
-  while (!isReliable(await finishLessons(page))) {
-    await leaveGame(page);
-    code = (await ask<Welcome>(page, 'join', { id: crypto.randomUUID(), invite: INVITATION, name })).recovery;
-  }
+  for (const step of [0, 1, 2] as const) await ask<Summoning>(page, 'lesson', { step });
   for (const tip of tipIds) await ask<Player>(page, 'tips', { tip });
   await page.reload();
   await expect(page.locator('#player-name')).toHaveText(name);

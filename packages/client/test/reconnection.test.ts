@@ -155,7 +155,7 @@ async function openSummon() {
 async function openHoard(player: Partial<Player> = { sealed: 3 }) {
   server.player = { ...playerOf(), ...player };
   const account: Account = new Account(() => hoard.update(), () => {});
-  const hoard = new Hoard(account);
+  const hoard = new Hoard(account, () => {});
   await account.load();
   part('hoard').hidden = false;
   hoard.open();
@@ -332,7 +332,7 @@ it('shows on Home the souls to open and the opening that waits', async () => {
   storage.set('ryujin.opening', JSON.stringify({ id: 'kept', count: 2, owner: 'Kévin' }));
   server.player = { ...playerOf(), sealed: 3 };
   const account: Account = new Account(() => hoard.update(), () => {});
-  const hoard = new Hoard(account);
+  const hoard = new Hoard(account, () => {});
   await account.load();
   expect(server.openings).toEqual([]);
   expect([opener.names.has('is-kept'), opener.dataset['sealed'], opener.getAttribute('aria-label')]).toEqual([true, '', 'Mes âmes, une ouverture en attente']);

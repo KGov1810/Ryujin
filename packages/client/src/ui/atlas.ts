@@ -46,6 +46,10 @@ export class Atlas {
     return this.card;
   }
 
+  get advised(): Hex {
+    return this.next;
+  }
+
   private update(player: Player): void {
     this.player = player;
     this.rank = player.rank;
@@ -67,7 +71,7 @@ export class Atlas {
     return badge;
   }
 
-  private lead(hex: Hex): void {
+  lead(hex: Hex): void {
     this.toggleFriends(false);
     this.choose(hex);
     this.map.glideTo(hex);

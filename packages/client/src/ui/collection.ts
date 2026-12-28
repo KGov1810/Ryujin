@@ -129,7 +129,7 @@ export class Collection {
     return section;
   }
 
-  private choose(id: DragonId): void {
+  choose(id: DragonId): void {
     this.chosen = id;
     this.scroll = this.panel.scrollTop;
     this.dossier.classList.remove(FUSING);

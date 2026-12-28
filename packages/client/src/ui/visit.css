@@ -1,0 +1,33 @@
+#visit { inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; overscroll-behavior: none; touch-action: none; }
+#visit::backdrop { background: none; }
+
+#visit-light { position: fixed; border: 3px solid var(--gold); border-radius: 16px; box-shadow: 0 0 0 200vmax rgb(9 11 20 / 0.62); pointer-events: none; animation: visit-arrive 260ms var(--press); }
+#visit-light[data-shape='round'] { border-radius: 50%; }
+#visit-light[data-shape='none'] { border-width: 0; }
+
+@keyframes visit-arrive { from { transform: scale(1.18); } }
+
+#visit-card {
+  position: fixed;
+  width: min(100vw - 24px, 420px);
+  padding: 12px 14px 14px;
+  border: var(--rim);
+  border-radius: 14px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+#visit-text { font-size: 19px; line-height: 1.26; text-wrap: pretty; }
+#visit-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; }
+#visit-count { font-size: 16px; font-variant-numeric: tabular-nums; color: #c3c9d6; }
+#visit-skip { font-size: 18px; }
+#visit-next { --corner: 16px; width: auto; margin-left: auto; min-width: 128px; min-height: 48px; padding-inline: 16px; font-size: 20px; }
+
+@media (max-width: 350px) {
+  #visit-text { font-size: 17px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #visit-card { width: 340px; }
+  #visit-text { font-size: 17px; }
+}

@@ -19,6 +19,7 @@ const toast = (page: Page) => page.locator('#toast');
 const ceremony = (page: Page) => page.getByRole('dialog', { name: 'Invocation' });
 const portraits = (page: Page) => page.locator('#lesson-dragons img');
 const pointed = (page: Page) => page.locator('.is-pointed');
+const visitCard = (page: Page) => page.getByRole('dialog', { name: 'Visite guidée' });
 const me = (page: Page) => ask<Player>(page, 'me');
 
 interface Server {
@@ -85,6 +86,7 @@ test('a newcomer is greeted, summons, learns to fight, then leads three dragons'
   await expect(other(page)).toBeHidden();
 
   const [first] = await call(page);
+  expect(first).toBe('okibi');
   await watch(page, [first!]);
   await expect(title(page)).toHaveText(dragons[first!].name);
   await expect(portraits(page)).toHaveCount(1);
@@ -110,7 +112,7 @@ test('a newcomer is greeted, summons, learns to fight, then leads three dragons'
   await expect(title(page)).toHaveText('Bien joué');
   await expect(page.locator('#result')).toBeHidden();
   const others = await call(page);
-  expect(new Set([first, ...others]).size).toBe(3);
+  expect(others).toEqual(['shizuku', 'hibana']);
   await watch(page, others);
   await expect(title(page)).toHaveText('Ton équipe');
   await expect(portraits(page)).toHaveCount(3);
@@ -124,6 +126,10 @@ test('a newcomer is greeted, summons, learns to fight, then leads three dragons'
   await waitForGame(page);
   await expect(page.locator('#player-shards')).toHaveText('100');
   await expect(toast(page)).not.toContainText('Jouer');
+  await page.locator('#play').click();
+  await expect(visitCard(page)).toContainText('Voici la carte du monde');
+  await visitCard(page).getByRole('button', { name: 'Passer' }).click();
+  await expect.poll(async () => (await me(page)).tips).not.toContain('map');
   await leaveGame(page);
 });
 
@@ -246,8 +252,11 @@ test('each tip shows once, when it becomes useful, and points at its button', as
   await visit('#open-quests');
   await expect(toast(page)).not.toHaveClass(/is-visible/);
   await page.locator('#play').click();
+  await visitCard(page).getByRole('button', { name: 'Passer' }).click();
+  await goHome();
+  await page.locator('#play').click();
   await expect(toast(page)).toHaveText('Touche une tour, puis « Équipe » pour choisir tes 3 dragons.');
-  expect(server.seen).toEqual(['play', 'souls', 'fusions', 'quests', 'squad']);
+  expect(server.seen).toEqual(['play', 'souls', 'fusions', 'quests', 'map', 'squad']);
 });
 
 test('a player who started before the lesson sees none of it', async ({ page }) => {

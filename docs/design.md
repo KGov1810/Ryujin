@@ -17,7 +17,7 @@ flowchart TD
 
 Les points cochés sont validés.
 
-- [x] **Premier dragon du tuto :** il est tiré parmi les 20, avec les mêmes taux que le gacha (1,5 % pour un légendaire).
+- [x] **Dragons du tuto :** Okibi, Shizuku et Hibana, les mêmes pour tous.
 - [x] **Taux du gacha :** 50 % commun, 28 % peu commun, 15 % rare, 5,5 % épique, 1,5 % légendaire.
 - [x] **Fusion :** 5 fusions au maximum par dragon. Les doublons en trop se recyclent en éclats draconiques.
 - [x] **Événement sur les âmes :** 20 % de chances au lieu de 12 % sur les niveaux concernés, affiché avant de jouer.
@@ -267,11 +267,11 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 Il dure environ 5 minutes et laisse le joueur avec une équipe complète de 3 dragons.
 
 1. Ryujin accueille le joueur, qui choisit son pseudo.
-2. Première invocation offerte, au hasard parmi les 20 dragons.
+2. Première invocation offerte : Okibi.
 3. Niveau guidé : poser le dragon, gagner de l’énergie, utiliser son pouvoir.
-4. Deux autres invocations offertes. Les 3 dragons du tutoriel sont toujours différents.
-5. 100 éclats offerts pour un quatrième dragon, composition de l’équipe, puis premier niveau de la forêt.
-6. Présentation des fusions, des âmes et des quêtes, chacune au moment où elle devient utile.
+4. Deux autres invocations offertes : Shizuku et Hibana.
+5. 100 éclats offerts pour un quatrième dragon, visite guidée de la carte du monde, puis premier niveau de la forêt.
+6. Visite guidée des âmes à la première ouverture, puis présentation des fusions et des quêtes, chacune au moment où elle devient utile.
 
 Le niveau guidé donne assez d’énergie pour poser le dragon reçu, et presque assez pour son pouvoir. Il se gagne avec les 20 dragons et ne peut pas se perdre.
 
