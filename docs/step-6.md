@@ -60,14 +60,22 @@ Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent 
 | Famille | Objectif | Récompense |
 | --- | --- | --- |
 | Voyage | Finir le tutoriel, offert à ceux qui jouent déjà. Arrive avec la livraison 2 | 100 éclats |
-| Voyage | Gagner une carte de difficulté 5, 10, 20, 30, puis 45 | 25, 40, 50, 60, puis 75 éclats |
+| Voyage | Gagner une carte de difficulté 5, 10, 20, 30, 45, puis 60 | 25, 40, 50, 60, 75, puis 100 éclats |
+| Voyage | Gagner 10, 25, 50, 100, puis 200 cartes | 20, 30, 40, 50, puis 75 éclats |
+| Voyage | Gagner 5 cartes dans chaque biome | 30 éclats par biome |
 | Voyage | Battre le boss de chaque biome | 50 éclats chacun |
+| Voyage | Battre 5, 15, puis 30 boss | 50, 75, puis 100 éclats |
+| Voyage | Gagner 5, 20, puis 50 cartes avec un événement | 30, 50, puis 75 éclats |
 | Voyage | Atteindre le niveau 10, 20, 30, 40, 50, puis 60 | 50 éclats et 1 âme scellée à chaque fois |
-| Succès | Fusionner 5, 10, puis 20 fois des dragons rares | 50, 100, puis 200 éclats |
-| Succès | Fusionner 1, 3, puis 10 fois des dragons épiques | 75, 150, puis 300 éclats |
+| Succès | Réussir 10, 30, puis 75 défis | 30, 60, puis 100 éclats |
+| Succès | Avoir 8, 12, 16, puis 20 dragons différents | 40, 60, 100, puis 200 éclats |
+| Succès | Fusionner 3, 4, puis 5 fois le même dragon | 50, 100, puis 200 éclats |
+| Succès | Fusionner 5, 10, puis 15 fois des dragons rares | 50, 100, puis 200 éclats |
+| Succès | Fusionner 1, 3, puis 6 fois des dragons épiques | 75, 150, puis 300 éclats |
 | Succès | Ouvrir 10, 25, puis 50 âmes | 50, 100, puis 200 éclats |
+| Succès | Ouvrir 5, 10, puis 15 âmes différentes | 40, 80, puis 150 éclats |
 
-Le document demandait 25 fusions de rares. C’est impossible : 4 dragons rares et 5 fusions chacun font 20 au plus. Les succès des tours arrivent avec elles, à l’étape 7.
+Les succès des tours arrivent avec elles, à l’étape 7.
 
 ## Après tes premiers essais
 
@@ -88,6 +96,18 @@ Retours du 27 décembre 2026, après la mise en ligne des quêtes.
 | **Maintenant** | **2,3** | **3,7** | **4,5** |
 
 Un dragon garde donc jusqu’à 31 doublons, fusionnés ou non, au lieu de 5. Les suivants deviennent des éclats.
+
+**Quêtes uniques : 30 de plus, validées le 28 décembre.** La liste ci-dessus les contient déjà.
+
+- Ce que tu as déjà fait compte et se paie à ta première visite. Une seule limite : le jeu garde tes 200 derniers combats, donc les événements et les défis plus anciens ne sont pas retrouvés.
+- Les derniers succès de fusion descendent de 20 à 15 pour les rares, et de 10 à 6 pour les épiques, car chaque fusion coûte plus cher. Leur gain reste le même.
+
+| Invocations | Après 7 jours | Après 30 jours | Après 90 jours |
+| --- | --- | --- | --- |
+| Avant | 17 | 69 | 194 |
+| **Avec les 30 quêtes** | **20** | **77** | **203** |
+
+La seconde ligne compte un joueur qui finit ses 3 quêtes du jour 7 jours sur 10, au lieu de 9,5 : elles demandent maintenant des cartes plus dures.
 
 ## Les écrans des quêtes
 
@@ -132,10 +152,10 @@ Rien n’attend après lui : je livre une version simple, qu’il remplace quand
 | Sujet | Choix | Pourquoi |
 | --- | --- | --- |
 | Compter les quêtes | Sur le serveur, en rejouant chaque victoire comme aujourd’hui | Personne ne peut tricher |
-| Quêtes uniques | Calculées à partir de ta sauvegarde actuelle | Ce que tu as déjà fait compte, sans nouveau compteur |
+| Quêtes uniques | Calculées à partir de ta sauvegarde, qui retient l’événement et le défi de chaque victoire | Ce que tu as déjà fait compte |
 | Paiement | Une ligne par quête payée, écrite en même temps que les éclats | Une coupure ne paie jamais deux fois, et ne perd rien |
 | Dragons du tutoriel | Tirés par le serveur et gardés avant l’animation | Fermer le jeu ne permet pas de retirer |
-| Sauvegardes | Deux tables en plus, sans toucher aux anciennes | Ta partie continue telle quelle |
+| Sauvegardes | Des tables et des colonnes en plus, sans rien effacer | Ta partie continue telle quelle |
 | Règles de combat | Inchangées | Aucun combat en cours n’est refusé à la mise en ligne |
 
 Le coût reste à 0 €, sans nouvelle dépendance.
@@ -157,7 +177,7 @@ Le coût reste à 0 €, sans nouvelle dépendance.
 
 | Risque | Réponse |
 | --- | --- |
-| Trop d’éclats d’un coup pour ceux qui jouent déjà | Au plus 21 invocations si tout est déjà accompli, une seule fois |
+| Trop d’éclats d’un coup pour ceux qui jouent déjà | Au plus 41 invocations si tout est déjà accompli, une seule fois |
 | Une quête du jour impossible pour un joueur | Le serveur vérifie avant de la tirer |
 | Le premier dragon met du temps à charger | Il se télécharge pendant l’animation d’invocation |
 | Un proche abandonne pendant le tutoriel | Il dure 5 minutes, se reprend et peut être passé |

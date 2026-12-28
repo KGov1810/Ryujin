@@ -8,6 +8,7 @@ import { expect, test } from './test.ts';
 const SMALL = { width: 320, height: 568 };
 const PHONES = [SMALL, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const MIN_TAP = 44;
+const LINES = 19;
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const quests: QuestLog = {
   daily: [
@@ -15,8 +16,8 @@ const quests: QuestLog = {
     { id: 'companion', dragon: 'tsukikage', goal: 1, difficulty: 15, progress: 1 },
     { id: 'bulwark', dragon: null, goal: 600, difficulty: 15, progress: 389 },
   ],
-  feats: { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] },
-  done: ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'],
+  feats: { lesson: 1, reach: 13, rank: 17, won: 61, hunts: 3, events: 11, challenges: 27, dragons: 9, stars: 3, rare: 6, epic: 0, souls: 14, kinds: 7, bosses: ['forest', 'marsh'], lands: { forest: 40, marsh: 14, reef: 4, volcano: 3 } },
+  done: ['reach-5', 'reach-10', 'won-10', 'won-25', 'won-50', 'land-forest', 'land-marsh', 'boss-forest', 'boss-marsh', 'events-5', 'rank-10', 'challenges-10', 'dragons-8', 'stars-3', 'rare-5', 'souls-10', 'kinds-5'],
   news: { count: 8, shards: 335 },
 };
 const player: Player = { name: 'Kévin', rank: 17, experience: 20, shards: 1240, dragons: team.map((id) => ({ id, rank: 17, experience: 0, fusions: 0, spares: 0 })), team: [...team], sealed: 0, events: [], quests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
@@ -49,7 +50,8 @@ const strip = (page: Page) => page.locator('#open-quests');
 const news = (page: Page) => page.locator('#quest-news');
 const line = (page: Page, title: string) => page.locator('.quest').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 const overflowOf = (page: Page, selector: string) => page.locator(selector).evaluate((panel) => panel.scrollWidth - panel.clientWidth);
-const cutLines = (page: Page) => page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
+
+const cutLines = (page: Page) => page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
 
 async function openEyesOf(page: Page, row: Locator): Promise<number> {
   const doll = await drawingOf(page, await row.evaluate((part) => getComputedStyle(part, '::before').backgroundImage));
@@ -105,7 +107,9 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et le Commodore.');
   await expect(page.locator('#quest-condition')).toHaveText('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
   await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
-  await expect(page.locator('.quest')).toHaveCount(11);
+  await expect(line(page, 'Gagner 5 cartes dans chaque biome')).toContainText('Il reste : sur le récif (4/5), au volcan (3/5) et dans l’orage (0/5).');
+  await expect(line(page, 'Avoir 12 dragons différents')).toContainText('9 sur 12');
+  await expect(page.locator('.quest')).toHaveCount(LINES);
 });
 
 test('a reward is drawn, and still reads as words', async ({ page }) => {
@@ -132,7 +136,7 @@ test('a player who finished everything sees every stamp', async ({ page }) => {
   await openAs(page, { ...player, quests: { ...quests, daily, done: [...questIds], news: quiet } });
   await strip(page).click();
   const counts = page.locator('.quest-count');
-  await expect(counts).toHaveText(Array.from({ length: 11 }, () => 'Terminé'));
+  await expect(counts).toHaveText(Array.from({ length: LINES }, () => 'Terminé'));
   const stamps = await counts.evaluateAll((parts) => parts.map((part) => getComputedStyle(part).backgroundImage));
   expect(new Set(stamps).size).toBe(1);
   expect(await drawingOf(page, stamps[0]!)).toContain('#c42a22');
@@ -201,7 +205,7 @@ test('a real victory moves the quests of a real game', async ({ page }) => {
   await expect(page.locator('#gains')).toHaveAttribute('data-state', 'ready');
   const { quests: log } = (await (await page.request.get('/api/me')).json()) as Player;
   expect(log.daily).toHaveLength(3);
-  expect(log.feats).toMatchObject({ reach: 1, rank: 1 });
+  expect(log.feats).toMatchObject({ reach: 1, rank: 1, won: 1, lands: { forest: 1 } });
   const finished = log.daily.filter(({ progress, goal }) => progress === goal).length;
   const isMoving = log.daily.some(({ progress, goal }) => progress > 0 && progress < goal);
   await expect(page.locator('#gains-quests li')).toHaveCount(finished + Number(finished === 3) + Number(isMoving));

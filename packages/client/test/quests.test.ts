@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { advances, dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
 import { noQuests } from './players.ts';
 
-const feats: Feats = { lesson: 1, reach: 13, rank: 17, rare: 6, epic: 0, souls: 14, bosses: ['forest', 'marsh'] };
+const feats: Feats = { ...noQuests.feats, reach: 13, rank: 17, rare: 6, souls: 14, bosses: ['forest', 'marsh'], lands: { forest: 9, marsh: 4 } };
 const done = ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'];
 const step = (id: string, progress: number, goal: number) => ({ id, progress, goal, shards: 0, souls: 0 });
 
@@ -46,7 +46,7 @@ describe('the difficulty of the day', () => {
 
 describe('the quests done once', () => {
   it('show the next step of each ladder', () => {
-    expect(describeLadder('reach', done, feats)).toEqual({ title: 'Gagner une carte de difficulté 20', detail: 'Palier 3 sur 5', progress: 13, goal: 20, gain: '+50 éclats' });
+    expect(describeLadder('reach', done, feats)).toEqual({ title: 'Gagner une carte de difficulté 20', detail: 'Palier 3 sur 6', progress: 13, goal: 20, gain: '+50 éclats' });
     expect(describeLadder('rank', done, feats)).toEqual({ title: 'Atteindre le niveau 20', detail: 'Palier 2 sur 6', progress: 17, goal: 20, gain: '+50 éclats, 1 âme' });
     expect(describeLadder('epic', done, feats)).toEqual({ title: 'Fusionner un dragon épique', detail: 'Palier 1 sur 3', progress: 0, goal: 1, gain: '+75 éclats' });
     expect(describeLadder('epic', ['epic-1'], { ...feats, epic: 1 }).title).toBe('Fusionner 3 fois des dragons épiques');
@@ -55,6 +55,16 @@ describe('the quests done once', () => {
   it('name the bosses still to beat', () => {
     expect(describeLadder('boss', done, feats)).toEqual({ title: 'Battre le boss de chaque biome', detail: 'Il reste : le Harponneur, le Forgeron et le Commodore.', progress: 2, goal: 5, gain: '+50 éclats chacun' });
     expect(describeLadder('boss', questIds, feats)).toMatchObject({ detail: '', progress: 5, goal: 5 });
+  });
+
+  it('count the cards left in each biome', () => {
+    expect(describeLadder('land', ['land-forest'], feats)).toEqual({ title: 'Gagner 5 cartes dans chaque biome', detail: 'Il reste : au marais (4/5), sur le récif (0/5), au volcan (0/5) et dans l’orage (0/5).', progress: 1, goal: 5, gain: '+30 éclats chacun' });
+  });
+
+  it('are still told by a phone newer than the server', () => {
+    const { lands, kinds, ...older } = feats;
+    expect(describeLadder('land', [], older as Feats)).toMatchObject({ progress: 0, goal: 5 });
+    expect(describeLadder('kinds', [], older as Feats)).toMatchObject({ progress: 0, goal: 5 });
   });
 
   it('stay finished once every step is paid', () => {
@@ -74,7 +84,7 @@ describe('a victory', () => {
   it('names every quest it can finish', () => {
     const names = [...dailyIds, ...questIds, 'full-day'].map(nameStep);
     expect(new Set(names).size).toBe(names.length);
-    expect(['explorer', 'reach-10', 'rank-20', 'boss-reef', 'rare-5', 'epic-1', 'souls-25', 'full-day'].map(nameStep)).toEqual(['Explorateur', 'Difficulté 10 gagnée', 'Niveau 20 atteint', 'Boss vaincu : le Harponneur', '5 fusions de dragons rares', 'Un dragon épique fusionné', '25 âmes ouvertes', 'Les 3 quêtes du jour']);
+    expect(['explorer', 'reach-10', 'rank-20', 'boss-reef', 'land-reef', 'hunts-15', 'stars-3', 'rare-20', 'epic-1', 'souls-25', 'full-day'].map(nameStep)).toEqual(['Explorateur', 'Difficulté 10 gagnée', 'Niveau 20 atteint', 'Boss vaincu : le Harponneur', '5 cartes gagnées sur le récif', '15 boss battus', 'Un dragon fusionné 3 fois', '15 fusions de dragons rares', 'Un dragon épique fusionné', '25 âmes ouvertes', 'Les 3 quêtes du jour']);
   });
 
   it('counts the other ones on one line', () => {

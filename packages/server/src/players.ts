@@ -31,6 +31,13 @@ interface EventRow extends Row {
   event: EventId;
 }
 
+interface VictoryRow extends Row {
+  q: number;
+  r: number;
+  event: EventId | null;
+  challenge: number | null;
+}
+
 interface FriendRow extends Row {
   name: string;
   rank: number;
@@ -51,7 +58,7 @@ export class Players {
 
   find(id: string): Player {
     const won = this.victoriesOf(id);
-    const quests = this.storage.transactionSync(() => this.questsOf(id, won));
+    const quests = this.storage.transactionSync(() => this.questsOf(id));
     const { name, rank, experience, shards, team, lesson, tips } = this.sql.exec<PlayerRow>('SELECT name, rank, experience, shards, team, lesson, tips FROM players WHERE id = ?', id).one();
     return {
       name,
@@ -107,13 +114,13 @@ export class Players {
   prepareQuests(player: string): void {
     if (this.lessonOf(player) !== null) return;
     this.quests.prepare(player, dayOf(Date.now()), () => {
-      const { rank, reach } = this.featsOf(player, this.victoriesOf(player));
+      const { rank, reach } = this.featsOf(player);
       return { rank, reach, owned: this.dragonsOf(player).map(({ id }) => id), events: this.eventsOf(player) };
     });
   }
 
   advanceQuests(player: string, battle: Battle, card: Card): QuestStep[] {
-    return [...this.quests.advance(player, battle, card), ...this.quests.settle(player, this.featsOf(player, this.victoriesOf(player)))];
+    return [...this.quests.advance(player, battle, card), ...this.quests.settle(player, this.featsOf(player))];
   }
 
   seeQuests(player: string): Player {
@@ -121,26 +128,35 @@ export class Players {
     return this.find(player);
   }
 
-  private questsOf(player: string, won: readonly [number, number][]): QuestLog {
-    const feats = this.featsOf(player, won);
+  private questsOf(player: string): QuestLog {
+    const feats = this.featsOf(player);
     this.prepareQuests(player);
     this.quests.settle(player, feats);
     return this.quests.describe(player, feats);
   }
 
-  private featsOf(player: string, won: readonly [number, number][]): Feats {
-    const cards = won.map(([q, r]) => describeCard({ q, r }));
-    const wandering = this.sql.exec<{ q: number; r: number }>("SELECT q, r FROM expeditions WHERE player = ? AND event = 'wanderer' AND outcome ->> 'won'", player).toArray().map((hex) => describeCard(hex));
+  private featsOf(player: string): Feats {
+    const cards = this.sql.exec<VictoryRow>('SELECT q, r, won_event AS event, won_challenge AS challenge FROM victories WHERE player = ?', player).toArray().map(({ q, r, event, challenge }) => ({ ...describeCard({ q, r }), event, challenge }));
+    const hunts = cards.filter(({ den, event }) => den || event === 'wanderer');
     const owned = this.dragonsOf(player);
     const fusionsOf = (rarity: 'rare' | 'epic'): number => owned.filter(({ id }) => dragons[id].rarity === rarity).reduce((sum, { fusions }) => sum + fusions, 0);
+    const { souls, kinds } = this.sql.exec<{ souls: number; kinds: number }>('SELECT count(soul) AS souls, count(DISTINCT soul) AS kinds FROM souls WHERE player = ?', player).one();
     return {
       lesson: Number(this.lessonOf(player) === null),
       reach: Math.max(0, ...cards.map(({ difficulty }) => difficulty)),
       rank: this.progressOf(player).rank,
+      won: cards.length,
+      hunts: hunts.length,
+      events: cards.filter(({ event }) => event).length,
+      challenges: cards.filter(({ challenge }) => challenge).length,
+      dragons: owned.length,
+      stars: Math.max(0, ...owned.map(({ fusions }) => fusions)),
       rare: fusionsOf('rare'),
       epic: fusionsOf('epic'),
-      souls: this.sql.exec<{ total: number }>('SELECT count(*) AS total FROM souls WHERE player = ? AND soul IS NOT NULL', player).one().total,
-      bosses: [...new Set([...cards.filter(({ den }) => den), ...wandering].map(({ biome }) => biome))],
+      souls,
+      kinds,
+      bosses: [...new Set(hunts.map(({ biome }) => biome))],
+      lands: Object.fromEntries(Object.entries(Object.groupBy(cards, ({ biome }) => biome)).map(([biome, here]) => [biome, here.length])),
     };
   }
 

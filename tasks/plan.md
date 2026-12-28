@@ -13,9 +13,9 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 
 ### Livraison 1 : les quêtes
 
-- **Règles :** `packages/sim/src/quests.ts`. `drawQuests` tire les 3 quêtes du jour, `progressIn` dit ce qu'une victoire apporte à chacune, et `quests` liste les 25 quêtes uniques avec leurs montants.
+- **Règles :** `packages/sim/src/quests.ts`. `drawQuests` tire les 3 quêtes du jour, `progressIn` dit ce qu'une victoire apporte à chacune, et `quests` liste les 56 quêtes uniques avec leurs montants.
 - **Objectifs plus courts avant le niveau 6 :** 300 ennemis et 15 pouvoirs. Une première carte compte environ 100 ennemis et 6 pouvoirs, contre 200 et 16 à la difficulté 6.
-- **Quêtes uniques :** aucun compteur en plus. `Players.featsOf` les calcule à partir des victoires, des dragons, des âmes et du niveau. Un boss errant battu se lit dans `expeditions`.
+- **Quêtes uniques :** `Players.featsOf` les calcule à partir des victoires, des dragons, des âmes et du niveau. Un boss errant battu se lit dans `victories.won_event`.
 - **Paiement :** `QuestBook.settle` écrit la ligne `done_quests` et verse les éclats dans la même transaction. Un test coupe l'écriture au milieu : rien n'est marqué fini sans être payé.
 - **Moment du paiement :** `Players.find` règle les quêtes finies à chaque réponse. Un niveau, une fusion ou une âme ouverte paie donc tout de suite, et une partie existante est payée à la première visite.
 - **Victoire renvoyée :** les quêtes avancées sont gardées avec le résultat du combat, donc la même réponse revient sans payer deux fois.
@@ -42,3 +42,9 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Prix d'une fusion :** `fusionPrice` dans `packages/sim/src/gacha.ts`, soit 2 puissance le nombre de fusions déjà faites. `fateOf` garde les doublons utiles aux fusions suivantes et recycle les autres. Aucune sauvegarde à convertir : une fusion faite reste faite.
 - **Force des dragons :** inchangée. Les parties simulées qui règlent la difficulté comptent 1 fusion au niveau 25 et 2 au niveau 50, ce que donne le nouveau prix.
 - **Difficulté minimale :** `lowestDifficulty` dans `packages/sim/src/quests.ts`, le plus petit entre le niveau moins 2 et la difficulté atteinte plus 1. Elle est écrite avec la quête dans `daily_quests.difficulty`. Les quêtes tirées avant la mise à jour gardent 1, donc rien ne change en cours de journée.
+
+### Retours du 28 décembre : 30 quêtes uniques de plus
+
+- **Compteurs :** les combats au-delà des 200 derniers sont effacés. Chaque victoire garde donc son événement et son défi dans `victories.won_event` et `victories.won_challenge`. `prepareSchema` remplit ces deux colonnes pour les victoires d'avant, à partir des combats encore présents.
+- **Objectifs baissés :** les succès des 15 fusions de rares et des 6 fusions d'épiques gardent leurs noms `rare-20` et `epic-10`. Un joueur déjà payé ne l'est donc pas une seconde fois.
+- **Retour à l'ancienne version :** les nouveaux noms de colonnes n'existent dans aucune ancienne requête, donc l'ancien serveur lit encore la sauvegarde.

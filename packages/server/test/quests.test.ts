@@ -1,4 +1,4 @@
-import { dailyIds, describeCard, dragonIds, questIds, quests, spiral, starterIds } from '@ryujin/sim';
+import { dailyIds, describeCard, dragonIds, questIds, quests, soulIds, spiral, starterIds } from '@ryujin/sim';
 import type { DailyId, DragonId, Hex } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import type { Opening, Player, QuestStep } from '../src/protocol.ts';
@@ -29,7 +29,7 @@ startServer();
 describe('the quests of the day', () => {
   it('wait for a new player, three and all different', async () => {
     const { quests: log } = (await joinFresh('Hana')).body;
-    expect(log).toEqual({ daily: expect.any(Array), feats: { lesson: 1, reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] }, done: ['lesson-1'], news: { count: 0, shards: 0 } });
+    expect(log).toEqual({ daily: expect.any(Array), feats: { lesson: 1, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], lands: {} }, done: ['lesson-1'], news: { count: 0, shards: 0 } });
     expect(new Set(log.daily.map(({ id }) => id)).size).toBe(3);
     for (const { id, progress, dragon } of log.daily) {
       expect(dailyIds).toContain(id);
@@ -171,8 +171,8 @@ describe('the quests done once', () => {
     await discover([den.hex, places.find((hex) => describeCard(hex).difficulty === 12)!]);
     await openLadders();
     const { body } = await me(cookie);
-    expect(new Set(body.quests.done)).toEqual(new Set(['lesson-1', 'reach-5', 'reach-10', `boss-${den.biome}`, 'rank-10', 'rank-20', 'rare-5', 'epic-1', 'souls-10']));
-    expect(body).toMatchObject({ shards: 25 + 40 + 50 + 50 + 50 + 50 + 75 + 50, sealed: 2, quests: { news: { count: 8, shards: 390 }, feats: { reach: 12, rank: 23, rare: 5, epic: 1, souls: 10, bosses: [den.biome] } } });
+    expect(new Set(body.quests.done)).toEqual(new Set(['lesson-1', 'reach-5', 'reach-10', `boss-${den.biome}`, 'rank-10', 'rank-20', 'stars-3', 'stars-4', 'stars-5', 'rare-5', 'epic-1', 'souls-10']));
+    expect(body).toMatchObject({ shards: 25 + 40 + 50 + 50 + 50 + 50 + 100 + 200 + 50 + 75 + 50, sealed: 2, quests: { news: { count: 11, shards: 740 }, feats: { reach: 12, rank: 23, won: 2, hunts: 1, dragons: 5, stars: 5, rare: 5, epic: 1, souls: 10, kinds: 2, bosses: [den.biome] } } });
     expect((await me(cookie)).body).toEqual(body);
     await restartRealm();
     expect((await me(cookie)).body).toEqual(body);
@@ -238,16 +238,46 @@ describe('the quests done once', () => {
     await query('DELETE FROM events');
     await strengthenAll();
     await win(cookie);
-    expect((await me(cookie)).body.quests.feats.bosses).toEqual([]);
+    expect((await me(cookie)).body.quests.feats).toMatchObject({ bosses: [], hunts: 0, events: 0 });
+  });
+
+  it('count the cards, the events and the challenges won, whatever happens to the battles', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    await query("INSERT INTO events (player, q, r, event) SELECT id, 1, 0, 'rain' FROM players");
+    const { challenge } = await win(cookie, FIRST, starterIds, 'rain');
+    const { challenge: next } = await win(cookie, SECOND);
+    const challenges = Number(challenge) + Number(next);
+    await query('DELETE FROM expeditions');
+    await restartRealm();
+    expect((await me(cookie)).body.quests.feats).toMatchObject({ won: 2, events: 1, challenges, hunts: 0, lands: { forest: 2 } });
+  });
+
+  it('find the events and the challenges of the victories won before they were counted', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    await query("INSERT INTO events (player, q, r, event) SELECT id, 1, 0, 'wanderer' FROM players");
+    await win(cookie, FIRST, starterIds, 'wanderer');
+    await win(cookie, SECOND);
+    await discover([THIRD]);
+    await query("UPDATE expeditions SET outcome = json_set(outcome, '$.challenge', json('true')) WHERE q = 0");
+    await query('UPDATE victories SET won_event = NULL, won_challenge = NULL');
+    await openLadders();
+    await restartRealm();
+    const { quests: log } = (await me(cookie)).body;
+    expect(log.feats).toMatchObject({ won: 3, events: 1, hunts: 1, bosses: ['forest'] });
+    expect(await query('SELECT q, r, won_event AS event, won_challenge AS challenge FROM victories WHERE q <> 1 ORDER BY q')).toEqual([{ ...THIRD, event: null, challenge: 0 }, { ...SECOND, event: null, challenge: 1 }]);
+    expect(log.done).toEqual(['lesson-1', 'boss-forest', 'rank-10', 'rank-20', 'rank-30']);
   });
 
   it('all have a place in the book of a player who did everything', async () => {
     const { cookie } = await join('Hana');
     await query('UPDATE players SET rank = 60, shards = 0');
     for (const dragon of dragonIds) await query('INSERT OR REPLACE INTO dragons (player, dragon, rank, fusions) SELECT id, ?, 60, 5 FROM players', dragon);
-    for (let i = 0; i < 50; i++) await query("INSERT INTO souls (player, soul, gained_at) SELECT id, 'mist', 1 FROM players");
+    for (let i = 0; i < 50; i++) await query('INSERT INTO souls (player, soul, gained_at) SELECT id, ?, 1 FROM players', soulIds[i % soulIds.length]!);
     await query('DELETE FROM victories; DELETE FROM done_quests');
-    await discover([...places, spiral(3 * 45 * 46 - 1)]);
+    await discover([...places, spiral(3 * 60 * 61 - 1)]);
+    await query("UPDATE victories SET won_event = 'rain', won_challenge = 1");
     const { body } = await me(cookie);
     expect([...body.quests.done].sort()).toEqual([...questIds].sort());
     expect(body.shards).toBe(quests.reduce((sum, { shards }) => sum + shards, 0));

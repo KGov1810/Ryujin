@@ -24,4 +24,4 @@
 
 - [x] Fusions : 1, 2, 4, 8, puis 16 doublons
 - [x] Quêtes du jour : difficulté minimale proche du niveau du joueur
-- [ ] Plus de quêtes de voyage et de succès, liste à valider
+- [x] 30 quêtes de voyage et de succès en plus

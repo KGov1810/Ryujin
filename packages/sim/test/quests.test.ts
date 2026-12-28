@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, spiral, starterIds } from '../src/index.ts';
-import type { Battle, Card, DailyId, DailyQuest, Feats } from '../src/index.ts';
+import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, soulIds, spiral, starterIds } from '../src/index.ts';
+import type { Battle, Card, DailyId, DailyQuest, Feats, Quest } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
 const DAYS = 20_000;
 const farAway = Array.from({ length: 3000 }, (_, place) => spiral(place)).find((hex) => describeCard(hex).difficulty === 28)!;
 const veteran = { rank: 30, reach: 40, owned: dragonIds, events: [{ hex: farAway }] };
-const nobody: Feats = { lesson: 0, reach: 0, rank: 1, rare: 0, epic: 0, souls: 0, bosses: [] };
+const nobody: Feats = { lesson: 0, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], lands: {} };
+const ladders = ['reach', 'won', 'hunts', 'events', 'rank', 'challenges', 'dragons', 'stars', 'rare', 'epic', 'souls', 'kinds'] as const;
+const goalsOf = (kind: Quest['kind']): number[] => quests.filter((quest) => quest.kind === kind).map(({ goal }) => goal);
 const card = describeCard(spiral(0));
 
 function drawMany(context: Parameters<typeof drawQuests>[0], days = DAYS): DailyQuest[][] {
@@ -109,24 +111,28 @@ describe('the quests done once', () => {
     for (const { id, goal, shards } of quests) expect(goal > 0 && shards > 0, id).toBe(true);
   });
 
-  it('pay 2 125 shards and 6 sealed souls in all', () => {
-    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(2125);
+  it('pay 4 180 shards and 6 sealed souls in all', () => {
+    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(4180);
     expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(6);
   });
 
   it('ask for more each time, and pay more or the same', () => {
-    for (const kind of ['reach', 'rank', 'rare', 'epic', 'souls'] as const) {
+    for (const kind of ladders) {
       const steps = quests.filter((quest) => quest.kind === kind);
       expect(steps.length).toBeGreaterThan(2);
       for (const [i, step] of steps.slice(1).entries()) expect(step.goal > steps[i]!.goal && step.shards >= steps[i]!.shards, step.id).toBe(true);
     }
   });
 
-  it('never ask for more fusions than the dragons allow', () => {
-    for (const rarity of ['rare', 'epic'] as const) {
-      const most = dragonIds.filter((id) => dragons[id].rarity === rarity).length * MAX_FUSIONS;
-      expect(Math.max(...quests.filter(({ kind }) => kind === rarity).map(({ goal }) => goal))).toBeLessThanOrEqual(most);
-    }
+  it('never ask for more than the game holds', () => {
+    const most = (rarity: 'rare' | 'epic'): number => dragonIds.filter((id) => dragons[id].rarity === rarity).length * MAX_FUSIONS;
+    for (const rarity of ['rare', 'epic'] as const) expect(Math.max(...goalsOf(rarity))).toBeLessThanOrEqual(most(rarity));
+    expect([goalsOf('dragons').at(-1), goalsOf('stars').at(-1), goalsOf('kinds').at(-1)]).toEqual([dragonIds.length, MAX_FUSIONS, soulIds.length]);
+  });
+
+  it('keep the name they were paid under when their goal goes down', () => {
+    const last = (kind: 'rare' | 'epic') => quests.filter((quest) => quest.kind === kind).map(({ id, goal }) => [id, goal]).at(-1);
+    expect([last('rare'), last('epic')]).toEqual([['rare-20', 15], ['epic-10', 6]]);
   });
 
   it('are done at their goal, not before', () => {
@@ -139,6 +145,14 @@ describe('the quests done once', () => {
     const bosses = quests.filter(({ kind }) => kind === 'boss');
     expect(bosses.map(({ biome }) => biome)).toEqual(['forest', 'marsh', 'reef', 'volcano', 'storm']);
     expect(bosses.filter((quest) => isDone(quest, { ...nobody, bosses: ['marsh'] })).map(({ id }) => id)).toEqual(['boss-marsh']);
+  });
+
+  it('ask for five cards in every biome', () => {
+    const lands = quests.filter(({ kind }) => kind === 'land');
+    expect(lands.map(({ biome, goal }) => [biome, goal])).toEqual([['forest', 5], ['marsh', 5], ['reef', 5], ['volcano', 5], ['storm', 5]]);
+    const feats = { ...nobody, lands: { marsh: 5, reef: 4 } };
+    expect(lands.map((quest) => reached(quest, feats))).toEqual([0, 5, 4, 0, 0]);
+    expect(lands.filter((quest) => isDone(quest, feats)).map(({ id }) => id)).toEqual(['land-marsh']);
   });
 
   it('leave a new player with everything to do', () => {

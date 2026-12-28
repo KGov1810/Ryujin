@@ -88,7 +88,7 @@ export class Battles {
       this.record(id, result);
       if (fresh) {
         this.players.prepareQuests(player);
-        this.sql.exec('INSERT INTO victories (player, q, r, won_at) VALUES (?, ?, ?, ?)', player, hex.q, hex.r, Date.now());
+        this.sql.exec('INSERT INTO victories (player, q, r, won_at, won_event, won_challenge) VALUES (?, ?, ?, ?, ?, ?)', player, hex.q, hex.r, Date.now(), expedition.event, Number(result.challenge));
         this.reward(player, expedition, result);
         if (result.soul) giveSealedSoul(this.sql, player);
         result.quests = this.players.advanceQuests(player, battle, describeCard(hex, expedition.event));

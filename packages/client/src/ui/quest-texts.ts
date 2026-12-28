@@ -1,8 +1,8 @@
 import { biomeRules, counts, dailyIds, dragons, INTACT_LIVES, quests, reached } from '@ryujin/sim';
-import type { Biome, Card, DailyId, DragonId, Feats, Quest } from '@ryujin/sim';
+import type { Biome, BiomeKind, Card, DailyId, DragonId, Feats, LadderKind, Quest } from '@ryujin/sim';
 import type { QuestLog, QuestStep } from '@ryujin/server/protocol';
 import { counted, listed } from './bestiary.ts';
-import { enemyTexts } from './cards.ts';
+import { biomeTexts, enemyTexts } from './cards.ts';
 import { describeShards, formatCount } from './summon-texts.ts';
 
 export const dailyTexts: Readonly<Record<DailyId, { name: string; task(goal: number, dragon: DragonId | null): string }>> = {
@@ -23,17 +23,29 @@ function bossOf(biome: Biome): string {
 
 export type QuestKind = Quest['kind'];
 
-const kindTexts: Readonly<Record<Exclude<QuestKind, 'boss'>, { task(goal: number): string; feat(goal: number): string }>> = {
+const kindTexts: Readonly<Record<LadderKind, { task(goal: number): string; feat(goal: number): string }>> = {
   lesson: { task: () => 'Finir le tutoriel', feat: () => 'Tutoriel fini' },
   reach: { task: (goal) => `Gagner une carte de difficulté ${goal}`, feat: (goal) => `Difficulté ${goal} gagnée` },
+  won: { task: (goal) => `Gagner ${goal} cartes`, feat: (goal) => `${goal} cartes gagnées` },
+  hunts: { task: (goal) => `Battre ${goal} boss`, feat: (goal) => `${goal} boss battus` },
+  events: { task: (goal) => `Gagner ${goal} cartes avec un événement`, feat: (goal) => `${goal} événements gagnés` },
+  challenges: { task: (goal) => `Réussir ${goal} défis`, feat: (goal) => `${goal} défis réussis` },
+  dragons: { task: (goal) => `Avoir ${goal} dragons différents`, feat: (goal) => `${goal} dragons différents` },
+  stars: { task: (goal) => `Fusionner ${goal} fois le même dragon`, feat: (goal) => `Un dragon fusionné ${goal} fois` },
+  kinds: { task: (goal) => `Ouvrir ${goal} âmes différentes`, feat: (goal) => `${goal} âmes différentes ouvertes` },
   rank: { task: (goal) => `Atteindre le niveau ${goal}`, feat: (goal) => `Niveau ${goal} atteint` },
   rare: { task: (goal) => `Fusionner ${goal} fois des dragons rares`, feat: (goal) => `${goal} fusions de dragons rares` },
   epic: { task: (goal) => (goal > 1 ? `Fusionner ${goal} fois des dragons épiques` : 'Fusionner un dragon épique'), feat: (goal) => (goal > 1 ? `${goal} fusions de dragons épiques` : 'Un dragon épique fusionné') },
   souls: { task: (goal) => `Ouvrir ${goal} âmes`, feat: (goal) => `${goal} âmes ouvertes` },
 };
 
-export const journeyKinds: readonly QuestKind[] = ['reach', 'boss', 'rank', 'lesson'];
-export const successKinds: readonly QuestKind[] = ['rare', 'epic', 'souls'];
+const biomeKindTexts: Readonly<Record<BiomeKind, { task(goal: number): string; left(biome: Biome, count: number, goal: number): string; feat(biome: Biome, goal: number): string }>> = {
+  boss: { task: () => 'Battre le boss de chaque biome', left: bossOf, feat: (biome) => `Boss vaincu : ${bossOf(biome)}` },
+  land: { task: (goal) => `Gagner ${goal} cartes dans chaque biome`, left: (biome, count, goal) => `${biomeTexts[biome].within} (${count}/${goal})`, feat: (biome, goal) => `${goal} cartes gagnées ${biomeTexts[biome].within}` },
+};
+
+export const journeyKinds: readonly QuestKind[] = ['reach', 'won', 'land', 'boss', 'hunts', 'events', 'rank', 'lesson'];
+export const successKinds: readonly QuestKind[] = ['challenges', 'dragons', 'stars', 'rare', 'epic', 'souls', 'kinds'];
 
 export interface QuestLine {
   title: string;
@@ -47,11 +59,11 @@ export const describeGain = ({ shards, souls }: Pick<QuestStep, 'shards' | 'soul
 
 export const describeCount = ({ progress, goal }: Pick<QuestLine, 'progress' | 'goal'>): string => (progress === goal ? 'Terminé' : `${formatCount(progress)} sur ${formatCount(goal)}`);
 
-function describeBosses(steps: readonly Quest[], isPaid: (quest: Quest) => boolean): QuestLine {
+function describeBiomes(kind: BiomeKind, steps: readonly Quest[], isPaid: (quest: Quest) => boolean, feats: Feats): QuestLine {
   const left = steps.filter((quest) => !isPaid(quest));
   return {
-    title: 'Battre le boss de chaque biome',
-    detail: left.length > 0 ? `Il reste : ${listed(left.map(({ biome }) => bossOf(biome!)))}.` : '',
+    title: biomeKindTexts[kind].task(steps[0]!.goal),
+    detail: left.length > 0 ? `Il reste : ${listed(left.map((quest) => biomeKindTexts[kind].left(quest.biome!, reached(quest, feats), quest.goal)))}.` : '',
     progress: steps.length - left.length,
     goal: steps.length,
     gain: `${describeGain(steps[0]!)} chacun`,
@@ -61,7 +73,7 @@ function describeBosses(steps: readonly Quest[], isPaid: (quest: Quest) => boole
 export function describeLadder(kind: QuestKind, done: readonly string[], feats: Feats): QuestLine {
   const isPaid = ({ id }: Quest): boolean => done.includes(id);
   const steps = quests.filter((quest) => quest.kind === kind);
-  if (kind === 'boss') return describeBosses(steps, isPaid);
+  if (kind === 'boss' || kind === 'land') return describeBiomes(kind, steps, isPaid, feats);
   const next = steps.find((quest) => !isPaid(quest)) ?? steps.at(-1)!;
   const paid = steps.filter(isPaid).length;
   return {
@@ -79,7 +91,7 @@ export function nameStep(id: string): string {
   if (isDaily(id)) return dailyTexts[id].name;
   const quest = quests.find((known) => known.id === id);
   if (!quest) return 'Les 3 quêtes du jour';
-  return quest.kind === 'boss' ? `Boss vaincu : ${bossOf(quest.biome)}` : kindTexts[quest.kind].feat(quest.goal);
+  return quest.kind === 'boss' || quest.kind === 'land' ? biomeKindTexts[quest.kind].feat(quest.biome, quest.goal) : kindTexts[quest.kind].feat(quest.goal);
 }
 
 export const describeMoves = (steps: readonly QuestStep[]): string => steps.map(({ id, progress, goal }) => `${nameStep(id)} ${formatCount(progress)}/${formatCount(goal)}`).join(' · ');

@@ -79,13 +79,22 @@ export interface Feats {
   lesson: number;
   reach: number;
   rank: number;
+  won: number;
+  hunts: number;
+  events: number;
+  challenges: number;
+  dragons: number;
+  stars: number;
   rare: number;
   epic: number;
   souls: number;
+  kinds: number;
   bosses: Biome[];
+  lands: Partial<Record<Biome, number>>;
 }
 
-export type LadderKind = Exclude<keyof Feats, 'bosses'>;
+export type LadderKind = Exclude<keyof Feats, 'bosses' | 'lands'>;
+export type BiomeKind = 'boss' | 'land';
 
 interface Prize {
   id: string;
@@ -94,26 +103,37 @@ interface Prize {
   souls: number;
 }
 
-export type Quest = Prize & ({ kind: LadderKind; biome: null } | { kind: 'boss'; biome: Biome });
+export type Quest = Prize & ({ kind: LadderKind; biome: null } | { kind: BiomeKind; biome: Biome });
 
-const BOSS_SHARDS = 50;
+const ladder = (kind: LadderKind, souls: number, ...steps: [goal: number, shards: number, id?: string][]): Quest[] => steps.map(([goal, shards, id = `${kind}-${goal}`]) => ({ id, kind, biome: null, goal, shards, souls }));
 
-const ladder = (kind: LadderKind, souls: number, ...steps: [goal: number, shards: number][]): Quest[] => steps.map(([goal, shards]) => ({ id: `${kind}-${goal}`, kind, biome: null, goal, shards, souls }));
+const everywhere = (kind: BiomeKind, goal: number, shards: number): Quest[] => (Object.keys(biomeRules) as Biome[]).map((biome) => ({ id: `${kind}-${biome}`, kind, biome, goal, shards, souls: 0 }));
 
 export const quests: readonly Quest[] = [
   ...ladder('lesson', 0, [1, 100]),
-  ...ladder('reach', 0, [5, 25], [10, 40], [20, 50], [30, 60], [45, 75]),
-  ...(Object.keys(biomeRules) as Biome[]).map((biome): Quest => ({ id: `boss-${biome}`, kind: 'boss', biome, goal: 1, shards: BOSS_SHARDS, souls: 0 })),
+  ...ladder('reach', 0, [5, 25], [10, 40], [20, 50], [30, 60], [45, 75], [60, 100]),
+  ...ladder('won', 0, [10, 20], [25, 30], [50, 40], [100, 50], [200, 75]),
+  ...everywhere('land', 5, 30),
+  ...everywhere('boss', 1, 50),
+  ...ladder('hunts', 0, [5, 50], [15, 75], [30, 100]),
+  ...ladder('events', 0, [5, 30], [20, 50], [50, 75]),
   ...ladder('rank', 1, [10, 50], [20, 50], [30, 50], [40, 50], [50, 50], [60, 50]),
-  ...ladder('rare', 0, [5, 50], [10, 100], [20, 200]),
-  ...ladder('epic', 0, [1, 75], [3, 150], [10, 300]),
+  ...ladder('challenges', 0, [10, 30], [30, 60], [75, 100]),
+  ...ladder('dragons', 0, [8, 40], [12, 60], [16, 100], [20, 200]),
+  ...ladder('stars', 0, [3, 50], [4, 100], [5, 200]),
+  ...ladder('rare', 0, [5, 50], [10, 100], [15, 200, 'rare-20']),
+  ...ladder('epic', 0, [1, 75], [3, 150], [6, 300, 'epic-10']),
   ...ladder('souls', 0, [10, 50], [25, 100], [50, 200]),
+  ...ladder('kinds', 0, [5, 40], [10, 80], [15, 150]),
 ];
 
 export const questIds: readonly string[] = quests.map(({ id }) => id);
 
-export function reached(quest: Quest, feats: Feats): number {
-  return Math.min(quest.goal, quest.kind === 'boss' ? Number(feats.bosses.includes(quest.biome)) : feats[quest.kind]);
+function countOf(quest: Quest, feats: Feats): number {
+  if (quest.kind === 'boss') return Number(feats.bosses.includes(quest.biome));
+  return (quest.kind === 'land' ? feats.lands?.[quest.biome] : feats[quest.kind]) ?? 0;
 }
+
+export const reached = (quest: Quest, feats: Feats): number => Math.min(quest.goal, countOf(quest, feats));
 
 export const isDone = (quest: Quest, feats: Feats): boolean => reached(quest, feats) === quest.goal;

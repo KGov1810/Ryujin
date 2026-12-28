@@ -135,10 +135,10 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 | Carte gagnée | 12 |
 | Tanière de boss gagnée | 60 |
 | Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
-| Quête unique | 25 à 300 selon la quête, 2 025 en tout |
+| Quête unique | 20 à 300 selon la quête, 4 180 en tout |
 | Étage de tour, première victoire | 60 |
 
-En jouant 6 cartes par jour, un joueur fait environ 70 invocations le premier mois. Le premier légendaire arrive vers le 20e jour (médiane sur 3 000 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
+En jouant 6 cartes par jour, un joueur fait environ 77 invocations le premier mois. Le premier légendaire arrive vers le 17e jour (médiane sur 1 500 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
 
 ### Tout est affiché
 
@@ -253,11 +253,12 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 
 | Famille | Exemples | Récompense |
 | --- | --- | --- |
-| Voyage | Gagner une carte de difficulté 5 à 45, battre le boss de chaque biome | 25 à 75 éclats |
+| Voyage | Gagner une carte de difficulté 5 à 60, gagner 10 à 200 cartes, battre le boss de chaque biome | 20 à 100 éclats |
 | Voyage | Atteindre le niveau 10, 20, 30… avec son personnage | 50 éclats et 1 âme scellée |
 | Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… Seules comptent les cartes à 2 niveaux du joueur ou plus dures | 20 éclats chacune, 20 de plus pour les 3 |
-| Succès | Fusionner 5, 10 puis 20 fois des dragons rares | 50, 100 puis 200 éclats |
-| Succès | Fusionner 1, 3 puis 10 fois des dragons épiques | 75, 150 puis 300 éclats |
+| Succès | Réussir des défis, réunir les 20 dragons et les 15 âmes, fusionner 5 fois le même dragon | 30 à 200 éclats |
+| Succès | Fusionner 5, 10 puis 15 fois des dragons rares | 50, 100 puis 200 éclats |
+| Succès | Fusionner 1, 3 puis 6 fois des dragons épiques | 75, 150 puis 300 éclats |
 | Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |
 | Succès | Réussir les étages 5, 10 puis 20 des tours | 100, 200 puis 400 éclats |
 
