@@ -168,7 +168,10 @@ export class HatchScene {
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
     this.pen = canvas.getContext('2d', { alpha: false })!;
-    new ResizeObserver(() => this.resize()).observe(canvas);
+    new ResizeObserver(() => {
+      this.resize();
+      if (this.frame > 0) this.draw(this.time);
+    }).observe(canvas);
   }
 
   async load(rarities: readonly Rarity[]): Promise<void> {
@@ -213,6 +216,10 @@ export class HatchScene {
     this.isStill = false;
   }
 
+  private get time(): number {
+    return (performance.now() - this.start) / this.pace;
+  }
+
   private get finish(): number {
     return waits[this.rarity] + flights[this.rarity] + STILL;
   }
@@ -230,7 +237,7 @@ export class HatchScene {
       const now = performance.now();
       this.watch(now - this.last);
       this.last = now;
-      this.draw((now - this.start) / this.pace);
+      this.draw(this.time);
     };
     step();
   }

@@ -407,7 +407,7 @@ test('the scene is asked for at the first opening only', async ({ page }) => {
     await isIn(page, 'reveal');
     await tapSky(page);
     await expect(ceremony(page)).toBeHidden();
-    expect(await page.locator('#hatching-scene').evaluate((scene: HTMLCanvasElement) => scene.width)).toBe(1);
+    await expect.poll(() => page.locator('#hatching-scene').evaluate((scene: HTMLCanvasElement) => scene.width)).toBe(1);
   }
   expect(asked).toHaveLength(15);
   expect(new Set(asked).size).toBe(15);
