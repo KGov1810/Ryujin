@@ -1,6 +1,6 @@
 # Les quêtes gravées dans le bois
 
-**État : spec approuvée le 28 décembre 2026. Rien n'est construit.** Image de référence : `docs/art/quests-wood.webp`.
+**État : construit le 28 décembre 2026. Reste un essai sur un vrai iPhone.** Image de référence : `docs/art/quests-wood.webp`.
 
 ## Pourquoi
 
@@ -101,3 +101,14 @@ Branche `feat/quests-wood`, partie du `main` du 28 décembre 2026. Aucune branch
 ## Laissé au constructeur
 
 La force du halo brûlé, la place exacte des dragons gravés, et la taille des symboles sur petit écran.
+
+## Résultat
+
+Mesuré le 28 décembre 2026, sur le dernier `main`.
+
+- Types corrects ; 3 752 tests unitaires et 312 tests de navigateur réussis. La suite complète a été lancée à la demande de SamsGhDev, et non les seules pages touchées.
+- Les cinq images pèsent 136 Ko ensemble.
+- Contraste de 294 textes sur les trois écrans aux trois tailles : 4,6 au moins.
+- Essayé dans WebKit au format iPhone : la planche défile avec la page, le raccord s'affiche et le bois monte sous l'encoche.
+- Trois défauts trouvés et corrigés avec un test : le texte gravé restait sombre sur fond sombre tant que le fondu n'était pas chargé (il voyage maintenant dans le style), la barre d'une quête finie glissait sous le tampon, et le panneau de l'accueil poussait le titre sur le dragon.
+- Pas encore vérifié : un vrai iPhone, surtout la fluidité du défilement.
