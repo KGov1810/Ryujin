@@ -15,7 +15,7 @@ function run(quality: Quality, frameAt: (quality: Quality) => number, seconds = 
 
 const looks = ({ ratio, isStill }: Quality) => ({ ratio, isStill });
 const heavyScenery = ({ isStill }: Quality): number => (isStill ? 1 / 60 : 1 / 30);
-const heavyPixels = ({ ratio }: Quality): number => (ratio > 1.4 ? 1 / 30 : 1 / 60);
+const heavyPixels = ({ ratio }: Quality): number => (ratio > 1.6 ? 1 / 30 : 1 / 60);
 
 describe('image quality', () => {
   it('stays sharp and alive on a smooth phone', () => {
@@ -46,7 +46,7 @@ describe('image quality', () => {
   it('lowers the resolution when that makes the game smoother', () => {
     const quality = new Quality(2);
     run(quality, heavyPixels, 14);
-    expect(quality.ratio).toBeLessThanOrEqual(1.4);
+    expect(quality.ratio).toBeLessThanOrEqual(1.6);
     expect(quality.framesPerSecond).toBe(60);
   });
 
@@ -76,10 +76,46 @@ describe('image quality', () => {
     expect(watch(60)).toBeLessThan(early);
   });
 
+  it('stays blurry for a while after many crowds, unless a new battle starts', () => {
+    const quality = new Quality(2);
+    for (let crowds = 0; crowds < 5; crowds++) {
+      run(quality, heavyPixels, 60);
+      run(quality, () => 1 / 60, 15);
+    }
+    run(quality, heavyPixels, 60);
+    run(quality, () => 1 / 60, 25);
+    expect(quality.ratio).toBeLessThan(2);
+    quality.renew();
+    expect(quality.ratio).toBe(2);
+    run(quality, () => 1 / 60, 25);
+    expect(quality.ratio).toBe(2);
+  });
+
+  it('gets sharp again as fast as at first once renewed', () => {
+    const [fresh, tired] = [new Quality(2), new Quality(2)];
+    run(tired, heavyPixels, 400);
+    tired.renew();
+    for (const quality of [fresh, tired]) {
+      run(quality, heavyPixels, 14);
+      expect(quality.ratio).toBe(1.5);
+      run(quality, () => 1 / 60, 30);
+      expect(quality.ratio).toBe(2);
+    }
+  });
+
+  it('keeps the scenery still and the battery saver known in the next battle', () => {
+    const [heavy, capped] = [new Quality(2), new Quality(2)];
+    run(heavy, heavyScenery);
+    run(capped, () => 1 / 60, SECONDS, CAPPED);
+    for (const quality of [heavy, capped]) quality.renew();
+    expect(looks(heavy)).toEqual({ ratio: 2, isStill: true });
+    expect([looks(capped), capped.isCapped]).toEqual([{ ratio: 2, isStill: false }, true]);
+  });
+
   it('never gets too blurry, even when that is not enough', () => {
     const quality = new Quality(2);
     run(quality, ({ ratio }) => 0.02 * ratio + 0.01);
-    expect(quality.ratio).toBe(1.3);
+    expect(quality.ratio).toBe(1.5);
   });
 
   it('helps a very slow phone within ten seconds', () => {
@@ -139,7 +175,7 @@ describe('image quality', () => {
 
   it('gets sharp again under the battery saver once the crowd is gone', () => {
     const quality = new Quality(2);
-    run(quality, ({ ratio }) => (ratio > 1.4 ? 1 / 18 : CAPPED), 14, CAPPED);
+    run(quality, ({ ratio }) => (ratio > 1.6 ? 1 / 18 : CAPPED), 14, CAPPED);
     expect(quality.ratio).toBeLessThan(2);
     run(quality, () => CAPPED, 60, CAPPED);
     expect(quality.ratio).toBe(2);
@@ -147,8 +183,8 @@ describe('image quality', () => {
 
   it('gets sharp again when the battery saver starts on an already blurry picture', () => {
     const quality = new Quality(2);
-    run(quality, ({ ratio }) => (ratio > 1.4 ? 1 / 30 : 1 / 60), 14);
-    expect(quality.ratio).toBe(1.3);
+    run(quality, ({ ratio }) => (ratio > 1.6 ? 1 / 30 : 1 / 60), 14);
+    expect(quality.ratio).toBe(1.5);
     run(quality, () => 1 / 60, 60, CAPPED);
     expect(quality.ratio).toBe(2);
   });
@@ -157,7 +193,7 @@ describe('image quality', () => {
     const quality = new Quality(2);
     let held = 0;
     run(quality, ({ ratio }) => 0.02 * ratio + 0.01, 120, 1 / 60, () => (held += 1));
-    expect(quality.ratio).toBe(1.3);
+    expect(quality.ratio).toBe(1.5);
     expect(held).toBe(3);
   });
 
@@ -176,15 +212,15 @@ describe('image quality', () => {
   it('stays at the lightest look while a growing crowd slows it down', () => {
     const quality = new Quality(2);
     run(quality, heavyPixels, 14);
-    expect(quality.ratio).toBe(1.3);
+    expect(quality.ratio).toBe(1.5);
     run(quality, () => 0.036, 120);
-    expect(quality.ratio).toBe(1.3);
+    expect(quality.ratio).toBe(1.5);
   });
 
   it('checks the screen again after a calm moment', () => {
     const quality = new Quality(2);
     run(quality, ({ ratio }) => 0.02 * ratio + 0.01);
-    expect(quality.ratio).toBe(1.3);
+    expect(quality.ratio).toBe(1.5);
     run(quality, () => 1 / 60, 4);
     run(quality, () => 1 / 60, 60, CAPPED);
     expect(quality.ratio).toBe(2);

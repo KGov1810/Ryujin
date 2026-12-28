@@ -71,6 +71,7 @@ export class Stage {
 
   settle(): void {
     this.dimmer.clear();
+    this.quality.renew();
   }
 
   refreshShadows(): void {

@@ -9,10 +9,11 @@ const ROOM = 20;
 const rings: readonly Ring[] = [[0, 0.85], [0.75, 0.8], [1.15, 0.4], [1.6, 0]];
 const pale = new THREE.Color('#dfdafb');
 const dark = new THREE.Color('#08070a');
+const moonlit = new THREE.Color('#8288b8');
 
 export const glows: Partial<Record<Level['biome'], Partial<Record<DragonId, THREE.Color>>>> = {
   volcano: { shikkoku: pale, kurayami: pale, kurogane: pale, dokunuma: pale, kazan: pale, ishigaki: dark },
-  storm: { shikkoku: pale, kurayami: pale, kurogane: pale, kazan: pale },
+  storm: { shikkoku: moonlit, kurayami: moonlit, kurogane: moonlit, kazan: moonlit },
 };
 
 export class Glows {

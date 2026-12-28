@@ -29,6 +29,7 @@
 #quest-pips i { width: 23px; height: 25px; background: url('../icons/lantern-out.svg') center / contain no-repeat; }
 #quest-pips .is-done { background-image: url('../icons/lantern.svg'); }
 
+body:has(#quests:not([hidden])) { background: #9c7248; }
 #quests { --part: min(100%, 320px); padding-top: calc(var(--safe-top) + 11px); }
 #quests, #edge:not([hidden]) ~ #quests { background: var(--board); background-attachment: scroll, scroll, local; color: var(--burn); }
 #quests::before, #quests::after { content: ''; background: var(--etched-dragon) center / contain no-repeat; pointer-events: none; }

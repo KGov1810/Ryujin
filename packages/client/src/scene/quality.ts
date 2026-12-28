@@ -3,9 +3,10 @@ const HIDDEN_TAB = 0.25;
 const SMOOTHING_SECONDS = 0.6;
 const SETTLING_SECONDS = 2;
 const STEP = 0.35;
-const BLURRY = 1.3;
+const BLURRY = 1.5;
 const EASE = 0.85;
 const MARGIN = 1.25;
+const SHARPEST_STILL = 1;
 const PROBES = 3;
 const PATIENCE = { first: 8, last: 120 };
 
@@ -95,6 +96,16 @@ export class Quality {
     this.lighten();
   }
 
+  renew(): void {
+    this.trial = undefined;
+    this.probes = undefined;
+    this.suspected = false;
+    this.isAtBest = false;
+    this.sharpened = false;
+    this.patience = PATIENCE.first;
+    this.change(Math.min(this.level, SHARPEST_STILL));
+  }
+
   private probe(probes: number[], elapsed: number): void {
     probes.push(elapsed);
     if (probes.length < PROBES) return;
@@ -115,7 +126,7 @@ export class Quality {
 
   private sharpen(elapsed: number): void {
     this.eased = this.averageFrame <= this.tolerated * EASE ? this.eased + elapsed : 0;
-    if (this.level <= 1 || this.eased < this.patience) return;
+    if (this.level <= SHARPEST_STILL || this.eased < this.patience) return;
     this.sharpened = true;
     this.change(this.level - 1);
   }

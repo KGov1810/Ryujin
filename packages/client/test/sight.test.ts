@@ -106,8 +106,15 @@ describe('the light around the dark dragons', () => {
     expect(shownOn(id).layer.object.count).toBe(0);
   });
 
-  it.each(['volcano', 'storm'] as const)('stands out on the ground of the %s under Shikkoku', (biome) => {
-    for (const ground of biomes[biome].ground) expect(best(middleOf(biome, 'shikkoku'), lit(biome, new THREE.Color(ground)))).toBeGreaterThanOrEqual(VISIBLE);
+  const strengthOf = (biome: 'volcano' | 'storm'): number[] => biomes[biome].ground.map((ground) => best(middleOf(biome, 'shikkoku'), lit(biome, new THREE.Color(ground))));
+
+  it('stands out on the ash under Shikkoku', () => {
+    expect(Math.min(...strengthOf('volcano'))).toBeGreaterThanOrEqual(VISIBLE);
+  });
+
+  it('stays softer in the storm, where it was too bright', () => {
+    expect(Math.min(...strengthOf('storm'))).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...strengthOf('storm'))).toBeLessThan(3.5);
   });
 
   it('stands out on the road under Ishigaki', () => {
