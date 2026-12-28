@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { pieces, shell } from '../src/ui/hatch-pieces';
+import { pieces, shell } from '../src/ui/hatch-pieces.ts';
 
 const picture = (name: string) => new URL(`../public/souls/hatch/${name}.webp`, import.meta.url);
 
