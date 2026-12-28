@@ -1,0 +1,117 @@
+# L'éclosion d'une âme
+
+**État : à valider.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
+
+## Pourquoi
+
+Aujourd'hui l'œuf garde les deux mêmes fissures pendant 4 à 9 secondes, puis disparaît en moins d'une seconde derrière un éclair, en deux moitiés. Il n'y a pas de décor. Le moment le plus attendu du jeu est aussi le plus simple.
+
+**But :** que l'attente monte à chaque coup, et que l'ouverture d'une légendaire donne envie d'être montrée à un ami.
+
+## Ce que voit le joueur
+
+1. **Le repos.** L'œuf est posé sur un autel en cèdre, dans une fleur de lotus rouge, devant une fenêtre ronde sur la nuit. Deux lanternes éclairent, l'encens fume.
+2. **Les coups.** À chaque couleur atteinte, l'œuf bascule et de nouvelles fissures s'ouvrent. La lumière prend la couleur de la rareté, sur l'œuf et dans la pièce.
+3. **Le sceau.** Une seconde avant l'ouverture, le sceau 封 casse et tombe. L'œuf gonfle, puis tout s'éteint presque pendant un instant.
+4. **L'éclatement.** La coquille part en vrais morceaux qui tournent. Quelques-uns passent tout près de l'écran.
+5. **Le dragon.** Un dragon de lumière sort en spirale et s'enroule. Il devient le médaillon de l'âme, le même qu'aujourd'hui.
+6. **Les mots.** La rareté, le nom et l'effet apparaissent sous le médaillon.
+
+### La profondeur
+
+La pièce, l'autel, l'œuf, les pétales de devant et l'encens sont cinq plans séparés. Le point de vue glisse doucement autour de l'œuf et s'en rapproche avant l'ouverture. L'œuf reste au centre.
+
+### La matière
+
+Tout est mat et peint, comme le reste du jeu. Rien ne brille comme du vernis.
+
+- **Bois :** la planche de cèdre des menus (`cedar.webp`) est posée sur l'autel, le sol et les murs. Les arêtes et les motifs sont brûlés.
+- **Œuf :** celui des menus en relief, avec ses écailles bleues au contour sombre, sa bande dorée et son sceau rouge.
+- **Or et laque :** couleur peinte, sans reflet.
+- Seuls les fissures, le dragon et les lanternes éclairent.
+
+### Ce que change la rareté
+
+| Âme | Avant l'ouverture | Vol du dragon | En plus |
+|---|---|---|---|
+| Commune | 4 s | 1,35 s | |
+| Peu commune | 5 s | 1,35 s | |
+| Rare | 6 s | 1,6 s | Un tour de plus |
+| Épique | 7,5 s | 1,9 s | Dragon plus grand, les lanternes baissent |
+| Légendaire | 9 s | 2,25 s | Colonne de lumière, le dragon passe tout près, pluie d'écailles d'or |
+
+Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et épique ne sont pas sur les images** : elles seront montrées avant la fusion.
+
+### Passer
+
+- **Pendant l'attente :** « Passer » mène tout de suite au médaillon et aux mots.
+- **Pendant le vol du dragon :** un toucher mène au médaillon. Il ne ferme pas l'âme : personne ne doit manquer ce qu'il a gagné.
+- **Ensuite :** « Continuer », comme aujourd'hui.
+- **Plusieurs œufs :** à partir du deuxième, tout va 2,5 fois plus vite, vol compris. « Tout passer » ne change pas.
+
+## Ce qui ne change pas
+
+- Les chances, les âmes, l'enregistrement de l'ouverture et les textes.
+- Les médaillons, les symboles des âmes et le tableau final de plusieurs âmes.
+- L'œuf des menus (`sealed.webp`).
+- Aucun son ajouté.
+
+**Ce serait raté si** l'animation saccadait sur un iPhone, si l'ouverture de dix œufs devenait pénible, ou si l'on devinait la rareté avant le bon coup.
+
+## Les approches
+
+### La technique
+
+| Approche | Pour | Contre |
+|---|---|---|
+| **A. Des morceaux peints, animés dans la page (choisie)** | La plus belle matière, léger, marche sans 3D | Le point de vue bouge peu |
+| B. De la vraie 3D | La caméra tourne autour de l'œuf | Environ 2 Mo sur l'essai, matière plus simple, version de secours à faire |
+| C. Un film | Le plus proche d'un dessin animé | Lourd, et un film par rareté |
+
+### L'affichage
+
+| Approche | Pour | Contre |
+|---|---|---|
+| **Une seule zone de dessin (`canvas`) (choisie)** | L'image ne dépend que du temps : facile à tester, à passer et à accélérer | Le téléphone redessine tout à chaque image |
+| Des images animées par la page | Moins de travail pour le téléphone | Ne sait pas courber le dragon ; deux horloges à garder ensemble |
+
+La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc mesurée en premier (voir « Vérification »).
+
+## Comment
+
+- **`ui/hatch-shots.ts` (nouveau) :** le déroulé. Une fonction reçoit le temps, la rareté et la vitesse, et rend l'état de la scène. Aucun dessin, comme `summon-shots.ts`.
+- **`ui/hatch-scene.ts` (nouveau) :** le dessin de cet état.
+- **`ui/soul-ceremony.ts` et `.css` (fichiers de Kévin) :** les anciennes moitiés, lueurs et l'éclair laissent la place à la scène. Le toucher pendant le vol est ajouté. Le reste ne bouge pas : la fenêtre, les boutons, les mots, le tableau.
+- **`public/souls/hatch/` :** les nouvelles images. `egg-lid`, `egg-shell` et les cinq `light-*` ne servent plus et sont supprimées. Les `open-*` restent.
+- **`docs/art/soul-hatching/` :** les scripts Blender, pour pouvoir tout refaire.
+
+`index.html`, `main.ts`, la 3D et les règles du jeu ne sont pas touchés.
+
+### Contraintes
+
+- **Poids :** 620 Ko au plus pour toutes les nouvelles images (608 Ko sur l'essai). Elles sont demandées à la première ouverture, pas au lancement du jeu.
+- **Fluidité :** au moins 50 images par seconde sur un vrai iPhone. Si le téléphone n'y arrive pas, la scène passe seule à une définition plus basse.
+- **Flous préparés d'avance :** Safari ignore les flous dessinés à la volée. Les halos sont donc des images.
+- **Image en retard :** au bout de 2 s, l'ouverture commence quand même. Une image qui manque laisse son plan vide et ne bloque ni le médaillon ni les mots.
+- **Animations réduites :** la pièce sans mouvement, le médaillon et les mots tout de suite.
+- **Éclair :** un seul par œuf. Sa lumière est colorée et part de l'œuf, l'écran entier ne passe pas au blanc.
+- **Lecteurs d'écran :** la scène est ignorée. Les mots sont annoncés dès l'ouverture, sans attendre la fin du vol.
+- **Tailles :** 320 × 568, 393 × 852 et 852 × 393. Les mots restent lisibles : contraste d'au moins 4,5 pour 1.
+- **En largeur :** la pièce se fond dans le noir sur les côtés, le médaillon à gauche et les mots à droite, comme aujourd'hui. **Pas sur les images.**
+- **Arrêt :** plus rien n'est dessiné une fois la fenêtre fermée ou le jeu en arrière-plan.
+
+## Vérification
+
+- **En premier, avant le reste :** une scène d'essai mesurée sur un vrai iPhone. Si elle ne tient pas 50 images par seconde, même en définition réduite, on s'arrête et on en reparle.
+- **Tests du déroulé :** l'ordre des couleurs, les fissures qui ne reculent jamais, les durées par rareté, la vitesse des œufs suivants, et une couleur qui n'apparaît jamais avant son coup.
+- **Tests de navigateur :** `hoard` (adapté à la nouvelle scène), `gacha` et `buttons`. Nouveaux cas : un toucher pendant le vol, une image manquante, les animations réduites, le poids des images. La pull request dira que la suite complète n'a pas été lancée.
+- **Captures :** les cinq raretés, aux trois tailles, dans Chromium et WebKit.
+- **À la main :** dix œufs d'affilée sur un iPhone.
+
+## Livraison
+
+Branche `feat/egg-hatch`, partie du `main` du 28 décembre 2026. `soul-ceremony.ts`, son style et `hoard.spec.ts` sont à Kévin : il est prévenu avant le début, et la pull request signale ces lignes.
+
+## Laissé au constructeur
+
+Le découpage exact des morceaux, le nombre d'étincelles, et le réglage fin des courbes entre deux étapes.
