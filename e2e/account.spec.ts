@@ -129,7 +129,7 @@ test('a wrong invitation is explained and an erased game is gone', async ({ page
   await expect(page.locator('#recover-error')).toContainText('ne correspond à aucune partie');
 });
 
-test('a player changes name from the account page, and the friends see it', async ({ page, browser, baseURL }, { retry }) => {
+test('a player changes name from the account page, and the friends see it', async ({ page, playwright, baseURL }, { retry }) => {
   const [first, second] = [`Avant ${retry}`, `Après ${retry}`];
   await createGame(page, first);
   await page.getByRole('button', { name: 'Mon compte' }).click();
@@ -144,9 +144,8 @@ test('a player changes name from the account page, and the friends see it', asyn
     }
   }
 
-  const friend = await browser.newContext({ baseURL: baseURL! });
-  const other = await friend.newPage();
-  await createGame(other, `Amie ${retry}`);
+  const friend = await playwright.request.newContext({ baseURL: baseURL!, extraHTTPHeaders: { origin: baseURL! } });
+  expect((await friend.post('/api/join', { data: { id: crypto.randomUUID(), invite: INVITATION, name: `Amie ${retry}` } })).status()).toBe(201);
   await field.fill(`amie ${retry}`);
   await submit.click();
   await expect(page.locator('#rename-error')).toHaveText('Ce pseudo est déjà pris.');
@@ -160,10 +159,10 @@ test('a player changes name from the account page, and the friends see it', asyn
   await expect(page.locator('#player-name')).toHaveText(second);
   await page.reload();
   await expect(page.locator('#player-name')).toHaveText(second);
-  const friends = (await (await other.request.get('/api/friends')).json()) as { name: string }[];
+  const friends = (await (await friend.get('/api/friends')).json()) as { name: string }[];
   expect(friends.map(({ name }) => name)).toContain(second);
   expect(friends.map(({ name }) => name)).not.toContain(first);
-  await leaveGame(other);
-  await friend.close();
+  expect((await friend.delete('/api/me')).status()).toBe(204);
+  await friend.dispose();
   await leaveGame(page);
 });

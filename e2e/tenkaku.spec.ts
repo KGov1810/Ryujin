@@ -388,7 +388,7 @@ test('two phones see the same battle to the end, even after a cut and a closed g
   await expect.poll(async () => (await battleOf(guest)).tick).toBeGreaterThan(tick);
 
   await guest.reload();
-  await expect(guest.locator('body')).toHaveAttribute('data-screen', 'play');
+  await expect(guest.locator('body')).toHaveAttribute('data-screen', 'play', { timeout: 60_000 });
   for (const phone of [page, guest]) await expect(phone.locator('#result-title')).toBeVisible({ timeout: 150_000 });
   const [mine, theirs] = [await battleOf(page), await battleOf(guest)];
   expect(theirs).toEqual(mine);

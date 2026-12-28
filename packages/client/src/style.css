@@ -1092,6 +1092,7 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 }
 
 @media (max-height: 620px) {
+  #account h2 { font-size: 60px; line-height: 1; }
   #details { padding: 10px 12px 12px; }
   #details h2 { font-size: 22px; }
   #details p { margin-top: 2px; font-size: 15px; line-height: 1.2; }
