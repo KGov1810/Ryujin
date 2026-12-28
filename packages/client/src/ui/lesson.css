@@ -9,6 +9,7 @@
 #summon.is-lesson .ledgers { flex: 1 0 calc(var(--safe-bottom) + 16px); }
 
 #lesson-dragons { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-end; justify-content: center; height: var(--gateway); pointer-events: none; }
+#lesson-dragons:empty { background: url('../icons/ryujin.webp') center bottom / auto 64% no-repeat; filter: drop-shadow(0 10px 12px rgb(6 8 18 / 0.6)); animation: lesson-join 420ms var(--press) backwards; }
 #summon:not(.is-lesson) #lesson-dragons { display: none; }
 #lesson-dragons img { flex: 0 1 auto; min-width: 0; height: 88%; object-fit: contain; animation: lesson-join 420ms var(--press) backwards; }
 #lesson-dragons img:nth-child(n + 2):nth-last-child(n + 2) { z-index: 1; height: 82%; }
