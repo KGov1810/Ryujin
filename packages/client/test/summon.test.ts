@@ -6,10 +6,10 @@ import { climbs, describeFate, describeHaul, describePurse, describeTotal, forma
 const plain = (text: string): string => text.replace(/\s/g, ' ');
 const draw = (part: Partial<Draw> = {}): Draw => ({ dragon: 'okibi', fate: 'new', shards: 0, at: 0, ...part });
 
-it('lasts from three seconds for a common to seven for a legendary, longer with each rarity', () => {
+it('lasts from five seconds for a common to eleven for a legendary, longer with each rarity', () => {
   const ends = rarities.map((rarity) => climbs[rarity].end);
-  expect(ends[0]).toBe(3000);
-  expect(ends.at(-1)).toBe(7000);
+  expect(ends[0]).toBe(5350);
+  expect(ends.at(-1)).toBe(11_250);
   for (const key of ['light', 'burst', 'end'] as const) {
     const moments = rarities.map((rarity) => climbs[rarity][key]);
     expect(moments).toEqual([...moments].sort((a, b) => a - b));

@@ -14,11 +14,11 @@ export interface Day {
 }
 
 export const climbs: Readonly<Record<Rarity, Climb>> = {
-  common: { light: 800, burst: 1900, end: 3000 },
-  uncommon: { light: 1600, burst: 2750, end: 4000 },
-  rare: { light: 2450, burst: 3650, end: 5000 },
-  epic: { light: 3350, burst: 4550, end: 6000 },
-  legendary: { light: 4250, burst: 5400, end: 7000 },
+  common: { light: 2000, burst: 4000, end: 5350 },
+  uncommon: { light: 3000, burst: 5000, end: 6350 },
+  rare: { light: 4000, burst: 6000, end: 7600 },
+  epic: { light: 5500, burst: 7500, end: 9400 },
+  legendary: { light: 7000, burst: 9000, end: 11_250 },
 };
 
 const plural = (count: number, one: string, many: string): string => `${formatCount(count)} ${count > 1 ? many : one}`;

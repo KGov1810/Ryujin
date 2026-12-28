@@ -8,7 +8,7 @@ import { expect, SHARP, test } from './test.ts';
 
 const FILES = '**/summon/*.{glb,webp}';
 const ROOF_IN_OPENINGS = 1.71;
-const PICTURES = 4;
+const PICTURES = 7;
 const iphone = { width: 390, height: 844 };
 const small = { width: 320, height: 568 };
 const lying = { width: 852, height: 393 };
@@ -88,6 +88,15 @@ async function summon(page: Page, dragon: DragonId): Promise<void> {
   await expect(ceremony(page)).toBeHidden();
 }
 
+const recordPhases = (page: Page) => page.evaluate(() => {
+  const dialog = document.querySelector<HTMLElement>('#ceremony')!;
+  const phases: string[] = ((window as unknown as { phases: string[] }).phases = []);
+  new MutationObserver(() => phases.push(dialog.dataset['phase']!)).observe(dialog, { attributeFilter: ['data-phase'] });
+});
+const phasesOf = (page: Page) => page.evaluate(() => (window as unknown as { phases: string[] }).phases);
+
+const comingOf = (page: Page) => ceremony(page).evaluate((dialog) => Number.parseInt(dialog.style.getPropertyValue('--come')));
+
 const lookAtGate = (page: Page) => page.evaluate(async () => {
   for (let frame = 0; frame < 2; frame++) await new Promise(requestAnimationFrame);
   const { camera } = window.ryujin!.scenery['shrine']!;
@@ -140,7 +149,9 @@ test('without its files the drawn gate stays, the summon goes on, and the next o
   await page.route(FILES, (route) => route.abort());
   await open(page);
   await expect(page.locator('.gateway .gate')).toBeVisible();
+  await recordPhases(page);
   await summon(page, 'okibi');
+  expect(await phasesOf(page)).toEqual(['climb', 'reveal']);
   await goHome(page);
 
   await page.unroute(FILES);
@@ -171,6 +182,89 @@ test('a sanctuary that arrives during the animation waits for its end', async ({
   await next(page, 'Continuer');
   await expect(body(page)).toHaveClass(/has-sanctuary/);
 });
+
+test('the dragon flies out of the open gate, and its words are told at once', async ({ page }) => {
+  await visit(page, [drawOf('okibi')]);
+  await openSanctuary(page);
+  await recordPhases(page);
+  await page.locator('#summon-one').click();
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'flight');
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.okibi.name);
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'reveal');
+  await expect(page.locator('#stage .dragon')).toHaveCSS('opacity', '1');
+  expect(await phasesOf(page)).toEqual(['climb', 'flight', 'reveal']);
+});
+
+test('a tap during the flight shows the dragon without closing the summon', async ({ page }) => {
+  await visit(page, [drawOf('kurayami')]);
+  await openSanctuary(page);
+  await page.locator('#summon-one').click();
+  const tapped = await page.evaluate(() => new Promise((resolve) => {
+    const dialog = document.querySelector<HTMLDialogElement>('#ceremony')!;
+    new MutationObserver((_, watch) => {
+      if (dialog.dataset['phase'] !== 'flight') return;
+      watch.disconnect();
+      document.querySelector<HTMLElement>('#stage')!.click();
+      const after = dialog.dataset['phase'];
+      document.querySelector<HTMLElement>('#stage')!.click();
+      resolve({ after, isOpen: dialog.open });
+    }).observe(dialog, { attributeFilter: ['data-phase'] });
+  }));
+  expect(tapped).toEqual({ after: 'reveal', isOpen: true });
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.kurayami.name);
+});
+
+test('a dragon that comes out while the game is hidden is there on the return', async ({ page }) => {
+  await visit(page, [drawOf('okibi')]);
+  await openSanctuary(page);
+  await recordPhases(page);
+  await page.locator('#summon-one').click();
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
+  await page.evaluate(() => Object.defineProperty(document, 'hidden', { value: true }));
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'reveal');
+  expect(await phasesOf(page)).toEqual(['climb', 'reveal']);
+  expect(await comingOf(page)).toBe(0);
+});
+
+test('a flight that starts late does not delay the portrait', async ({ page }) => {
+  await visit(page, [drawOf('okibi')]);
+  await openSanctuary(page);
+  await page.evaluate(() => {
+    const dialog = document.querySelector<HTMLElement>('#ceremony')!;
+    new MutationObserver((_, watch) => {
+      watch.disconnect();
+      window.setTimeout(() => {
+        const until = performance.now() + 1000;
+        while (performance.now() < until);
+      }, 3800);
+    }).observe(dialog, { attributeFilter: ['data-phase'] });
+  });
+  await page.locator('#summon-one').click();
+  await expect(page.locator('#ceremony-name')).toHaveText(dragons.okibi.name);
+  expect(await comingOf(page)).toBeLessThan(400);
+});
+
+for (const size of [iphone, lying]) {
+  test(`the gate stays in place from the knocks to the portrait at ${size.width}×${size.height}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await visit(page, [drawOf('kurayami')]);
+    await openSanctuary(page);
+    await page.locator('#summon-one').click();
+    await expect(ceremony(page)).toHaveAttribute('data-phase', 'climb');
+    await page.waitForTimeout(1500);
+    const knocked = await lookAtGate(page);
+    await page.waitForTimeout(5000);
+    const strained = await lookAtGate(page);
+    await expect(ceremony(page)).toHaveAttribute('data-phase', 'flight');
+    const flown = await lookAtGate(page);
+    await expect(ceremony(page)).toHaveAttribute('data-phase', 'reveal');
+    await page.waitForTimeout(1000);
+    const shown = await lookAtGate(page);
+    for (const [before, after] of [[knocked, strained], [flown, shown]] as const) for (const key of ['x', 'y', 'width'] as const) expect(Math.abs(after[key] - before[key])).toBeLessThan(1);
+    expect(flown.width / strained.width).toBeCloseTo(1.08, 2);
+    expect(Math.hypot(flown.x - strained.x, flown.y - strained.y)).toBeLessThan(1);
+  });
+}
 
 test('the ball of light stays in the gate when the phone turns, and the roof is whole', async ({ page }) => {
   await page.setViewportSize(iphone);

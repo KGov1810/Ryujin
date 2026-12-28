@@ -175,11 +175,11 @@ body:has(#ceremony[open]) { background: #07080f; }
 #ceremony-haul [data-fate='new'] span { color: var(--gold); font-weight: 600; }
 
 [data-phase='climb'] #stage { translate: 0 var(--drop); }
-[data-phase='climb'] #ceremony-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
+:is([data-phase='climb'], [data-phase='flight']) #ceremony-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 [data-phase='climb'] #stage .gate { animation: summon-gate-in 900ms ease-out backwards; }
 [data-phase='climb'] #stage .orb { animation: summon-orb-in 800ms ease-out backwards, summon-breathe 700ms ease-in-out 800ms infinite alternate; }
-[data-phase='climb'] #stage .glow { opacity: 1; transform: scale(var(--reach)); animation: summon-glow-up 650ms var(--press) var(--at) backwards; }
-[data-phase='climb'] #stage .wave { animation: summon-wave 1000ms ease-out var(--at); }
+[data-phase='climb'] #stage .glow { opacity: 1; transform: scale(var(--reach)); animation: summon-glow-up 650ms var(--press) calc(var(--at) * var(--pace)) backwards; }
+[data-phase='climb'] #stage .wave { animation: summon-wave 1000ms ease-out calc(var(--at) * var(--pace)); }
 [data-phase='climb'] #sparks i:nth-child(-n + 16) { animation: summon-spark-rise var(--life) linear var(--late) infinite; }
 [data-phase='climb'] #stage .glow[data-rarity='common'] { --reach: 1.35; }
 [data-phase='climb'] #stage .glow[data-rarity='uncommon'] { --reach: 1.7; }
@@ -234,6 +234,8 @@ body:has(#ceremony[open]) { background: #07080f; }
 @keyframes summon-flash { from { opacity: var(--flare); } to { opacity: 0; } }
 @keyframes summon-cool { 0%, 38% { opacity: 1; } 75%, 100% { opacity: 0; } }
 @keyframes summon-hatch { 0% { opacity: 0; transform: scale(0.3); } 25% { opacity: 1; } 45% { transform: scale(1.08); } }
+@keyframes summon-come { from { opacity: 0; transform: scale(0.55); } 35% { opacity: 1; } 70% { transform: scale(1.04); } }
+@keyframes summon-melt { from { opacity: 1; } to { opacity: 0; } }
 @keyframes summon-float { from { transform: translateY(1.6%); } to { transform: translateY(-1.6%); } }
 @keyframes summon-rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes summon-appear { from { opacity: 0; } }
@@ -267,10 +269,20 @@ body.has-sanctuary #edge ~ #summon { background: none; }
 .has-sanctuary :is(.halo, .gate) { display: none; }
 .has-sanctuary #ceremony { --ball: calc(min(74vw, 37dvh) * 0.46); background: none; }
 .has-sanctuary #ceremony::backdrop { background: none; }
-.has-sanctuary #stage .orb { --span: var(--ball); }
-.has-sanctuary [data-phase='climb'] #stage .glow { visibility: hidden; }
-.has-sanctuary [data-phase='reveal'] #stage .glow { background: radial-gradient(closest-side, var(--shine), var(--tone) 14%, var(--depth) 36%, transparent 80%); animation: summon-appear 900ms ease-in; }
-.has-sanctuary [data-phase='climb'] #ceremony-next { color: #ffffff; }
+.has-sanctuary #ceremony :is(#glows, #waves, #sparks, .rays, .beam, .flash) { display: none; }
+.has-sanctuary #ceremony[data-phase][data-rarity] #stage { translate: 0 var(--drop); transition: none; animation: none; }
+.has-sanctuary #ceremony[data-phase][data-rarity] #stage .orb { --span: var(--ball); visibility: hidden; animation: none; }
+.has-sanctuary #stage .dragon { --span: calc(var(--ball) * 2.57); translate: 0 calc(var(--ball) * -0.62); }
+.has-sanctuary #ceremony[data-rarity='legendary'] #stage .dragon { --span: calc(var(--ball) * 2.77); }
+.has-sanctuary .dragon img { -webkit-mask-image: linear-gradient(#000 88%, transparent); mask-image: linear-gradient(#000 88%, transparent); }
+.has-sanctuary :is([data-phase='flight'], [data-phase='reveal']) #stage .dragon { opacity: 1; animation: summon-come 620ms ease-out var(--come) backwards; }
+.has-sanctuary :is([data-phase='flight'], [data-phase='reveal']) #stage .dragon img { animation: summon-float 3.4s ease-in-out infinite alternate; }
+.has-sanctuary :is([data-phase='flight'], [data-phase='reveal']) #stage .dragon .is-light { animation: summon-melt 620ms ease-in-out calc(var(--come) + 400ms) backwards, summon-float 3.4s ease-in-out infinite alternate; }
+.has-sanctuary [data-phase='flight'] #ceremony-words { position: absolute; opacity: 0; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words p { animation-delay: 160ms; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words #ceremony-name { animation-delay: 260ms; }
+.has-sanctuary [data-phase='reveal'] #ceremony-words #ceremony-fate { animation-delay: 460ms; }
+.has-sanctuary :is([data-phase='climb'], [data-phase='flight']) #ceremony-next { color: #ffffff; }
 .has-sanctuary [data-phase='reveal'] #ceremony-words { z-index: 0; }
 .has-sanctuary [data-phase='reveal'] #ceremony-words::before { content: ''; position: absolute; z-index: -1; inset: -40px -50vw -200px; background: linear-gradient(rgb(7 8 15 / 0), rgb(7 8 15 / 0.6) 140px); animation: summon-appear 900ms ease-in; }
 .has-sanctuary #ceremony[data-phase='haul'] { background: rgb(7 8 15 / 0.3); }
@@ -310,11 +322,10 @@ body.has-sanctuary #edge ~ #summon { background: none; }
   .has-sanctuary #altar { --fade: 20px; }
   .has-sanctuary #altar::before { content: ''; position: absolute; grid-column: 2; inset: -6px -12px; border-radius: 16px; background: rgb(24 27 46 / 0.8); }
   .has-sanctuary #altar > * { position: relative; }
-  .has-sanctuary #ceremony { --ball: calc(min(38vw, 55dvh) * 0.46); --level: 52%; }
-  .has-sanctuary #ceremony[data-phase='reveal'] { --middle: 50%; }
+  .has-sanctuary #ceremony { --ball: calc(min(38vw, 55dvh) * 0.46); --level: 57%; }
+  .has-sanctuary #ceremony:is([data-phase='climb'], [data-phase='flight'], [data-phase='reveal']) { --middle: 29%; }
   .has-sanctuary [data-phase='reveal'] #ceremony-words::before { display: none; }
-  .has-sanctuary [data-phase='climb'] #ceremony-next { width: auto; min-height: 44px; background: rgb(24 27 46 / 0.85); }
-  .has-sanctuary [data-phase='reveal'] #stage { translate: -21vw 0; }
+  .has-sanctuary :is([data-phase='climb'], [data-phase='flight']) #ceremony-next { width: auto; min-height: 44px; background: rgb(24 27 46 / 0.85); }
 }
 
 @media (prefers-reduced-motion: reduce) {

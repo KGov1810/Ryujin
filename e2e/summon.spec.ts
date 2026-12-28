@@ -77,7 +77,7 @@ test('a single summon climbs, reveals a new dragon and only then shows the shard
   await expect(page.locator('#summon-shards')).toHaveText('340');
   expect(await pending(page)).toContain(server.requests[0]!.id);
 
-  await page.clock.fastForward(2700);
+  await page.clock.fastForward(4900);
   await expect(words(page)).toHaveText('');
   await page.clock.fastForward(100);
   await expect(words(page)).toContainText('Peu commun');
@@ -123,6 +123,15 @@ test('a tap skips the climb, another goes on, and Escape does the same', async (
   await expect(ceremony(page)).toBeHidden();
 });
 
+test('coming back from the background finds the dragon', async ({ page }) => {
+  await openSummon(page, serve({ draws: [drawOf('kurayami')] }));
+  await one(page).click();
+  await expect(ceremony(page)).toBeVisible();
+  await page.clock.fastForward(20_000);
+  await expect(ceremony(page)).toHaveAttribute('data-phase', 'reveal');
+  await expect(words(page)).toContainText('Kurayami');
+});
+
 test('ten summons play one after the other, then fit in a summary', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const server = serve({ shards: 1240, draws: ten });
@@ -135,7 +144,9 @@ test('ten summons play one after the other, then fit in a summary', async ({ pag
   await tapSky(page);
   await expect(page.locator('#ceremony-count')).toHaveText('2 sur 10');
   await expect(words(page)).toHaveText('');
-  await page.clock.fastForward(2750);
+  await page.clock.fastForward(1900);
+  await expect(words(page)).toHaveText('');
+  await page.clock.fastForward(100);
   await expect(words(page)).toContainText('Tsurara');
   expect(await pending(page)).not.toBeNull();
 
@@ -313,6 +324,7 @@ test('every rate is displayed and they add up to 100 %', async ({ page }) => {
 });
 
 test('the light climbs a colour at a time and never betrays the next one', async ({ page }) => {
+  await page.route('**/summon/shrine.glb', (route) => route.abort());
   await openSummon(page, serve({ draws: [drawOf('kurayami')] }));
   await one(page).click();
   await expect(ceremony(page)).toBeVisible();
@@ -322,7 +334,7 @@ test('the light climbs a colour at a time and never betrays the next one', async
       animation.currentTime = moment;
     }
     return [...document.querySelectorAll<HTMLElement>('#stage [data-rarity]')].filter((light) => Number(getComputedStyle(light).opacity) > 0).map((light) => light.dataset['rarity']);
-  }), [700, 1500, 2400, 3300, 4200, 4700]);
+  }), [1900, 2900, 3900, 5400, 6900, 7700]);
   expect(seen.map((colours) => new Set(colours).size)).toEqual([0, 1, 2, 3, 4, 5]);
   const moving = await page.evaluate(() => [...new Set(document.querySelector('#summon')!.getAnimations({ subtree: true }).flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap((frame) => Object.keys(frame))))]);
   expect(moving.filter((key) => !['offset', 'computedOffset', 'easing', 'composite', 'opacity', 'transform'].includes(key))).toEqual([]);

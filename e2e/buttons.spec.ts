@@ -187,7 +187,7 @@ test('a pressed button sinks and darkens', async ({ page }) => {
   await expect(page.locator('#open-collection')).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 3)');
 });
 
-for (const [ceremony, phase, link] of [['#ceremony', 'climb', '#ceremony-next'], ['#hatching', 'sleep', '#hatching-next'], ['#hatching', 'flight', '#hatching-next']] as const) {
+for (const [ceremony, phase, link] of [['#ceremony', 'climb', '#ceremony-next'], ['#ceremony', 'flight', '#ceremony-next'], ['#hatching', 'sleep', '#hatching-next'], ['#hatching', 'flight', '#hatching-next']] as const) {
   test(`${link} is a plain link while the ceremony can be skipped, in ${phase}`, async ({ page }) => {
     await openHome(page);
     expect(await materialOf(page, link)).toBe('stone');
