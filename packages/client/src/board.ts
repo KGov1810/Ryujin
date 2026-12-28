@@ -1,5 +1,5 @@
 import { createBattle } from '@ryujin/sim';
-import type { Battle, DragonId, Hex, Level, Recording } from '@ryujin/sim';
+import type { Battle, Fighter, Hex, Level, Recording } from '@ryujin/sim';
 import { CameraRig } from './scene/camera.ts';
 import { heightAt } from './scene/ground.ts';
 import { hexToWorld, worldToHex } from './scene/units.ts';
@@ -35,16 +35,16 @@ export class Board {
     return this.rig.toScreen(hexToWorld(hex));
   }
 
-  dragonAt(hex: Hex): DragonId | null {
+  dragonAt(hex: Hex): Fighter | null {
     return this.battle.dragons.find((d) => d.hex.q === hex.q && d.hex.r === hex.r)?.id ?? null;
   }
 
-  isHeld(dragon: DragonId): boolean {
+  isHeld(dragon: Fighter): boolean {
     return this.battle.dragons.some((d) => d.id === dragon && d.held > 0);
   }
 
-  heldNear(clientX: number, clientY: number, reach: number): DragonId | null {
-    let best: { dragon: DragonId; away: number } | null = null;
+  heldNear(clientX: number, clientY: number, reach: number): Fighter | null {
+    let best: { dragon: Fighter; away: number } | null = null;
     for (const { id, hex, held } of this.battle.dragons) {
       if (held === 0) continue;
       const { x, y } = this.rig.toScreen(hexToWorld(hex, heightAt(this.level, hex) + BODY_HEIGHT));

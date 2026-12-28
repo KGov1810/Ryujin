@@ -1,5 +1,5 @@
-import { dragons, enemies, isBraced, livingEnemies, squaredDistance, SWAYS } from '@ryujin/sim';
-import type { Battle, BattleEvent, DragonId, EnemyKind, Touch } from '@ryujin/sim';
+import { dragonOf, enemies, isBraced, livingEnemies, squaredDistance, SWAYS } from '@ryujin/sim';
+import type { Battle, BattleEvent, EnemyKind, Fighter, Touch } from '@ryujin/sim';
 import * as THREE from 'three';
 import { bake } from './bake.ts';
 import { part } from './huntsman.ts';
@@ -43,8 +43,8 @@ const sizeAt = (age: number): number => {
 
 const isHolding = ({ slow, stun, push }: Touch): boolean => Boolean(slow || stun || push);
 
-function isShruggedOff(dragon: DragonId, kind: EnemyKind, isSpent: boolean): boolean {
-  const { power } = dragons[dragon];
+function isShruggedOff(dragon: Fighter, kind: EnemyKind, isSpent: boolean): boolean {
+  const { power } = dragonOf(dragon);
   const { steady, dauntless } = enemies[kind];
   return isHolding(power) && (isSpent || dauntless) ? true : Boolean((steady || dauntless) && (power.push || power.gathers));
 }
@@ -86,12 +86,12 @@ export class Defiance {
     return this.resisted.has(id) || (this.dauntless.has(id) && HOLDS.has(reaction));
   }
 
-  private withstand({ enemies: crowd }: Battle, dragon: DragonId, targets: readonly number[]): void {
+  private withstand({ enemies: crowd }: Battle, dragon: Fighter, targets: readonly number[]): void {
     for (const { id, kind } of crowd) {
       if (!targets.includes(id)) continue;
       const swayed = this.swayed.get(id) ?? 0;
       if (isShruggedOff(dragon, kind, swayed >= SWAYS.length)) this.flash(id);
-      else if (isHolding(dragons[dragon].power)) this.swayed.set(id, swayed + 1);
+      else if (isHolding(dragonOf(dragon).power)) this.swayed.set(id, swayed + 1);
     }
   }
 

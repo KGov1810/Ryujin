@@ -1,0 +1,240 @@
+import { buildableCells, createBattle, enlist, fighterOf, floorLevel, sameRank, step } from '@ryujin/sim';
+import type { Battle, Command, DragonId } from '@ryujin/sim';
+import type { RoomNews, RoomState } from '@ryujin/server/protocol';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LiveHand } from '../src/live/hand.ts';
+import { Party } from '../src/live/party.ts';
+import type { PartyListener } from '../src/live/party.ts';
+import { Score } from '../src/live/score.ts';
+import type { Play } from '../src/theatre/play.ts';
+import { sharesOf } from '../src/ui/mates.ts';
+import { guestNote, hostNote, limitOf, mateText, teamNote } from '../src/ui/tenkaku-texts.ts';
+
+const team: DragonId[] = ['okibi', 'shizuku', 'hibana'];
+const level = floorLevel(1);
+const cells = buildableCells(level);
+
+describe('the pace of a phone', () => {
+  const heard = (until: number, speed = 1): Score => {
+    const score = new Score();
+    score.hear([], until, speed);
+    return score;
+  };
+
+  it('stays a little behind the server, slower when it is close and faster when it is late', () => {
+    expect(heard(103).paceAt(100)).toBe(1);
+    expect(heard(100).paceAt(100)).toBeLessThan(1);
+    expect(heard(115).paceAt(100)).toBeGreaterThan(1);
+    expect(heard(106, 2).paceAt(100)).toBe(2);
+    expect(heard(100).paceAt(100)).toBeGreaterThan(0);
+  });
+
+  it('leaps only when it is far behind', () => {
+    expect(heard(160).landing(100)).toBeNull();
+    expect(heard(161).landing(100)).toBe(158);
+    expect(heard(200, 2).landing(100)).toBeNull();
+  });
+
+  it('gives each order once, at its tick', () => {
+    const score = new Score();
+    const call = { tick: 4, command: { type: 'call' } as const };
+    score.hear([call, call, { ...call, tick: 6 }], 8, 1);
+    expect([3, 4, 4, 5, 6].map((tick) => score.commandsAt(tick).length)).toEqual([0, 2, 0, 0, 1]);
+  });
+});
+
+describe('the hand of a player among others', () => {
+  const [mine, other] = [fighterOf('okibi', 1), fighterOf('shizuku', 1)];
+  let battle: Battle;
+  let sent: Command[];
+  let promised: string[];
+  let hand: LiveHand;
+
+  beforeEach(() => {
+    const lineup = { ranks: sameRank(team, 5), fusions: {}, souls: {} };
+    battle = createBattle(level, 1, enlist([lineup, lineup]).ranks);
+    battle.energy = [50, 4];
+    sent = [];
+    promised = [];
+    const game = { battle, promise: (dragon: string) => promised.push(dragon) } as unknown as Play;
+    hand = new LiveHand(game, 1, (command) => sent.push(command));
+  });
+
+  it('asks the server, shows the dragon at once and does not ask twice', () => {
+    expect(hand.place(mine, cells[0]!)).toBe('ok');
+    expect(hand.place(mine, cells[0]!)).toBe('placed');
+    expect(sent).toEqual([{ type: 'place', dragon: mine, hex: cells[0] }]);
+    expect(promised).toEqual([mine]);
+    expect(battle.dragons).toEqual([]);
+  });
+
+  it('counts the energy it has already asked for', () => {
+    expect(hand.place(mine, cells[0]!)).toBe('ok');
+    expect(hand.place(other, cells[1]!)).toBe('energy');
+    for (const command of sent) step(battle, [command]);
+    battle.energy[1] = 3;
+    expect(hand.place(other, cells[1]!)).toBe('ok');
+  });
+
+  it('asks again when the server never answered', () => {
+    hand.place(mine, cells[0]!);
+    for (let i = 0; i < 40; i++) step(battle, []);
+    expect(hand.place(mine, cells[0]!)).toBe('ok');
+    expect(sent).toHaveLength(2);
+  });
+
+  it('touches only its own dragons, except to free one', () => {
+    battle.energy = [50, 50];
+    step(battle, [{ type: 'place', dragon: 'okibi', hex: cells[0]! }]);
+    hand.retreat('okibi');
+    expect(sent).toEqual([]);
+    expect(hand.freeDragon('okibi')).toBe(false);
+    battle.dragons[0]!.held = 50;
+    expect(hand.freeDragon('okibi')).toBe(true);
+    expect(hand.freeDragon('okibi')).toBe(true);
+    expect(sent).toEqual([{ type: 'free', dragon: 'okibi' }]);
+  });
+});
+
+class FakeLine extends EventTarget {
+  static lines: FakeLine[] = [];
+  readyState = 0;
+  readonly sent: string[] = [];
+
+  constructor() {
+    super();
+    FakeLine.lines.push(this);
+  }
+
+  send(data: string): void {
+    this.sent.push(data);
+  }
+
+  close(): void {
+    this.readyState = 3;
+  }
+
+  say(news: RoomNews | 'pong'): void {
+    this.readyState = 1;
+    this.dispatchEvent(Object.assign(new Event('message'), { data: news === 'pong' ? news : JSON.stringify(news) }));
+  }
+
+  drop(code = 1006): void {
+    this.readyState = 3;
+    this.dispatchEvent(Object.assign(new Event('close'), { code }));
+  }
+}
+
+const mate = { name: 'Aki', rank: 12, team, isReady: false, isHere: true, isFast: false };
+const room: RoomState = { code: 'ABCD', floor: 1, mates: [mate, { ...mate, name: 'Ren' }], you: 1, isFighting: false };
+
+describe('the link with the room', () => {
+  let page: EventTarget & { hidden: boolean };
+  let calls: string[];
+  let party: Party;
+  const last = (): FakeLine => FakeLine.lines.at(-1)!;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('WebSocket', { CONNECTING: 0, OPEN: 1 });
+    page = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('window', Object.assign(new EventTarget(), { setTimeout, clearTimeout, setInterval, clearInterval }));
+    FakeLine.lines = [];
+    calls = [];
+    const note = (name: string) => (value?: unknown) => void calls.push(`${name} ${JSON.stringify(value ?? null)}`);
+    const listener: PartyListener = { changed: () => undefined, begin: note('begin'), follow: note('follow'), refused: note('refused'), over: note('over') };
+    party = new Party(listener, () => new FakeLine() as unknown as WebSocket);
+    party.join('ABCD');
+    last().say({ type: 'room', room });
+  });
+
+  afterEach(() => {
+    party.leave();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it('comes back by itself after a cut', () => {
+    last().drop();
+    expect(party.isCut).toBe(true);
+    vi.advanceTimersByTime(400);
+    expect(FakeLine.lines).toHaveLength(2);
+    last().say({ type: 'room', room });
+    expect(party.isCut).toBe(false);
+    expect(calls).toEqual([]);
+  });
+
+  it('gives up after two minutes without a network', () => {
+    last().drop();
+    for (let i = 0; i < 60; i++) {
+      vi.advanceTimersByTime(5000);
+      if (last().readyState !== 3) last().drop();
+    }
+    expect(calls).toEqual(['over "offline"']);
+    expect(party.code).toBeNull();
+    const { length } = FakeLine.lines;
+    vi.advanceTimersByTime(60_000);
+    expect(FakeLine.lines).toHaveLength(length);
+  });
+
+  it('notices a silent line, and lives as long as the server answers', () => {
+    for (let i = 0; i < 6; i++) {
+      vi.advanceTimersByTime(5000);
+      expect(last().sent.at(-1)).toBe('ping');
+      last().say('pong');
+    }
+    expect(FakeLine.lines).toHaveLength(1);
+    vi.advanceTimersByTime(20_000);
+    expect(FakeLine.lines.length).toBeGreaterThan(1);
+  });
+
+  it('does not come back when it is refused, replaced or sent away', () => {
+    for (const [code, reason] of [[4001, '"elsewhere"'], [1000, 'null']] as const) {
+      calls = [];
+      party.join('ABCD');
+      last().drop(code);
+      vi.advanceTimersByTime(10_000);
+      expect(calls).toEqual([`over ${reason}`]);
+    }
+    calls = [];
+    party.join('WXYZ');
+    last().say({ type: 'refused', error: 'crowded' });
+    last().drop(4000);
+    expect(calls).toEqual(['over "crowded"']);
+  });
+
+  it('follows a battle only once it has begun', () => {
+    last().say({ type: 'beat', orders: [], until: 2, speed: 1 });
+    expect(calls).toEqual([]);
+    last().say({ type: 'battle', battle: { id: 'one', floor: 1, seed: 1, crew: { ranks: {}, fusions: {}, souls: {} }, names: ['Aki', 'Ren'], seat: 1, orders: [], until: 0, speed: 1 } });
+    last().say({ type: 'beat', orders: [], until: 2, speed: 1 });
+    expect(calls.map((call) => call.split(' ')[0])).toEqual(['begin', 'follow']);
+  });
+});
+
+describe('the words of the room', () => {
+  const crowd = (count: number, changes: Partial<typeof mate> = {}): RoomState => ({ ...room, mates: Array.from({ length: count }, (_, i) => ({ ...mate, name: ['Aki', 'Ren', 'Yuna', 'Sora'][i]!, rank: 60, ...changes })) });
+
+  it('says how many dragons each one can take', () => {
+    expect([2, 3, 4].map((count) => limitOf(crowd(count)))).toEqual([9, 6, 5]);
+    expect(limitOf({ ...room, mates: [mate, { ...mate, rank: 1 }] })).toBe(3);
+    expect(teamNote(team, crowd(3))).toBe('');
+    expect(teamNote([], crowd(3))).toBe('Choisis au moins un dragon.');
+    expect(teamNote(['okibi', 'shizuku', 'hibana', 'kazan', 'kodama', 'suigin', 'sango', 'hayate'], crowd(3))).toBe('À 3 joueurs, chacun prend 6 dragons au plus : retires-en 2.');
+  });
+
+  it('says who is awaited', () => {
+    expect(hostNote(crowd(1))).toContain('au moins 2 joueurs');
+    expect(hostNote(crowd(2))).toBe('On attend Ren.');
+    expect(hostNote(crowd(3))).toBe('On attend Ren et Yuna.');
+    expect(hostNote(crowd(3, { isReady: true }))).toBe('Tout le monde est prêt !');
+    expect(guestNote({ ...crowd(2, { isReady: true }) })).toContain('Aki lance le combat');
+    expect(mateText({ ...mate, isHere: false }, false)).toBe('Absent');
+    expect(mateText({ ...mate, isReady: true }, false)).toBe('Prêt, 3 dragons');
+  });
+
+  it('shares the damage between the players', () => {
+    expect(sharesOf({ energy: [1, 1, 1], stats: { dealt: { okibi: 500, 'okibi-1': 1200, 'hibana-1': 300 } } as unknown as Battle['stats'] })).toEqual([5, 15, 0]);
+  });
+});

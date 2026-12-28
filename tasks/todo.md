@@ -1,38 +1,32 @@
-# Étape 6 : les quêtes et le tutoriel
+# Étape 7 : la tour à plusieurs
 
-## Livraison 1 : les quêtes
+## Livraison 1 : un étage ensemble
 
-- [x] Tâche 1 : règles et montants des quêtes, rythme mesuré en simulation
-- [x] Tâche 2 : quêtes tirées, comptées et payées par le serveur
-- [x] Tâche 3 : écran des quêtes, accueil et victoire
+- [x] Tâche 1 : plusieurs joueurs dans un combat, solo inchangé
+- [x] Tâche 2 : salon sur le serveur
+- [x] Tâche 3 : combat en direct et retour après une coupure
+- [x] Tâche 4 : écrans du salon, couleurs des joueurs, résultat
 
-**Vérification :** `npm test`, `npm run e2e -- quests`
+**Vérification :** `npm test`, `npm run e2e -- tenkaku`
 
-- [x] Point de contrôle : les 3 quêtes d'une journée finies sur iPhone
+- [ ] Point de contrôle : un étage gagné à deux, avec un départ et un retour
+- [ ] Point de contrôle : combat d'essai à 20 dragons fluide sur l'iPhone et le Galaxy A54
 
-## Livraison 2 : le tutoriel
+## Livraison 2 : les 20 étages
 
-- [x] Tâche 4 : dragons de départ donnés par le serveur
-- [x] Tâche 5 : combat guidé et explications
-- [x] Tâche 6 : conseils au bon moment
+- [ ] Tâche 5 : 20 terrains, boss et difficulté
+- [ ] Tâche 6 : gains et avancement sur le serveur
+- [ ] Tâche 7 : Tenkaku sur la carte du monde et sa page
 
-**Vérification :** `npm test`, `npm run e2e -- lesson`
+- [ ] Point de contrôle : le boss de l'étage 4 battu
 
-- [x] Point de contrôle : un proche a fini le tutoriel sans aide
+## Livraison 3 : les finitions
 
-## Retours sur les quêtes
+- [ ] Tâche 8 : quêtes, Guide et conseil
+- [ ] Tâche 9 : fluidité avec 20 dragons et coût réel
 
-- [x] Fusions : 1, 2, 4, 8, puis 16 doublons
-- [x] Quêtes du jour : difficulté minimale proche du niveau du joueur
-- [x] 30 quêtes de voyage et de succès en plus
+- [ ] Point de contrôle : 4 téléphones finissent un étage, avec une déconnexion
 
-## Retours sur le tutoriel
+## Reste de l'étape 6
 
-- [x] Okibi, Shizuku et Hibana pour tous les nouveaux joueurs
-- [x] Visite guidée de la carte du monde
-- [x] Visite guidée des âmes
-- [x] Halo plus discret dans l'orage
-- [x] Image plus nette en économie d'énergie
-- [x] Page « Guide » depuis l'accueil et la pause
-- [x] Sol nommé et bords de l'écran à la couleur du biome
-- [ ] Point de contrôle : image nette et fluide sur le Galaxy A54 en économie d'énergie
+- [ ] Image nette et fluide sur le Galaxy A54 en économie d'énergie

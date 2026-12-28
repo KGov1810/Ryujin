@@ -1,3 +1,4 @@
+import { breedOf } from '@ryujin/sim';
 import type { Battle, DragonId, Hex, Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { ringed } from './highlight.ts';
@@ -30,7 +31,7 @@ export class Glows {
     const matrix = new THREE.Matrix4();
     object.count = 0;
     for (const { id, hex } of dragons) {
-      const color = glows[level.biome]?.[id];
+      const color = glows[level.biome]?.[breedOf(id)];
       if (!color) continue;
       object.setColorAt(object.count, color);
       object.setMatrixAt(object.count++, matrix.setPosition(hexToWorld(hex, rise(hex)).add(SPOT)));

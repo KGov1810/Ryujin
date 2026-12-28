@@ -1,5 +1,5 @@
-import { describeCard, formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, teamSize, withBonus } from '@ryujin/sim';
-import type { DragonId, EventId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
+import { describeCard, formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, withBonus } from '@ryujin/sim';
+import type { EventId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
 import { gainsOf, growDragon, replayExpedition } from './expedition.ts';
 import type { Expedition, Gains } from './expedition.ts';
 import { Refusal } from './http.ts';
@@ -48,7 +48,7 @@ export class Battles {
     if (!hex || !Array.isArray(team) || !team.every(isDragonId) || (event !== null && !isEventId(event))) throw new Refusal(422, 'request');
     if (!this.canExplore(player, hex)) throw new Refusal(409, 'unreachable');
     if (event !== this.eventOn(player, hex)) throw new Refusal(409, 'event');
-    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ...this.lineUp(player, team), hex, event };
+    const ticket: Ticket = { id: crypto.randomUUID(), seed: randomSeed(), ...this.players.lineUp(player, team), hex, event };
     this.sql.exec('INSERT INTO expeditions (id, player, q, r, seed, ranks, fusions, souls, event, started_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)', ticket.id, player, hex.q, hex.r, ticket.seed, JSON.stringify(ticket.ranks), JSON.stringify(ticket.fusions), JSON.stringify(ticket.souls), event, Date.now());
     this.sql.exec('DELETE FROM expeditions WHERE player = ?1 AND id NOT IN (SELECT id FROM expeditions WHERE player = ?1 ORDER BY started_at DESC, rowid DESC LIMIT ?2)', player, KEPT_BATTLES);
     this.sql.exec('UPDATE players SET team = ? WHERE id = ?', JSON.stringify(team), player);
@@ -64,17 +64,6 @@ export class Battles {
     if (!recording) throw new Refusal(422, 'request');
     const { q, r, seed, ranks, fusions, souls, event } = row;
     return this.settle(player, id, { hex: { q, r }, seed, ranks: JSON.parse(ranks) as Ranks, fusions: JSON.parse(fusions) as Fusions, souls: JSON.parse(souls) as Souls, event }, recording);
-  }
-
-  private lineUp(player: string, team: DragonId[]): Pick<Ticket, 'ranks' | 'fusions' | 'souls'> {
-    const { rank } = this.players.progressOf(player);
-    const chosen = this.players.dragonsOf(player).filter(({ id }) => team.includes(id));
-    if (team.length === 0 || team.length > teamSize(rank) || chosen.length !== team.length) throw new Refusal(409, 'team');
-    return {
-      ranks: Object.fromEntries(chosen.map((dragon) => [dragon.id, dragon.rank])),
-      fusions: Object.fromEntries(chosen.map((dragon) => [dragon.id, dragon.fusions])),
-      souls: Object.fromEntries(this.players.soulsOf(player).flatMap(({ dragon, soul }) => (dragon && team.includes(dragon) ? [[dragon, soul]] : []))),
-    };
   }
 
   private settle(player: string, id: string, expedition: Expedition, recording: Recording): Outcome {

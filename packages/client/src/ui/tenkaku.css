@@ -1,0 +1,66 @@
+#map-tenkaku { position: absolute; top: 106px; right: 0; height: 44px; color: var(--gold); font-size: 19px; }
+#friends:not([hidden]) ~ #map-top #map-tenkaku { visibility: hidden; }
+
+#tenkaku, #edge:not([hidden]) ~ #tenkaku { gap: 0; padding: 0; background: var(--board); color: var(--burn); text-align: left; text-shadow: var(--scorch); overflow: hidden; }
+body:has(#tenkaku:not([hidden])) { background: #9c7248; }
+#tenkaku h2 { min-height: 48px; margin-top: 0; padding-inline: 56px; font-size: min(13.5vw, 64px); line-height: 48px; text-align: center; }
+#tenkaku-page { flex: 1; width: 100%; min-height: 0; margin-top: var(--safe-top); padding: 11px max(20px, 50% - 220px) 24px; overflow-y: auto; overscroll-behavior: contain; }
+:is(#tenkaku-doors, #tenkaku-room) { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+#tenkaku .lead { max-width: none; margin: 0; font-size: 20px; text-align: center; }
+#tenkaku h3 { margin: 0; font-size: 22px; font-weight: 600; color: var(--burn); }
+#tenkaku output { color: var(--burn); }
+:is(#tenkaku-error, #tenkaku-link, #tenkaku-none, #tenkaku-note):empty { display: none; }
+#tenkaku-error:not(:empty) { margin-top: 14px; padding: 8px 14px 10px; border-radius: 10px; background: var(--char); text-shadow: none; }
+#tenkaku-doors > .button { width: 100%; margin: 0; }
+
+#tenkaku-join { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: center; width: 100%; max-width: none; }
+#tenkaku-join label { grid-column: 1 / -1; margin: 0; }
+#tenkaku-join input { width: 100%; height: 52px; margin: 0; font-size: 24px; letter-spacing: 6px; text-transform: uppercase; }
+#tenkaku-join .button { width: auto; min-width: 128px; min-height: 52px; margin: 0; }
+
+:is(#tenkaku-rooms, #tenkaku-mates) { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+#tenkaku-rooms button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; width: 100%; min-height: 52px; padding: 8px 14px 11px; border: 0; border-radius: 10px; background: var(--char); color: #ffffff; font-size: 17px; text-align: left; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+#tenkaku-rooms button:not(:disabled):active { filter: brightness(1.6); }
+#tenkaku-rooms button:disabled { color: #c9a98c; }
+#tenkaku-rooms strong { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+
+#tenkaku-value { margin-right: -10px; font-size: 40px; font-weight: 600; letter-spacing: 10px; line-height: 1; text-align: center; }
+#tenkaku-floor { margin-top: -6px; font-size: 18px; text-align: center; }
+#tenkaku-link { font-size: 18px; text-align: center; }
+
+#tenkaku-mates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#tenkaku-mates li { display: grid; align-content: center; padding: 6px 10px 9px; border: 2px solid var(--seat); border-radius: 10px; background: var(--char); color: #ffffff; font-size: 15px; line-height: 1.2; text-shadow: none; }
+#tenkaku-mates strong { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+#tenkaku-mates strong::before, #mates li::before, #mates-report strong::before { content: ''; display: inline-block; width: 11px; height: 11px; margin-right: 6px; border-radius: 50%; background: var(--seat); }
+#tenkaku-mates .is-free { min-height: 40px; border: 2px dashed rgb(26 8 3 / 0.55); background: none; color: var(--burn); text-align: center; }
+#tenkaku-mates .is-away { color: #c9a98c; }
+#tenkaku-mates .is-ready span { color: #b9f08c; }
+
+#tenkaku-room .choice { margin: 0; }
+#tenkaku-dragons { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 1px; }
+#tenkaku-dragons .recruit { --roof: 22px; font-size: 14px; }
+
+#tenkaku-foot { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; padding: 9px max(20px, 50% - 220px) calc(var(--safe-bottom) + 16px); border-top: 2px solid var(--burn); background: linear-gradient(rgb(255 200 130 / 0.08) 0 0), var(--cedar) center / 100% auto; box-shadow: 0 -6px 12px rgb(48 18 4 / 0.5); }
+#tenkaku-foot .button { width: 100%; margin: 0; }
+#tenkaku-note { font-size: 17px; line-height: 1.2; text-align: center; text-wrap: balance; }
+
+#mates { position: absolute; inset: calc(var(--safe-top) + 64px) 12px auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 520px; margin: 0 auto; padding: 0; list-style: none; pointer-events: none; }
+#mates li { padding: 2px 11px 4px; border-radius: 9px; background: rgb(30 34 51 / 0.88); color: #ffffff; font-size: 16px; line-height: 1.2; }
+#mates .is-away { opacity: 0.55; text-decoration: line-through; }
+
+#mates-report { display: grid; gap: 8px; width: min(100%, 360px); margin: 0; padding: 0; list-style: none; text-align: left; }
+#mates-report li { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; padding: 8px 14px 11px; border-radius: 10px; background: var(--char); color: #ffffff; font-size: 17px; text-shadow: none; }
+#mates-report strong { font-weight: 600; }
+#mates-report .bar { grid-column: 1 / -1; }
+#result #mates-report .bar i { background: var(--seat); }
+
+@media (max-width: 350px) {
+  #tenkaku-join .button { min-width: 108px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #tenkaku-mates { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  #tenkaku-dragons { grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); }
+  #tenkaku-foot { flex-direction: row; justify-content: center; padding-block: 8px calc(var(--safe-bottom) + 12px); }
+  #tenkaku-foot .button { width: auto; min-width: 220px; }
+}

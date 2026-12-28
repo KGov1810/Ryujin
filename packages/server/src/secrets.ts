@@ -1,5 +1,7 @@
 const RECOVERY_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 const RECOVERY_LENGTH = 16;
+const ROOM_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const ROOM_LENGTH = 4;
 const RANDOM_VALUES = 2 ** 32;
 
 const pool = new Uint32Array(256);
@@ -28,6 +30,10 @@ export function randomBelow(bound: number): number {
 export function randomRecoveryCode(): string {
   const letters = [...crypto.getRandomValues(new Uint8Array(RECOVERY_LENGTH))].map((byte) => RECOVERY_ALPHABET[byte % RECOVERY_ALPHABET.length]);
   return letters.join('').replace(/(.{4})(?=.)/g, '$1-');
+}
+
+export function randomRoomCode(): string {
+  return Array.from({ length: ROOM_LENGTH }, () => ROOM_ALPHABET[randomBelow(ROOM_ALPHABET.length)]).join('');
 }
 
 export async function digest(text: string): Promise<string> {

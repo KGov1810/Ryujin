@@ -13,7 +13,7 @@ async function open(page: Page, card: Card): Promise<Level> {
   await page.evaluate((hex) => {
     const { ryujin } = window;
     ryujin!.preview(hex);
-    Object.assign(ryujin!.game.battle, { lives: 5000, energy: 99 });
+    Object.assign(ryujin!.game.battle, { lives: 5000, energy: [99] });
   }, card.hex);
   return levelOf(card);
 }
@@ -92,7 +92,7 @@ test('the harpooner sends a dragon back, and it is put down again for nothing', 
     const { game } = window.ryujin!;
     game.paused = true;
     for (let tick = 0; tick < 12_000 && game.battle.returned.length === 0; tick++) game.skip(1);
-    game.battle.energy = 0;
+    game.battle.energy[0] = 0;
   });
   await expect(page.locator('#toast')).toHaveText('Le harpon te renvoie Okibi\u00a0: repose-le, c’est gratuit\u00a0!');
   expect(await rangeSize()).toBe(0);
@@ -106,7 +106,7 @@ test('the harpooner sends a dragon back, and it is put down again for nothing', 
   await place(page, 'okibi', second!);
   await expect(card).toHaveClass(/is-placed/);
   await expect(card).not.toContainText('Reposer');
-  expect(await page.evaluate(() => window.ryujin!.game.battle.energy)).toBe(0);
+  expect(await page.evaluate(() => window.ryujin!.game.battle.energy[0])).toBe(0);
 });
 
 for (const [biome, name, skill] of [['volcano', 'Le Forgeron', /Armure dans \d+ s/], ['storm', 'Raiko', 'Il vole']] as const) {

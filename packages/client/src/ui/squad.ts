@@ -55,7 +55,7 @@ function readChoice(): DragonId[] | null {
   return stored ? (stored.split(',') as DragonId[]) : null;
 }
 
-function fill(parent: HTMLElement, children: readonly HTMLElement[]): void {
+export function fill(parent: HTMLElement, children: readonly HTMLElement[]): void {
   if (parent.childElementCount === children.length && children.every((child, index) => parent.children[index] === child)) return;
   parent.replaceChildren(...children);
 }
@@ -68,7 +68,7 @@ function createPlace(id?: DragonId): HTMLElement {
   return place;
 }
 
-function createTile(id: DragonId, choose: () => void): HTMLButtonElement {
+export function createRecruit(id: DragonId, choose: () => void): HTMLButtonElement {
   const tile = document.createElement('button');
   tile.type = 'button';
   tile.className = 'recruit';
@@ -82,7 +82,7 @@ export class Squad {
   private readonly opener = element('open-squad');
   private readonly note = element('squad-note');
   private readonly slot = element('squad-soul');
-  private readonly tiles = new Map(dragonIds.map((id) => [id, createTile(id, () => this.toggle(id))]));
+  private readonly tiles = new Map(dragonIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
   private readonly portraits = new Map(dragonIds.map((id) => [id, createPlace(id)]));
   private readonly freePlaces = Array.from({ length: teamSize(MAX_RANK) }, () => createPlace());
   private player: Player | null = null;

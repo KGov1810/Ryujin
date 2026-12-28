@@ -1,4 +1,4 @@
-import { dragons, FUSION_DAMAGE, HEALTH_UNIT, rehearse, replay, souls } from '@ryujin/sim';
+import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, rehearse, replay, souls } from '@ryujin/sim';
 import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
 import { element, setText } from './dom.ts';
 import { showSoul } from './souls.ts';
@@ -21,7 +21,7 @@ const dealtBy = ({ stats }: Battle, dragon: DragonId): number => stats.dealt[dra
 
 export function effortsOf(battle: Battle): Effort[] {
   const { stats, souls: worn } = battle;
-  const efforts = stats.placed.map((dragon) => ({ dragon, soul: worn[dragon], damage: Math.round(dealtBy(battle, dragon) / HEALTH_UNIT), energy: stats.spared[dragon] ?? 0 }));
+  const efforts = stats.placed.map(breedOf).map((dragon) => ({ dragon, soul: worn[dragon], damage: Math.round(dealtBy(battle, dragon) / HEALTH_UNIT), energy: stats.spared[dragon] ?? 0 }));
   return efforts.toSorted((a, b) => b.damage - a.damage);
 }
 

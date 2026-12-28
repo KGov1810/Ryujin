@@ -88,6 +88,12 @@ const TABLES = `
     done_at INTEGER NOT NULL,
     PRIMARY KEY (player, quest)
   );
+  CREATE TABLE IF NOT EXISTS rooms (
+    code TEXT PRIMARY KEY,
+    host TEXT,
+    listing TEXT NOT NULL,
+    seen_at INTEGER NOT NULL
+  );
 `;
 
 const ADDED_COLUMNS = [

@@ -1,5 +1,5 @@
-import { CALLS_FOR_CHALLENGE, canCall, canUnleash, CELL_LENGTH, challengeState, costOf, dragons, enemies, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, refundOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
-import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Hex, PlacementCheck, PowerCheck, Souls } from '@ryujin/sim';
+import { breedOf, CALLS_FOR_CHALLENGE, canCall, canUnleash, CELL_LENGTH, challengeState, costOf, dragonOf, dragons, enemies, energyOf, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, rechargeOf, refundOf, seatOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
+import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Fighter, Hex, PlacementCheck, PowerCheck, Roster, Seat, SoulId } from '@ryujin/sim';
 import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
 import { challengeTexts, circleText, edgeText, enemyTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
@@ -61,13 +61,13 @@ export interface HudActions {
   pause(): void;
   speed(): void;
   callWave(): void;
-  unleash(dragon: DragonId): void;
-  retreat(dragon: DragonId): void;
+  unleash(dragon: Fighter): void;
+  retreat(dragon: Fighter): void;
 }
 
 export class Hud {
   readonly dock = element('dock');
-  private readonly cards = new Map<DragonId, HTMLButtonElement>();
+  private readonly cards = new Map<Fighter, HTMLButtonElement>();
   private readonly lives = element('lives');
   private readonly wave = element<HTMLButtonElement>('wave');
   private readonly energy = element('energy');
@@ -76,7 +76,9 @@ export class Hud {
   private readonly boss = element('boss');
   private shownLives = 0;
   private toastTimer = 0;
-  private inspected: DragonId | null = null;
+  private inspected: Fighter | null = null;
+  private seat: Seat = 0;
+  private names: readonly string[] = [];
   private battle: Battle | null = null;
   private card: Card | null = null;
   private readonly introduced = new Set<Newcomer>();
@@ -91,8 +93,10 @@ export class Hud {
     element('retreat').addEventListener('click', () => this.inspected && actions.retreat(this.inspected));
   }
 
-  prepare(card: Card | null, team: readonly DragonId[], worn: Souls): void {
+  prepare(card: Card | null, team: readonly Fighter[], worn: Roster<SoulId>, names: readonly string[] = []): void {
     this.card = card;
+    this.names = names;
+    this.seat = seatOf(team[0]!);
     this.field(team);
     for (const [id, button] of this.cards) showSoul(button.querySelector<HTMLElement>('.soul-badge')!, worn[id]);
     element('goals').hidden = !card;
@@ -112,22 +116,22 @@ export class Hud {
     this.introduce(battle);
     this.showBoss(battle);
     if (this.card) this.showChallenge(battle, this.card.challenge);
-    setText(this.energy, String(battle.energy));
+    setText(this.energy, String(battle.energy[this.seat] ?? 0));
     for (const [id, card] of this.cards) {
       const dragon = battle.dragons.find((d) => d.id === id);
       const placed = dragon !== undefined;
       const held = placed && dragon.held > 0;
       const dulled = placed && !held && dragon.dulled > 0;
-      const { name, power } = dragons[id];
+      const { name, power } = dragonOf(id);
       const halt = placed && !held ? haltOf(battle, dragon.hex) : '';
       const price = placed ? powerCostOf(battle, id) : costOf(battle, id);
       const returned = battle.returned.some((sent) => sent.dragon === id);
-      const recharge = placed ? battle.recharge[id] : 0;
+      const recharge = placed ? rechargeOf(battle, id) : 0;
       card.classList.toggle('is-placed', placed);
       card.classList.toggle('is-held', held);
       card.classList.toggle('is-dulled', dulled);
       card.dataset['halt'] = halt;
-      card.classList.toggle('is-short', battle.energy < price);
+      card.classList.toggle('is-short', energyOf(battle, id) < price);
       card.classList.toggle('is-ready', returned || ['ok', 'empty'].includes(canUnleash(battle, id)));
       setVariable(card, '--recharge', String(Math.ceil((recharge / power.recharge) * RECHARGE_STEPS) / RECHARGE_STEPS));
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
@@ -140,27 +144,30 @@ export class Hud {
     if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
   }
 
-  select(dragon: DragonId | null): void {
+  select(dragon: Fighter | null): void {
     for (const [id, card] of this.cards) card.classList.toggle('is-selected', id === dragon);
   }
 
-  inspect(dragon: DragonId | null): void {
+  inspect(dragon: Fighter | null): void {
     this.inspected = dragon;
     this.details.hidden = !dragon;
     const placed = this.battle?.dragons.find((d) => d.id === dragon);
     if (!dragon || !this.battle || !placed) return;
-    this.details.dataset['element'] = elements[dragon];
+    const breed = breedOf(dragon);
+    this.details.dataset['element'] = elements[breed];
     const { level, ranks, fusions } = this.battle;
-    const { name, power } = dragons[dragon];
+    const { name, power } = dragonOf(dragon);
     const place = this.bonusAt(placed.hex);
     const fused = fusions[dragon] ?? 0;
     const soul = this.battle.souls[dragon];
-    setText(element('details-name'), `${name}, niveau ${ranks[dragon] ?? 1}${fused > 0 ? `, ${counted(fused, 'fusion')}` : ''}`);
-    setText(element('details-text'), `${abilityOf(dragon, fusionsOf(this.battle, dragon))} Portée : ${cellsText(rangeOf(this.battle, dragon, placed.hex))}. ${place}`.trim());
+    const owner = seatOf(dragon) === this.seat ? '' : ` de ${this.names[seatOf(dragon)] ?? ''}`;
+    setText(element('details-name'), `${name}${owner}, niveau ${ranks[dragon] ?? 1}${fused > 0 ? `, ${counted(fused, 'fusion')}` : ''}`);
+    setText(element('details-text'), `${abilityOf(breed, fusionsOf(this.battle, dragon))} Portée : ${cellsText(rangeOf(this.battle, dragon, placed.hex))}. ${place}`.trim());
     element('details-soul').hidden = !soul;
     showSoul(element('details-badge'), soul);
     setText(element('details-effect'), soul ? `Âme ${souls[soul].name}\u00a0: ${effectOf(soul)}` : '');
-    setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[dragon](powerRangeOf(level, dragon, placed.hex))}`);
+    setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[breed](powerRangeOf(level, dragon, placed.hex))}`);
+    for (const order of ['unleash', 'retreat']) element(order).hidden = seatOf(dragon) !== this.seat;
     setText(element('unleash'), `${power.name} (${powerCostOf(this.battle, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
   }
@@ -172,9 +179,9 @@ export class Hud {
     element('pause').setAttribute('aria-label', paused ? 'Reprendre' : 'Pause');
   }
 
-  refuse(check: Refusal, dragon: DragonId): void {
+  refuse(check: Refusal, dragon: Fighter): void {
     const text = refusals[check];
-    this.say(typeof text === 'string' ? text : text(dragon, this.battle!.level.biome));
+    this.say(typeof text === 'string' ? text : text(breedOf(dragon), this.battle!.level.biome));
   }
 
   say(message: string, duration = 2200): void {
@@ -193,7 +200,7 @@ export class Hud {
     if (text) this.say(text, 1500);
   }
 
-  private field(team: readonly DragonId[]): void {
+  private field(team: readonly Fighter[]): void {
     if (team.length === this.cards.size && team.every((id) => this.cards.has(id))) return;
     this.cards.clear();
     for (const id of team) this.cards.set(id, this.createCard(id));
@@ -204,14 +211,15 @@ export class Hud {
     this.dock.style.setProperty('--columns', String(team.length > ONE_ROW ? Math.ceil(cells / 2) : cells));
   }
 
-  private createCard(id: DragonId): HTMLButtonElement {
-    const { name, cost } = dragons[id];
+  private createCard(id: Fighter): HTMLButtonElement {
+    const breed = breedOf(id);
+    const { name, cost } = dragons[breed];
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'card';
     card.dataset['dragon'] = id;
-    card.dataset['element'] = elements[id];
-    card.innerHTML = `<img src="./portraits/${id}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span><i class="soul-badge"></i>`;
+    card.dataset['element'] = elements[breed];
+    card.innerHTML = `<img src="./portraits/${breed}.webp" alt="" draggable="false"><i class="card-recharge"></i><span class="card-timer"></span><span class="card-name">${name}</span><span class="card-cost"><i class="gem"></i><b>${cost}</b></span><i class="soul-badge"></i>`;
     return card;
   }
 

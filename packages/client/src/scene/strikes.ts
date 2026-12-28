@@ -1,5 +1,5 @@
-import { dragons, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, toPlane } from '@ryujin/sim';
-import type { Battle, Candidate, DragonId, PlacedDragon, Point } from '@ryujin/sim';
+import { dragonOf, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, toPlane } from '@ryujin/sim';
+import type { Battle, Candidate, DragonId, Fighter, PlacedDragon, Point } from '@ryujin/sim';
 import * as THREE from 'three';
 
 export type Gesture = 'slam' | 'spit' | 'flap' | 'claw' | 'whip' | 'hold';
@@ -340,7 +340,7 @@ function whereabouts(battle: Battle, ticks: number): Candidate[] {
 }
 
 function targetOf(battle: Battle, placed: PlacedDragon, candidates: Candidate[]): Point | undefined {
-  const dragon = dragons[placed.id];
+  const dragon = dragonOf(placed.id);
   const { rhythm, beam } = dragon;
   const strike = rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
   const range = rangeOf(battle, placed.id, placed.hex);
@@ -348,8 +348,8 @@ function targetOf(battle: Battle, placed: PlacedDragon, candidates: Candidate[])
   return (beam && firstOf(candidates.filter(({ enemy }) => enemy.id === placed.focus))) ?? firstOf(candidates);
 }
 
-export function shotsAhead(battle: Battle, horizon: number): Map<DragonId, Shot> {
-  const shots = new Map<DragonId, Shot>();
+export function shotsAhead(battle: Battle, horizon: number): Map<Fighter, Shot> {
+  const shots = new Map<Fighter, Shot>();
   if (battle.status !== 'running' || battle.enemies.length === 0) return shots;
   const known: Candidate[][] = [];
   for (const placed of battle.dragons) {

@@ -115,14 +115,14 @@ describe('the harpooner', () => {
   it('lets the player put the dragon back for nothing, once', () => {
     const battle = hunt(['hibana', beside(4)]);
     untilHarpoon(battle);
-    battle.energy = 0;
+    battle.energy[0] = 0;
     expect(costOf(battle, 'hibana')).toBe(0);
     expect(canPlace(battle, 'hibana', beside(4))).toBe('ok');
     step(battle, [put('hibana', beside(8))]);
     expect(battle.dragons.map(({ id, hex }) => [id, hex])).toEqual([['hibana', beside(8)]]);
-    expect(battle.energy).toBe(0);
+    expect(battle.energy[0]).toBe(0);
     step(battle, [{ type: 'retreat', dragon: 'hibana' }]);
-    expect(battle.energy).toBe(refundOf('hibana'));
+    expect(battle.energy[0]).toBe(refundOf('hibana'));
     expect(costOf(battle, 'hibana')).toBe(dragons.hibana.cost);
     expect(canPlace(battle, 'hibana', beside(4))).toBe('energy');
   });

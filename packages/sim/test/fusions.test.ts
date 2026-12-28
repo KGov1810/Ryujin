@@ -107,9 +107,9 @@ describe('the ability grows with the fusions', () => {
       const enemy = advanceTo(battle, LONE);
       wait(battle, 1, put('kodama', beside(3)));
       enemy.health = 0;
-      const { energy } = battle;
+      const energy = battle.energy[0]!;
       wait(battle, 1);
-      return battle.energy - energy;
+      return battle.energy[0]! - energy;
     });
     expect(earned).toEqual([2, 2, 2, 3]);
   });

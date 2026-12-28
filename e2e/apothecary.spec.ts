@@ -22,7 +22,7 @@ test('the vial of the marsh boss slows the dragons that stand together, and show
     const ryujin = window.ryujin!;
     ryujin.preview(card);
     const { game } = ryujin;
-    Object.assign(game.battle, { lives: 5000, energy: 99 });
+    Object.assign(game.battle, { lives: 5000, energy: [99] });
     for (const [i, dragon] of (['okibi', 'hibana'] as const).entries()) game.place(dragon, cells[i]!);
   }, { card: den.hex, cells: sideBySide(den) });
   const slowed = () => page.evaluate(() => {
@@ -95,7 +95,7 @@ test('no shader is compiled when the marsh shows its enemies, its broken cages a
       for (let i = 0; i < frames; i++) game.frame((now += 50));
     };
     const linked = (): number => renderer.info.programs!.length;
-    Object.assign(game.battle, { lives: 5000, energy: 99 });
+    Object.assign(game.battle, { lives: 5000, energy: [99] });
     for (const [i, dragon] of (['okibi', 'hibana'] as const).entries()) game.place(dragon, cells[i]!);
     game.paused = false;
     play(3);

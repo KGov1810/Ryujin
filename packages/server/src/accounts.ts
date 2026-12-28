@@ -125,8 +125,16 @@ export class Accounts {
     return player.id;
   }
 
-  private async findSession(request: Request): Promise<Session | null> {
-    const hash = await digest(readSession(request));
+  async playerWith(token: string): Promise<string | null> {
+    return (await this.sessionWith(token))?.player ?? null;
+  }
+
+  private findSession(request: Request): Promise<Session | null> {
+    return this.sessionWith(readSession(request));
+  }
+
+  private async sessionWith(token: string): Promise<Session | null> {
+    const hash = await digest(token);
     const [session] = this.sql.exec<{ player: string; expires_at: number }>('SELECT player, expires_at FROM sessions WHERE hash = ? AND expires_at > ?', hash, Date.now());
     return session ? { player: session.player, hash, expiresAt: session.expires_at } : null;
   }

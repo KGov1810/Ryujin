@@ -1,7 +1,7 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
-import type { DragonId } from './dragons.ts';
 import { enemies } from './enemies.ts';
 import type { EnemyKind } from './enemies.ts';
+import type { Fighter } from './fighters.ts';
 import { definitionOf } from './fusions.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
@@ -22,7 +22,7 @@ export interface Fallen {
 
 export interface Ghost extends Fallen {
   id: number;
-  dragon: DragonId;
+  dragon: Fighter;
   single: boolean;
   left: number;
   age: number;

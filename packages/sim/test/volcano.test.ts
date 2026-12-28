@@ -56,10 +56,10 @@ describe('the lava', () => {
   it('defeats a walker for good, with its energy', () => {
     const { battle, enemy } = justBefore('soldier');
     enemy.health = 1;
-    const energy = battle.energy;
+    const energy = battle.energy[0]!;
     const events: BattleEvent[] = wait(battle, 140);
     expect(events.filter(({ type }) => type === 'death')).toHaveLength(1);
-    expect(battle.energy).toBe(energy + enemies.soldier.energy);
+    expect(battle.energy[0]).toBe(energy + enemies.soldier.energy);
     expect(battle.status).toBe('won');
   });
 

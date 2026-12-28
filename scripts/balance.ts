@@ -15,7 +15,7 @@ for (const [name, strategy, usePowers] of bots) {
   const battles = Array.from({ length: GAMES }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1), usePowers));
   const wins = battles.filter((b) => b.status === 'won');
   const lives = wins.map((b) => b.lives).sort((a, b) => a - b);
-  const energy = battles.map((b) => b.energy).sort((a, b) => a - b);
+  const energy = battles.map((b) => b.energy[0]!).sort((a, b) => a - b);
   const seconds = battles.map((b) => b.tick / 20).sort((a, b) => a - b);
   const lostAt = battles.filter((b) => b.status === 'lost').map((b) => b.wave);
   console.log(

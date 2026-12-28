@@ -30,6 +30,8 @@
   <li id="goal-challenge"></li>
 </ul>
 
+<ul id="mates" aria-label="Joueurs" hidden></ul>
+
 <section id="guide" aria-label="Tutoriel" hidden>
   <p id="guide-text" role="status"></p>
   <button id="guide-skip" class="chip" type="button">Passer</button>
@@ -47,6 +49,7 @@
   <button id="map-next" class="chip" type="button">Carte conseillée</button>
   <div id="map-events" role="group" aria-label="Événements du jour"></div>
   <button id="map-friends" class="chip" type="button" aria-controls="friends" aria-expanded="false" hidden></button>
+  <button id="map-tenkaku" class="chip" type="button">Tenkaku</button>
 </header>
 
 <ul id="friends" hidden></ul>
@@ -87,7 +90,8 @@
 </footer>
 
 <section id="veil" class="panel" hidden>
-  <h2>Pause</h2>
+  <h2 id="veil-title">Pause</h2>
+  <p id="veil-text" class="lead" hidden>Le combat continue pour les autres.</p>
   <button id="resume" class="button" type="button">Reprendre</button>
   <button id="pause-handbook" class="button plain" type="button">Guide</button>
   <button id="quit" class="button plain" type="button">Quitter le niveau</button>
@@ -381,6 +385,39 @@
   </footer>
 </section>
 
+<section id="tenkaku" class="panel" hidden>
+  <button id="tenkaku-back" class="chip return" type="button" aria-label="Retour"><i class="back"></i></button>
+  <div id="tenkaku-page">
+    <h2>Tenkaku</h2>
+    <div id="tenkaku-doors">
+      <p class="lead">Défendez le sanctuaire ensemble, de 2 à 4 joueurs, chacun sur son téléphone.</p>
+      <button id="tenkaku-open" class="button" type="button">Ouvrir un salon</button>
+      <form id="tenkaku-join" class="form">
+        <label for="tenkaku-code">Code d’un salon</label>
+        <input id="tenkaku-code" name="code" type="text" maxlength="4" required placeholder="ABCD" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go">
+        <button class="button plain" type="submit">Rejoindre</button>
+      </form>
+      <h3>Salons ouverts</h3>
+      <ul id="tenkaku-rooms"></ul>
+      <p id="tenkaku-none" role="status"></p>
+      <button id="tenkaku-extras" class="button plain" type="button" hidden>Essai : 4 joueurs, 20 dragons</button>
+    </div>
+    <div id="tenkaku-room" hidden>
+      <p id="tenkaku-value" aria-label="Code du salon"></p>
+      <p id="tenkaku-floor"></p>
+      <p id="tenkaku-link" role="status"></p>
+      <ul id="tenkaku-mates" aria-label="Joueurs du salon"></ul>
+      <div class="choice"><h3>Tes dragons</h3><output id="tenkaku-count"></output></div>
+      <div id="tenkaku-dragons" role="group" aria-label="Tes dragons"></div>
+    </div>
+    <p id="tenkaku-error" class="error" role="alert"></p>
+  </div>
+  <footer id="tenkaku-foot" hidden>
+    <p id="tenkaku-note" role="status"></p>
+    <button id="tenkaku-ready" class="button" type="button">Prêt</button>
+  </footer>
+</section>
+
 <section id="result" class="panel" hidden>
   <h2 id="result-title"></h2>
   <p id="result-text" class="lead"></p>
@@ -403,6 +440,7 @@
     </div>
     <p id="gains-luck"></p>
   </div>
+  <ol id="mates-report" aria-label="Dégâts de chaque joueur" hidden></ol>
   <button id="replay" class="button" type="button">Rejouer</button>
   <button id="leave" class="button plain" type="button">Accueil</button>
   <p class="code">Empreinte de la partie&nbsp;: <span id="result-code"></span></p>

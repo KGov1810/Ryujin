@@ -1,4 +1,4 @@
-import type { DailyEvent, DailyQuest, DragonId, EventId, Fate, Feats, Fusions, Hex, LessonStep, Progress, Ranks, Rarity, Recording, SoulId, Souls, TipId } from '@ryujin/sim';
+import type { Command, Crew, DailyEvent, DailyQuest, DragonId, EventId, Fate, Feats, Fusions, Hex, LessonStep, Progress, Ranks, Rarity, Recording, Seat, SoulId, Souls, TipId } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -150,10 +150,72 @@ export interface FinishRequest {
   recording: Recording;
 }
 
+export interface RoomRequest {
+  rules: string;
+  floor: number;
+}
+
+export interface RoomListing {
+  code: string;
+  floor: number;
+  mates: Pick<Mate, 'name' | 'isHere'>[];
+  isFighting: boolean;
+}
+
+export interface Mate {
+  name: string;
+  rank: number;
+  team: DragonId[];
+  isReady: boolean;
+  isHere: boolean;
+  isFast: boolean;
+}
+
+export interface RoomState {
+  code: string;
+  floor: number;
+  mates: Mate[];
+  you: number;
+  isFighting: boolean;
+}
+
+export type LiveOrder = Recording[number] & { seat: Seat };
+
+export interface LiveBattle {
+  id: string;
+  floor: number;
+  seed: number;
+  crew: Crew;
+  names: string[];
+  seat: Seat;
+  orders: LiveOrder[];
+  until: number;
+  speed: number;
+}
+
+export type RoomNews =
+  | { type: 'room'; room: RoomState }
+  | { type: 'battle'; battle: LiveBattle }
+  | { type: 'beat'; orders: LiveOrder[]; until: number; speed: number }
+  | { type: 'end'; battle: string; status: 'won' | 'lost' }
+  | { type: 'refused'; error: ErrorCode };
+
+export type RoomOrder =
+  | { type: 'floor'; floor: number }
+  | { type: 'team'; team: DragonId[]; isReady: boolean }
+  | { type: 'start'; team: DragonId[] }
+  | { type: 'leave' }
+  | { type: 'act'; command: Command }
+  | { type: 'pace'; isFast: boolean }
+  | { type: 'mark'; tick: number; fingerprint: number };
+
 export type ErrorCode =
   | 'battle'
+  | 'busy'
   | 'closed'
   | 'code'
+  | 'crowded'
+  | 'elsewhere'
   | 'event'
   | 'full'
   | 'fusion'
@@ -164,6 +226,7 @@ export type ErrorCode =
   | 'origin'
   | 'outdated'
   | 'request'
+  | 'room'
   | 'sealed'
   | 'shards'
   | 'signed-out'

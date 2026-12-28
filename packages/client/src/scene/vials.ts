@@ -1,5 +1,5 @@
 import { TICKS_PER_SECOND } from '@ryujin/sim';
-import type { Battle, DragonId, Hex } from '@ryujin/sim';
+import type { Battle, Fighter, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { BREW, vial } from './apothecary.ts';
@@ -25,7 +25,7 @@ const DRYING = 0.5;
 const DROPS = [BREW, '#f2a6ff', '#8f1fd0'] as const;
 
 interface Flight {
-  dragons: readonly DragonId[];
+  dragons: readonly Fighter[];
   from: THREE.Vector3;
   to: THREE.Vector3;
   age: number;
@@ -111,7 +111,7 @@ export class Vials {
   private readonly time = { value: 0 };
   private readonly flask = new THREE.Mesh(bake(vial()).lit, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, side: THREE.DoubleSide }));
   private readonly puddles = new THREE.InstancedMesh(puddleShape(), new THREE.ShaderMaterial({ uniforms: { uTime: this.time }, vertexShader, fragmentShader, transparent: true, depthWrite: false }), CAPACITY);
-  private readonly soaked = new Map<DragonId, number>();
+  private readonly soaked = new Map<Fighter, number>();
   private flight: Flight | null = null;
 
   constructor(effects: Effects) {
@@ -123,11 +123,11 @@ export class Vials {
     this.object.add(this.flask, this.puddles);
   }
 
-  has(dragon: DragonId): boolean {
+  has(dragon: Fighter): boolean {
     return this.soaked.has(dragon);
   }
 
-  cast(dragons: readonly DragonId[], from: THREE.Vector3, target: THREE.Vector3): void {
+  cast(dragons: readonly Fighter[], from: THREE.Vector3, target: THREE.Vector3): void {
     this.break();
     this.flight = { dragons, from: from.clone(), to: target.clone().setY(target.y + LANDING_HEIGHT), age: 0 };
     this.effects.sparks.emit({ look: 'sun', at: from, color: DROPS[1], size: 3.6, span: 0.35 });

@@ -1,7 +1,8 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
 import { POISON_LIMIT } from './dragons.ts';
-import type { DragonId, Touch } from './dragons.ts';
+import type { Touch } from './dragons.ts';
 import { enemies, SHELL } from './enemies.ts';
+import type { Fighter } from './fighters.ts';
 import { fusedDamage, fusionsOf } from './fusions.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import { strengthen } from './progression.ts';
@@ -30,18 +31,18 @@ export function damageOf(battle: Battle, placed: PlacedDragon, damage: number): 
   return isCircle(battle.level, placed.hex) ? Math.trunc((boosted * CIRCLE_DAMAGE) / 100) : boosted;
 }
 
-export function against(battle: Battle, dragon: DragonId, { kind }: Enemy, damage: number): number {
+export function against(battle: Battle, dragon: Fighter, { kind }: Enemy, damage: number): number {
   const { prey } = soulOf(battle, dragon);
   return prey?.kinds.includes(kind) ? Math.trunc((damage * (100 + prey.damage)) / 100) : damage;
 }
 
-export function throughArmor(battle: Battle, dragon: DragonId, enemy: Enemy, damage: number): number {
+export function throughArmor(battle: Battle, dragon: Fighter, enemy: Enemy, damage: number): number {
   const armor = Math.max(enemies[enemy.kind].armor ?? 0, enemy.shell > 0 ? SHELL.percent : 0);
   const left = Math.trunc((armor * (100 - (soulOf(battle, dragon).piercing ?? 0))) / 100);
   return Math.trunc((against(battle, dragon, enemy, damage) * (100 - left)) / 100);
 }
 
-export function hurt({ stats }: Battle, dragon: DragonId, enemy: Enemy, damage: number): void {
+export function hurt({ stats }: Battle, dragon: Fighter, enemy: Enemy, damage: number): void {
   stats.dealt[dragon] = (stats.dealt[dragon] ?? 0) + Math.min(damage, Math.max(0, enemy.health));
   enemy.health -= damage;
 }

@@ -1,13 +1,13 @@
 import { createBattle, MAX_TICKS, step } from './battle.ts';
-import type { Battle, Command, Ranks } from './battle.ts';
+import type { Battle, Command } from './battle.ts';
 import { dragonIds } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
-import type { Fusions } from './gacha.ts';
+import type { Fighter, Roster } from './fighters.ts';
 import type { Hex } from './hex.ts';
 import type { Level } from './levels.ts';
-import type { Souls } from './souls.ts';
+import type { SoulId } from './souls.ts';
 
-const MAX_COMMANDS = 2000;
+export const MAX_COMMANDS = 2000;
 const PLENTY = 1000;
 const TOUGH = 1_000_000_000;
 
@@ -24,17 +24,17 @@ function run(battle: Battle, recording: Recording, ticks = MAX_TICKS, prepare?: 
   return battle;
 }
 
-export function replay(level: Level, seed: number, ranks: Ranks, recording: Recording, fusions: Fusions = {}, souls: Souls = {}): Battle {
+export function replay(level: Level, seed: number, ranks: Roster<number>, recording: Recording, fusions: Roster<number> = {}, souls: Roster<SoulId> = {}): Battle {
   return run(createBattle(level, seed, ranks, fusions, souls), recording);
 }
 
 function toughen(battle: Battle): void {
-  battle.energy = PLENTY;
+  battle.energy = battle.energy.map(() => PLENTY);
   battle.lives = battle.level.lives;
   for (const enemy of battle.enemies) enemy.health = enemy.maxHealth = TOUGH;
 }
 
-export function rehearse({ level, ranks, fusions, tick }: Battle, seed: number, recording: Recording, souls: Souls): Battle {
+export function rehearse({ level, ranks, fusions, tick }: Battle, seed: number, recording: Recording, souls: Roster<SoulId>): Battle {
   return run(createBattle(level, seed, ranks, fusions, souls), recording, tick, toughen);
 }
 
@@ -52,11 +52,11 @@ export function parseHex(value: unknown): Hex | null {
   return Number.isSafeInteger(q) && Number.isSafeInteger(r) ? { q: q as number, r: r as number } : null;
 }
 
-function parseCommand(value: unknown): Command | null {
+export function parseCommand(value: unknown, isKnown: (dragon: unknown) => dragon is Fighter): Command | null {
   if (!isRecord(value)) return null;
   if (value['type'] === 'call') return { type: 'call' };
-  if (!isDragonId(value['dragon'])) return null;
   const { type, dragon } = value;
+  if (!isKnown(dragon)) return null;
   if (type === 'retreat' || type === 'power' || type === 'free') return { type, dragon };
   const hex = parseHex(value['hex']);
   return type === 'place' && hex ? { type, dragon, hex } : null;
@@ -69,7 +69,7 @@ export function parseRecording(value: unknown): Recording | null {
   for (const entry of value as unknown[]) {
     if (!isRecord(entry)) return null;
     const tick = entry['tick'];
-    const command = parseCommand(entry['command']);
+    const command = parseCommand(entry['command'], isDragonId);
     if (!command || !Number.isSafeInteger(tick) || (tick as number) < previous || (tick as number) > MAX_TICKS) return null;
     previous = tick as number;
     recording.push({ tick: previous, command });

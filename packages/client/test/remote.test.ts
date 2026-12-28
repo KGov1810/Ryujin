@@ -1,4 +1,4 @@
-import { buildableCells, forestEdge, hexDistance, levelOf, describeCard, replay, roadCells, sameRank } from '@ryujin/sim';
+import { buildableCells, createBattle, enlist, fighterOf, floorLevel, forestEdge, hexDistance, levelOf, describeCard, recordPlan, replay, roadCells, sameRank, skilled } from '@ryujin/sim';
 import type { BattleEvent, DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -51,7 +51,8 @@ async function openBoth() {
   const events: BattleEvent[] = [];
   const reports: Report[] = [];
   const orders: Order[] = [];
-  const show = new RemoteShow(forestEdge, { changed: () => undefined, event: (event) => events.push(event), lost: () => undefined, sanctuary: () => undefined }, (order) => orders.push(structuredClone(order)));
+  const marks: [number, number][] = [];
+  const show = new RemoteShow(forestEdge, { changed: () => undefined, event: (event) => events.push(event), mark: (...mark) => marks.push(mark), lost: () => undefined, sanctuary: () => undefined }, (order) => orders.push(structuredClone(order)));
   const canvas = new EventTarget() as unknown as OffscreenCanvas;
   const obey = perform({ canvas, density: 2, level: forestEdge, isCalm: false }, (report) => reports.push(structuredClone(report)));
   const frames = (count: number): number => {
@@ -81,7 +82,7 @@ async function openBoth() {
       show.update(now, { hero: null, summon: null, isHidden: false });
     }
   };
-  return { show, game: show.game, events, post, receive, play, canvas, obey, frames, stageOf: () => (watched.mock.contexts.at(-1) as InstanceType<typeof Theatre>).game.stage };
+  return { show, game: show.game, events, marks, post, receive, play, canvas, obey, frames, stageOf: () => (watched.mock.contexts.at(-1) as InstanceType<typeof Theatre>).game.stage };
 }
 
 const besideRoad = (order: number): Hex => {
@@ -286,4 +287,82 @@ it('dates the moment of a summon so that both sides see the same one', async () 
   expect(undated(sent, 4000).time).toBeCloseTo(250, -0.5);
   expect(undated(sent, 4300).time - undated(sent, 4000).time).toBeCloseTo(300, 5);
   expect(undated(sent, 0).time).toBe(0);
+});
+
+describe('a live battle', () => {
+  const level = floorLevel(1);
+  const lineup = { ranks: sameRank(team, 5), fusions: {}, souls: {} };
+  const crew = enlist([lineup, lineup]);
+  const { battle: model, recording } = recordPlan(level, 9, skilled(level, 9, createBattle(level, 9, crew.ranks).fighters), { powers: true, ...crew });
+
+  async function join(seat: 0 | 1) {
+    const opened = await openBoth();
+    opened.game.open(level);
+    opened.game.restart(9, crew.ranks, crew.fusions, crew.souls, seat);
+    return { ...opened, hear: (from: number, until: number, speed = 1) => opened.game.follow(recording.filter(({ tick }) => tick >= from && tick < until), until, speed) };
+  }
+
+  it('is the one the server gives, order after order, even when the drawing is paused', async () => {
+    const { game, play, hear, marks, events } = await join(1);
+    expect(game.paused).toBe(true);
+    for (let tick = 0; tick < model.tick; tick += 6) {
+      hear(tick, Math.min(tick + 6, model.tick), 2);
+      play(3, 0.05);
+    }
+    play(40, 0.05);
+    expect([game.battle.status, game.battle.tick, game.battle.fingerprint]).toEqual([model.status, model.tick, model.fingerprint]);
+    expect(marks.map(([tick]) => tick)).toEqual(Array.from({ length: Math.trunc(model.tick / 100) }, (_, i) => 100 * (i + 1)));
+    expect(events.at(-1)).toEqual({ type: 'end', status: model.status });
+  });
+
+  it('never goes further than what the server said', async () => {
+    const { game, play, hear } = await join(0);
+    hear(0, 30);
+    play(200, 0.05);
+    expect(game.battle.tick).toBe(30);
+  });
+
+  it('leaps over what was missed, without playing it on the screen', async () => {
+    const { game, play, hear, events } = await join(0);
+    hear(0, 1500);
+    play(1);
+    expect(game.battle.tick).toBeGreaterThan(1490);
+    expect(events.length).toBeLessThan(20);
+    expect(game.battle.dragons.length).toBeGreaterThan(3);
+    hear(1500, model.tick);
+    play(2);
+    play(60, 0.05);
+    expect(game.battle.fingerprint).toBe(model.fingerprint);
+    expect(events.at(-1)).toEqual({ type: 'end', status: model.status });
+  });
+
+  it('starts again from nothing when the server sends it whole', async () => {
+    const { game, play, hear } = await join(0);
+    hear(0, 400);
+    play(5);
+    game.restart(9, crew.ranks, crew.fusions, crew.souls, 0);
+    expect(game.battle.tick).toBe(0);
+    hear(0, model.tick);
+    play(3);
+    play(60, 0.05);
+    expect(game.battle.fingerprint).toBe(model.fingerprint);
+  });
+
+  it('shows a dragon as soon as it is asked for, then only when it is placed', async () => {
+    const { game, play, hear, stageOf } = await join(1);
+    const { DragonView } = await import('../src/scene/dragons.ts');
+    const ghosted = vi.spyOn(DragonView.prototype, 'ghost');
+    const drawn = (): number => {
+      let count = 0;
+      stageOf().scene.traverse((node) => (count += Number(ghosted.mock.contexts.some((view) => (view as InstanceType<typeof DragonView>).object === node && node.visible))));
+      return count;
+    };
+    hear(0, 2);
+    game.promise(fighterOf('okibi', 1), buildableCells(level)[0]!);
+    play(2, 0.02);
+    expect(ghosted).toHaveBeenCalledWith(true);
+    expect(drawn()).toBe(1);
+    play(40, 0.05);
+    expect(drawn()).toBe(0);
+  });
 });

@@ -1,6 +1,7 @@
 import { dragons } from './dragons.ts';
 import type { DragonId, Rarity, Slow } from './dragons.ts';
 import type { EnemyKind } from './enemies.ts';
+import type { Fighter, Roster } from './fighters.ts';
 
 export type SoulId = 'force' | 'vivacity' | 'economy' | 'mist' | 'wisdom' | 'piercing' | 'huntress' | 'harvest' | 'embers' | 'spyglass' | 'fury' | 'slayer' | 'twin' | 'pack' | 'ryujin';
 
@@ -51,7 +52,7 @@ export const soulIds = Object.keys(souls) as SoulId[];
 
 const BARE: SoulEffects = {};
 
-export function soulOf({ souls: worn }: { souls: Souls }, dragon: DragonId): SoulEffects {
+export function soulOf({ souls: worn }: { souls: Roster<SoulId> }, dragon: Fighter): SoulEffects {
   const id = worn[dragon];
   return id ? souls[id] : BARE;
 }

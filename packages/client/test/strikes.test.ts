@@ -152,7 +152,7 @@ it.each(dragonIds)('%s stays above the ground and keeps its shape', async (id) =
 
 function battleOf(id: DragonId, soul?: SoulId, level = forestEdge): Battle {
   const battle = createBattle(level, 3, sameRank([id], 1), {}, soul ? { [id]: soul } : {});
-  battle.energy = 1000;
+  battle.energy[0] = 1000;
   const cells: Iterable<string> = dragons[id].holds ? battle.road : battle.buildable;
   const hex = [...cells].map((key): Hex => {
     const [q, r] = key.split(',').map(Number);

@@ -22,7 +22,7 @@ describe('forest edge balance', () => {
   });
 
   it('spends most of the energy on powers', () => {
-    const left = Array.from({ length: 50 }, (_, i) => playPlan(forestEdge, i + 1, careful(forestEdge, i + 1), true).energy);
+    const left = Array.from({ length: 50 }, (_, i) => playPlan(forestEdge, i + 1, careful(forestEdge, i + 1), true).energy[0]!);
     expect(left.sort((a, b) => a - b)[25]).toBeLessThan(30);
   });
 

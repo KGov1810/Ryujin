@@ -1,4 +1,4 @@
-import type { DragonId } from '@ryujin/sim';
+import type { Fighter } from '@ryujin/sim';
 import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 
@@ -41,17 +41,17 @@ function drawMesh(): THREE.DataTexture {
 
 export class Nets {
   readonly object = new THREE.Group();
-  private readonly nets = new Map<DragonId, Net>();
+  private readonly nets = new Map<Fighter, Net>();
   private readonly shape = new THREE.SphereGeometry(RADIUS, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, HEIGHT / RADIUS, 1);
   private readonly rope = new THREE.MeshLambertMaterial({ map: drawMesh(), color: '#f0dfb4', emissive: '#6b5a34', alphaTest: 0.5, side: THREE.DoubleSide });
   private readonly circle = new THREE.RingGeometry(0.86, 1, 40).rotateX(-Math.PI / 2);
   private readonly light = new THREE.MeshBasicMaterial({ color: '#ffd84a', transparent: true, opacity: 0.9, depthTest: false, depthWrite: false });
 
-  has(dragon: DragonId): boolean {
+  has(dragon: Fighter): boolean {
     return this.nets.has(dragon);
   }
 
-  cast(dragon: DragonId, from: THREE.Vector3, to: THREE.Vector3): void {
+  cast(dragon: Fighter, from: THREE.Vector3, to: THREE.Vector3): void {
     this.remove(dragon);
     const object = new THREE.Group();
     const dome = new THREE.Mesh(this.shape, this.rope);
@@ -64,7 +64,7 @@ export class Nets {
     this.settle(this.nets.get(dragon)!, 0);
   }
 
-  remove(dragon: DragonId): boolean {
+  remove(dragon: Fighter): boolean {
     const net = this.nets.get(dragon);
     if (!net) return false;
     net.object.removeFromParent();

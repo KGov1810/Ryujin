@@ -7,7 +7,7 @@ import type { View } from './view.ts';
 
 type Call<T> = { [K in keyof T]: T[K] extends (...args: infer A) => unknown ? readonly [K, ...A] : never }[keyof T];
 
-export type GameCall = Call<Pick<Game, 'open' | 'restart' | 'resize' | 'showMap' | 'drag' | 'zoomBy' | 'aim' | 'inspect' | 'clearAim' | 'place' | 'retreat' | 'unleash' | 'freeDragon' | 'callWave' | 'skip'>>;
+export type GameCall = Call<Pick<Game, 'open' | 'restart' | 'resize' | 'showMap' | 'drag' | 'zoomBy' | 'aim' | 'inspect' | 'clearAim' | 'place' | 'retreat' | 'unleash' | 'freeDragon' | 'callWave' | 'follow' | 'promise' | 'skip'>>;
 export type MapCall = Call<Pick<MapSight, 'explore' | 'welcome' | 'select' | 'glideTo' | 'resize' | 'drag' | 'zoomBy'>>;
 
 export interface Opening {
@@ -36,6 +36,7 @@ export type Report =
   | { isAble: boolean }
   | { failure: string }
   | { news: News }
+  | { mark: Parameters<NonNullable<Listener['mark']>> }
   | { sanctuary: Parameters<Listener['sanctuary']>[0] }
   | { isLost: boolean }
   | { rises: Rises }

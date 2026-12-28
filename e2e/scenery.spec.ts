@@ -49,7 +49,7 @@ test('the scenery stands still with four dragons, without changing the picture',
   await start(page, team);
   await expect.poll(() => isStill(page)).toBe(true);
   const placed = await page.evaluate(({ dragons, hexes }) => {
-    window.ryujin!.game.battle.energy = 100;
+    window.ryujin!.game.battle.energy[0] = 100;
     return dragons.map((dragon, i) => window.ryujin!.game.place(dragon, hexes[i * 7]!));
   }, { dragons: team, hexes: cells });
   expect(placed).toEqual(team.map(() => 'ok'));

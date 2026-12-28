@@ -6,14 +6,14 @@ import { advanceTo, beside, field, lostBy, put, row, wait } from './field.ts';
 const controls = ['shizuku', 'tsurara', 'kurogane', 'hayate'] as const;
 
 function unleash(battle: Battle, dragon: DragonId): void {
-  battle.energy = 99;
+  battle.energy[0] = 99;
   battle.recharge[dragon] = 0;
   step(battle, [{ type: 'power', dragon }]);
 }
 
 function facing(kind: EnemyKind, team: readonly DragonId[]): { battle: Battle; enemy: Enemy } {
   const battle = field([kind, 1]);
-  battle.energy = 99;
+  battle.energy[0] = 99;
   for (const [i, dragon] of team.entries()) step(battle, [put(dragon, dragons[dragon].holds ? row[9]! : beside(4 + i))]);
   const enemy = advanceTo(battle, 1);
   while (enemy.progress < 4500) step(battle, []);

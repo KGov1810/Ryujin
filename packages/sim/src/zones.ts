@@ -1,5 +1,6 @@
 import type { Battle, PlacedDragon } from './battle.ts';
-import type { DragonId, Growth, PowerDefinition } from './dragons.ts';
+import type { Growth, PowerDefinition } from './dragons.ts';
+import type { Fighter } from './fighters.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
 import { powerRangeOf } from './reach.ts';
@@ -11,7 +12,7 @@ import { damageOf, hurt, throughArmor } from './wounds.ts';
 export interface Zone {
   id: number;
   kind: 'thorns' | 'lava' | 'wall';
-  dragon: DragonId;
+  dragon: Fighter;
   at: Point;
   radius: number;
   left: number;

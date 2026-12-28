@@ -1,5 +1,5 @@
 import { describeCard, dragons, drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
-import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, LessonStep, Progress, TipId } from '@ryujin/sim';
+import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, LessonStep, Lineup, Progress, TipId } from '@ryujin/sim';
 import { dayOf, timeLeft } from './calendar.ts';
 import { Refusal } from './http.ts';
 import type { DragonProgress, Friend, OwnedSoul, Player, QuestLog, QuestStep } from './protocol.ts';
@@ -80,6 +80,21 @@ export class Players {
 
   progressOf(player: string): Progress {
     return this.sql.exec<Progress & Row>('SELECT rank, experience FROM players WHERE id = ?', player).one();
+  }
+
+  nameplateOf(player: string): { name: string; rank: number } {
+    return this.sql.exec<{ name: string; rank: number }>('SELECT name, rank FROM players WHERE id = ?', player).one();
+  }
+
+  lineUp(player: string, team: DragonId[]): Lineup {
+    const { rank } = this.progressOf(player);
+    const chosen = this.dragonsOf(player).filter(({ id }) => team.includes(id));
+    if (team.length === 0 || team.length > teamSize(rank) || chosen.length !== team.length) throw new Refusal(409, 'team');
+    return {
+      ranks: Object.fromEntries(chosen.map((dragon) => [dragon.id, dragon.rank])),
+      fusions: Object.fromEntries(chosen.map((dragon) => [dragon.id, dragon.fusions])),
+      souls: Object.fromEntries(this.soulsOf(player).flatMap(({ dragon, soul }) => (dragon && team.includes(dragon) ? [[dragon, soul]] : []))),
+    };
   }
 
   assertTaught(player: string): void {

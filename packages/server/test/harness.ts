@@ -1,6 +1,6 @@
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { careful, describeCard, levelOf, questIds, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
+import { careful, CREW_RULES, describeCard, levelOf, questIds, recordPlan, RULES, skilled, starterIds, teamOf } from '@ryujin/sim';
 import type { EventId, Hex, Recording } from '@ryujin/sim';
 import { afterAll, beforeAll, beforeEach, vi } from 'vitest';
 import { createTestHarness } from 'wrangler';
@@ -9,9 +9,11 @@ import type { Friend, Outcome, Player, Ticket, Welcome } from '../src/protocol.t
 export const INVITE = 'dragons-du-soir-2026';
 export const FIRST: Hex = { q: 1, r: 0 };
 export const OLD_RULES = 'DEADBEEF';
+export const LIVE_RULES = `${RULES}-${CREW_RULES}`;
 const REALM = { name: 'ryujin' };
 const root = fileURLToPath(new URL('..', import.meta.url));
-const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE } }] });
+const FAST = '20';
+const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE }, vars: { TEMPO: FAST } }] });
 
 type Cell = string | number | null;
 
@@ -115,4 +117,6 @@ export async function strengthenAll(): Promise<void> {
 }
 
 export const warnings = (): string[] => server.getLogs().filter(({ level }) => level === 'warn').map(({ message }) => message);
+export const addressOfServer = async (): Promise<URL> => (await server.listen()).url;
+export const restartRoom = (code: string, webSockets: 'close' | 'hibernate' = 'close'): Promise<void> => server.getWorker().evictDurableObject('Room', { name: code, webSockets });
 export const restartRealm = (): Promise<void> => server.getWorker().evictDurableObject('Realm', REALM);

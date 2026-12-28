@@ -128,9 +128,9 @@ describe('economy', () => {
     const battle = souledField({ okibi: 'economy' }, ['soldier', 1]);
     advanceTo(battle, LONE);
     wait(battle, 1, put('okibi', beside(3)));
-    const { energy } = battle;
+    const energy = battle.energy[0]!;
     wait(battle, 1, unleash('okibi'));
-    expect(battle.energy).toBe(energy - 8);
+    expect(battle.energy[0]).toBe(energy - 8);
   });
 });
 
@@ -229,12 +229,12 @@ describe('harvest', () => {
     const battle = souledField(wearing('kurogane', soul), [kind, count, 4]);
     wait(battle, 1, put('kurogane', beside(6)));
     battle.dragons[0]!.cooldown = 1_000_000;
-    const { energy } = battle;
+    const energy = battle.energy[0]!;
     while (battle.status === 'running') {
       for (const enemy of battle.enemies) if (enemy.progress >= column * 1000) enemy.health = 0;
       step(battle, []);
     }
-    return battle.energy - energy;
+    return battle.energy[0]! - energy;
   }
 
   it('sometimes gives one more energy', () => {
@@ -252,7 +252,7 @@ describe('harvest', () => {
         battle.dragons[0]!.held = held;
         battle.dragons[0]!.cooldown = 1_000_000;
         for (const enemy of battle.enemies) if (enemy.progress >= 6000) enemy.health = 0;
-        for (const event of step(battle, [])) if (event.type === 'death') bonus += event.energy - 1;
+        for (const event of step(battle, [])) if (event.type === 'death') bonus += event.energy[0]! - 1;
       }
       return bonus;
     };

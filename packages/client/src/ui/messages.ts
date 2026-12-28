@@ -1,13 +1,16 @@
 import type { Outcome } from '@ryujin/server/protocol';
-import { dragons } from '@ryujin/sim';
-import type { BattleEvent, DragonId } from '@ryujin/sim';
+import { dragonOf } from '@ryujin/sim';
+import type { BattleEvent, Fighter } from '@ryujin/sim';
 import { ServerError } from '../account.ts';
 import type { Verdict } from '../account.ts';
 
 const messages: Record<ServerError['code'], string> = {
   battle: 'Cette partie n’est plus reconnue par le serveur.',
+  busy: 'Le combat a déjà commencé dans ce salon. Attends la fin pour le rejoindre.',
   closed: 'Les inscriptions ne sont pas encore ouvertes.',
   code: 'Ce code ne correspond à aucune partie. Vérifie chaque caractère.',
+  crowded: 'Il n’y a plus de place dans ce salon.',
+  elsewhere: 'Ce salon est ouvert sur un autre écran.',
   event: 'Il est minuit passé : les événements ont changé.',
   full: 'Les 10 places sont déjà prises.',
   fusion: 'Ce dragon n’a pas assez de doublons pour fusionner.',
@@ -19,6 +22,7 @@ const messages: Record<ServerError['code'], string> = {
   origin: 'Ouvre le jeu depuis son adresse habituelle.',
   outdated: 'Une nouvelle version du jeu est disponible. Recharge la page.',
   request: 'Le serveur n’a pas compris la demande. Recharge la page.',
+  room: 'Aucun salon ouvert avec ce code. Vérifie les 4 lettres.',
   sealed: 'Tu n’as plus assez d’âmes scellées à ouvrir.',
   shards: 'Il te manque des éclats. Gagne des cartes pour en obtenir.',
   'signed-out': 'Ta session a expiré. Retrouve ta partie avec ton code de récupération.',
@@ -65,13 +69,13 @@ export function explainRenewal(error: unknown): string {
 
 export function warnOf(event: BattleEvent): string {
   if (event.type === 'vial') return warnOfVial(event.dragons);
-  if (event.type === 'harpoon') return `Le harpon te renvoie ${dragons[event.dragon].name} : repose-le, c’est gratuit !`;
+  if (event.type === 'harpoon') return `Le harpon te renvoie ${dragonOf(event.dragon).name} : repose-le, c’est gratuit !`;
   if (event.type === 'forge') return event.enemies.length === 1 ? 'Le Forgeron donne une armure à un ennemi !' : `Le Forgeron donne une armure à ${event.enemies.length} ennemis !`;
   return '';
 }
 
-export function warnOfVial(splashed: readonly DragonId[]): string {
-  const [first, second] = splashed.map((id) => dragons[id].name);
+export function warnOfVial(splashed: readonly Fighter[]): string {
+  const [first, second] = splashed.map((id) => dragonOf(id).name);
   if (splashed.length === 1) return `La fiole ralentit ${first} !`;
   return splashed.length === 2 ? `La fiole ralentit ${first} et ${second} : écarte tes dragons !` : `La fiole ralentit ${splashed.length} dragons : écarte-les !`;
 }

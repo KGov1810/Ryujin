@@ -1,5 +1,5 @@
 import { canCall, canPlace, canUnleash, createBattle, hexKey } from '@ryujin/sim';
-import type { DailyEvent, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
+import type { DailyEvent, Fighter, Hex, Level, PlacementCheck, PowerCheck, Recording, Roster, Seat, SoulId } from '@ryujin/sim';
 import type { Friend } from '@ryujin/server/protocol';
 import { Board } from '../board.ts';
 import type { Insets } from '../scene/camera.ts';
@@ -110,12 +110,12 @@ class RemoteGame extends Board implements Play {
     this.send({ game: ['open', level] });
   }
 
-  restart(seed: number, ranks: Ranks, fusions: Fusions = {}, souls: Souls = {}): void {
+  restart(seed: number, ranks: Roster<number>, fusions: Roster<number> = {}, souls: Roster<SoulId> = {}, seat: Seat = 0): void {
     this.round += 1;
     this.recording = [];
     this.aimed = '';
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
-    this.send({ game: ['restart', seed, ranks, fusions, souls] });
+    this.send({ game: ['restart', seed, ranks, fusions, souls, seat] });
     this.listener.changed(this.battle);
   }
 
@@ -141,14 +141,14 @@ class RemoteGame extends Board implements Play {
     this.send({ game: ['zoomBy', factor] });
   }
 
-  aim(dragon: DragonId, hex: Hex | null): void {
+  aim(dragon: Fighter, hex: Hex | null): void {
     const aimed = hex ? `${dragon}:${hexKey(hex)}:${canPlace(this.battle, dragon, hex)}` : dragon;
     if (aimed === this.aimed) return;
     this.aimed = aimed;
     this.send({ game: ['aim', dragon, hex] });
   }
 
-  inspect(dragon: DragonId | null): void {
+  inspect(dragon: Fighter | null): void {
     this.aimed = '';
     this.send({ game: ['inspect', dragon] });
   }
@@ -158,23 +158,32 @@ class RemoteGame extends Board implements Play {
     this.send({ game: ['clearAim'] });
   }
 
-  place(dragon: DragonId, hex: Hex): PlacementCheck {
+  follow(orders: Recording, until: number, speed: number): void {
+    this.pace = { ...this.pace, speed };
+    this.send({ game: ['follow', orders, until, speed] });
+  }
+
+  promise(dragon: Fighter, hex: Hex): void {
+    this.send({ game: ['promise', dragon, hex] });
+  }
+
+  place(dragon: Fighter, hex: Hex): PlacementCheck {
     const check = canPlace(this.battle, dragon, hex);
     if (check === 'ok') this.send({ game: ['place', dragon, hex] });
     return check;
   }
 
-  retreat(dragon: DragonId): void {
+  retreat(dragon: Fighter): void {
     this.send({ game: ['retreat', dragon] });
   }
 
-  unleash(dragon: DragonId): PowerCheck {
+  unleash(dragon: Fighter): PowerCheck {
     const check = canUnleash(this.battle, dragon);
     if (check === 'ok') this.send({ game: ['unleash', dragon] });
     return check;
   }
 
-  freeDragon(dragon: DragonId): boolean {
+  freeDragon(dragon: Fighter): boolean {
     if (!this.isHeld(dragon)) return false;
     this.send({ game: ['freeDragon', dragon] });
     return true;
@@ -209,6 +218,7 @@ export class RemoteShow implements Show {
 
   hear(message: Report): void {
     if ('news' in message) this.game.hear(message.news);
+    if ('mark' in message) this.listener.mark?.(...message.mark);
     if ('rises' in message) this.game.map.rises = message.rises;
     if ('sanctuary' in message) this.listener.sanctuary(message.sanctuary);
     if ('rates' in message) {

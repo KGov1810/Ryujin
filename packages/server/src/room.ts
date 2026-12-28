@@ -1,0 +1,302 @@
+import { DurableObject } from 'cloudflare:workers';
+import { CREW_RULES, enlist, isDragonId, isFloor, LEAST_PLAYERS, OPEN_FLOORS, RULES } from '@ryujin/sim';
+import type { DragonId, Lineup, Seat } from '@ryujin/sim';
+import { Arena } from './arena.ts';
+import type { Fight } from './arena.ts';
+import { turnAway } from './door.ts';
+import { Refusal } from './http.ts';
+import { ABSENCE, canStart, describeLobby, enter, forgetAbsent, isFighting, leave, limitOf, listingOf, nextAbsence, speedOf, stepOut } from './lobby.ts';
+import type { Guest, Lobby, Seated } from './lobby.ts';
+import type { ErrorCode, LiveBattle, LiveOrder, RoomNews } from './protocol.ts';
+import type { Realm } from './realm.ts';
+import { randomSeed } from './secrets.ts';
+
+export const LIVE_RULES = `${RULES}-${CREW_RULES}`;
+export const GUEST = 'x-ryujin-guest';
+export const REPLACED = 4001;
+
+const BEAT = 100;
+const TICK = 50;
+const LONGEST_LEAP = 20;
+const RESERVE = 100;
+const SILENCE = 15_000;
+const ROUND = 10 * 60 * 1000;
+const LONGEST_ORDER = 2000;
+const TABLES = `
+  CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+  CREATE TABLE IF NOT EXISTS orders (place INTEGER PRIMARY KEY, entry TEXT NOT NULL);
+`;
+
+export class Room extends DurableObject<Env> {
+  private readonly sql = this.ctx.storage.sql;
+  private readonly tempo = Number((this.env as { TEMPO?: string }).TEMPO ?? 1);
+  private readonly heard = new Map<string, number>();
+  private lobby: Lobby | null;
+  private fight: Fight | null;
+  private arena: Arena | null = null;
+  private beating: ReturnType<typeof setInterval> | null = null;
+  private previous = 0;
+  private owed = 0;
+  private reserved = 0;
+
+  constructor(ctx: DurableObjectState, env: Env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
+    this.sql.exec(TABLES);
+    this.lobby = this.recall<Lobby>('lobby');
+    this.fight = this.recall<Fight>('fight');
+    if (this.lobby && this.fight && this.fight.rules !== LIVE_RULES) this.abandon(this.lobby);
+    if (this.lobby) this.noticeAbsent(this.lobby);
+  }
+
+  async open(code: string, floor: number): Promise<void> {
+    this.lobby = { code, floor, mates: [], crew: null };
+    this.keep('lobby', this.lobby);
+    await this.ctx.storage.setAlarm(Date.now() + ABSENCE);
+  }
+
+  override async fetch(request: Request): Promise<Response> {
+    const guest = JSON.parse(decodeURIComponent(request.headers.get(GUEST) ?? 'null')) as Guest | null;
+    if (!guest || !this.lobby) return turnAway('room');
+    try {
+      enter(this.lobby, guest);
+    } catch (error) {
+      if (error instanceof Refusal) return turnAway(error.code);
+      throw error;
+    }
+    for (const old of this.ctx.getWebSockets(guest.id)) this.close(old, REPLACED, 'elsewhere');
+    const { 0: visitor, 1: line } = new WebSocketPair();
+    this.ctx.acceptWebSocket(line, [guest.id]);
+    this.heard.set(guest.id, Date.now());
+    if (this.fight) {
+      this.resume(this.fight);
+      this.tell(line, { type: 'battle', battle: this.describeBattle(this.lobby, this.fight, guest.id) });
+    }
+    await this.settle(this.lobby);
+    return new Response(null, { status: 101, webSocket: visitor });
+  }
+
+  override async webSocketMessage(line: WebSocket, message: string | ArrayBuffer): Promise<void> {
+    const player = this.ctx.getTags(line)[0]!;
+    if (!this.lobby || typeof message !== 'string' || message.length > LONGEST_ORDER) return;
+    this.heard.set(player, Date.now());
+    let order: Record<string, unknown>;
+    try {
+      order = JSON.parse(message) as Record<string, unknown>;
+      if (typeof order !== 'object' || order === null) return;
+    } catch {
+      return;
+    }
+    if (this.fight && this.arena && ['act', 'mark'].includes(order['type'] as string)) return this.follow(this.lobby, this.fight, this.arena, player, line, order);
+    try {
+      await this.obey(this.lobby, player, order);
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      this.tell(line, { type: 'refused', error: error.code });
+    }
+  }
+
+  override async webSocketClose(line: WebSocket): Promise<void> {
+    const player = this.ctx.getTags(line)[0]!;
+    if (!this.lobby || this.linesOf(player).some((other) => other !== line)) return;
+    stepOut(this.lobby, player, Date.now());
+    await this.settle(this.lobby);
+  }
+
+  override webSocketError(line: WebSocket): Promise<void> {
+    return this.webSocketClose(line);
+  }
+
+  override async alarm(): Promise<void> {
+    if (!this.lobby) return;
+    this.noticeAbsent(this.lobby);
+    forgetAbsent(this.lobby, Date.now());
+    await this.settle(this.lobby);
+  }
+
+  private follow(lobby: Lobby, fight: Fight, arena: Arena, player: string, line: WebSocket, order: Record<string, unknown>): void {
+    const seat = (lobby.crew?.indexOf(player) ?? -1) as Seat | -1;
+    if (seat < 0) return;
+    if (order['type'] === 'act') return arena.hear(seat as Seat, order['command']);
+    if (arena.agrees(order['tick'], order['fingerprint'])) return;
+    console.warn(`Room ${lobby.code}: a phone differs at tick ${String(order['tick'])}`);
+    this.tell(line, { type: 'battle', battle: this.describeBattle(lobby, fight, player) });
+  }
+
+  private async obey(lobby: Lobby, player: string, order: Record<string, unknown>): Promise<void> {
+    const mate = lobby.mates.find(({ id }) => id === player);
+    if (!mate) return;
+    if (order['type'] === 'leave') {
+      leave(lobby, player);
+      for (const line of this.linesOf(player)) this.close(line, 1000, 'left');
+    }
+    if (order['type'] === 'pace') mate.isFast = order['isFast'] === true;
+    if (order['type'] === 'team') await this.chooseTeam(lobby, mate, order);
+    if (order['type'] === 'floor') this.chooseFloor(lobby, player, order['floor']);
+    if (order['type'] === 'start') {
+      await this.chooseTeam(lobby, mate, { ...order, isReady: true });
+      this.start(lobby, player);
+    }
+    await this.settle(lobby);
+  }
+
+  private async chooseTeam(lobby: Lobby, mate: Seated, { team, isReady }: Record<string, unknown>): Promise<void> {
+    if (isFighting(lobby)) return;
+    if (!Array.isArray(team) || !team.every(isDragonId) || new Set(team).size !== team.length) throw new Refusal(422, 'request');
+    if (team.length > limitOf(lobby, mate)) throw new Refusal(409, 'team');
+    const lineup = team.length > 0 ? await this.lineUp(mate.id, team) : null;
+    if (isFighting(lobby)) return;
+    if (team.length > 0 && !lineup) throw new Refusal(409, 'team');
+    Object.assign(mate, { team, lineup, isReady: isReady === true && lineup !== null });
+  }
+
+  private chooseFloor(lobby: Lobby, player: string, floor: unknown): void {
+    if (lobby.mates[0]?.id !== player || isFighting(lobby)) return;
+    if (!isFloor(floor)) throw new Refusal(422, 'request');
+    if (floor > OPEN_FLOORS) throw new Refusal(409, 'unreachable');
+    lobby.floor = floor;
+  }
+
+  private start(lobby: Lobby, player: string): void {
+    if (!canStart(lobby, player)) throw new Refusal(409, lobby.mates.length < LEAST_PLAYERS ? 'request' : 'team');
+    const { mates, floor } = lobby;
+    lobby.crew = mates.map(({ id }) => id);
+    for (const mate of mates) mate.isFast = false;
+    this.fight = { id: crypto.randomUUID(), floor, seed: randomSeed(), crew: enlist(mates.map(({ lineup }) => lineup!)), names: mates.map(({ name }) => name), rules: LIVE_RULES };
+    this.sql.exec('DELETE FROM orders');
+    this.keep('fight', this.fight);
+    this.reserve(0);
+    this.arena = new Arena(this.fight);
+    for (const mate of mates) for (const line of this.linesOf(mate.id)) this.tell(line, { type: 'battle', battle: this.describeBattle(lobby, this.fight, mate.id) });
+    this.resume(this.fight);
+  }
+
+  private resume(fight: Fight): void {
+    if (!this.arena) {
+      const orders = this.sql.exec<{ entry: string }>('SELECT entry FROM orders ORDER BY place').toArray().map(({ entry }) => JSON.parse(entry) as LiveOrder);
+      this.reserved = this.recall<number>('reserved') ?? 0;
+      this.arena = new Arena(fight, orders, this.reserved);
+    }
+    if (this.beating !== null) return;
+    this.previous = Date.now();
+    this.owed = 0;
+    this.beating = setInterval(() => void this.beat(), BEAT);
+  }
+
+  private rest(): void {
+    if (this.beating !== null) clearInterval(this.beating);
+    this.beating = null;
+  }
+
+  private async beat(): Promise<void> {
+    const { lobby, arena, fight } = this;
+    if (!lobby || !arena || !fight) return this.rest();
+    const now = Date.now();
+    if (await this.noticeSilence(lobby, now)) return;
+    const speed = speedOf(lobby);
+    this.owed = Math.min(this.owed + ((now - this.previous) / TICK) * speed * this.tempo, LONGEST_LEAP * this.tempo);
+    this.previous = now;
+    const ticks = Math.trunc(this.owed);
+    if (ticks === 0) return;
+    this.owed -= ticks;
+    if (arena.battle.tick + ticks >= this.reserved) this.reserve(arena.battle.tick + ticks);
+    const orders = arena.advance(ticks);
+    for (const order of orders) this.sql.exec('INSERT INTO orders (entry) VALUES (?)', JSON.stringify(order));
+    this.broadcast({ type: 'beat', orders, until: arena.battle.tick, speed });
+    if (!arena.isRunning) await this.finish(lobby, fight, arena.battle.status === 'won');
+  }
+
+  private noticeAbsent(lobby: Lobby): void {
+    for (const { id, awaySince } of lobby.mates) if (awaySince === null && this.linesOf(id).length === 0) stepOut(lobby, id, Date.now());
+  }
+
+  private async noticeSilence(lobby: Lobby, now: number): Promise<boolean> {
+    const silent = lobby.mates.filter(({ id, awaySince }) => awaySince === null && now - (this.heard.get(id) ?? now) > SILENCE);
+    if (silent.length === 0) return false;
+    for (const { id } of silent) {
+      stepOut(lobby, id, now);
+      for (const line of this.linesOf(id)) this.close(line, 1001, 'silent');
+    }
+    await this.settle(lobby);
+    return this.beating === null;
+  }
+
+  private async finish(lobby: Lobby, fight: Fight, isWon: boolean): Promise<void> {
+    this.broadcast({ type: 'end', battle: fight.id, status: isWon ? 'won' : 'lost' });
+    this.abandon(lobby);
+    await this.settle(lobby);
+  }
+
+  private abandon(lobby: Lobby): void {
+    this.rest();
+    this.arena = null;
+    this.fight = null;
+    lobby.crew = null;
+    for (const mate of lobby.mates) mate.isReady = false;
+    this.sql.exec("DELETE FROM orders; DELETE FROM kept WHERE key IN ('fight', 'reserved')");
+    this.keep('lobby', lobby);
+  }
+
+  private async settle(lobby: Lobby): Promise<void> {
+    if (lobby.mates.length === 0) return this.shut(lobby);
+    if (isFighting(lobby) && lobby.mates.every(({ awaySince }) => awaySince !== null)) this.rest();
+    this.keep('lobby', lobby);
+    for (const { id } of lobby.mates) for (const line of this.linesOf(id)) this.tell(line, { type: 'room', room: describeLobby(lobby, id) });
+    await this.ctx.storage.setAlarm(nextAbsence(lobby) ?? Date.now() + ROUND);
+    await this.realm.announce(listingOf(lobby), lobby.mates[0]!.id).catch(console.warn);
+  }
+
+  private async shut({ code }: Lobby): Promise<void> {
+    this.rest();
+    this.lobby = null;
+    this.fight = null;
+    this.arena = null;
+    for (const line of this.ctx.getWebSockets()) this.close(line, 1000, 'closed');
+    await this.ctx.storage.deleteAlarm();
+    this.sql.exec('DELETE FROM orders; DELETE FROM kept');
+    await this.realm.retire(code).catch(console.warn);
+  }
+
+  private describeBattle(lobby: Lobby, { id, floor, seed, crew, names }: Fight, player: string): LiveBattle {
+    const { orders, battle } = this.arena!;
+    return { id, floor, seed, crew, names, seat: lobby.crew!.indexOf(player) as Seat, orders, until: battle.tick, speed: speedOf(lobby) };
+  }
+
+  private get realm(): DurableObjectStub<Realm> {
+    return this.env.REALM.getByName('ryujin');
+  }
+
+  private lineUp(player: string, team: DragonId[]): Promise<Lineup | null> {
+    return this.realm.lineUp(player, team);
+  }
+
+  private linesOf(player: string): WebSocket[] {
+    return this.ctx.getWebSockets(player).filter(({ readyState }) => readyState === WebSocket.OPEN);
+  }
+
+  private broadcast(news: RoomNews): void {
+    for (const line of this.ctx.getWebSockets()) this.tell(line, news);
+  }
+
+  private tell(line: WebSocket, news: RoomNews): void {
+    if (line.readyState === WebSocket.OPEN) line.send(JSON.stringify(news));
+  }
+
+  private close(line: WebSocket, code: number, reason: ErrorCode | 'left' | 'silent' | 'closed'): void {
+    if (line.readyState === WebSocket.OPEN) line.close(code, reason);
+  }
+
+  private reserve(tick: number): void {
+    this.reserved = tick + RESERVE;
+    this.keep('reserved', this.reserved);
+  }
+
+  private keep(key: string, value: unknown): void {
+    this.sql.exec('INSERT INTO kept (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value', key, JSON.stringify(value));
+  }
+
+  private recall<T>(key: string): T | null {
+    const [row] = this.sql.exec<{ value: string }>('SELECT value FROM kept WHERE key = ?', key);
+    return row ? (JSON.parse(row.value) as T) : null;
+  }
+}

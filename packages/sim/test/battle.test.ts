@@ -72,19 +72,19 @@ describe('energy', () => {
   it('is spent when a dragon lands', () => {
     const battle = createBattle(levelWith({ startEnergy: 10 }), 1);
     step(battle, [{ type: 'place', dragon: 'okibi', hex: besidePath }]);
-    expect(battle.energy).toBe(10 - dragons.okibi.cost);
+    expect(battle.energy[0]).toBe(10 - dragons.okibi.cost);
   });
 
   it('never grows with time alone', () => {
     const battle = createBattle(loneSoldier, 1);
     run(battle, 200);
-    expect(battle.energy).toBe(loneSoldier.startEnergy);
+    expect(battle.energy[0]).toBe(loneSoldier.startEnergy);
   });
 
   it('comes from beaten enemies', () => {
     const battle = createBattle(levelWith({ ...loneSoldier, startEnergy: 3 }), 1);
     run(battle, 20 * 60, [{ type: 'place', dragon: 'hibana', hex: besidePath }]);
-    expect(battle.energy).toBe(1);
+    expect(battle.energy[0]).toBe(1);
   });
 
   it('comes once every three beaten swarm enemies', () => {
@@ -92,7 +92,7 @@ describe('energy', () => {
     run(battle, 20 * 60, [{ type: 'place', dragon: 'hibana', hex: besidePath }]);
     expect(battle.enemies).toHaveLength(0);
     expect(battle.lives).toBe(20);
-    expect(battle.energy).toBe(2);
+    expect(battle.energy[0]).toBe(2);
   });
 
   it('is half refunded when a dragon leaves', () => {
@@ -100,7 +100,7 @@ describe('energy', () => {
     step(battle, [{ type: 'place', dragon: 'okibi', hex: besidePath }]);
     step(battle, [{ type: 'retreat', dragon: 'okibi' }]);
     expect(battle.dragons).toHaveLength(0);
-    expect(battle.energy).toBe(1);
+    expect(battle.energy[0]).toBe(1);
   });
 });
 
@@ -139,7 +139,7 @@ describe('placement', () => {
     const battle = createBattle(forestEdge, 1);
     step(battle, [{ type: 'place', dragon: 'okibi', hex: forestEdge.path[3]! }]);
     expect(battle.dragons).toHaveLength(0);
-    expect(battle.energy).toBe(forestEdge.startEnergy);
+    expect(battle.energy[0]).toBe(forestEdge.startEnergy);
   });
 });
 
@@ -198,9 +198,9 @@ describe('special powers', () => {
 
   it('cost energy once', () => {
     const battle = battleWith('okibi', 60);
-    const before = battle.energy;
+    const before = battle.energy[0]!;
     const killed = step(battle, [{ type: 'power', dragon: 'okibi' }]).filter((e) => e.type === 'death').length;
-    expect(battle.energy).toBe(before - dragons.okibi.power.cost + killed);
+    expect(battle.energy[0]).toBe(before - dragons.okibi.power.cost + killed);
   });
 
   it('are refused while the dragon is absent', () => {
@@ -237,7 +237,7 @@ describe('special powers', () => {
   it('change nothing when they are refused', () => {
     const battle = createBattle(crowd, 1);
     step(battle, [{ type: 'power', dragon: 'okibi' }]);
-    expect(battle.energy).toBe(60);
+    expect(battle.energy[0]).toBe(60);
     expect(battle.recharge.okibi).toBe(0);
   });
 

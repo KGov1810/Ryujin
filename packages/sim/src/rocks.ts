@@ -1,5 +1,6 @@
 import type { Battle, BattleEvent, PlacedDragon } from './battle.ts';
-import type { DragonId, Rockfall } from './dragons.ts';
+import type { Rockfall } from './dragons.ts';
+import type { Fighter } from './fighters.ts';
 import { mix } from './fingerprint.ts';
 import type { Point } from './hex.ts';
 import { createRandom } from './random.ts';
@@ -14,7 +15,7 @@ export interface Rock {
 }
 
 export interface Volley {
-  dragon: DragonId;
+  dragon: Fighter;
   tick: number;
   damage: number;
   targets: number[];

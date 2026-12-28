@@ -31,6 +31,7 @@ export function perform({ canvas, density, level, isCalm }: Opening, report: (me
   const theatre = new Theatre(canvas as unknown as HTMLCanvasElement, density, level, {
     changed: () => (isChanged = true),
     event: (event) => events.push(event),
+    mark: (...mark) => report({ mark }),
     lost: () => report({ isLost: true }),
     sanctuary: (state) => report({ sanctuary: state }),
   });

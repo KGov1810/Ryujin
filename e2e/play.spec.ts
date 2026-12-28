@@ -111,7 +111,7 @@ test('a placed dragon unleashes its power from its card, then recharges', async 
   const card = page.locator('[data-dragon=okibi]');
   await card.click();
   await expect(page.locator('#toast')).toContainText('Pas assez d’énergie');
-  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
+  await page.evaluate(() => (window.ryujin!.game.battle.energy[0] = 40));
   await skip(page, 14);
   await expect(card).toHaveClass(/is-ready/);
   await expect(card).toContainText('Brasier');
@@ -139,12 +139,12 @@ test('a charged power keeps its colour while no enemy is within its reach', asyn
   const card = page.locator('[data-dragon=okibi]');
   await expect(card).toHaveClass(/is-placed/);
   await expect(card).not.toHaveClass(/is-ready/);
-  await page.evaluate(() => (window.ryujin!.game.battle.energy = 40));
+  await page.evaluate(() => (window.ryujin!.game.battle.energy[0] = 40));
   await expect(card).toHaveClass(/is-ready/);
   expect(await page.evaluate(() => window.ryujin!.game.battle.enemies.length)).toBe(0);
   await card.click();
   await expect(page.locator('#toast')).toContainText('Aucun ennemi à portée');
-  expect(await page.evaluate(() => window.ryujin!.game.battle.energy)).toBe(40);
+  expect(await page.evaluate(() => window.ryujin!.game.battle.energy[0])).toBe(40);
 });
 
 test('the dragon sheet explains and fires the power', async ({ page }) => {
@@ -153,7 +153,7 @@ test('the dragon sheet explains and fires the power', async ({ page }) => {
   await expect(page.locator('[data-dragon=shizuku]')).toHaveClass(/is-placed/);
   await page.evaluate((secondWave) => {
     const { game } = window.ryujin!;
-    game.battle.energy = 40;
+    game.battle.energy[0] = 40;
     game.skip(secondWave - game.battle.tick);
   }, 26 * 20);
   const cell = await screenOf(page, 3, 3);

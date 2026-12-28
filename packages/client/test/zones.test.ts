@@ -21,7 +21,7 @@ async function createZones() {
 
 function battleOf(...team: DragonId[]): Battle {
   const battle = createBattle(forestEdge, 1, sameRank(team, 1));
-  battle.energy = 100;
+  battle.energy[0] = 100;
   return battle;
 }
 

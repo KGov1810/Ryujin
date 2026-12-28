@@ -10,10 +10,14 @@
     "run_worker_first": ["/api/*"]
   },
   "durable_objects": {
-    "bindings": [{ "name": "REALM", "class_name": "Realm" }]
+    "bindings": [
+      { "name": "REALM", "class_name": "Realm" },
+      { "name": "ROOMS", "class_name": "Room" }
+    ]
   },
   "exports": {
-    "Realm": { "type": "durable-object", "storage": "sqlite" }
+    "Realm": { "type": "durable-object", "storage": "sqlite" },
+    "Room": { "type": "durable-object", "storage": "sqlite" }
   },
   "secrets": {
     "required": ["INVITE_CODE"]

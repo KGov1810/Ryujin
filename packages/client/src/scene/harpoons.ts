@@ -1,4 +1,4 @@
-import { beatOf, enemies, enemyPosition, nearestTo, ticksUntilSkill } from '@ryujin/sim';
+import { beatOf, breedOf, enemies, enemyPosition, nearestTo, ticksUntilSkill } from '@ryujin/sim';
 import type { Battle, BattleEvent, DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -230,7 +230,7 @@ export class Harpoons {
     const place = hexToWorld(hex, this.rise(hex));
     this.caught = { thrower, hand: toWorld(from, HAND), place, age: 0 };
     this.trail = 0;
-    this.uniforms.uCoat.value.set(COATS[dragon]);
+    this.uniforms.uCoat.value.set(COATS[breedOf(dragon)]);
     this.tear(place);
   }
 

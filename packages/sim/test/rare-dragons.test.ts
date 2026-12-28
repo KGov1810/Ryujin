@@ -7,7 +7,7 @@ type Strike = Extract<BattleEvent, { targets: number[] }>;
 
 const strikesOf = (events: BattleEvent[], dragon: DragonId): Strike[] => events.filter((event): event is Strike => event.type === 'attack' && event.dragon === dragon);
 const powerOf = (events: BattleEvent[]): Strike => events.find((event): event is Strike => event.type === 'power')!;
-const energyFrom = (events: BattleEvent[]): number => events.reduce((sum, event) => sum + (event.type === 'death' ? event.energy : 0), 0);
+const energyFrom = (events: BattleEvent[]): number => events.reduce((sum, event) => sum + (event.type === 'death' ? event.energy[0]! : 0), 0);
 
 function weaken(battle: Battle, health: number): void {
   for (const enemy of battle.enemies) enemy.health = health;

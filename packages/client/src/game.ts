@@ -1,7 +1,8 @@
-import { buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragons, enemies, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, teamOf, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Fusions, Hex, Level, PlacementCheck, PowerCheck, Ranks, Souls } from '@ryujin/sim';
+import { breedOf, buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragonOf, enemies, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Fighter, Hex, Level, PlacementCheck, PowerCheck, Recording, Roster, Seat, SoulId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { Board } from './board.ts';
+import { Score } from './live/score.ts';
 import { biomeOf } from './scene/biomes.ts';
 import type { Weather } from './scene/biomes.ts';
 import { breakCage } from './scene/cager.ts';
@@ -17,6 +18,7 @@ import { Nets } from './scene/nets.ts';
 import { reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
 import type { Road } from './scene/casts/spell.ts';
+import { SeatRings } from './scene/seat-rings.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
 import { shotsAhead, WINDUP } from './scene/strikes.ts';
@@ -38,11 +40,14 @@ const HUNTER_HAND = 1.6;
 const FULL_HEAT = 200;
 const STRUCK_HEIGHT = 0.8;
 const BUSY_TEAM = 4;
+const PROMISE = 1.5;
+const MARK_EVERY = 100;
 const radiusOf = (cells: number): number => (cells + 0.5) * CELL;
 
 export interface GameListener {
   changed(battle: Battle): void;
   event(event: BattleEvent): void;
+  mark?(tick: number, fingerprint: number): void;
 }
 
 export class Game extends Board {
@@ -59,20 +64,24 @@ export class Game extends Board {
   private readonly nets = new Nets();
   private readonly vials = new Vials(this.effects);
   private readonly zones = new Zones();
-  private readonly views = new Map<DragonId, DragonView>();
+  private readonly views = new Map<Fighter, DragonView>();
   private readonly glows = new Glows();
+  private readonly rings = new SeatRings();
   private readonly free = new HexHighlight(...looks.free);
   private readonly reach = new HexHighlight(...looks.reach);
   private readonly cursor = new HexHighlight(...looks.cursor);
   private readonly commands: Command[] = [];
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
-  private inspected: DragonId | null = null;
+  private inspected: Fighter | null = null;
   private unprepared: DragonId[] = [];
   private unuploaded: DragonId[] = [];
   private isBusy = false;
+  private seat: Seat = 0;
+  private score: Score | null = null;
+  private promised: { dragon: Fighter; view: DragonView; until: number } | null = null;
   private pending = 0;
-  private foreseen = { tick: -1, shots: new Map<DragonId, Shot>() };
+  private foreseen = { tick: -1, shots: new Map<Fighter, Shot>() };
   private time = 0;
   private previousFrame = 0;
 
@@ -90,7 +99,7 @@ export class Game extends Board {
     this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
     void this.effects.load();
     this.terrain = this.build(level);
-    this.arena.add(this.glows.object, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
+    this.arena.add(this.glows.object, this.rings.object, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
     this.stage.renderer.compile(this.stage.scene, this.rig.camera);
@@ -115,7 +124,10 @@ export class Game extends Board {
     this.setFog();
   }
 
-  restart(seed: number, ranks: Ranks, fusions: Fusions = {}, souls: Souls = {}): void {
+  restart(seed: number, ranks: Roster<number>, fusions: Roster<number> = {}, souls: Roster<SoulId> = {}, seat: Seat = 0): void {
+    this.seat = seat;
+    this.score = null;
+    this.forgetPromise();
     for (const view of this.views.values()) view.dispose();
     this.views.clear();
     this.nets.clear();
@@ -132,10 +144,11 @@ export class Game extends Board {
     this.foreseen.tick = -1;
     this.battle = createBattle(this.level, seed, ranks, fusions, souls);
     this.glows.show(this.battle, this.rise);
-    this.unprepared = teamOf(ranks);
+    this.rings.show(this.battle, this.rise);
+    this.unprepared = [...new Set(this.battle.fighters.map(breedOf))];
     this.dropGhostsOutside(this.unprepared);
     releaseDragonModels(this.unprepared);
-    this.isBusy = this.unprepared.length >= BUSY_TEAM;
+    this.isBusy = this.battle.fighters.length >= BUSY_TEAM;
     this.unuploaded = [...this.unprepared];
     for (const id of this.unprepared) modelOf(id);
     this.crowd.remember(this.battle);
@@ -150,7 +163,7 @@ export class Game extends Board {
     this.setFog();
   }
 
-  aim(dragon: DragonId, hex: Hex | null): PlacementCheck {
+  aim(dragon: Fighter, hex: Hex | null): PlacementCheck {
     this.inspected = null;
     this.free.show(this.openCells(dragon), this.rise);
     if (!hex) {
@@ -160,9 +173,9 @@ export class Game extends Board {
       return 'blocked';
     }
     const check = canPlace(this.battle, dragon, hex);
-    if (this.ghost?.id !== dragon) {
+    if (this.ghost?.id !== breedOf(dragon)) {
       if (this.ghost) this.ghost.object.visible = false;
-      this.ghost = this.ghostOf(dragon);
+      this.ghost = this.ghostOf(breedOf(dragon));
     }
     this.ghost.object.visible = true;
     this.stand(this.ghost, hex);
@@ -191,7 +204,7 @@ export class Game extends Board {
     }
   }
 
-  inspect(dragon: DragonId | null): void {
+  inspect(dragon: Fighter | null): void {
     const placed = this.battle.dragons.find((d) => d.id === dragon);
     this.clearAim();
     if (!placed) return;
@@ -199,14 +212,34 @@ export class Game extends Board {
     this.reach.show(this.cellsInReach(placed.id, placed.hex), this.rise);
   }
 
+  follow(orders: Recording, until: number, speed: number): void {
+    this.score ??= new Score();
+    this.score.hear(orders, until, speed);
+    this.speed = speed;
+  }
+
+  promise(dragon: Fighter, hex: Hex): void {
+    this.forgetPromise();
+    const view = this.ghostOf(breedOf(dragon));
+    view.object.visible = true;
+    this.stand(view, hex);
+    view.ghost(true);
+    this.promised = { dragon, view, until: this.time + PROMISE };
+  }
+
+  private forgetPromise(): void {
+    if (this.promised && this.promised.view !== this.ghost) this.promised.view.object.visible = false;
+    this.promised = null;
+  }
+
   clearAim(): void {
-    if (this.ghost) this.ghost.object.visible = false;
+    if (this.ghost && this.ghost !== this.promised?.view) this.ghost.object.visible = false;
     this.ghost = null;
     this.inspected = null;
     for (const layer of [this.free, this.reach, this.cursor]) layer.show([]);
   }
 
-  place(dragon: DragonId, hex: Hex): PlacementCheck {
+  place(dragon: Fighter, hex: Hex): PlacementCheck {
     const check = canPlace(this.battle, dragon, hex);
     if (check !== 'ok') return check;
     this.commands.push({ type: 'place', dragon, hex });
@@ -214,12 +247,12 @@ export class Game extends Board {
     return check;
   }
 
-  retreat(dragon: DragonId): void {
+  retreat(dragon: Fighter): void {
     this.commands.push({ type: 'retreat', dragon });
     this.advance();
   }
 
-  unleash(dragon: DragonId): PowerCheck {
+  unleash(dragon: Fighter): PowerCheck {
     const check = canUnleash(this.battle, dragon);
     if (check !== 'ok') return check;
     this.commands.push({ type: 'power', dragon });
@@ -227,7 +260,7 @@ export class Game extends Board {
     return check;
   }
 
-  freeDragon(dragon: DragonId): boolean {
+  freeDragon(dragon: Fighter): boolean {
     if (!this.isHeld(dragon)) return false;
     this.commands.push({ type: 'free', dragon });
     this.advance();
@@ -255,13 +288,8 @@ export class Game extends Board {
       this.stage.render(this.map.camera, elapsed);
       return;
     }
-    if (!this.paused && this.battle.status === 'running') {
-      this.pending += Math.min(elapsed, MAX_CATCH_UP) * this.speed;
-      while (this.pending >= TICK && this.battle.status === 'running') {
-        this.pending -= TICK;
-        this.advance();
-      }
-    }
+    this.play(elapsed);
+    if (this.promised && (this.time > this.promised.until || this.battle.dragons.some(({ id }) => id === this.promised!.dragon))) this.forgetPromise();
     const next = this.unprepared.pop();
     if (next) prepareDragon(next);
     const uploaded = this.unuploaded.findIndex((id) => uploadDragon(id, this.stage.renderer));
@@ -282,6 +310,31 @@ export class Game extends Board {
     this.ghost?.update(visible, this.time);
     if (!this.paused || this.battle.tick === 0) this.effects.update(visible);
     this.stage.render(this.rig.camera, elapsed, this.isBusy);
+  }
+
+  private play(elapsed: number): void {
+    const { score } = this;
+    if (this.battle.status !== 'running' || (this.paused && !score)) return;
+    const landing = score?.landing(this.battle.tick);
+    if (landing) this.leap(landing);
+    this.pending += Math.min(elapsed, MAX_CATCH_UP) * (score?.paceAt(this.battle.tick) ?? this.speed);
+    while (this.pending >= TICK && this.battle.status === 'running' && (!score || score.isKnown(this.battle.tick))) {
+      this.pending -= TICK;
+      this.advance();
+    }
+    if (score) this.pending = Math.min(this.pending, TICK);
+  }
+
+  private leap(landing: number): void {
+    while (this.battle.tick < landing && this.battle.status === 'running') {
+      for (const event of this.advanceBattle()) if (event.type === 'end') this.listener.event(event);
+    }
+    this.crowd.clear();
+    this.vials.clear();
+    this.crowd.remember(this.battle);
+    this.syncDragons();
+    for (const { id, held } of this.battle.dragons) if (held > 0 && !this.nets.has(id)) this.nets.cast(id, this.views.get(id)!.object.position, this.views.get(id)!.object.position);
+    this.listener.changed(this.battle);
   }
 
   private aimDragons(): void {
@@ -306,15 +359,22 @@ export class Game extends Board {
     return terrain;
   }
 
+  private advanceBattle(): BattleEvent[] {
+    const { battle } = this;
+    const commands = this.score?.commandsAt(battle.tick) ?? this.commands.splice(0);
+    for (const command of commands) this.recording.push({ tick: battle.tick, command });
+    const events = step(battle, commands);
+    if (this.score && battle.tick % MARK_EVERY === 0) this.listener.mark?.(battle.tick, battle.fingerprint);
+    return events;
+  }
+
   private advance(): void {
     this.crowd.remember(this.battle);
-    const commands = this.commands.splice(0);
-    for (const command of commands) this.recording.push({ tick: this.battle.tick, command });
-    const events = step(this.battle, commands);
+    const events = this.advanceBattle();
     this.crowd.follow(this.battle, events);
     this.syncDragons();
     for (const event of events) {
-      this.play(event);
+      this.show(event);
       this.listener.event(event);
     }
     this.listener.changed(this.battle);
@@ -322,9 +382,10 @@ export class Game extends Board {
 
   private syncDragons(): void {
     this.glows.show(this.battle, this.rise);
+    this.rings.show(this.battle, this.rise);
     for (const placed of this.battle.dragons) {
       if (this.views.has(placed.id)) continue;
-      const view = new DragonView(placed.id);
+      const view = new DragonView(breedOf(placed.id));
       this.stand(view, placed.hex);
       this.views.set(placed.id, view);
       this.arena.add(view.object);
@@ -341,7 +402,7 @@ export class Game extends Board {
     for (const id of this.views.keys()) if (!this.isHeld(id) && this.nets.remove(id)) this.effects.puff(this.views.get(id)!.object.position, 0);
   }
 
-  private play(event: BattleEvent): void {
+  private show(event: BattleEvent): void {
     this.weather?.play?.(event, this.battle);
     if (event.type === 'attack') this.playAttack(event);
     if (event.type === 'power') this.playPower(event);
@@ -356,7 +417,7 @@ export class Game extends Board {
   }
 
   private playDeath({ enemy, kind, at, energy }: Extract<BattleEvent, { type: 'death' }>): void {
-    this.effects.puff(toWorld(at, this.crowd.heightOf(enemy)), energy);
+    this.effects.puff(toWorld(at, this.crowd.heightOf(enemy)), energy[this.seat] ?? 0);
     if (enemies[kind].brood) breakCage(this.effects, this.crowd.originOf(enemy) ?? toWorld(at, HUNTER_HAND), this.terrain.height);
   }
 
@@ -375,11 +436,12 @@ export class Game extends Board {
     view.attack(first);
     for (const id of targets) this.crowd.hurt(id);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
-    const { rhythm, beam } = dragons[dragon];
+    const breed = breedOf(dragon);
+    const { rhythm, beam } = dragonOf(dragon);
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
-    this.react(targets, reactions[dragon]?.attack, view.object.position);
-    attacks[dragon](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
+    this.react(targets, reactions[breed]?.attack, view.object.position);
+    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
     if (fierce) this.effects.rage(view.mouth(), points);
   }
 
@@ -394,18 +456,20 @@ export class Game extends Board {
     if (at[0]) view.face(toWorld(at[0]));
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
-    if (dragons[dragon].rhythm?.stun) for (const id of targets) this.crowd.ice(id);
-    this.react(targets, reactions[dragon]?.power, this.meetingOf(targets) ?? view.object.position);
+    const breed = breedOf(dragon);
+    const { rhythm, power } = dragonOf(dragon);
+    if (rhythm?.stun) for (const id of targets) this.crowd.ice(id);
+    this.react(targets, reactions[breed]?.power, this.meetingOf(targets) ?? view.object.position);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
-    const range = dragons[dragon].power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
-    powers[dragon](this.effects, {
+    const range = power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
+    powers[breed](this.effects, {
       center: view.object.position.clone(),
       radius: radiusOf(range),
       points: at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!))),
       walks: at.map((point, i) => walkOf(this.battle, targets[i]!, toWorld(point, this.crowd.heightOf(targets[i]!)), this.speed)),
       rocks: rocks.map(({ enemy, at: spot }) => toWorld(spot, this.crowd.heightOf(enemy))),
       strays,
-      fall: ((dragons[dragon].power.rocks?.delay ?? 0) * TICK) / this.speed,
+      fall: ((power.rocks?.delay ?? 0) * TICK) / this.speed,
       place: this.meetingOf(targets) ?? view.object.position.clone(),
       dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
       road: this.road(),
@@ -445,11 +509,11 @@ export class Game extends Board {
     else this.stage.setFog(this.rig.reach * (this.level.rule === 'fog' ? FOG_DISTANCE : 1));
   }
 
-  private openCells(dragon: DragonId): Hex[] {
-    return (dragons[dragon].holds ? roadCells(this.level) : buildableCells(this.level)).filter((hex) => !this.dragonAt(hex));
+  private openCells(dragon: Fighter): Hex[] {
+    return (dragonOf(dragon).holds ? roadCells(this.level) : buildableCells(this.level)).filter((hex) => !this.dragonAt(hex));
   }
 
-  private cellsInReach(dragon: DragonId, hex: Hex): Hex[] {
+  private cellsInReach(dragon: Fighter, hex: Hex): Hex[] {
     const range = rangeOf(this.battle, dragon, hex);
     if (range === Infinity) return [];
     const reach = squaredReach(range);

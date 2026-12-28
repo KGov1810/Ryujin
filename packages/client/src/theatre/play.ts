@@ -1,4 +1,4 @@
-import type { Battle, BattleEvent, DragonId, Fusions, Hex, Level, PowerCheck, PlacementCheck, Ranks, Recording, Souls } from '@ryujin/sim';
+import type { Battle, BattleEvent, Fighter, Hex, Level, PowerCheck, PlacementCheck, Recording, Roster, Seat, SoulId } from '@ryujin/sim';
 import type { Insets } from '../scene/camera.ts';
 import type { MapSight } from '../scene/map-sight.ts';
 import type { View } from './view.ts';
@@ -10,22 +10,24 @@ export interface Play {
   speed: number;
   paused: boolean;
   open(level: Level): void;
-  restart(seed: number, ranks: Ranks, fusions?: Fusions, souls?: Souls): void;
+  restart(seed: number, ranks: Roster<number>, fusions?: Roster<number>, souls?: Roster<SoulId>, seat?: Seat): void;
   resize(width: number, height: number, insets: Insets): void;
   showMap(shown: boolean): void;
   drag(dx: number, dy: number): void;
   zoomBy(factor: number): void;
   hexAt(clientX: number, clientY: number): Hex | null;
   screenOf(hex: Hex): { x: number; y: number };
-  dragonAt(hex: Hex): DragonId | null;
-  heldNear(clientX: number, clientY: number, reach: number): DragonId | null;
-  aim(dragon: DragonId, hex: Hex | null): void;
-  inspect(dragon: DragonId | null): void;
+  dragonAt(hex: Hex): Fighter | null;
+  heldNear(clientX: number, clientY: number, reach: number): Fighter | null;
+  aim(dragon: Fighter, hex: Hex | null): void;
+  inspect(dragon: Fighter | null): void;
   clearAim(): void;
-  place(dragon: DragonId, hex: Hex): PlacementCheck;
-  retreat(dragon: DragonId): void;
-  unleash(dragon: DragonId): PowerCheck;
-  freeDragon(dragon: DragonId): boolean;
+  follow(orders: Recording, until: number, speed: number): void;
+  promise(dragon: Fighter, hex: Hex): void;
+  place(dragon: Fighter, hex: Hex): PlacementCheck;
+  retreat(dragon: Fighter): void;
+  unleash(dragon: Fighter): PowerCheck;
+  freeDragon(dragon: Fighter): boolean;
   callWave(): boolean;
   skip(ticks: number): void;
 }
@@ -33,6 +35,7 @@ export interface Play {
 export interface Listener {
   changed(battle: Battle): void;
   event(event: BattleEvent): void;
+  mark?(tick: number, fingerprint: number): void;
   lost(): void;
   sanctuary(state: { isLoaded: boolean; isShown: boolean }): void;
 }

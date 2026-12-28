@@ -1,10 +1,11 @@
 import { isLessonStep, LESSON_DRAWS, RULES } from '@ryujin/sim';
 import type { Card, DragonId, LessonStep, Recording, TipId } from '@ryujin/sim';
-import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
+import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, RoomListing, RoomRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
 import type { CountedRequest } from './kept-request.ts';
 import { KeptVictories } from './kept-victories.ts';
 import type { KeptVictory } from './kept-victories.ts';
+import { LIVE_RULES } from './live/link.ts';
 
 const PATIENCE = 12_000;
 const LONGEST_DELAY = 5 * 60 * 1000;
@@ -117,6 +118,15 @@ export class Account {
 
   friends(): Promise<Friend[] | null> {
     return call<Friend[]>('GET', 'friends').catch(() => null);
+  }
+
+  rooms(): Promise<RoomListing[]> {
+    return call<RoomListing[]>('GET', 'rooms');
+  }
+
+  openRoom(floor: number): Promise<RoomListing> {
+    const request: RoomRequest = { rules: LIVE_RULES, floor };
+    return call<RoomListing>('POST', 'rooms', request);
   }
 
   get pendingSummon(): SummonRequest | null {

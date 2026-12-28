@@ -1,7 +1,9 @@
-import { canCall, canPlace, canUnleash, createBattle, MAX_TICKS, powerTargets, sameRank, starterRanks, step } from './battle.ts';
+import { canCall, canPlace, canUnleash, createBattle, energyOf, MAX_TICKS, powerTargets, sameRank, starterRanks, step } from './battle.ts';
 import type { Battle, Command, Ranks } from './battle.ts';
-import { dragonIds, dragons, starterIds } from './dragons.ts';
+import { starterIds } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
+import { dragonOf } from './fighters.ts';
+import type { Fighter, Roster } from './fighters.ts';
 import { fusedDamage, fusionsOf } from './fusions.ts';
 import type { Fusions } from './gacha.ts';
 import type { DragonId } from './dragons.ts';
@@ -16,12 +18,12 @@ import { powerCostOf, rangeOf } from './reach.ts';
 import type { Recording } from './replay.ts';
 import { CELL_LENGTH, enemyPosition, footingOf, progressAt, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
-import type { Souls } from './souls.ts';
+import type { SoulId } from './souls.ts';
 import { HEALTH_UNIT } from './wounds.ts';
 
-export type Plan = { dragon: DragonId; hex: Hex }[];
+export type Plan = { dragon: Fighter; hex: Hex }[];
 
-export type Strategy = (level: Level, seed: number, team?: readonly DragonId[]) => Plan;
+export type Strategy = (level: Level, seed: number, team?: readonly Fighter[]) => Plan;
 
 const WORTHWHILE_TARGETS = 5;
 const WORTHWHILE_CROWD = 8;
@@ -30,7 +32,7 @@ const GOOD_CELLS = 6;
 const CALM = 2;
 const REACTION = 20;
 const MOVE_EVERY = 400;
-const CAREFUL_ORDER: readonly DragonId[] = ['hibana', 'okibi', 'shizuku'];
+const CAREFUL_ORDER: readonly Fighter[] = ['hibana', 'okibi', 'shizuku'];
 const RECRUITS: readonly DragonId[] = ['sango', 'inazuma', 'kurogane', 'ryusei', 'kazan', 'nichirin'];
 const RANKS_PER_FUSION = 25;
 
@@ -48,7 +50,7 @@ export function usualCompany(rank: number): Company {
 
 export const idle: Strategy = () => [];
 
-const groundOf = (level: Level, dragon: DragonId): Hex[] => (dragons[dragon].holds ? roadCells(level) : buildableCells(level));
+const groundOf = (level: Level, dragon: Fighter): Hex[] => (dragonOf(dragon).holds ? roadCells(level) : buildableCells(level));
 
 export const scattered: Strategy = (level, seed, team = starterIds) => {
   const random = createRandom(seed ^ 0x5f3759df);
@@ -57,7 +59,7 @@ export const scattered: Strategy = (level, seed, team = starterIds) => {
   const order = [...team];
   return team.map(() => {
     const dragon = order.splice(random.below(order.length), 1)[0]!;
-    const cells = dragons[dragon].holds ? road : free;
+    const cells = dragonOf(dragon).holds ? road : free;
     return { dragon, hex: cells.splice(random.below(cells.length), 1)[0]! };
   });
 };
@@ -86,7 +88,7 @@ function milestones(level: Level, { route, from }: Share): Point[] {
   return Array.from({ length: Math.trunc((routeLength(level, route) - from) / CELL_LENGTH) + 1 }, (_, i) => from + i * CELL_LENGTH).flatMap((at) => Array<Point>(100 / footingOf(level, at, route)).fill(enemyPosition(level, at, route)));
 }
 
-export function pathCoverage(level: Level, dragon: DragonId, hex: Hex): number {
+export function pathCoverage(level: Level, dragon: Fighter, hex: Hex): number {
   const origin = toPlane(hex);
   const reach = squaredReach(rangeOf({ level, souls: {} }, dragon, hex));
   const covered = routeShares(level).reduce((sum, share) => sum + share.weight * milestones(level, share).filter((point) => squaredDistance(origin, point) <= reach).length, 0);
@@ -98,9 +100,9 @@ function coverFrom(level: Level, friends: Plan, hex: Hex): number {
   return friends.filter((friend) => squaredDistance(toPlane(friend.hex), at) <= squaredReach(rangeOf({ level, souls: {} }, friend.dragon, friend.hex))).length;
 }
 
-function rankCells(level: Level, dragon: DragonId, friends: Plan): Hex[] {
+function rankCells(level: Level, dragon: Fighter, friends: Plan): Hex[] {
   const taken = new Set(friends.map(({ hex }) => hexKey(hex)));
-  const worth = (hex: Hex): number => (dragons[dragon].holds ? coverFrom(level, friends, hex) : pathCoverage(level, dragon, hex));
+  const worth = (hex: Hex): number => (dragonOf(dragon).holds ? coverFrom(level, friends, hex) : pathCoverage(level, dragon, hex));
   return groundOf(level, dragon)
     .filter((cell) => !taken.has(hexKey(cell)))
     .map((hex) => ({ hex, coverage: worth(hex) }))
@@ -108,18 +110,18 @@ function rankCells(level: Level, dragon: DragonId, friends: Plan): Hex[] {
     .map(({ hex }) => hex);
 }
 
-function choosePlaces(level: Level, seed: number, team: readonly DragonId[], isGoodEnough: (cells: number) => number, suits: (plan: Plan, hex: Hex) => boolean = () => true): Plan {
+function choosePlaces(level: Level, seed: number, team: readonly Fighter[], isGoodEnough: (cells: number) => number, suits: (plan: Plan, hex: Hex) => boolean = () => true): Plan {
   const random = createRandom(seed ^ 0x2545f491);
   const plan: Plan = [];
-  const add = (dragon: DragonId): void => {
+  const add = (dragon: Fighter): void => {
     const cells = rankCells(level, dragon, plan);
     const suitable = cells.filter((hex) => suits(plan, hex));
     const ranked = suitable.length > 0 ? suitable : cells;
     plan.push({ dragon, hex: ranked[random.below(isGoodEnough(ranked.length))]! });
   };
-  const order = team.filter((id) => !dragons[id].holds);
+  const order = team.filter((id) => !dragonOf(id).holds);
   while (order.length > 0) add(order.splice(random.below(order.length), 1)[0]!);
-  team.filter((id) => dragons[id].holds).forEach(add);
+  team.filter((id) => dragonOf(id).holds).forEach(add);
   return plan;
 }
 
@@ -133,22 +135,22 @@ export const spread: Strategy = (level, seed, team = starterIds) => choosePlaces
 
 export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
   const plan: Plan = [];
-  for (const dragon of [...team].sort((a, b) => Number(Boolean(dragons[a].holds)) - Number(Boolean(dragons[b].holds)))) plan.push({ dragon, hex: rankCells(level, dragon, plan)[0]! });
+  for (const dragon of [...team].sort((a, b) => Number(Boolean(dragonOf(a).holds)) - Number(Boolean(dragonOf(b).holds)))) plan.push({ dragon, hex: rankCells(level, dragon, plan)[0]! });
   return plan;
 };
 
-function isWorthwhile(battle: Battle, dragon: DragonId): boolean {
+function isWorthwhile(battle: Battle, dragon: Fighter): boolean {
   const targets = powerTargets(battle, dragon);
-  const { damage, haste, fury, bloom, raises } = dragons[dragon].power;
+  const { damage, haste, fury, bloom, raises } = dragonOf(dragon).power;
   if (raises) return battle.fallen.length >= WORTHWHILE_CROWD && battle.enemies.length >= WORTHWHILE_TARGETS;
   if (haste || fury || bloom) return battle.enemies.length >= WORTHWHILE_CROWD;
   const strength = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1), fusionsOf(battle, dragon));
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
-  return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && battle.energy >= powerCostOf(battle, dragon) + SPARE_ENERGY);
+  return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && energyOf(battle, dragon) >= powerCostOf(battle, dragon) + SPARE_ENERGY);
 }
 
 function choosePower(battle: Battle): Command[] {
-  const ready = dragonIds.find((id) => canUnleash(battle, id) === 'ok' && isWorthwhile(battle, id));
+  const ready = battle.fighters.find((id) => canUnleash(battle, id) === 'ok' && isWorthwhile(battle, id));
   return ready ? [{ type: 'power', dragon: ready }] : [];
 }
 
@@ -176,9 +178,9 @@ export interface Habits {
   calls?: boolean;
   moves?: boolean;
   frees?: boolean;
-  ranks?: Ranks;
-  fusions?: Fusions;
-  souls?: Souls;
+  ranks?: Roster<number>;
+  fusions?: Roster<number>;
+  souls?: Roster<SoulId>;
 }
 
 export function recordPlan(level: Level, seed: number, plan: Plan, { powers, calls = false, moves = false, frees = true, ranks = starterRanks, fusions = {}, souls = {} }: Habits): { battle: Battle; recording: Recording } {
@@ -199,6 +201,6 @@ export function recordPlan(level: Level, seed: number, plan: Plan, { powers, cal
   return { battle, recording };
 }
 
-export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Ranks = starterRanks, fusions: Fusions = {}, souls: Souls = {}): Battle {
+export function playPlan(level: Level, seed: number, plan: Plan, powers: boolean, ranks: Roster<number> = starterRanks, fusions: Roster<number> = {}, souls: Roster<SoulId> = {}): Battle {
   return recordPlan(level, seed, plan, { powers, ranks, fusions, souls }).battle;
 }

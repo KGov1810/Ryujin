@@ -1,6 +1,8 @@
 import type { Battle } from './battle.ts';
 import { dragonIds, dragons } from './dragons.ts';
 import type { DragonDefinition, DragonId } from './dragons.ts';
+import { breedOf } from './fighters.ts';
+import type { Fighter } from './fighters.ts';
 import { FUSION_DAMAGE, MAX_FUSIONS } from './gacha.ts';
 import { soulIds, soulOf, souls } from './souls.ts';
 
@@ -23,12 +25,12 @@ export function fusedDragon(dragon: DragonId, fusions: number): DragonDefinition
   return stages[dragon][fusions]!;
 }
 
-export function fusionsOf(battle: Pick<Battle, 'fusions' | 'souls'>, dragon: DragonId): number {
+export function fusionsOf(battle: Pick<Battle, 'fusions' | 'souls'>, dragon: Fighter): number {
   return (battle.fusions[dragon] ?? 0) + (soulOf(battle, dragon).fusions ?? 0);
 }
 
-export function definitionOf(battle: Battle, dragon: DragonId): DragonDefinition {
-  return fusedDragon(dragon, fusionsOf(battle, dragon));
+export function definitionOf(battle: Battle, dragon: Fighter): DragonDefinition {
+  return fusedDragon(breedOf(dragon), fusionsOf(battle, dragon));
 }
 
 export function fusedDamage(damage: number, fusions: number): number {

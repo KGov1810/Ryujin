@@ -1,9 +1,13 @@
 import { DurableObject } from 'cloudflare:workers';
+import type { DragonId, Lineup } from '@ryujin/sim';
 import { Accounts } from './accounts.ts';
 import { Battles } from './battles.ts';
 import { readBody, refuse, Refusal, reply } from './http.ts';
 import { Lessons } from './lessons.ts';
+import type { Guest } from './lobby.ts';
 import { Players } from './players.ts';
+import type { RoomListing } from './protocol.ts';
+import { RoomBook } from './rooms.ts';
 import { prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
@@ -15,6 +19,7 @@ export class Realm extends DurableObject<Env> {
   private readonly battles = new Battles(this.ctx.storage, this.players);
   private readonly summons = new Summons(this.ctx.storage, this.players);
   private readonly lessons = new Lessons(this.ctx.storage, this.players, this.summons);
+  private readonly rooms = new RoomBook(this.ctx.storage.sql, this.players, this.env.ROOMS);
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -30,6 +35,29 @@ export class Realm extends DurableObject<Env> {
       console.error(error);
       return refuse(new Refusal(500, 'internal'));
     }
+  }
+
+  async admit(token: string, code: string): Promise<Guest | null | undefined> {
+    const player = await this.accounts.playerWith(token);
+    if (!player) return null;
+    return this.rooms.knows(code) ? { id: player, ...this.players.nameplateOf(player) } : undefined;
+  }
+
+  lineUp(player: string, team: DragonId[]): Lineup | null {
+    try {
+      return this.players.lineUp(player, team);
+    } catch (error) {
+      if (error instanceof Refusal) return null;
+      throw error;
+    }
+  }
+
+  announce(listing: RoomListing, host: string): void {
+    this.rooms.announce(listing, host);
+  }
+
+  retire(code: string): void {
+    this.rooms.retire(code);
   }
 
   private async route(request: Request): Promise<Response> {
@@ -49,6 +77,11 @@ export class Realm extends DurableObject<Env> {
         return this.accounts.erase(request);
       case 'GET /api/friends':
         return reply(this.players.friendsOf(await this.signIn(request)));
+      case 'GET /api/rooms':
+        await this.signIn(request);
+        return reply(this.rooms.list());
+      case 'POST /api/rooms':
+        return reply(await this.receive(request, (player, body) => this.rooms.open(player, body)), 201);
       case 'POST /api/battles':
         return reply(await this.receive(request, (player, body) => this.battles.start(player, body)), 201);
       case 'GET /api/summons':

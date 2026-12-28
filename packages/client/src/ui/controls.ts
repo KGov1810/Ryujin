@@ -1,4 +1,6 @@
-import type { DragonId, Hex } from '@ryujin/sim';
+import { breedOf } from '@ryujin/sim';
+import type { Fighter, Hex } from '@ryujin/sim';
+import type { Hand } from '../live/hand.ts';
 import type { Play } from '../theatre/play.ts';
 import { groundOf } from './bestiary.ts';
 import type { Hud } from './hud.ts';
@@ -8,29 +10,31 @@ const FINGER_LIFT = 46;
 const FREE_REACH = 64;
 
 interface Drag {
-  dragon: DragonId;
+  dragon: Fighter;
   pointer: number;
   startX: number;
   startY: number;
   moved: boolean;
 }
 
-function cardOf({ target }: Event): { dragon: DragonId; button: HTMLButtonElement } | null {
+function cardOf({ target }: Event): { dragon: Fighter; button: HTMLButtonElement } | null {
   const button = target instanceof Element ? target.closest<HTMLButtonElement>('.card') : null;
-  return button && { dragon: button.dataset['dragon'] as DragonId, button };
+  return button && { dragon: button.dataset['dragon'] as Fighter, button };
 }
 
 export class Controls {
+  hand: Hand;
   private readonly game: Play;
   private readonly hud: Hud;
   private readonly canvas: HTMLCanvasElement;
   private drag: Drag | null = null;
-  private selected: DragonId | null = null;
+  private selected: Fighter | null = null;
   private readonly fingers = new Map<number, { x: number; y: number }>();
   private travelled = 0;
 
   constructor(game: Play, hud: Hud, canvas: HTMLCanvasElement) {
     this.game = game;
+    this.hand = game;
     this.hud = hud;
     this.canvas = canvas;
     const tray = hud.dock;
@@ -57,13 +61,13 @@ export class Controls {
     this.game.clearAim();
   }
 
-  unleash(dragon: DragonId): void {
+  unleash(dragon: Fighter): void {
     this.cancel();
-    const check = this.game.unleash(dragon);
+    const check = this.hand.unleash(dragon);
     if (check !== 'ok') this.hud.refuse(check, dragon);
   }
 
-  private isPlaced(dragon: DragonId): boolean {
+  private isPlaced(dragon: Fighter): boolean {
     return this.game.battle.dragons.some((d) => d.id === dragon);
   }
 
@@ -101,8 +105,8 @@ export class Controls {
     if (hex) this.settle(drag.dragon, hex);
   }
 
-  private choose(dragon: DragonId): void {
-    if (this.game.freeDragon(dragon)) return;
+  private choose(dragon: Fighter): void {
+    if (this.hand.freeDragon(dragon)) return;
     if (this.isPlaced(dragon)) {
       this.unleash(dragon);
       return;
@@ -115,11 +119,11 @@ export class Controls {
     this.selected = dragon;
     this.hud.select(dragon);
     this.game.aim(dragon, null);
-    this.hud.say(`Touche ${groundOf(dragon, this.game.battle.level.biome)} pour le poser.`);
+    this.hud.say(`Touche ${groundOf(breedOf(dragon), this.game.battle.level.biome)} pour le poser.`);
   }
 
-  private settle(dragon: DragonId, hex: Hex): void {
-    const check = this.game.place(dragon, hex);
+  private settle(dragon: Fighter, hex: Hex): void {
+    const check = this.hand.place(dragon, hex);
     if (check !== 'ok') this.hud.refuse(check, dragon);
   }
 
@@ -159,7 +163,7 @@ export class Controls {
     const held = this.selected ? null : this.game.heldNear(event.clientX, event.clientY, FREE_REACH);
     if (held) {
       this.cancel();
-      this.game.freeDragon(held);
+      this.hand.freeDragon(held);
       return;
     }
     const hex = this.game.hexAt(event.clientX, event.clientY);

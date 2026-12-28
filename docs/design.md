@@ -1,6 +1,6 @@
 # Ryujin : document de conception
 
-Version du 27 décembre 2026. Plan en cours : [étape 6](step-6.md).
+Version du 28 décembre 2026. Plan en cours : [étape 7](step-7.md).
 
 ## L’essentiel
 
@@ -260,7 +260,7 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 | Succès | Fusionner 5, 10 puis 15 fois des dragons rares | 50, 100 puis 200 éclats |
 | Succès | Fusionner 1, 3 puis 6 fois des dragons épiques | 75, 150 puis 300 éclats |
 | Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |
-| Succès | Réussir les étages 5, 10 puis 20 des tours | 100, 200 puis 400 éclats |
+| Succès | Battre chaque boss de Tenkaku, la tour à plusieurs | 1 âme scellée par boss |
 
 ### Le tutoriel
 
@@ -277,15 +277,15 @@ Le niveau guidé donne assez d’énergie pour poser le dragon reçu, et presque
 
 ## Tours multijoueur
 
-Une tour compte 20 étages de plus en plus durs, à faire en direct de 2 à 4 joueurs. Tous défendent le même sanctuaire. Les tours se trouvent sur la carte du monde.
+Tenkaku, « le pavillon du ciel », compte 20 étages de plus en plus durs, à faire en direct de 2 à 4 joueurs. Tous défendent le même sanctuaire. Chaque biome a 4 étages, avec son boss au dernier. Tenkaku s’ouvre depuis la carte du monde. Le détail est dans le [plan de l’étape 7](step-7.md).
 
-- **Rejoindre :** un joueur crée un salon et partage un code de 4 lettres.
+- **Rejoindre :** un joueur ouvre un salon. Les autres le choisissent dans la liste, ou entrent son code de 4 lettres.
 - **Dragons par joueur :** 20 au maximum pour toute l’équipe, soit 9 chacun à 2 joueurs, 6 à 3 joueurs et 5 à 4 joueurs. Chacun reste limité par sa propre taille d’équipe, 9 au niveau 60.
 - **Énergie :** chacun a la sienne. Un ennemi vaincu rapporte à tous les joueurs.
 - **Difficulté :** la vie des ennemis est multipliée par le nombre de joueurs.
 - **Doublons :** deux joueurs peuvent poser le même dragon. Les bonus identiques, comme celui de Tsukikage, ne se cumulent pas.
-- **Récompense :** 60 éclats par étage à la première victoire, puis de l’exp.
-- **Déconnexion :** les dragons du joueur restent en place. Il a 2 minutes pour revenir.
+- **Récompense :** 60 éclats par étage à la première victoire, puis la moitié de l’exp.
+- **Déconnexion :** les dragons du joueur restent en place. Il peut revenir jusqu’à la fin du combat. Si tout le monde est parti, le combat attend 2 minutes.
 
 ## Technique et hébergement
 

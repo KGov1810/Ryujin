@@ -18,8 +18,8 @@ describe('a team', () => {
 
 it('always gives enough energy to place the cheapest dragon of the team', () => {
   const level = { ...road([['soldier', 1]]), startEnergy: 5 };
-  expect(createBattle(level, 1, sameRank(['nichirin', 'kurayami'], 1)).energy).toBe(18);
-  expect(createBattle(level, 1, sameRank(['nichirin', 'okibi'], 1)).energy).toBe(5);
+  expect(createBattle(level, 1, sameRank(['nichirin', 'kurayami'], 1)).energy).toEqual([18]);
+  expect(createBattle(level, 1, sameRank(['nichirin', 'okibi'], 1)).energy).toEqual([5]);
 });
 
 describe('ishigaki', () => {
