@@ -54,6 +54,7 @@ test('the play button wakes a fire dragon that outlives the home screen', async 
 });
 
 test('the effect of a gone button never lands on another button', async ({ page }) => {
+  await page.setViewportSize(SMALL);
   await openAsMember(page);
   expect(await press(page, '#open-account')).toMatchObject({ screen: 'account', elements: [] });
 });

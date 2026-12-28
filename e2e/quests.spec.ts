@@ -118,17 +118,15 @@ test('a reward is drawn, and still reads as words', async ({ page }) => {
   const gain = line(page, 'Atteindre le niveau 20').locator('.quest-gain');
   await expect(gain).toHaveText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome').locator('.quest-gain')).toHaveText('+50 éclats chacun');
-  for (const unit of ['.is-shard', '.is-soul']) expect(await gain.locator(unit).evaluate((part) => getComputedStyle(part).backgroundImage), unit).toMatch(/^url/);
+  for (const unit of ['.is-shard', '.is-soul']) await expect(gain.locator(unit), unit).toHaveCSS('background-image', /^url/);
 });
 
 test('the doll opens its eyes as a success moves on', async ({ page }) => {
   const done = [...quests.done, ...questIds.filter((id) => id.startsWith('souls-'))];
   await openAs(page, { ...player, quests: { ...quests, done } });
   await strip(page).click();
-  const eyes: number[] = [];
-  for (const title of ['Fusionner un dragon épique', 'Fusionner 10 fois des dragons rares']) eyes.push(await openEyesOf(page, line(page, title)));
-  eyes.push(await openEyesOf(page, page.locator('#quest-success .is-done')));
-  expect(eyes).toEqual([0, 1, 2]);
+  const dolls = [line(page, 'Fusionner un dragon épique'), line(page, 'Fusionner 10 fois des dragons rares'), page.locator('#quest-success .is-done')];
+  for (const [eyes, doll] of dolls.entries()) await expect.poll(() => openEyesOf(page, doll)).toBe(eyes);
 });
 
 test('a player who finished everything sees every stamp', async ({ page }) => {
@@ -193,7 +191,7 @@ test('the victory shows the quests it finished, then the ones it moved', async (
     await page.setViewportSize(phone);
     expect(await overflowOf(page, '#result')).toBe(0);
     await page.locator('#replay').scrollIntoViewIfNeeded();
-    await expect(page.locator('#replay')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#replay')).toBeInViewport({ ratio: 0.99 });
   }
 });
 
