@@ -443,7 +443,7 @@ test('reduced motion draws the sanctuary again only when its picture changes', a
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   expect(await isStill(page)).toBe(false);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect(await isStill(page)).toBe(true);
+  await expect.poll(() => isStill(page)).toBe(true);
 });
 
 test('a lost graphics context brings the drawn gate back until it returns, but never during the animation', async ({ page }) => {
