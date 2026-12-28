@@ -257,6 +257,17 @@ describe('the doors of the sanctuary', () => {
     expect(seals()).toEqual([true, true]);
   });
 
+  it('keep their seal in the dark while the view comes back', () => {
+    const seal = doors.group.getObjectByName('seal-left') as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+    const seen = (time: number) => {
+      at({ phase: 'climb', time, rarity: 'common', isFirst: false });
+      return seal.material.uniforms['uAlpha']!.value as number;
+    };
+    expect(seen(0)).toBe(0);
+    expect(seen(200)).toBeCloseTo(0.5);
+    expect(seen(400)).toBe(1);
+  });
+
   it('cost a phone few drawings', () => {
     let drawings = 0;
     doors.group.traverse((node) => (drawings += Number(node instanceof THREE.Mesh)));

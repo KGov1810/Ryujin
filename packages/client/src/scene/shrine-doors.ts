@@ -202,7 +202,7 @@ export class ShrineDoors {
     this.group.add(...this.leaves.map(({ mesh }) => mesh), ...this.halves, ...this.cords);
   }
 
-  update({ doors, opening }: Shot, tone: THREE.Color, time: number): void {
+  update({ doors, opening, veil }: Shot, tone: THREE.Color, time: number): void {
     const { wood, wax } = this;
     const { ajar, swing, hits, hush } = doors;
     const ages = agesOf(hits);
@@ -213,6 +213,7 @@ export class ShrineDoors {
     wax.uShine.value = opening ? 1 : Math.min(1, ajar);
     this.turn(ajar, Math.min(1.12, swing), ages);
     this.hang(Math.max(0, doors.seal) / 1000, ages);
+    wax.uAlpha.value *= 1 - veil;
   }
 
   private turn(ajar: number, swing: number, ages: number[]): void {
