@@ -96,4 +96,8 @@ Corrigé pendant la construction :
 - le code de récupération, qui débordait déjà sur un écran de 320 px ;
 - le dragon gravé, caché sur les écrans de moins de 600 px de haut, où il devenait une tache.
 
+### La page Guide
+
+Arrivée dans `main` après la validation, ajoutée à la demande de SamsGhDev avec l'accord de Kévin. Même planche, chapitres dans le cadre brûlé, depuis l'accueil comme depuis la pause. Tout est dans `ui/handbook.css`. Image : `docs/art/wood-handbook.webp`. 268 textes mesurés, aucun sous la limite.
+
 Pas encore vérifié : un vrai iPhone.

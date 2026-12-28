@@ -241,3 +241,20 @@ test('the counts of the collection stay off the burnt edge of the board', async 
     expect(phone.width - count.x - count.width, `${phone.width}`).toBeGreaterThanOrEqual(34);
   }
 });
+
+test('the handbook is a carved board, from home and from the pause', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#open-handbook').click();
+  await expectBoard(page, '#handbook');
+  expect((await paintOf(page, 'body')).fill).toBe(PLANK);
+  expect(await page.locator('#handbook details').first().evaluate((chapter) => getComputedStyle(chapter).borderImageSource)).toContain('burnt-frame');
+  await page.locator('#handbook summary').first().click();
+  for (const part of ['h2', 'h3', 'h4', 'p', 'li', 'b']) expect((await paintOf(page, `#handbook ${part}`)).text, part).toBe(BURN);
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.ryujin!.start(42));
+  await page.locator('#pause').click();
+  await page.locator('#pause-handbook').click();
+  await expectBoard(page, '#handbook');
+  await page.keyboard.press('Escape');
+  expect((await paintOf(page, '#veil')).image).not.toContain('cedar');
+});
