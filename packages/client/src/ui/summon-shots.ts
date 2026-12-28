@@ -52,6 +52,8 @@ const HAUL: Readonly<Shot> = { ...FRONT, cross: 1 };
 
 export const paceOf = (isFirst: boolean): number => (isFirst ? 1 : HASTE);
 
+export const settledOf = ({ rarity, time }: { rarity: Rarity; time: number }): number => smooth(-150, 700, time - flights[rarity]);
+
 const progress = (elapsed: number, duration: number): number => clamp(elapsed / duration);
 const walk = (time: number): number => 1 - (1 - progress(time, WALK)) ** 2;
 
@@ -68,7 +70,7 @@ function storyAt(time: number, rarity: Rarity): Shot {
   const isOpen = burst >= 0;
   const knocks = knocksOf(rarity).filter((knock) => knock <= time);
   const ajar = isOpen ? 0 : gapAt(time, knocks, strain) * (1 - hush);
-  const settled = smooth(-150, 700, burst - flights[rarity]);
+  const settled = settledOf({ rarity, time: burst });
   const leak = knocks.length > 0 ? Math.min(1.1, 0.1 + ajar * 0.62) * (1 - hush) : 0;
   return {
     ...FRONT,

@@ -4,6 +4,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import cedar from '../icons/cedar.webp?url';
 import type { Shot } from '../ui/summon-shots.ts';
 import { ShrineDoors, rawColor } from './shrine-doors.ts';
+import { ShrineGlow } from './shrine-glow.ts';
+import { ShrineSpirit } from './shrine-spirit.ts';
 
 export interface Target {
   x: number;
@@ -247,15 +249,17 @@ export class Shrine {
   private readonly mesh: THREE.Mesh;
   private readonly glow = new THREE.Color();
   private readonly doors: ShrineDoors;
+  private readonly spirit: ShrineSpirit;
+  private readonly lights = new ShrineGlow();
   private readonly textures: readonly THREE.Texture[];
 
   static async load(): Promise<Shrine> {
-    const [model, color, reach, sky, clouds, wood, seal] = await Promise.all([modelOf(), wrapOf('shrine'), wrapOf('shrine-light'), layerOf('sky', THREE.ClampToEdgeWrapping), layerOf('clouds', THREE.RepeatWrapping), pictureOf(new URL(cedar, import.meta.url).href), pictureOf('./souls/hatch/seal.webp')]);
-    return new Shrine(model.object, model.mesh, color, reach, sky, clouds, wood, seal);
+    const [model, color, reach, sky, clouds, wood, seal, strip] = await Promise.all([modelOf(), wrapOf('shrine'), wrapOf('shrine-light'), layerOf('sky', THREE.ClampToEdgeWrapping), layerOf('clouds', THREE.RepeatWrapping), pictureOf(new URL(cedar, import.meta.url).href), pictureOf('./souls/hatch/seal.webp'), pictureOf('./souls/hatch/dragon.webp')]);
+    return new Shrine(model.object, model.mesh, color, reach, sky, clouds, wood, seal, strip);
   }
 
-  private constructor(object: THREE.Object3D, mesh: THREE.Mesh, color: THREE.Texture, reach: THREE.Texture, sky: THREE.Texture, clouds: THREE.Texture, wood: THREE.Texture, seal: THREE.Texture) {
-    this.textures = [color, reach, sky, clouds, wood, seal];
+  private constructor(object: THREE.Object3D, mesh: THREE.Mesh, color: THREE.Texture, reach: THREE.Texture, sky: THREE.Texture, clouds: THREE.Texture, wood: THREE.Texture, seal: THREE.Texture, strip: THREE.Texture) {
+    this.textures = [color, reach, sky, clouds, wood, seal, strip];
     this.mesh = mesh;
     mesh.material = new THREE.ShaderMaterial({ ...stoneShader, uniforms: { ...this.stone, uColor: { value: color }, uReach: { value: reach } } });
     const uClouds = { value: clouds };
@@ -265,7 +269,8 @@ export class Shrine {
     Object.assign(back, { frustumCulled: false, renderOrder: 1 });
     Object.assign(front, { frustumCulled: false, renderOrder: 2 });
     this.doors = new ShrineDoors(wood, seal);
-    this.scene.add(object, back, front, this.doors.group);
+    this.spirit = new ShrineSpirit(strip);
+    this.scene.add(object, back, front, this.doors.group, this.spirit.group, this.lights.group);
   }
 
   async prepare(renderer: THREE.WebGLRenderer, isWanted: () => boolean): Promise<boolean> {
@@ -299,6 +304,8 @@ export class Shrine {
     this.glow.copy(shot.from ? dyes[shot.from] : MOON).lerp(shot.to ? dyes[shot.to] : MOON, shot.blend);
     this.doors.group.visible = this.mesh.visible;
     this.doors.update(shot, this.glow, time);
+    this.spirit.update(shot.opening, this.glow, this.camera.position);
+    this.lights.update(shot, this.glow, time);
   }
 
   private moveCamera({ advance, cross }: Shot): number {
