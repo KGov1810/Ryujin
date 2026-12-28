@@ -7,8 +7,8 @@ import { expect, test } from './test.ts';
 const SMALL = { width: 320, height: 568 };
 const player: Player = { name: 'Aperçu', rank: 1, experience: 0, shards: 0, dragons: [], team: [], sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
 
-async function openAsMember(page: Page): Promise<void> {
-  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+async function openAsMember(page: Page, part: Partial<Player> = {}): Promise<void> {
+  await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, ...part } }));
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('#player-name')).toHaveText(player.name);
@@ -22,14 +22,14 @@ async function open(page: Page): Promise<void> {
   await expect(page.locator('.rouse')).toHaveCount(0);
 }
 
-const press = (page: Page, selector: string, times = 1) =>
+const press = (page: Page, selector: string, times = 1, isHeld = false) =>
   page.evaluate(
-    ([target, count]) => {
+    ([target, count, held]) => {
       const button = document.querySelector<HTMLButtonElement>(target)!;
       const { left, top } = button.getBoundingClientRect();
       for (let i = 0; i < count; i++) {
         button.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: left + 8, clientY: top + 8 }));
-        button.click();
+        if (!held) button.click();
       }
       const effects = [...document.querySelectorAll<HTMLElement>('.rouse')];
       return {
@@ -39,24 +39,65 @@ const press = (page: Page, selector: string, times = 1) =>
         end: Math.max(0, ...effects.flatMap((effect) => effect.getAnimations({ subtree: true }).map((animation) => Number(animation.effect!.getComputedTiming().endTime)))),
       };
     },
-    [selector, times] as const,
+    [selector, times, isHeld] as const,
   );
 
-test('the play button wakes a fire dragon that outlives the home screen', async ({ page }) => {
+const hold = (page: Page, selector: string) => press(page, selector, 1, true);
+
+test('the play button wakes a fire dragon that leaves with the home screen', async ({ page }) => {
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('body')).toHaveAttribute('data-account', 'guest');
-  const { screen, elements, horns, end } = await press(page, '#play');
-  expect({ screen, elements, horns }).toEqual({ screen: 'play', elements: ['fire'], horns: 2 });
+  const { screen, elements, horns, end } = await hold(page, '#play');
+  expect({ screen, elements, horns }).toEqual({ screen: 'home', elements: ['fire'], horns: 2 });
   expect(end).toBeGreaterThan(0);
   expect(end).toBeLessThanOrEqual(500);
   await expect(page.locator('.rouse')).toHaveCount(0);
+  expect(await press(page, '#play')).toMatchObject({ screen: 'play', elements: [] });
 });
 
-test('the effect of a gone button never lands on another button', async ({ page }) => {
-  await page.setViewportSize(SMALL);
+test('no effect outlives the page of its button', async ({ page }) => {
   await openAsMember(page);
-  expect(await press(page, '#open-account')).toMatchObject({ screen: 'account', elements: [] });
+  for (const name of ['account', 'collection', 'training', 'hoard', 'quests']) {
+    expect(await press(page, `#open-${name}`), name).toMatchObject({ screen: name, elements: [] });
+    expect(await press(page, `#${name} .return`), name).toMatchObject({ screen: 'home', elements: [] });
+  }
+});
+
+test('a page that opens late still puts the effect out', async ({ page }) => {
+  await openAsMember(page);
+  const left = await page.evaluate(async () => {
+    const count = () => document.querySelectorAll('.rouse').length;
+    document.querySelector('#open-summon')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const before = count();
+    document.body.dataset['screen'] = 'map';
+    await Promise.resolve();
+    return [before, count()];
+  });
+  expect(left).toEqual([1, 0]);
+});
+
+test('the effect plays on while the page stays', async ({ page }) => {
+  await openAsMember(page);
+  await page.locator('#open-training').click();
+  for (const choice of ['#drill-threats .button:nth-child(2)', '#drill-biomes .button:nth-child(2)']) expect(await press(page, choice), choice).toMatchObject({ screen: 'training', elements: ['fire'] });
+});
+
+test('the symbols of the events are round, for the finger and for the flames', async ({ page }) => {
+  await openAsMember(page, { events: [{ hex: { q: 1, r: 0 }, event: 'rain' }] });
+  await openMap(page);
+  await expect(page.locator('.badge')).toBeVisible();
+  const { width, far, center, corner } = await page.locator('.badge').evaluate((badge) => {
+    const { left, top, width } = badge.getBoundingClientRect();
+    const isUnder = (x: number, y: number) => badge.contains(document.elementFromPoint(left + x, top + y));
+    const under = { center: isUnder(width / 2, width / 2), corner: isUnder(3, 3) };
+    badge.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: left + width / 2, clientY: top + width / 2 }));
+    const roots = [...document.querySelectorAll('.rouse-burst:not(.is-core)')].map((flame) => flame.getAttribute('d')!.match(/-?[\d.]+/g)!.slice(0, 2).map(Number));
+    return { width, far: Math.max(...roots.map(([x, y]) => Math.hypot(x! - width / 2, y! - width / 2))), ...under };
+  });
+  expect({ width, center, corner }).toEqual({ width: 48, center: true, corner: false });
+  expect(far).toBeLessThan(26);
+  await expect(page.locator('.rouse')).toHaveCSS('border-radius', '24px');
 });
 
 test('a phone held sideways keeps the selected place clear of the map sheet', async ({ page }) => {
@@ -84,7 +125,7 @@ test('the dragon sheet wakes the element of its dragon', async ({ page }) => {
   const cell = await page.evaluate(() => window.ryujin!.game.screenOf({ q: 2, r: 3 }));
   await page.mouse.click(cell.x, cell.y);
   await expect(page.locator('#details')).toBeVisible();
-  expect((await press(page, '#retreat')).elements).toEqual(['water']);
+  expect((await hold(page, '#retreat')).elements).toEqual(['water']);
 });
 
 test('a cancelled drag puts the effect out', async ({ page }) => {
@@ -117,7 +158,7 @@ test('reduced motion keeps a glow without horns', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
-  expect(await press(page, '#play')).toMatchObject({ elements: ['fire'], horns: 0 });
+  expect(await hold(page, '#play')).toMatchObject({ elements: ['fire'], horns: 0 });
   await expect(page.locator('.rouse')).toHaveCount(0);
 });
 
