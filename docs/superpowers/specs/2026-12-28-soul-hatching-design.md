@@ -1,6 +1,6 @@
 # L'éclosion d'une âme
 
-**État : à valider.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
+**État : validé par SamsGhDev le 28 décembre 2026, avec un décor immobile.** Image de référence : `docs/art/soul-hatching.webp`. Les deux premières lignes montrent une âme légendaire, la dernière une âme commune.
 
 ## Pourquoi
 
@@ -12,14 +12,14 @@ Aujourd'hui l'œuf garde les deux mêmes fissures pendant 4 à 9 secondes, puis 
 
 1. **Le repos.** L'œuf est posé sur un autel en cèdre, dans une fleur de lotus rouge, devant une fenêtre ronde sur la nuit. Deux lanternes éclairent, l'encens fume.
 2. **Les coups.** À chaque couleur atteinte, l'œuf bascule et de nouvelles fissures s'ouvrent. La lumière prend la couleur de la rareté, sur l'œuf et dans la pièce.
-3. **Le sceau.** Une seconde avant l'ouverture, le sceau 封 casse et tombe. L'œuf gonfle, puis tout s'éteint presque pendant un instant.
+3. **Le sceau.** Juste avant l'ouverture, le sceau 封 casse et tombe : une seconde avant, ou une demi-seconde pour une rare et une épique. Plus tôt, on devinerait qu'aucune autre couleur ne viendra. L'œuf gonfle, puis tout s'éteint presque pendant un instant.
 4. **L'éclatement.** La coquille part en vrais morceaux qui tournent. Quelques-uns passent tout près de l'écran.
 5. **Le dragon.** Un dragon de lumière sort en spirale et s'enroule. Il devient le médaillon de l'âme, le même qu'aujourd'hui.
 6. **Les mots.** La rareté, le nom et l'effet apparaissent sous le médaillon.
 
-### La profondeur
+### Le décor ne bouge pas
 
-La pièce, l'autel, l'œuf, les pétales de devant et l'encens sont cinq plans séparés. Le point de vue glisse doucement autour de l'œuf et s'en rapproche avant l'ouverture. L'œuf reste au centre.
+La pièce, l'autel et tout le bois restent fixes du début à la fin : ni glissement, ni zoom, ni secousse. Bougent seulement l'œuf, le sceau, les morceaux, le dragon, la fumée et la lumière. La profondeur vient de l'éclairage, des pétales qui passent devant l'œuf et des morceaux qui s'approchent de l'écran.
 
 ### La matière
 
@@ -56,7 +56,7 @@ Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et 
 - L'œuf des menus (`sealed.webp`).
 - Aucun son ajouté.
 
-**Ce serait raté si** l'animation saccadait sur un iPhone, si l'ouverture de dix œufs devenait pénible, ou si l'on devinait la rareté avant le bon coup.
+**Ce serait raté si** l'animation saccadait sur un iPhone, si le décor bougeait, si l'ouverture de dix œufs devenait pénible, ou si l'on devinait la rareté avant le bon coup.
 
 ## Les approches
 
@@ -64,7 +64,7 @@ Les durées avant l'ouverture sont celles d'aujourd'hui. **Peu commune, rare et 
 
 | Approche | Pour | Contre |
 |---|---|---|
-| **A. Des morceaux peints, animés dans la page (choisie)** | La plus belle matière, léger, marche sans 3D | Le point de vue bouge peu |
+| **A. Des morceaux peints, animés dans la page (choisie)** | La plus belle matière, léger, marche sans 3D | Le point de vue est fixe |
 | B. De la vraie 3D | La caméra tourne autour de l'œuf | Environ 2 Mo sur l'essai, matière plus simple, version de secours à faire |
 | C. Un film | Le plus proche d'un dessin animé | Lourd, et un film par rareté |
 
@@ -81,7 +81,8 @@ La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc 
 
 - **`ui/hatch-shots.ts` (nouveau) :** le déroulé. Une fonction reçoit le temps, la rareté et la vitesse, et rend l'état de la scène. Aucun dessin, comme `summon-shots.ts`.
 - **`ui/hatch-scene.ts` (nouveau) :** le dessin de cet état.
-- **`ui/soul-ceremony.ts` et `.css` (fichiers de Kévin) :** les anciennes moitiés, lueurs et l'éclair laissent la place à la scène. Le toucher pendant le vol est ajouté. Le reste ne bouge pas : la fenêtre, les boutons, les mots, le tableau.
+- **`ui/soul-ceremony.ts` et `.css` (fichiers de Kévin) :** les anciennes moitiés, lueurs et l'éclair laissent la place à la scène. Le vol du dragon devient une étape de plus, avec son toucher. Le reste ne bouge pas : la fenêtre, les boutons, le médaillon, les mots, le tableau.
+- **`ui/hatch-pieces.ts` (nouveau) :** la place de chaque image dans la scène, écrite par le script Blender.
 - **`public/souls/hatch/` :** les nouvelles images. `egg-lid`, `egg-shell` et les cinq `light-*` ne servent plus et sont supprimées. Les `open-*` restent.
 - **`docs/art/soul-hatching/` :** les scripts Blender, pour pouvoir tout refaire.
 
@@ -91,7 +92,7 @@ La fluidité sur téléphone est le seul vrai risque de ce choix. Elle est donc 
 
 - **Poids :** 620 Ko au plus pour toutes les nouvelles images (608 Ko sur l'essai). Elles sont demandées à la première ouverture, pas au lancement du jeu.
 - **Fluidité :** au moins 50 images par seconde sur un vrai iPhone. Si le téléphone n'y arrive pas, la scène passe seule à une définition plus basse.
-- **Flous préparés d'avance :** Safari ignore les flous dessinés à la volée. Les halos sont donc des images.
+- **Flous préparés d'avance :** Safari ignore les flous dessinés à la volée. Les halos sont donc calculés une fois au chargement, en réduisant puis en agrandissant l'image.
 - **Image en retard :** au bout de 2 s, l'ouverture commence quand même. Une image qui manque laisse son plan vide et ne bloque ni le médaillon ni les mots.
 - **Animations réduites :** la pièce sans mouvement, le médaillon et les mots tout de suite.
 - **Éclair :** un seul par œuf. Sa lumière est colorée et part de l'œuf, l'écran entier ne passe pas au blanc.
