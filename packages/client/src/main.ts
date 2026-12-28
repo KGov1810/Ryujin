@@ -250,6 +250,8 @@ async function boot(): Promise<void> {
     game.paused = !live && (paused || document.body.classList.contains('is-waiting'));
     hud.showSpeed(game.speed, paused);
     element('veil').hidden = !paused;
+    element('restart').hidden = live !== null || guide.isActive;
+    element('veil-note').hidden = true;
   }
 
   function pauseBattle(): void {
@@ -417,6 +419,7 @@ async function boot(): Promise<void> {
     } catch (error) {
       if (isGone()) return;
       if (error instanceof ServerError && error.code === 'outdated' && reloadOnce()) return;
+      if (isAt('play')) return regret(error);
       openMap(chosen.hex, true);
       hud.say(explain(error), 5000);
       if (error instanceof ServerError && error.code !== 'offline') void account.load();
@@ -424,6 +427,17 @@ async function boot(): Promise<void> {
     } finally {
       button.disabled = false;
     }
+  }
+
+  function regret(error: unknown): void {
+    setText(element('veil-note'), explain(error));
+    element('veil-note').hidden = false;
+  }
+
+  function fightAgain(button: HTMLButtonElement): void {
+    if (extras) return tryExtras();
+    if (!card) return train();
+    void explore(card, button);
   }
 
   function claimReward(won: boolean): void {
@@ -544,11 +558,10 @@ async function boot(): Promise<void> {
   });
   element('replay').addEventListener('click', () => {
     if (live) return openTenkaku();
-    if (extras) return tryExtras();
-    if (!card) return train();
-    if (game.battle.status === 'won') return openMap(card.hex);
-    void explore(card, element<HTMLButtonElement>('replay'));
+    if (card && game.battle.status === 'won') return openMap(card.hex);
+    fightAgain(element<HTMLButtonElement>('replay'));
   });
+  element('restart').addEventListener('click', () => fightAgain(element<HTMLButtonElement>('restart')));
   element('leave').addEventListener('click', leave);
   element('gains-open').addEventListener('click', openHoard);
   element('map-home').addEventListener('click', () => show('home'));

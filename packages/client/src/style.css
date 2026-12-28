@@ -668,7 +668,7 @@ body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 #join, #recover, #account { padding-top: calc(var(--safe-top) + 68px); }
 #training, #summon, #hoard { padding-top: calc(var(--safe-top) + 11px); }
 
-#veil { --shade: rgb(30 34 51 / 0.72); justify-content: center; background: var(--shade); }
+#veil { --shade: rgb(30 34 51 / 0.72); z-index: 1; justify-content: safe center; background: var(--shade); }
 #veil > :first-child { margin-top: 0; }
 #result { background: linear-gradient(rgb(30 34 51 / 0.3), rgb(30 34 51 / 0.85) 50%, rgb(30 34 51 / 0.95)); }
 

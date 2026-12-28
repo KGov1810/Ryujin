@@ -102,6 +102,7 @@ test('a newcomer is greeted, summons, learns to fight, then leads three dragons'
   expect(await isPaused()).toBe(true);
   await expect(page.locator('#veil')).toBeHidden();
   await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.locator('#restart')).toBeHidden();
   await page.getByRole('button', { name: 'Reprendre' }).last().click();
   await expect.poll(isPaused).toBe(true);
   await page.locator('.card').click();

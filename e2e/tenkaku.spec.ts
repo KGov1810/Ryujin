@@ -161,6 +161,7 @@ test('the battle goes on behind the menu, and only its own dragons obey', async 
   await expect(page.locator('#tray .card')).toHaveCount(2);
   await page.getByRole('button', { name: 'Pause' }).click();
   await expect(page.locator('#veil')).toContainText('Le combat continue pour les autres');
+  await expect(page.locator('#restart')).toBeHidden();
   const hex = await page.evaluate(() => {
     const { game } = window.ryujin!;
     const { path, obstacles, columns, rows } = game.battle.level;
