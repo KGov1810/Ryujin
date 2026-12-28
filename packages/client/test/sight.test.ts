@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { buildableCells, createBattle, dragonIds, sameRank, trainingLevel } from '@ryujin/sim';
 import type { Battle, Biome as BiomeId, DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
@@ -120,4 +121,10 @@ describe('the light around the dark dragons', () => {
   it('stands out on the road under Ishigaki', () => {
     expect(best(middleOf('volcano', 'ishigaki'), lit('volcano', new THREE.Color(biomes.volcano.path)))).toBeGreaterThanOrEqual(VISIBLE);
   });
+});
+
+it.each(ids)('gives the edges of the phone the colour of the mist of the %s', (id) => {
+  const sheet = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const mist = sheet.match(new RegExp(`\\[data-land='${id}'\\] { --mist: (#\\w{6}); }`))?.[1] ?? sheet.match(/^ {2}--mist: (#\w{6});/m)![1];
+  expect(mist).toBe(biomes[id].sky);
 });

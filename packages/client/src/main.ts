@@ -3,6 +3,7 @@ import '@fontsource/grenze/latin-400.css';
 import '@fontsource/grenze/latin-600.css';
 import './style.css';
 import './ui/collection.css';
+import './ui/handbook.css';
 import './ui/hoard.css';
 import './ui/lesson.css';
 import './ui/quests.css';
@@ -31,6 +32,7 @@ import { countLives, DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Equipment } from './ui/equipment.ts';
 import { Guide } from './ui/guide.ts';
+import { Handbook } from './ui/handbook.ts';
 import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
@@ -239,6 +241,7 @@ async function boot(): Promise<void> {
     seeded = seed;
     report.hide();
     document.body.classList.add('is-waiting');
+    document.body.dataset['land'] = level.biome;
     controls.cancel();
     game.paused = true;
     game.open(level);
@@ -489,6 +492,7 @@ async function boot(): Promise<void> {
 }
 
 watchButtons(document.body);
+new Handbook();
 element('check').addEventListener('click', () => void testPhone());
 
 async function launch(): Promise<void> {

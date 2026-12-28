@@ -116,6 +116,15 @@ for (const name of ['account', 'training', 'summon', 'hoard', 'quests']) {
   });
 }
 
+test('the arrow of the handbook leads back to where it was opened', async ({ page }) => {
+  await openHome(page);
+  await page.locator('#open-handbook').click();
+  await expectArrow(page, '#handbook', 'Retour');
+  await goBack(page, 'Retour');
+  await expect(page.locator('#handbook')).toBeHidden();
+  await expect(page.locator('#open-handbook')).toBeFocused();
+});
+
 test('the arrow goes back one step at a time, from the souls to the sheet, the collection and home', async ({ page }) => {
   await openHome(page);
   await page.locator('#open-collection').click();

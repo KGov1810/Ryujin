@@ -61,6 +61,10 @@ body {
   background: var(--mist);
 }
 
+body[data-land='marsh'] { --mist: #31565a; }
+body[data-land='reef'] { --mist: #c4f1f2; }
+body[data-land='volcano'] { --mist: #43302f; }
+body[data-land='storm'] { --mist: #6d7a96; }
 body[data-screen='map'] { --mist: #8a9198; }
 
 @media (display-mode: standalone), (display-mode: fullscreen) {

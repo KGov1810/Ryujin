@@ -58,3 +58,5 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Netteté :** `Quality.renew()` rend sa netteté à l'image au début de chaque combat et au retour sur la carte. Le délai avant de redevenir net doublait à chaque foule, jusqu'à 2 minutes, et n'était jamais remis à zéro.
 - **Plancher de netteté :** 1,5 au lieu de 1,3. À vérifier sur le Galaxy A54 avec `?debug`, qui affiche les images par seconde et la netteté.
 - **Halo de l'orage :** couleur `moonlit` dans `scene/glows.ts`. Le volcan garde le halo pâle, où il est nécessaire.
+- **Guide :** `ui/handbook.ts` ouvre un `<dialog>`, donc la flèche ramène là où le joueur était, y compris en pause. `ui/handbook-texts.ts` tire ses chiffres des règles du jeu et réutilise les textes des cartes, des ennemis et des âmes : un réglage changé se corrige tout seul dans le Guide. L'apparence tient dans `ui/handbook.css`, à habiller côté design.
+- **Bords de l'écran :** `body[data-land]` donne à `--mist` la couleur du biome. Un test la compare à celle du décor.

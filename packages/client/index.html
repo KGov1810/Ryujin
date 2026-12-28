@@ -89,6 +89,7 @@
 <section id="veil" class="panel" hidden>
   <h2>Pause</h2>
   <button id="resume" class="button" type="button">Reprendre</button>
+  <button id="pause-handbook" class="button plain" type="button">Guide</button>
   <button id="quit" class="button plain" type="button">Quitter le niveau</button>
 </section>
 
@@ -116,6 +117,7 @@
     <button id="open-training" class="button plain" type="button">Entraînement</button>
   </div>
   <div class="links">
+    <button id="open-handbook" class="link" type="button">Guide</button>
     <button id="open-account" class="link for-member" type="button">Mon compte</button>
     <button id="check" class="link" type="button">Tester ce téléphone</button>
   </div>
@@ -405,6 +407,8 @@
   <button id="leave" class="button plain" type="button">Accueil</button>
   <p class="code">Empreinte de la partie&nbsp;: <span id="result-code"></span></p>
 </section>
+
+<dialog id="handbook" aria-label="Guide"></dialog>
 
 <dialog id="visit" aria-label="Visite guidée" aria-describedby="visit-text"></dialog>
 

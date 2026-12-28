@@ -120,6 +120,10 @@ La seconde ligne compte un joueur qui finit ses 3 quêtes du jour 7 jours sur 10
 - Après plusieurs combats chargés, l’image pouvait rester floue 2 minutes alors que le jeu était redevenu fluide. Elle redevient nette à chaque nouveau combat et à chaque retour sur la carte.
 - Dans les moments les plus chargés, la netteté ne descend plus sous 1,5 au lieu de 1,3, soit un tiers de points en plus.
 
+**Page « Guide ».** Elle explique tout le jeu en 5 chapitres : combat, carte du monde, dragons, âmes, quêtes et partie. Elle s’ouvre depuis l’accueil et depuis la pause, sur le chapitre du combat dans ce cas. Tout le monde y a accès, même sans partie.
+
+**Couleurs des biomes.** Le message de départ nomme le bon sol : herbe, sable ou cendre. La barre du bas sur Android et la bande de l’heure sur iPhone prennent la couleur du biome.
+
 ## Les écrans des quêtes
 
 - **Accueil :** une ligne « Quêtes du jour », avec leur avancement et le nombre de quêtes finies depuis ta dernière visite.

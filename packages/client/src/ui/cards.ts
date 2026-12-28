@@ -88,9 +88,9 @@ export const eventTexts: Readonly<Record<EventId, { name: string; effect: (biome
 
 export const highlandText = 'Rocher haut : portée +1.';
 export const circleText = 'Cercle de pierres : dégâts +25 %.';
-export const shoalText = 'Sable mouillé : plus d’attaque à marée haute.';
+export const shoalText = 'Sable mouillé : aucune attaque à marée haute.';
 export const rodText = 'Paratonnerre : attaque ×2 quand la foudre tombe.';
-export const edgeText = 'Bord brûlant : plus d’attaque quand la lave passe.';
+export const edgeText = 'Bord brûlant : aucune attaque quand la lave passe.';
 
 export const threatTexts: Readonly<Record<ThreatId, { name: string; advice: string }>> = {
   horde: { name: 'Horde', advice: 'Des nuées énormes\u00a0: touche-les en groupe.' },
