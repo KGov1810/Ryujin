@@ -1,0 +1,102 @@
+import type { Page } from '@playwright/test';
+import type { Player } from '@ryujin/server/protocol';
+import { noQuests } from '../packages/client/test/players.ts';
+import { waitForGame } from './explorer.ts';
+import { expect, test } from './test.ts';
+
+const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
+const MIN_TAP = 44;
+const BURN = 'rgb(26, 8, 3)';
+const CHAR = 'rgb(26, 10, 5)';
+const PLANK = 'rgb(156, 114, 72)';
+const MENUS = ['hoard', 'collection', 'training', 'account', 'join', 'recover', 'code', 'squad', 'result'];
+
+const player: Player = {
+  name: 'Aiko',
+  rank: 9,
+  experience: 40,
+  shards: 1240,
+  dragons: (['okibi', 'shizuku', 'hibana', 'sango', 'kurayami'] as const).map((id, place) => ({ id, rank: 9, experience: 0, fusions: place === 0 ? 5 : 1, spares: place === 1 ? 1 : 0 })),
+  team: ['okibi', 'shizuku', 'hibana'],
+  sealed: 2,
+  events: [],
+  quests: noQuests,
+  lesson: null,
+  tips: [],
+  eventsEndIn: 3_600_000,
+  souls: [{ id: 1, soul: 'fury', dragon: null }, { id: 2, soul: 'fury', dragon: null }, { id: 3, soul: 'twin', dragon: 'shizuku' }, { id: 4, soul: 'spyglass', dragon: null }],
+  won: [],
+};
+
+async function openAs(page: Page, part: Partial<Player> = {}): Promise<void> {
+  await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, ...part } }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+}
+
+const showOnly = (page: Page, id: string) => page.evaluate((shown) => {
+  for (const panel of document.querySelectorAll<HTMLElement>('.panel')) panel.hidden = panel.id !== shown;
+}, id);
+
+const paintOf = (page: Page, selector: string) => page.locator(selector).first().evaluate((node) => {
+  const { backgroundColor, backgroundImage, color } = getComputedStyle(node);
+  return { fill: backgroundColor, image: backgroundImage, text: color };
+});
+
+async function expectBoard(page: Page, selector: string): Promise<void> {
+  const { image, text } = await paintOf(page, selector);
+  expect(image, selector).toContain('cedar');
+  expect(text, selector).toBe(BURN);
+}
+
+async function expectFits(page: Page, id: string): Promise<void> {
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    const name = `#${id} at ${phone.width}`;
+    expect(await page.locator(`#${id}`).evaluate((panel) => [panel, ...panel.querySelectorAll('*')].filter((node) => getComputedStyle(node).overflowX !== 'hidden' && node.clientWidth > 0 && node.scrollWidth > node.clientWidth + 1).map((node) => node.id || node.className)), name).toEqual([]);
+    for (const button of await page.locator(`#${id} button:visible`).all()) expect(await button.evaluate((node: HTMLElement) => node.offsetHeight), name).toBeGreaterThanOrEqual(MIN_TAP);
+  }
+}
+
+test('every menu is carved in the same board', async ({ page }) => {
+  await openAs(page);
+  for (const isInstalled of [false, true]) {
+    await page.locator('#edge').evaluate((edge, isHidden) => { edge.hidden = isHidden; }, !isInstalled);
+    for (const id of MENUS) {
+      await showOnly(page, id);
+      await expectBoard(page, `#${id}`);
+      expect((await paintOf(page, 'body')).fill, id).toBe(PLANK);
+    }
+  }
+});
+
+test('the battle, its pause and the map keep the night', async ({ page }) => {
+  await openAs(page);
+  for (const id of ['veil', 'sheet', 'details', 'dock']) expect((await paintOf(page, `#${id}`)).image, id).not.toContain('cedar');
+  expect((await paintOf(page, '#home .notice')).text).toBe('rgb(255, 255, 255)');
+  await showOnly(page, 'veil');
+  expect((await paintOf(page, 'body')).fill).not.toBe(PLANK);
+});
+
+test('an error stays readable on the wood', async ({ page }) => {
+  await openAs(page);
+  for (const id of ['join', 'recover', 'account']) {
+    await showOnly(page, id);
+    const error = page.locator(`#${id}-error`);
+    await expect(error).toBeHidden();
+    await error.evaluate((node) => { node.textContent = 'Le serveur ne répond pas. Réessaie.'; });
+    expect((await paintOf(page, `#${id}-error`)).fill, id).toBe(CHAR);
+  }
+});
+
+test('the entry pages fit on every phone', async ({ page }) => {
+  await openAs(page);
+  await page.locator('#join-install').evaluate((notice: HTMLElement) => { notice.hidden = false; });
+  await page.locator('#code-value').evaluate((code) => { code.textContent = '7KQ2-M9XD-4TRB-H3VA'; });
+  await page.locator('#open-training').click();
+  for (const id of ['training', 'join', 'recover', 'code', 'account']) {
+    await showOnly(page, id);
+    await expectFits(page, id);
+  }
+});

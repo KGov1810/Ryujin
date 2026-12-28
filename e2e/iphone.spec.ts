@@ -57,7 +57,9 @@ test('the band of the status bar melts into the picture', async ({ page }) => {
   await page.locator('#map-home').click();
   await page.getByRole('button', { name: 'Mon compte' }).click();
   await expect(page.locator('#account')).toBeVisible();
-  await expectMistAtTheTop(page, '#account');
+  const [plank, board] = await page.evaluate(() => [getComputedStyle(document.body).backgroundColor, getComputedStyle(document.querySelector('#account')!).backgroundImage]);
+  expect(plank).toBe('rgb(156, 114, 72)');
+  expect(board).toContain('cedar');
   await page.evaluate(() => {
     const { game, start } = window.ryujin!;
     start(42);

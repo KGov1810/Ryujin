@@ -1,0 +1,30 @@
+:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result),
+#edge:not([hidden]) ~ :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) { background: var(--board); background-attachment: scroll, scroll, local; color: var(--burn); }
+body:has(:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result):not([hidden])) { background: #9c7248; }
+:is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) :is(h2, h3, h4, label, .lead, .purse, .code, .code span, .choice p, .choice output, .ledger > p, #hoard-shards, #gallery-count, #drill-ground, #drill-note, #hoard-note, #squad-next, #squad-note, #squad-alert) { color: var(--burn); text-shadow: var(--scorch); }
+:is(#hoard, #collection, #training, #account, #join, #recover, #squad, #result, #soul-picker) .error:not(:empty) { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); }
+
+:is(#collection, #result) .bar { height: 12px; border-radius: 6px; background: var(--burn); box-shadow: var(--groove); }
+:is(#collection, #result) .bar i { background: var(--ember); }
+
+#join .notice { padding: 16px 20px 18px; border: 0; border-image: var(--burnt-frame) 66 fill / 22px; border-radius: 0; background: none; color: var(--burn); text-shadow: var(--scorch); }
+.form input:not([type='range']), #code-value { border: 2px solid var(--burn); background: #f6e6c6; color: var(--burn); box-shadow: inset 0 2px 4px rgb(70 28 6 / 0.45), 0 1px 0 rgb(255 210 146 / 0.5); }
+.form input::placeholder { color: #7d6248; }
+:is(#join, #recover, #code, #account)::after { content: ''; flex: 0 1 210px; width: 210px; margin-bottom: auto; background: var(--etched-dragon) center / contain no-repeat; pointer-events: none; }
+
+.wearer { border-color: var(--glow, #6b3a18); background: linear-gradient(100deg, var(--deep, var(--char)), var(--char) 70%); box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
+.wearer small { color: var(--tone, #e2c39a); }
+#drill-everyone { background: var(--char); }
+
+@media (max-width: 350px) {
+  #code-value { padding-inline: 12px; font-size: 22px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result),
+  #edge:not([hidden]) ~ :is(#hoard, #collection, #training, #account, #join, #recover, #code, #squad, #result) { background-position: 0 0, 0 0, center top; background-size: auto, auto, 118% auto; }
+}
+
+@media (max-height: 600px) {
+  :is(#join, #recover, #code, #account)::after { display: none; }
+}

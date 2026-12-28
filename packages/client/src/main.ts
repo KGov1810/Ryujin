@@ -11,6 +11,7 @@ import './ui/souls.css';
 import './ui/squad.css';
 import './ui/summon.css';
 import './ui/visit.css';
+import './ui/wood.css';
 import type { Player, Ticket } from '@ryujin/server/protocol';
 import { describeCard, dragons, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, starterRanks, teamOf, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, DragonId, Fusions, Hex, Level, Ranks, Souls } from '@ryujin/sim';
