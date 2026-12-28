@@ -17,6 +17,8 @@ const FIRST_STEP = 0.16;
 const LAST_STEP = 0.04;
 const threats: ThreatId[] = ['horde', 'stampede', 'raid', 'siege'];
 
+export const resemblance = (a: readonly string[], b: readonly string[]): number => a.join('').split('').filter((mark, i) => 'S#~@G'.includes(mark) && 'S#~@G'.includes(b.join('')[i]!)).length / a.join('').replace(/[^S#~@G]/g, '').length;
+
 function wins(biome: Biome, rows: readonly string[], threat: ThreatId, twin: boolean, toughness: number, seed: number): boolean {
   const level: Level = { ...forestEdge, ...groundOf(biome, parseTerrain(rows), twin), waves: wavesOf(threat, DIFFICULTY, Math.round(toughness), 1, createRandom(seed), biomeRules[biome].locals) };
   return playPlan(level, seed, skilled(level, seed), true).status === 'won';

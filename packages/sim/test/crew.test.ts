@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { breedOf, canPlace, combineCrewFingerprints, createBattle, CREW_FINGERPRINT, CREW_GAMES, crewTeamSize, describeFloor, dragonIds, dragons, enemies, energyOf, enlist, fighterOf, FLOORS, floorLevel, NET, paceOf, playCrewReference, refundOf, replay, sameRank, seatOf, seats, step } from '../src/index.ts';
-import type { Battle, DragonId, EnemyKind, Lineup, Souls } from '../src/index.ts';
+import { breedOf, canPlace, combineCrewFingerprints, createBattle, CREW_FINGERPRINT, CREW_GAMES, crewTeamSize, describeFloor, dragonIds, dragons, enemies, energyOf, enlist, fighterOf, FLOORS, floorLevel, lineupOf, NET, paceOf, playCrewReference, refundOf, replay, sameRank, seatOf, seats, step } from '../src/index.ts';
+import type { Battle, DragonId, EnemyKind, Lineup, Seat, Souls } from '../src/index.ts';
 import { advanceTo, beside, put, road, unleash, wait } from './field.ts';
 
 const lineup = (team: readonly DragonId[], souls: Souls = {}): Lineup => ({ ranks: sameRank(team, 1), fusions: {}, souls });
@@ -76,6 +76,11 @@ describe('a battle with two players', () => {
     wait(battle, 1, { type: 'retreat', dragon: mine });
     expect(battle.energy).toEqual([first + refundOf(mine), second - dragons.okibi.power.cost]);
     expect(battle.dragons.map(({ id }) => id)).toEqual([theirs]);
+  });
+
+  it('gives back to each player what they brought', () => {
+    const brought = [{ ranks: { okibi: 4, hibana: 7 }, fusions: { okibi: 2, hibana: 0 }, souls: { hibana: 'harvest' } }, { ranks: { okibi: 9 }, fusions: { okibi: 1 }, souls: {} }] satisfies Lineup[];
+    expect([0, 1].map((seat) => lineupOf(enlist(brought), seat as Seat))).toEqual(brought);
   });
 
   it('counts once the harvest of two Kodama, and keeps for its owner what a soul gathers', () => {
@@ -159,7 +164,7 @@ describe('the floors of Tenkaku', () => {
   });
 
   it('have their own names', () => {
-    expect(new Set(floors.map(({ floor }) => floorLevel(floor).id)).size).toBe(FLOORS);
-    expect(floorLevel(1).name).toBe('Tenkaku, étage 1');
+    expect(new Set(floors.map(({ floor }) => floorLevel(floor, 2).id)).size).toBe(FLOORS);
+    expect(floorLevel(1, 2).name).toBe('Tenkaku, étage 1');
   });
 });

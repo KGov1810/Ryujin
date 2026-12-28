@@ -6,10 +6,18 @@ import type { Random } from '../packages/sim/src/random.ts';
 import { findTerrainProblems, TERRAIN_COLUMNS, TERRAIN_ROWS } from '../packages/sim/src/terrains.ts';
 
 const LEAST_MUD = 4;
-const DRY = { least: 12, most: 15, shore: 8, side: 4 };
 const TREES = 5;
 const SHOALS = { least: 12, most: 20 };
 const RODS = 4;
+
+export interface Room {
+  dry: { least: number; most: number; shore: number; side: number };
+  specials: number;
+}
+
+export const CARD_ROOM: Room = { dry: { least: 12, most: 15, shore: 8, side: 4 }, specials: 2 };
+export const TOWER_ROOM: Room = { dry: { least: 27, most: 31, shore: 18, side: 8 }, specials: 4 };
+
 const grid: Hex[] = Array.from({ length: TERRAIN_ROWS * TERRAIN_COLUMNS }, (_, i) => fromOffset(i % TERRAIN_COLUMNS, Math.trunc(i / TERRAIN_COLUMNS)));
 const inside = new Set(grid.map(hexKey));
 const touches = (hex: Hex, cells: readonly Hex[]): number => cells.filter((cell) => hexDistance(cell, hex) === 1).length;
@@ -50,6 +58,7 @@ interface Sketch {
   branch: readonly Hex[];
   free: readonly Hex[];
   marks: Map<string, string>;
+  room: Room;
 }
 
 type Dress = (sketch: Sketch) => boolean;
@@ -69,19 +78,19 @@ const countOf = ({ marks }: Sketch, mark: string): number => [...marks.values()]
 
 function special(sketch: Sketch, among: readonly Hex[] = sketch.free): boolean {
   const near = nearPath(sketch, 1, 2);
-  return ['^', '*'].every((mark) => take(sketch, 2, mark, (hex) => near(hex) && apart(sketch, mark)(hex), among));
+  return ['^', '*'].every((mark) => take(sketch, sketch.room.specials, mark, (hex) => near(hex) && apart(sketch, mark)(hex), among));
 }
 
 const meadow: Dress = (sketch) => special(sketch) && take(sketch, 6 + sketch.random.below(4), 'o', (hex) => apart(sketch, 'o')(hex) || sketch.random.below(3) === 0);
 
 const islands: Dress = (sketch) => {
-  const { random, path, branch, free, marks } = sketch;
+  const { random, path, branch, free, marks, room: { dry: wish } } = sketch;
   soak(random, path, 2, marks, '~');
   soak(random, branch, 1, marks, '=');
   if (countOf(sketch, '~') < LEAST_MUD) return false;
   const spring = Math.trunc((path.length * (42 + random.below(17))) / 100);
   marks.set(hexKey(path[spring]!), '@');
-  const wanted = DRY.least + random.below(DRY.most - DRY.least + 1);
+  const wanted = wish.least + random.below(wish.most - wish.least + 1);
   const dry: Hex[] = [];
   while (dry.length < wanted) {
     const seed = pick(random, free.filter((hex) => touches(hex, path) > 0 && !dry.some((other) => hexDistance(other, hex) <= 1)));
@@ -91,7 +100,7 @@ const islands: Dress = (sketch) => {
   }
   const shore = dry.filter((hex) => touches(hex, path) > 0);
   const [before, after] = [path.slice(0, spring), path.slice(spring)];
-  if (shore.length < DRY.shore || [before, after].some((part) => shore.filter((hex) => touches(hex, part) > 0).length < DRY.side)) return false;
+  if (shore.length < wish.shore || [before, after].some((part) => shore.filter((hex) => touches(hex, part) > 0).length < wish.side)) return false;
   if (!special(sketch, dry)) return false;
   for (const hex of dry) if (!marks.has(hexKey(hex))) marks.set(hexKey(hex), '.');
   if (!take(sketch, TREES, 'o', apart(sketch, 'o'))) return false;
@@ -116,7 +125,7 @@ const summits: Dress = (sketch) => {
 
 const dresses: Readonly<Record<Biome, Dress>> = { forest: meadow, marsh: islands, reef: shallows, volcano: meadow, storm: summits };
 
-export function growTerrain(biome: Biome, seed: number, shortest: number, longest: number): string[] | null {
+export function growTerrain(biome: Biome, seed: number, shortest: number, longest: number, room = CARD_ROOM): string[] | null {
   const random = createRandom(seed);
   const start = fromOffset(random.below(TERRAIN_COLUMNS), 0);
   const path = walk(random, start, (hex) => hex.r === TERRAIN_ROWS - 1, longest + 1, 2 + random.below(9), [], (hex) => hex.r > 0);
@@ -135,7 +144,7 @@ export function growTerrain(biome: Biome, seed: number, shortest: number, longes
   if (free.length < 34) return null;
   const marks = new Map<string, string>([...path.map((hex) => [hexKey(hex), '#'] as const), ...branch.map((hex) => [hexKey(hex), '+'] as const)]);
   marks.set(hexKey(start), 'S').set(hexKey(path[path.length - 1]!), 'G').set(hexKey(secondStart), 's');
-  if (!dresses[biome]({ random, path, branch, free, marks })) return null;
+  if (!dresses[biome]({ random, path, branch, free, marks, room })) return null;
   const rows = Array.from({ length: TERRAIN_ROWS }, (_, row) => Array.from({ length: TERRAIN_COLUMNS }, (_, column) => marks.get(hexKey(fromOffset(column, row))) ?? '.').join(''));
   return findTerrainProblems(rows).length === 0 ? rows : null;
 }

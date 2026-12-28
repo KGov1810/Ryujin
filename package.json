@@ -20,6 +20,7 @@
     "balance:souls": "node scripts/balance-souls.ts",
     "terrains": "node scripts/terrains.ts",
     "calibrate": "node scripts/calibrate.ts",
+    "floors": "node scripts/floors.ts",
     "models": "node scripts/models.ts",
     "portraits": "node scripts/portraits.ts",
     "spells": "node scripts/spells.ts",

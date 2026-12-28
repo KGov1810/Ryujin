@@ -1,15 +1,18 @@
 import { DurableObject } from 'cloudflare:workers';
-import { CREW_RULES, enlist, isDragonId, isFloor, LEAST_PLAYERS, OPEN_FLOORS, RULES } from '@ryujin/sim';
+import { bestFloor, canCall, canOpen, CREW_RULES, enlist, isDragonId, isFloor, LEAST_PLAYERS, lineupOf, RULES } from '@ryujin/sim';
 import type { DragonId, Lineup, Seat } from '@ryujin/sim';
 import { Arena } from './arena.ts';
 import type { Fight } from './arena.ts';
+import type { Climb } from './climbs.ts';
 import { turnAway } from './door.ts';
 import { Refusal } from './http.ts';
-import { ABSENCE, canStart, describeLobby, enter, forgetAbsent, isFighting, leave, limitOf, listingOf, nextAbsence, speedOf, stepOut } from './lobby.ts';
+import { ABSENCE, canStart, climb, describeLobby, enter, fitFloor, forgetAbsent, isFighting, leave, limitOf, listingOf, nextAbsence, seatsHere, speedOf, stepOut } from './lobby.ts';
 import type { Guest, Lobby, Seated } from './lobby.ts';
-import type { ErrorCode, LiveBattle, LiveOrder, RoomNews } from './protocol.ts';
+import type { ErrorCode, FloorOutcome, LiveBattle, LiveOrder, RoomNews } from './protocol.ts';
 import type { Realm } from './realm.ts';
 import { randomSeed } from './secrets.ts';
+import { agree, ANSWER_TIME, describeWish, isGranted, isWishKind, lapseOf } from './wishes.ts';
+import type { Wish } from './wishes.ts';
 
 export const LIVE_RULES = `${RULES}-${CREW_RULES}`;
 export const GUEST = 'x-ryujin-guest';
@@ -21,6 +24,8 @@ const LONGEST_LEAP = 20;
 const RESERVE = 100;
 const SILENCE = 15_000;
 const ROUND = 10 * 60 * 1000;
+const PAY_AGAIN = 10_000;
+const GAINS = 'gains:';
 const LONGEST_ORDER = 2000;
 const TABLES = `
   CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL);
@@ -38,6 +43,7 @@ export class Room extends DurableObject<Env> {
   private previous = 0;
   private owed = 0;
   private reserved = 0;
+  private wish: Wish | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -45,12 +51,13 @@ export class Room extends DurableObject<Env> {
     this.sql.exec(TABLES);
     this.lobby = this.recall<Lobby>('lobby');
     this.fight = this.recall<Fight>('fight');
+    for (const mate of this.lobby?.mates ?? []) mate.best ??= 0;
     if (this.lobby && this.fight && this.fight.rules !== LIVE_RULES) this.abandon(this.lobby);
     if (this.lobby) this.noticeAbsent(this.lobby);
   }
 
   async open(code: string, floor: number): Promise<void> {
-    this.lobby = { code, floor, mates: [], crew: null };
+    this.lobby = { code, floor, mates: [], crew: null, isFast: false };
     this.keep('lobby', this.lobby);
     await this.ctx.storage.setAlarm(Date.now() + ABSENCE);
   }
@@ -72,7 +79,9 @@ export class Room extends DurableObject<Env> {
       this.resume(this.fight);
       this.tell(line, { type: 'battle', battle: this.describeBattle(this.lobby, this.fight, guest.id) });
     }
+    this.deliver(guest.id);
     await this.settle(this.lobby);
+    await this.payClimbs();
     return new Response(null, { status: 101, webSocket: visitor });
   }
 
@@ -87,7 +96,8 @@ export class Room extends DurableObject<Env> {
     } catch {
       return;
     }
-    if (this.fight && this.arena && ['act', 'mark'].includes(order['type'] as string)) return this.follow(this.lobby, this.fight, this.arena, player, line, order);
+    if (order['type'] === 'heard') return this.forgetGains(player, order['battle']);
+    if (this.fight && this.arena && ['act', 'mark', 'ask', 'answer'].includes(order['type'] as string)) return this.follow(this.lobby, this.fight, this.arena, player, line, order);
     try {
       await this.obey(this.lobby, player, order);
     } catch (error) {
@@ -108,19 +118,62 @@ export class Room extends DurableObject<Env> {
   }
 
   override async alarm(): Promise<void> {
-    if (!this.lobby) return;
-    this.noticeAbsent(this.lobby);
-    forgetAbsent(this.lobby, Date.now());
-    await this.settle(this.lobby);
+    if (this.lobby) {
+      this.noticeAbsent(this.lobby);
+      forgetAbsent(this.lobby, Date.now());
+      await this.settle(this.lobby);
+    }
+    await this.payClimbs();
   }
 
   private follow(lobby: Lobby, fight: Fight, arena: Arena, player: string, line: WebSocket, order: Record<string, unknown>): void {
     const seat = (lobby.crew?.indexOf(player) ?? -1) as Seat | -1;
     if (seat < 0) return;
     if (order['type'] === 'act') return arena.hear(seat as Seat, order['command']);
+    if (order['type'] === 'ask') return this.ask(lobby, arena, seat as Seat, order['kind']);
+    if (order['type'] === 'answer') return this.answer(lobby, arena, seat as Seat, order);
     if (arena.agrees(order['tick'], order['fingerprint'])) return;
     console.warn(`Room ${lobby.code}: a phone differs at tick ${String(order['tick'])}`);
     this.tell(line, { type: 'battle', battle: this.describeBattle(lobby, fight, player) });
+    if (this.wish) this.tell(line, describeWish(this.wish));
+  }
+
+  private ask(lobby: Lobby, arena: Arena, seat: Seat, kind: unknown): void {
+    if (!isWishKind(kind) || (this.wish && this.wish.kind !== kind)) return;
+    if (!this.wish && (kind === 'wave' ? !canCall(arena.battle) : lobby.isFast)) return;
+    this.wish ??= { kind, seat, wave: arena.battle.wave, yes: [], until: Date.now() + ANSWER_TIME };
+    agree(this.wish, seat);
+    this.weighWish(lobby, arena);
+  }
+
+  private answer(lobby: Lobby, arena: Arena, seat: Seat, { kind, isYes }: Record<string, unknown>): void {
+    if (!this.wish || this.wish.kind !== kind) return;
+    if (isYes !== true) return this.endWish('refused', seat);
+    agree(this.wish, seat);
+    this.weighWish(lobby, arena);
+  }
+
+  private weighWish(lobby: Lobby, arena: Arena): void {
+    const { wish } = this;
+    if (!wish) return;
+    const { kind, seat } = wish;
+    if (!isGranted(wish, seatsHere(lobby))) return this.broadcast(describeWish(wish));
+    if (kind === 'wave') arena.call(seat);
+    else {
+      lobby.isFast = true;
+      this.keep('lobby', lobby);
+    }
+    this.endWish('granted', seat);
+  }
+
+  private reviewWish({ battle }: Arena, now: number): void {
+    const lapse = this.wish && lapseOf(this.wish, battle.wave, now);
+    if (this.wish && lapse) this.endWish(lapse, this.wish.seat);
+  }
+
+  private endWish(ending: Extract<RoomNews, { type: 'wished' }>['ending'], seat: Seat): void {
+    if (this.wish) this.broadcast({ type: 'wished', kind: this.wish.kind, seat, ending });
+    this.wish = null;
   }
 
   private async obey(lobby: Lobby, player: string, order: Record<string, unknown>): Promise<void> {
@@ -130,7 +183,7 @@ export class Room extends DurableObject<Env> {
       leave(lobby, player);
       for (const line of this.linesOf(player)) this.close(line, 1000, 'left');
     }
-    if (order['type'] === 'pace') mate.isFast = order['isFast'] === true;
+    if (order['type'] === 'slow') lobby.isFast = false;
     if (order['type'] === 'team') await this.chooseTeam(lobby, mate, order);
     if (order['type'] === 'floor') this.chooseFloor(lobby, player, order['floor']);
     if (order['type'] === 'start') {
@@ -153,7 +206,7 @@ export class Room extends DurableObject<Env> {
   private chooseFloor(lobby: Lobby, player: string, floor: unknown): void {
     if (lobby.mates[0]?.id !== player || isFighting(lobby)) return;
     if (!isFloor(floor)) throw new Refusal(422, 'request');
-    if (floor > OPEN_FLOORS) throw new Refusal(409, 'unreachable');
+    if (!canOpen(floor, lobby.mates[0].best)) throw new Refusal(409, 'unreachable');
     lobby.floor = floor;
   }
 
@@ -161,7 +214,7 @@ export class Room extends DurableObject<Env> {
     if (!canStart(lobby, player)) throw new Refusal(409, lobby.mates.length < LEAST_PLAYERS ? 'request' : 'team');
     const { mates, floor } = lobby;
     lobby.crew = mates.map(({ id }) => id);
-    for (const mate of mates) mate.isFast = false;
+    lobby.isFast = false;
     this.fight = { id: crypto.randomUUID(), floor, seed: randomSeed(), crew: enlist(mates.map(({ lineup }) => lineup!)), names: mates.map(({ name }) => name), rules: LIVE_RULES };
     this.sql.exec('DELETE FROM orders');
     this.keep('fight', this.fight);
@@ -186,18 +239,20 @@ export class Room extends DurableObject<Env> {
   private rest(): void {
     if (this.beating !== null) clearInterval(this.beating);
     this.beating = null;
+    this.wish = null;
   }
 
   private async beat(): Promise<void> {
     const { lobby, arena, fight } = this;
     if (!lobby || !arena || !fight) return this.rest();
     const now = Date.now();
-    if (await this.noticeSilence(lobby, now)) return;
+    if ((await this.noticeSilence(lobby, now)) || this.fight !== fight) return;
+    this.reviewWish(arena, now);
     const speed = speedOf(lobby);
     this.owed = Math.min(this.owed + ((now - this.previous) / TICK) * speed * this.tempo, LONGEST_LEAP * this.tempo);
     this.previous = now;
     const ticks = Math.trunc(this.owed);
-    if (ticks === 0) return;
+    if (ticks <= 0) return;
     this.owed -= ticks;
     if (arena.battle.tick + ticks >= this.reserved) this.reserve(arena.battle.tick + ticks);
     const orders = arena.advance(ticks);
@@ -223,8 +278,53 @@ export class Room extends DurableObject<Env> {
 
   private async finish(lobby: Lobby, fight: Fight, isWon: boolean): Promise<void> {
     this.broadcast({ type: 'end', battle: fight.id, status: isWon ? 'won' : 'lost' });
+    if (isWon) {
+      const climbers = lobby.crew!.map((player, seat) => ({ player, lineup: lineupOf(fight.crew, seat as Seat) }));
+      this.keep('climbs', [...this.unpaid, { battle: fight.id, floor: fight.floor, climbers } satisfies Climb]);
+      climb(lobby);
+    }
     this.abandon(lobby);
     await this.settle(lobby);
+    await this.payClimbs();
+  }
+
+  private get unpaid(): Climb[] {
+    return this.recall<Climb[]>('climbs') ?? [];
+  }
+
+  private async payClimbs(): Promise<void> {
+    const claims = this.unpaid;
+    if (claims.length === 0) return;
+    for (const claim of claims) {
+      try {
+        const outcomes = (await this.realm.payClimb(claim)) as unknown as Record<string, FloorOutcome>;
+        this.keep('climbs', this.unpaid.filter(({ battle }) => battle !== claim.battle));
+        for (const [player, outcome] of Object.entries(outcomes)) this.thank(player, claim.battle, outcome);
+      } catch (error) {
+        console.warn(error);
+      }
+    }
+    if (this.lobby) await this.settle(this.lobby);
+    else if (this.unpaid.length > 0) await this.ctx.storage.setAlarm(Date.now() + PAY_AGAIN);
+  }
+
+  private thank(player: string, battle: string, outcome: FloorOutcome): void {
+    const { rank, quests } = outcome.player;
+    const mate = this.lobby?.mates.find(({ id }) => id === player);
+    if (!mate) return;
+    Object.assign(mate, { rank, best: bestFloor(quests.feats.climbed) });
+    this.keep(GAINS + player, { type: 'gains', battle, outcome } satisfies RoomNews);
+    this.deliver(player);
+  }
+
+  private deliver(player: string): void {
+    const news = this.recall<RoomNews>(GAINS + player);
+    if (news) for (const line of this.linesOf(player)) this.tell(line, news);
+  }
+
+  private forgetGains(player: string, battle: unknown): void {
+    const news = this.recall<Extract<RoomNews, { type: 'gains' }>>(GAINS + player);
+    if (news?.battle === battle) this.sql.exec('DELETE FROM kept WHERE key = ?', GAINS + player);
   }
 
   private abandon(lobby: Lobby): void {
@@ -240,9 +340,12 @@ export class Room extends DurableObject<Env> {
   private async settle(lobby: Lobby): Promise<void> {
     if (lobby.mates.length === 0) return this.shut(lobby);
     if (isFighting(lobby) && lobby.mates.every(({ awaySince }) => awaySince !== null)) this.rest();
+    if (this.unpaid.length === 0) fitFloor(lobby);
     this.keep('lobby', lobby);
     for (const { id } of lobby.mates) for (const line of this.linesOf(id)) this.tell(line, { type: 'room', room: describeLobby(lobby, id) });
-    await this.ctx.storage.setAlarm(nextAbsence(lobby) ?? Date.now() + ROUND);
+    if (this.arena) this.weighWish(lobby, this.arena);
+    const round = this.unpaid.length > 0 ? PAY_AGAIN : ROUND;
+    await this.ctx.storage.setAlarm(Math.min(nextAbsence(lobby) ?? Infinity, Date.now() + round));
     await this.realm.announce(listingOf(lobby), lobby.mates[0]!.id).catch(console.warn);
   }
 
@@ -252,8 +355,9 @@ export class Room extends DurableObject<Env> {
     this.fight = null;
     this.arena = null;
     for (const line of this.ctx.getWebSockets()) this.close(line, 1000, 'closed');
-    await this.ctx.storage.deleteAlarm();
-    this.sql.exec('DELETE FROM orders; DELETE FROM kept');
+    if (this.unpaid.length > 0) await this.ctx.storage.setAlarm(Date.now() + PAY_AGAIN);
+    else await this.ctx.storage.deleteAlarm();
+    this.sql.exec("DELETE FROM orders; DELETE FROM kept WHERE key <> 'climbs'");
     await this.realm.retire(code).catch(console.warn);
   }
 

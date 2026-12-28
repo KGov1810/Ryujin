@@ -1,4 +1,4 @@
-import { CHALLENGE_EXPERIENCE, describeCard, effortOf, hexDistance, rewardFor, sameHex, SANCTUARY, STARTING_TEAM, teamSize } from '@ryujin/sim';
+import { CHALLENGE_EXPERIENCE, describeCard, effortOf, FLOORS, hexDistance, rewardFor, sameHex, SANCTUARY, STARTING_TEAM, teamSize } from '@ryujin/sim';
 import type { Card, DailyEvent, Hex } from '@ryujin/sim';
 import type { Friend, Player } from '@ryujin/server/protocol';
 import type { MapSight } from '../scene/map-sight.ts';
@@ -6,6 +6,7 @@ import { biomeTexts, challengeTexts, effortTexts, eventTexts, noticeOf, ruleText
 import { createButton, element, setLabel, setText } from './dom.ts';
 import { advances } from './quest-texts.ts';
 import { formatCount } from './summon-texts.ts';
+import { climbedBy } from './tenkaku-texts.ts';
 
 const TAP_DISTANCE = 10;
 
@@ -56,6 +57,8 @@ export class Atlas {
     this.team = Math.min(player.dragons.length, teamSize(player.rank));
     setText(element('map-name'), `${player.name}, niveau ${player.rank}`);
     setText(element('map-shards'), formatCount(player.shards));
+    setText(element('map-tenkaku'), `Tenkaku ${climbedBy(player).length}/${FLOORS}`);
+    setLabel(element('map-tenkaku'), `Tenkaku, étages gagnés : ${climbedBy(player).length} sur ${FLOORS}`);
     this.map.explore(player.won, player.rank, this.team, player.events);
     const events = JSON.stringify(player.events);
     if (events === this.events) return;
@@ -167,7 +170,7 @@ export class Atlas {
     if (place === 'hidden') return this.close();
     this.map.select(hex);
     this.card = place === 'open' ? this.map.cardAt(hex) : null;
-    if (place === 'home') this.describe('Ton sanctuaire', 'Gagne les cartes qui l’entourent pour dévoiler le monde.');
+    if (place === 'home') this.describe('Ton sanctuaire', 'Gagne les cartes qui l’entourent pour dévoiler le monde. Au-dessus s’élève Tenkaku, la tour où tu combats avec tes amis.');
     if (place === 'won') this.describe('Carte gagnée', 'Tes dragons gardent cet endroit. Explore plus loin.');
     if (place === 'far') this.describe(this.nameFromAfar(describeCard(hex)), 'Gagne une carte voisine pour y accéder.');
     if (this.card) this.describeCard(this.card);

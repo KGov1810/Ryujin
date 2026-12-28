@@ -1,4 +1,4 @@
-import { isFloor, OPEN_FLOORS } from '@ryujin/sim';
+import { canOpen, isFloor } from '@ryujin/sim';
 import { Refusal } from './http.ts';
 import type { Players } from './players.ts';
 import type { RoomListing } from './protocol.ts';
@@ -24,7 +24,7 @@ export class RoomBook {
     if (rules !== LIVE_RULES) throw new Refusal(409, 'outdated');
     this.players.assertTaught(player);
     if (!isFloor(floor)) throw new Refusal(422, 'request');
-    if (floor > OPEN_FLOORS) throw new Refusal(409, 'unreachable');
+    if (!canOpen(floor, this.players.nameplateOf(player).best)) throw new Refusal(409, 'unreachable');
     const rooms = this.list();
     const [mine] = this.sql.exec<{ code: string }>('SELECT code FROM rooms WHERE host = ?', player);
     const known = rooms.find(({ code, isFighting }) => code === mine?.code && !isFighting);

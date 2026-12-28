@@ -129,6 +129,21 @@ export class Account {
     return call<RoomListing>('POST', 'rooms', request);
   }
 
+  hearGains(player: Player): void {
+    if (this.player?.name === player.name) this.welcome(player);
+  }
+
+  async refresh(): Promise<void> {
+    const known = this.player;
+    if (!known) return;
+    try {
+      const player = await call<Player>('GET', 'me');
+      if (this.player === known) this.welcome(player);
+    } catch {
+      if (this.player === known) this.midnight = Date.now() + RECONNECTION_DELAY;
+    }
+  }
+
   get pendingSummon(): SummonRequest | null {
     return this.keptSummon.of(this.player?.name);
   }
@@ -276,17 +291,7 @@ export class Account {
   watchMidnight(): void {
     if (this.status !== 'member' || Date.now() < this.midnight) return;
     this.midnight = Infinity;
-    void this.readEvents();
-  }
-
-  private async readEvents(): Promise<void> {
-    const known = this.player;
-    try {
-      const player = await call<Player>('GET', 'me');
-      if (this.player === known) this.welcome(player);
-    } catch {
-      if (this.player === known) this.midnight = Date.now() + RECONNECTION_DELAY;
-    }
+    void this.refresh();
   }
 
   private welcome(player: Player): void {

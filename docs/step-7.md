@@ -17,7 +17,7 @@ Chaque livraison se joue sur vos téléphones. La suivante ne commence qu’apr�
 1. **Un nom : Tenkaku, « le pavillon du ciel ».** Les cartes du monde ressemblent déjà à des tours. Sans nom propre, on les confondrait.
 2. **4 étages par biome, avec son boss au quatrième.** La difficulté monte de 3 en 3, de 3 à 60. À son niveau, une bonne équipe gagne environ 1 fois sur 2, contre 3 fois sur 4 sur une carte. Perdre ne coûte rien.
 3. **Une liste des salons ouverts, en plus du code de 4 lettres.** Vous vous connaissez tous : un appui suffit pour rejoindre. Je ne propose pas de lien, car sur iPhone il s’ouvrirait dans Safari et non dans le jeu installé.
-4. **Pas de pause, et la vitesse ×2 seulement si tout le monde la demande.** Ouvrir le menu n’arrête pas le combat des autres.
+4. **Pas de pause, et la vitesse ×2 seulement si tout le monde l’accepte.** Ouvrir le menu n’arrête pas le combat des autres. Depuis le premier essai à deux, la vague suivante demande aussi l’accord de tous.
 5. **Revenir jusqu’à la fin du combat.** Le document prévoyait 2 minutes, mais un combat en dure environ 3. Les 2 minutes ne servent que si tout le monde est parti.
 6. **60 éclats par étage à la première victoire, comme prévu, et une âme scellée par boss.** Une nouvelle victoire sur le même étage ne donne que de l’exp, à moitié.
 
@@ -47,7 +47,7 @@ Ta taille d’équipe habituelle compte aussi : 3 dragons au départ, 9 au nivea
 
 **Cas particuliers**
 
-- Le créateur ouvre au plus l’étage qui suit son meilleur. Un invité peut rejoindre n’importe quel étage, même s’il n’est jamais monté aussi haut.
+- Le créateur ouvre au plus l’étage qui suit son meilleur, et peut en changer dans le salon. Après une victoire, le salon passe à l’étage suivant. Un invité peut rejoindre n’importe quel étage, même s’il n’est jamais monté aussi haut.
 - Si un troisième joueur arrive, la limite passe de 9 à 6. Ceux qui en ont trop doivent en retirer avant d’être prêts.
 - Si le créateur quitte le salon, le joueur suivant prend sa place.
 - Un salon vide se ferme au bout de 2 minutes.
@@ -56,11 +56,11 @@ Ta taille d’équipe habituelle compte aussi : 3 dragons au départ, 9 au nivea
 ## Le combat
 
 - **Énergie :** chacun a la sienne. Un ennemi vaincu en rapporte à tout le monde.
-- **Ennemis :** leur vie est multipliée par le nombre de joueurs. Si mes simulations montrent que ce n’est pas juste, je te propose un autre réglage.
+- **Ennemis :** leur vie est multipliée par le nombre de joueurs, puis réglée étage par étage pour 2, 3 et 4 joueurs. La simple multiplication était trop dure à 3 et 4 : chacun n’a alors que 6 ou 5 dragons, au lieu de 9.
 - **Tes dragons :** toi seul peux les poser, les retirer et lancer leurs pouvoirs. Un anneau à la couleur de chaque joueur les distingue.
 - **Doublons :** deux joueurs peuvent poser le même dragon. Les bonus identiques ne se cumulent pas.
 - **Filet d’un boss :** n’importe qui peut libérer le dragon d’un autre.
-- **Vague suivante :** n’importe qui peut la lancer. Le jeu affiche qui l’a fait.
+- **Vague suivante et vitesse ×2 :** il faut l’accord de tous les présents. Celui qui la demande ouvre une petite fenêtre chez les autres : Oui ou Non, pendant 8 secondes. Un seul Non, ou pas de réponse, et rien ne change. Revenir en ×1 est immédiat, sans demander.
 - **Vies :** elles sont communes.
 
 **Si un joueur est coupé**
@@ -81,14 +81,28 @@ Ta taille d’équipe habituelle compte aussi : 3 dragons au départ, 9 au nivea
 | 17 à 20 | Ciel d’orage | 51, 54, 57, 60 | Raiko |
 
 - Les terrains sont les mêmes pour tous et ne changent pas : vous pouvez apprendre un étage et y revenir.
-- Ils sont faits exprès pour la tour. Un marais n’a que 12 à 15 cases sur la carte du monde : 18 dragons n’y tiennent pas. Chaque étage en aura au moins 26.
+- Ils sont faits exprès pour la tour. Un marais n’a que 12 à 15 cases sur la carte du monde : 18 dragons n’y tiennent pas. Chaque étage en a au moins 26, avec 4 buttes et 4 cercles au lieu de 2.
+
+### Difficulté mesurée
+
+Une équipe du niveau conseillé, jouée par des robots qui placent bien leurs dragons, sur 60 parties par étage et par nombre de joueurs :
+
+| Équipe | Victoires |
+| --- | --- |
+| 2 joueurs, au niveau de l’étage | 47 % |
+| 3 joueurs, au niveau de l’étage | 50 % |
+| 4 joueurs, au niveau de l’étage | 52 % |
+| 3 niveaux de moins | 4 % |
+| 3 niveaux de plus | 95 % |
+
+Avec autant de dragons, la chance compte peu : quelques niveaux changent tout. Un étage trop dur devient donc facile en montant un peu.
 
 ## Les gains
 
 - **Première victoire sur un étage :** 60 éclats, et l’exp d’une carte de même difficulté.
 - **Victoires suivantes sur cet étage :** la moitié de l’exp, sans éclats.
 - **Exp limitée à ton niveau :** un débutant emmené à l’étage 20 gagne l’exp d’une carte à son niveau, pas celle d’une carte de niveau 60.
-- **Boss :** une quête unique par boss de la tour, qui donne une âme scellée.
+- **Boss :** une quête unique par boss de la tour, qui donne une âme scellée. Un étage de boss rapporte la même exp qu’un étage ordinaire.
 - **Quêtes du jour :** la tour ne les fait pas avancer. Elles restent liées aux cartes.
 
 ## Ce que ton ami peut préparer
@@ -111,6 +125,7 @@ Rien n’attend après lui : je livre une version simple, qu’il habille quand 
 | Les doublons | Chaque dragon posé a un nom unique, qui contient son joueur | En solo, les noms restent ceux d’aujourd’hui |
 | La triche | Le serveur calcule aussi le combat, en même temps que les téléphones. Il refuse les actions sur les dragons d’un autre | Personne ne peut inventer une victoire |
 | Un salon | Un petit serveur séparé par salon, sur Cloudflare | Un problème dans un salon ne touche pas ta sauvegarde |
+| La fluidité à 20 dragons | De loin, chaque dragon est dessiné avec 5 000 triangles au lieu de 12 000 à 15 000. Sa forme entière revient quand on zoome | À cette taille, la différence ne se voit pas, et l’image demande presque 3 fois moins de triangles |
 | Le jeu en solo | Règles et résultats inchangés, vérifiés par l’empreinte actuelle | Aucun combat en cours n’est refusé |
 
 ### Le coût reste à 0 €
@@ -143,7 +158,14 @@ Aucune nouvelle dépendance.
 3. En plein combat, l’un de vous ferme le jeu puis le rouvre : il revient tout seul dans le combat.
 4. Pour la fluidité, ouvrez le jeu avec `?debug` à la fin de l’adresse, puis Tenkaku et « Essai : 4 joueurs, 20 dragons ». Tu joues 5 dragons, trois robots jouent les 15 autres. Les images par seconde s’affichent en haut.
 
-Il n’y a qu’un étage pour l’instant, sans gains : ils arrivent avec la livraison 2.
+## Livraison 2 : comment l’essayer
+
+1. Sur la carte du monde, touchez « Tenkaku » ou votre sanctuaire. La page montre les 20 étages : les gagnés en vert, les fermés en gris.
+2. Choisis un étage et ouvre un salon. Le premier est l’étage 1, de difficulté 3.
+3. Gagnez-le à deux : chacun reçoit 60 éclats et son exp, et le salon passe à l’étage 2.
+4. Pendant le combat, l’un de vous touche « Vague suivante » ou « ×1 » : la question s’affiche chez l’autre, et rien ne change sans son Oui.
+5. Continuez jusqu’au Grand Veneur, à l’étage 4. Il donne une âme scellée à chacun. Il vaut mieux être vers le niveau 12.
+6. Regagnez un étage : il ne donne plus que la moitié de l’exp.
 
 ## Risques
 

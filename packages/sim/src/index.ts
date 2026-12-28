@@ -10,6 +10,7 @@ export * from './enemies.ts';
 export * from './events.ts';
 export * from './fighters.ts';
 export * from './fingerprint.ts';
+export * from './floors.ts';
 export * from './forest.ts';
 export { fusedDragon, fusionsOf } from './fusions.ts';
 export * from './gacha.ts';

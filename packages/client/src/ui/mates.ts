@@ -16,7 +16,7 @@ export function showMates({ names }: LiveBattle, room: RoomState | null): void {
   element('mates').replaceChildren(
     ...names.map((name, seat) => {
       const mate = room?.mates.find((other) => other.name === name);
-      const row = create('li', mate?.isHere ? '' : 'is-away', mate?.isFast ? `${name}, ×2` : name);
+      const row = create('li', mate?.isHere ? '' : 'is-away', name);
       row.style.setProperty('--seat', COLORS[seat]!);
       return row;
     }),

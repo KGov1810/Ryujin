@@ -25,8 +25,8 @@ export class Arena {
   private readonly spared = new Map<Seat, number>();
   private readonly marks = new Map<number, number>();
 
-  constructor({ floor, seed, crew }: Fight, orders: LiveOrder[] = [], until = 0) {
-    this.battle = createBattle(floorLevel(floor), seed, crew.ranks, crew.fusions, crew.souls);
+  constructor({ floor, seed, crew, names }: Fight, orders: LiveOrder[] = [], until = 0) {
+    this.battle = createBattle(floorLevel(floor, names.length), seed, crew.ranks, crew.fusions, crew.souls);
     this.orders = [];
     let next = 0;
     while (this.battle.tick < until && this.isRunning) {
@@ -45,6 +45,10 @@ export class Arena {
     this.waiting.push({ command, seat });
   }
 
+  call(seat: Seat): void {
+    if (this.hasRoom && !this.waiting.some(({ command }) => command.type === 'call')) this.waiting.push({ command: { type: 'call' }, seat });
+  }
+
   advance(ticks: number): LiveOrder[] {
     const added = this.waiting.splice(0).map(({ command, seat }) => ({ tick: this.battle.tick, command, seat }));
     this.orders.push(...added);
@@ -60,9 +64,12 @@ export class Arena {
     return kept === undefined || kept === fingerprint;
   }
 
+  private get hasRoom(): boolean {
+    return this.orders.length + this.waiting.length < MAX_COMMANDS;
+  }
+
   private isAllowed(seat: Seat, command: Command): boolean {
-    if (this.orders.length + this.waiting.length >= MAX_COMMANDS) return false;
-    if (command.type === 'call') return true;
+    if (!this.hasRoom || command.type === 'call') return false;
     return this.battle.ranks[command.dragon] !== undefined && (command.type === 'free' || seatOf(command.dragon) === seat);
   }
 

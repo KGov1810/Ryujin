@@ -4,6 +4,7 @@ import type { LiveBattle, RoomListing, RoomNews, RoomOrder, RoomState } from '..
 import { addressOfServer, call, LIVE_RULES } from './harness.ts';
 
 const PATIENCE = 20_000;
+const ANSWER = 80;
 
 export const rooms = (cookie: string) => call<RoomListing[]>('/api/rooms', { method: 'GET', cookie });
 export const openRoom = (cookie: string, floor: unknown = 1, rules: string = LIVE_RULES) => call<RoomListing>('/api/rooms', { cookie, body: { rules, floor } });
@@ -23,6 +24,7 @@ export class Phone {
   private wakers: (() => void)[] = [];
   private plan: Plan = [];
   private isDefending = false;
+  private busyUntil = 0;
 
   constructor(line: WebSocket) {
     this.line = line;
@@ -90,7 +92,7 @@ export class Phone {
 
   private planOf(live: LiveBattle | null): Plan {
     if (!live) return [];
-    const level = floorLevel(live.floor);
+    const level = floorLevel(live.floor, live.names.length);
     const { fighters } = createBattle(level, 1, live.crew.ranks);
     return careful(level, 1, fighters).filter(({ dragon }) => seatOf(dragon) === live.seat);
   }
@@ -98,9 +100,10 @@ export class Phone {
   private begin(live: LiveBattle): void {
     this.live = live;
     if (this.isDefending) this.plan = this.planOf(live);
-    this.battle = createBattle(floorLevel(live.floor), live.seed, live.crew.ranks, live.crew.fusions, live.crew.souls);
+    this.battle = createBattle(floorLevel(live.floor, live.names.length), live.seed, live.crew.ranks, live.crew.fusions, live.crew.souls);
     this.orders = [...live.orders];
     this.next = 0;
+    this.busyUntil = 0;
     this.known = live.until;
   }
 
@@ -112,8 +115,11 @@ export class Phone {
       step(battle, commands);
     }
     if (!battle || !this.isDefending || battle.status !== 'running') return;
-    const next = this.plan.findIndex(({ dragon, hex }) => canPlace(battle, dragon, hex) === 'ok');
-    if (next >= 0) this.act({ type: 'place', ...this.plan.splice(next, 1)[0]! });
+    if (battle.tick < this.busyUntil) return;
+    const next = this.plan.find(({ dragon, hex }) => canPlace(battle, dragon, hex) === 'ok');
+    if (!next) return;
+    this.act({ type: 'place', ...next });
+    this.busyUntil = battle.tick + ANSWER;
   }
 
   private wake(): void {

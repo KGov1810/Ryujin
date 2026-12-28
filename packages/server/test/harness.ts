@@ -109,6 +109,11 @@ export async function query<T extends Record<string, Cell>>(sql: string, ...valu
   return storage.exec<T>(sql, ...values);
 }
 
+export async function queryRoom(code: string, sql: string, ...values: Cell[]): Promise<void> {
+  const storage = await server.getWorker().getDurableObjectStorage('Room', { name: code });
+  await storage.exec(sql, ...values);
+}
+
 export const discover = (cells: readonly Hex[]) => query(`INSERT INTO victories (player, q, r, won_at) SELECT players.id, value ->> 'q', value ->> 'r', 1 FROM players, json_each(?)`, JSON.stringify(cells));
 
 export async function strengthenAll(): Promise<void> {

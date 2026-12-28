@@ -1,5 +1,5 @@
 import type { Player, RoomListing, RoomState } from '@ryujin/server/protocol';
-import { dragonIds, dragons, MOST_PLAYERS } from '@ryujin/sim';
+import { bestFloor, canOpen, dragonIds, dragons, FLOORS, MOST_PLAYERS } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { ServerError } from '../account.ts';
 import type { Account } from '../account.ts';
@@ -11,12 +11,12 @@ import { explain } from './messages.ts';
 import { createRecruit, fill, withDragon } from './squad.ts';
 import type { Squad } from './squad.ts';
 import { create } from './summon-tiles.ts';
-import { floorText, guestNote, hostNote, limitOf, listingText, mateText, teamNote } from './tenkaku-texts.ts';
+import { climbedBy, closedFloor, floorText, guestNote, hostNote, limitOf, listingText, mateText, prizeText, teamNote } from './tenkaku-texts.ts';
+import { TowerPicker } from './tower-picker.ts';
 
 const REFRESH = 5000;
-const FIRST_FLOOR = 1;
 
-export interface TenkakuActions extends Pick<PartyListener, 'begin' | 'follow'> {
+export interface TenkakuActions extends Pick<PartyListener, 'begin' | 'follow' | 'wish' | 'gains' | 'missed'> {
   changed(room: RoomState | null): void;
   show(): void;
   leave(): void;
@@ -32,7 +32,10 @@ export class Tenkaku {
   private readonly tiles = new Map(dragonIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
   private readonly code = element<HTMLInputElement>('tenkaku-code');
   private readonly error = element('tenkaku-error');
+  private readonly tower = new TowerPicker((floor) => this.pickFloor(floor));
   private picked: DragonId[] = [];
+  private floor = 1;
+  private wished: number | null = null;
   private refresh = 0;
   private isBusy = false;
   private wasCut = false;
@@ -45,14 +48,19 @@ export class Tenkaku {
       changed: () => this.update(),
       begin: (live) => actions.begin(live),
       follow: (beat) => actions.follow(beat),
+      wish: (news) => actions.wish(news),
+      gains: (battle, outcome) => actions.gains(battle, outcome),
+      missed: () => actions.missed(),
       refused: (error) => {
-        setText(this.error, explain(new ServerError(error)));
+        setText(this.error, error === 'unreachable' ? closedFloor : explain(new ServerError(error)));
         this.update();
       },
       over: (reason) => this.close(reason),
     });
     element('tenkaku-back').addEventListener('click', () => this.back());
     element('tenkaku-open').addEventListener('click', () => void this.openRoom());
+    element('tenkaku-lower').addEventListener('click', () => this.changeFloor(-1));
+    element('tenkaku-upper').addEventListener('click', () => this.changeFloor(1));
     element('tenkaku-ready').addEventListener('click', () => this.confirm());
     element<HTMLFormElement>('tenkaku-join').addEventListener('submit', (event) => {
       event.preventDefault();
@@ -63,6 +71,7 @@ export class Tenkaku {
   open(): void {
     setText(this.error, '');
     this.code.value = '';
+    if (this.player) this.floor = Math.min(FLOORS, bestFloor(climbedBy(this.player)) + 1);
     for (const part of ['tenkaku', 'tenkaku-room']) element(part).scrollTop = 0;
     this.update();
     void this.readRooms();
@@ -82,13 +91,19 @@ export class Tenkaku {
     const { room, code, isCut } = this.party;
     element('tenkaku-doors').hidden = code !== null;
     element('tenkaku-room').hidden = code === null;
-    element('tenkaku-foot').hidden = room === null;
+    element('tenkaku-foot').hidden = code !== null && room === null;
+    element('tenkaku-open').hidden = code !== null;
+    element('tenkaku-ready').hidden = code === null;
     element('tenkaku').dataset['place'] = code === null ? 'doors' : 'room';
     this.tellCut(isCut);
     setText(element('tenkaku-value'), code ?? '');
     setText(element('tenkaku-link'), isCut ? 'Connexion perdue. Le jeu essaie de te remettre dans le salon…' : room ? '' : 'Tu entres dans le salon…');
+    if (code === null) this.describeTower();
     if (code === null && this.isShown) this.awaitRooms();
-    if (room) this.describeRoom();
+    if (room) {
+      this.describeRoom();
+      this.askWished(room);
+    }
     this.actions.changed(room);
   }
 
@@ -104,6 +119,30 @@ export class Tenkaku {
 
   private get player(): Player | null {
     return this.account.player;
+  }
+
+  private pickFloor(floor: number): void {
+    this.floor = floor;
+    this.describeTower();
+  }
+
+  private changeFloor(step: number): void {
+    const { room } = this.party;
+    if (room) this.party.send({ type: 'floor', floor: room.floor + step });
+  }
+
+  private askWished({ you, isFighting }: RoomState): void {
+    const { wished } = this;
+    this.wished = null;
+    if (wished && you === 0 && !isFighting) this.party.send({ type: 'floor', floor: wished });
+  }
+
+  private describeTower(): void {
+    const { player } = this;
+    if (!player) return;
+    this.tower.update(player, this.floor);
+    setText(element('tenkaku-climbed'), `${climbedBy(player).length} sur ${FLOORS}`);
+    setText(element('tenkaku-note'), `${floorText(this.floor)}. ${prizeText(this.floor, player)}`);
   }
 
   private back(): void {
@@ -128,7 +167,9 @@ export class Tenkaku {
     if (this.isBusy) return;
     this.setBusy(true);
     try {
-      this.join((await this.account.openRoom(FIRST_FLOOR)).code);
+      const { code, floor } = await this.account.openRoom(this.floor);
+      this.join(code);
+      this.wished = floor === this.floor ? null : this.floor;
     } catch (error) {
       setText(this.error, explain(error));
     } finally {
@@ -206,6 +247,12 @@ export class Tenkaku {
     const { isReady } = mates[you]!;
     const note = teamNote(this.picked, room);
     setText(element('tenkaku-floor'), floorText(floor));
+    setText(element('tenkaku-prize'), prizeText(floor, this.player));
+    for (const [id, next] of [['tenkaku-lower', floor - 1], ['tenkaku-upper', floor + 1]] as const) {
+      const button = element<HTMLButtonElement>(id);
+      button.hidden = !isHost;
+      button.disabled = this.party.isCut || next < 1 || next > FLOORS || !canOpen(next, mates[you]!.best);
+    }
     element('tenkaku-mates').replaceChildren(...Array.from({ length: MOST_PLAYERS }, (_, seat) => this.placeOf(seat)));
     setText(element('tenkaku-count'), `${this.picked.length} sur ${limit}`);
     for (const { id, rank, fusions } of this.player.dragons) {

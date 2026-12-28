@@ -1,5 +1,5 @@
-import { crewTeamSize, LEAST_PLAYERS, MOST_PLAYERS } from '@ryujin/sim';
-import type { DragonId, Lineup } from '@ryujin/sim';
+import { crewTeamSize, FLOORS, LEAST_PLAYERS, MOST_PLAYERS } from '@ryujin/sim';
+import type { DragonId, Lineup, Seat } from '@ryujin/sim';
 import { Refusal } from './http.ts';
 import type { Mate, RoomListing, RoomState } from './protocol.ts';
 
@@ -9,13 +9,13 @@ export interface Guest {
   id: string;
   name: string;
   rank: number;
+  best: number;
 }
 
 export interface Seated extends Guest {
   team: DragonId[];
   lineup: Lineup | null;
   isReady: boolean;
-  isFast: boolean;
   awaySince: number | null;
 }
 
@@ -24,6 +24,7 @@ export interface Lobby {
   floor: number;
   mates: Seated[];
   crew: string[] | null;
+  isFast: boolean;
 }
 
 export const isFighting = ({ crew }: Lobby): boolean => crew !== null;
@@ -44,8 +45,17 @@ export function enter(lobby: Lobby, guest: Guest): void {
   }
   if (lobby.crew && !lobby.crew.includes(guest.id)) throw new Refusal(409, 'busy');
   if (lobby.mates.length >= MOST_PLAYERS) throw new Refusal(409, 'crowded');
-  lobby.mates.push({ ...guest, team: [], lineup: null, isReady: false, isFast: false, awaySince: null });
+  lobby.mates.push({ ...guest, team: [], lineup: null, isReady: false, awaySince: null });
   makeRoom(lobby);
+}
+
+export function fitFloor(lobby: Lobby): void {
+  const [host] = lobby.mates;
+  if (host && !isFighting(lobby)) lobby.floor = Math.min(lobby.floor, host.best + 1);
+}
+
+export function climb(lobby: Lobby): void {
+  lobby.floor = Math.min(FLOORS, lobby.floor + 1);
 }
 
 export function stepOut(lobby: Lobby, player: string, now: number): void {
@@ -77,9 +87,10 @@ export function canStart(lobby: Lobby, player: string): boolean {
   return others.every(({ isReady }) => isReady) && lobby.mates.every((mate) => mate.awaySince === null && mate.lineup !== null && mate.team.length > 0 && mate.team.length <= limitOf(lobby, mate));
 }
 
-export function speedOf({ mates }: Lobby): number {
-  const here = mates.filter(({ awaySince }) => awaySince === null);
-  return here.length > 0 && here.every(({ isFast }) => isFast) ? 2 : 1;
+export const speedOf = ({ isFast }: Lobby): number => (isFast ? 2 : 1);
+
+export function seatsHere({ crew, mates }: Lobby): Seat[] {
+  return (crew ?? []).flatMap((player, seat) => (mates.some(({ id, awaySince }) => id === player && awaySince === null) ? [seat as Seat] : []));
 }
 
 export function describeLobby(lobby: Lobby, player: string): RoomState {
@@ -87,7 +98,7 @@ export function describeLobby(lobby: Lobby, player: string): RoomState {
   return {
     code,
     floor,
-    mates: mates.map(({ name, rank, team, isReady, isFast, awaySince }): Mate => ({ name, rank, team, isReady, isFast, isHere: awaySince === null })),
+    mates: mates.map(({ name, rank, best, team, isReady, awaySince }): Mate => ({ name, rank, best, team, isReady, isHere: awaySince === null })),
     you: mates.findIndex(({ id }) => id === player),
     isFighting: isFighting(lobby),
   };

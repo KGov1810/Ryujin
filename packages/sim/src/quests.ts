@@ -5,6 +5,7 @@ import type { DragonId } from './dragons.ts';
 import type { Below } from './gacha.ts';
 import type { DailyEvent } from './events.ts';
 import type { Biome } from './levels.ts';
+import { describeFloor } from './tower.ts';
 import { describeCard } from './world.ts';
 import type { Card } from './world.ts';
 
@@ -90,11 +91,12 @@ export interface Feats {
   souls: number;
   kinds: number;
   bosses: Biome[];
+  climbed: number[];
   lands: Partial<Record<Biome, number>>;
 }
 
-export type LadderKind = Exclude<keyof Feats, 'bosses' | 'lands'>;
-export type BiomeKind = 'boss' | 'land';
+export type LadderKind = Exclude<keyof Feats, 'bosses' | 'climbed' | 'lands'>;
+export type BiomeKind = 'boss' | 'tower' | 'land';
 
 interface Prize {
   id: string;
@@ -107,7 +109,7 @@ export type Quest = Prize & ({ kind: LadderKind; biome: null } | { kind: BiomeKi
 
 const ladder = (kind: LadderKind, souls: number, ...steps: [goal: number, shards: number, id?: string][]): Quest[] => steps.map(([goal, shards, id = `${kind}-${goal}`]) => ({ id, kind, biome: null, goal, shards, souls }));
 
-const everywhere = (kind: BiomeKind, goal: number, shards: number): Quest[] => (Object.keys(biomeRules) as Biome[]).map((biome) => ({ id: `${kind}-${biome}`, kind, biome, goal, shards, souls: 0 }));
+const everywhere = (kind: BiomeKind, goal: number, shards: number, souls = 0): Quest[] => (Object.keys(biomeRules) as Biome[]).map((biome) => ({ id: `${kind}-${biome}`, kind, biome, goal, shards, souls }));
 
 export const quests: readonly Quest[] = [
   ...ladder('lesson', 0, [1, 100]),
@@ -115,6 +117,7 @@ export const quests: readonly Quest[] = [
   ...ladder('won', 0, [10, 20], [25, 30], [50, 40], [100, 50], [200, 75]),
   ...everywhere('land', 5, 30),
   ...everywhere('boss', 1, 50),
+  ...everywhere('tower', 1, 0, 1),
   ...ladder('hunts', 0, [5, 50], [15, 75], [30, 100]),
   ...ladder('events', 0, [5, 30], [20, 50], [50, 75]),
   ...ladder('rank', 1, [10, 50], [20, 50], [30, 50], [40, 50], [50, 50], [60, 50]),
@@ -131,6 +134,7 @@ export const questIds: readonly string[] = quests.map(({ id }) => id);
 
 function countOf(quest: Quest, feats: Feats): number {
   if (quest.kind === 'boss') return Number(feats.bosses.includes(quest.biome));
+  if (quest.kind === 'tower') return Number(feats.climbed.map(describeFloor).some(({ boss, biome }) => boss && biome === quest.biome));
   return (quest.kind === 'land' ? feats.lands?.[quest.biome] : feats[quest.kind]) ?? 0;
 }
 

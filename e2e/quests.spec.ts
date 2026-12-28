@@ -8,7 +8,7 @@ import { expect, test } from './test.ts';
 const SMALL = { width: 320, height: 568 };
 const PHONES = [SMALL, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const MIN_TAP = 44;
-const LINES = 19;
+const LINES = 20;
 const team = ['okibi', 'shizuku', 'hibana'] as const;
 const quests: QuestLog = {
   daily: [
@@ -16,7 +16,7 @@ const quests: QuestLog = {
     { id: 'companion', dragon: 'tsukikage', goal: 1, difficulty: 15, progress: 1 },
     { id: 'bulwark', dragon: null, goal: 600, difficulty: 15, progress: 389 },
   ],
-  feats: { lesson: 1, reach: 13, rank: 17, won: 61, hunts: 3, events: 11, challenges: 27, dragons: 9, stars: 3, rare: 6, epic: 0, souls: 14, kinds: 7, bosses: ['forest', 'marsh'], lands: { forest: 40, marsh: 14, reef: 4, volcano: 3 } },
+  feats: { lesson: 1, reach: 13, rank: 17, won: 61, hunts: 3, events: 11, challenges: 27, dragons: 9, stars: 3, rare: 6, epic: 0, souls: 14, kinds: 7, bosses: ['forest', 'marsh'], climbed: [], lands: { forest: 40, marsh: 14, reef: 4, volcano: 3 } },
   done: ['reach-5', 'reach-10', 'won-10', 'won-25', 'won-50', 'land-forest', 'land-marsh', 'boss-forest', 'boss-marsh', 'events-5', 'rank-10', 'challenges-10', 'dragons-8', 'stars-3', 'rare-5', 'souls-10', 'kinds-5'],
   news: { count: 8, shards: 335 },
 };

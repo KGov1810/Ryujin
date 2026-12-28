@@ -1,12 +1,38 @@
-import { crewTeamSize, describeFloor, LEAST_PLAYERS, MOST_PLAYERS } from '@ryujin/sim';
+import { crewTeamSize, describeFloor, floorReward, LEAST_PLAYERS, MOST_PLAYERS } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
-import type { Mate, RoomListing, RoomState } from '@ryujin/server/protocol';
+import type { FloorOutcome, Mate, Player, RoomListing, RoomState } from '@ryujin/server/protocol';
 import { counted, listed } from './bestiary.ts';
 import { biomeTexts } from './cards.ts';
+import { bossOf } from './quest-texts.ts';
+import { describeShards } from './summon-texts.ts';
+
+export const climbedBy = (player: Player): readonly number[] => player.quests.feats.climbed;
+
+export const closedFloor = 'Cet étage est encore fermé : gagne d’abord celui du dessous.';
 
 export function floorText(floor: number): string {
   const { biome, difficulty } = describeFloor(floor);
   return `Étage ${floor}, ${biomeTexts[biome].name.toLocaleLowerCase('fr')}, difficulté ${difficulty}`;
+}
+
+export function floorLabel(floor: number, climbed: readonly number[], isOpen: boolean): string {
+  const { boss } = describeFloor(floor);
+  return [`Étage ${floor}`, ...(boss ? ['boss'] : []), ...(climbed.includes(floor) ? ['gagné'] : isOpen ? [] : ['fermé'])].join(', ');
+}
+
+export function prizeText(floor: number, player: Player): string {
+  const { biome, boss } = describeFloor(floor);
+  const isFirst = !climbedBy(player).includes(floor);
+  const { experience, shards } = floorReward(floor, player.rank, isFirst);
+  const foe = boss ? `Boss : ${bossOf(biome)}. ` : '';
+  if (!isFirst) return `${foe}Déjà gagné : +${experience}\u00a0d’expérience.`;
+  const gains = [`+${experience}\u00a0d’expérience`, describeShards(shards), ...(boss ? ['1 âme scellée'] : [])];
+  return `${foe}Première victoire : ${listed(gains)}.`;
+}
+
+export function describeClimb({ floor, isFirst, experience, shards }: FloorOutcome): string {
+  const gains = isFirst ? `+${experience} d’expérience et ${describeShards(shards)}` : `+${experience} d’expérience`;
+  return `Étage ${floor} gagné avec tes amis : ${gains}.`;
 }
 
 export function listingText({ mates, isFighting }: RoomListing): string {

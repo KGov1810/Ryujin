@@ -1,4 +1,4 @@
-import type { ErrorCode, LiveBattle, RoomNews, RoomOrder, RoomState } from '@ryujin/server/protocol';
+import type { ErrorCode, FloorOutcome, LiveBattle, RoomNews, RoomOrder, RoomState } from '@ryujin/server/protocol';
 import { Link } from './link.ts';
 import type { Dial } from './link.ts';
 
@@ -6,6 +6,9 @@ export interface PartyListener {
   changed(): void;
   begin(live: LiveBattle): void;
   follow(beat: Extract<RoomNews, { type: 'beat' }>): void;
+  wish(news: Extract<RoomNews, { type: 'wish' | 'wished' }>): void;
+  gains(battle: string, outcome: FloorOutcome): void;
+  missed(): void;
   refused(error: ErrorCode): void;
   over(reason: ErrorCode | 'offline' | null): void;
 }
@@ -68,15 +71,23 @@ export class Party {
   private hear(news: RoomNews): void {
     if (news.type === 'refused') return this.room ? this.listener.refused(news.error) : undefined;
     if (news.type === 'beat') return this.live ? this.listener.follow(news) : undefined;
+    if (news.type === 'wish' || news.type === 'wished') return this.live ? this.listener.wish(news) : undefined;
     if (news.type === 'battle') {
       this.live = news.battle;
       return this.listener.begin(news.battle);
+    }
+    if (news.type === 'gains') {
+      this.send({ type: 'heard', battle: news.battle });
+      return this.listener.gains(news.battle, news.outcome);
     }
     if (news.type === 'end') {
       this.live = null;
       return;
     }
+    const isMissed = this.live !== null && !news.room.isFighting;
+    if (isMissed) this.live = null;
     this.room = news.room;
     this.listener.changed();
+    if (isMissed) this.listener.missed();
   }
 }

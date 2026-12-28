@@ -6,6 +6,8 @@ export type Fighter = DragonId | `${DragonId}-${Exclude<Seat, 0>}`;
 export type Roster<T> = Partial<Record<Fighter, T>>;
 
 export const seats: readonly Seat[] = [0, 1, 2, 3];
+export const LEAST_PLAYERS = 2;
+export const MOST_PLAYERS = seats.length;
 
 export function fighterOf(breed: DragonId, seat: Seat): Fighter {
   return seat === 0 ? breed : `${breed}-${seat}`;

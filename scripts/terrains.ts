@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { biomeRules } from '../packages/sim/src/biomes.ts';
 import type { Biome } from '../packages/sim/src/levels.ts';
 import type { TerrainDefinition } from '../packages/sim/src/terrains.ts';
-import { calibrate, saveTerrains } from './calibration.ts';
+import { calibrate, resemblance, saveTerrains } from './calibration.ts';
 import { growTerrain } from './grow.ts';
 
 const FAIR = { least: 40, most: 110 };
@@ -23,8 +23,6 @@ const families: Record<'forest' | 'other', { count: number; shortest: number; lo
 };
 const biome = (process.argv[2] ?? 'forest') as Biome;
 const others = Object.entries(biomeRules).flatMap(([id, { terrains }]) => (id === biome ? [] : terrains));
-
-const resemblance = (a: readonly string[], b: readonly string[]): number => a.join('').split('').filter((mark, i) => 'S#~@G'.includes(mark) && 'S#~@G'.includes(b.join('')[i]!)).length / a.join('').replace(/[^S#~@G]/g, '').length;
 
 function isFair(rows: readonly string[]): boolean {
   return [false, true].map((twin) => calibrate(biome, rows, 'siege', twin)).every((toughness) => toughness >= FAIR.least && toughness <= FAIR.most);

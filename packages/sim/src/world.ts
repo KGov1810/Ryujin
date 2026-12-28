@@ -27,7 +27,7 @@ export interface Card {
 
 export type Effort = 'easy' | 'fair' | 'hard' | 'brutal';
 
-const LIVES = 20;
+export const LIVES = 20;
 const EARLY_HEALTH = [122, 146, 147, 142, 119, 120, 116];
 const HEALTH = 113;
 const EARLY_EFFORT = [86, 93, 96, 98];
@@ -38,7 +38,7 @@ const HEALTH_PER_RING = 2;
 const HEALTH_PER_DRAGON = 20;
 const FIRST_CROWD = 73;
 const STRENGTH_PER_DRAGON = 32;
-const START_ENERGY = 5;
+export const START_ENERGY = 5;
 const NEIGHBOR_COLORS = 3;
 const FIRST_SPECIAL_CELLS = 2;
 const FIRST_RULES = 3;
@@ -152,17 +152,21 @@ export function groundOf(biome: Biome, { path, detour, branch, mud, water, sprin
   };
 }
 
+export function lastStand(biome: Biome, strength: number): Wave {
+  return { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * strength) / 1_000_000), groups: [...biomeRules[biome].finale] };
+}
+
 export function levelOf(card: Card): Level {
   const { hex, difficulty, biome, rule, threat, event } = card;
   const effects = ruleOf(rule ?? undefined);
-  const { name, terrains, relief, locals, finale } = biomeRules[biome];
+  const { name, terrains, relief, locals } = biomeRules[biome];
   const { toughness, twinToughness } = terrains[card.terrain]!;
   const { highlands, circles, ...ground } = groundOf(biome, parsed[biome][card.terrain]!, rule === 'twin');
   const tough = (rule === 'twin' ? twinToughness : toughness)[threat];
   const health = Math.trunc((healthOf(difficulty) * strengthOf(card)) / 100);
   const strength = Math.trunc((health * tough * effects.health * relief[rule ?? 'none']) / 1_000_000);
   const waves = wavesOf(threat, difficulty, strength, effects.swarm, randomOf(hex, 3), locals);
-  const last: Wave = { delay: DEN_DELAY, health: Math.trunc((HEALTH_BY_WAVE[MAX_WAVES - 1]! * health * toughness.siege * relief.none) / 1_000_000), groups: [...finale] };
+  const last = lastStand(biome, health * toughness.siege * relief.none);
   return {
     id: `${biome}:${hex.q}:${hex.r}${event === 'wanderer' ? ':wanderer' : ''}`,
     name,

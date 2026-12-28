@@ -1,6 +1,6 @@
-import { describeCard, formatFingerprint, gainExperience, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex, soulOf, teamOf, withBonus } from '@ryujin/sim';
-import type { EventId, Fusions, Hex, Ranks, Recording, Reward, Souls } from '@ryujin/sim';
-import { gainsOf, growDragon, replayExpedition } from './expedition.ts';
+import { describeCard, formatFingerprint, isDragonId, isEventId, isReachable, parseHex, parseRecording, RULES, sameHex } from '@ryujin/sim';
+import type { EventId, Fusions, Hex, Ranks, Recording, Souls } from '@ryujin/sim';
+import { gainsOf, replayExpedition } from './expedition.ts';
 import type { Expedition, Gains } from './expedition.ts';
 import { Refusal } from './http.ts';
 import type { Players } from './players.ts';
@@ -78,7 +78,7 @@ export class Battles {
       if (fresh) {
         this.players.prepareQuests(player);
         this.sql.exec('INSERT INTO victories (player, q, r, won_at, won_event, won_challenge) VALUES (?, ?, ?, ?, ?, ?)', player, hex.q, hex.r, Date.now(), expedition.event, Number(result.challenge));
-        this.reward(player, expedition, result);
+        this.players.earn(player, expedition, result);
         if (result.soul) giveSealedSoul(this.sql, player);
         result.quests = this.players.advanceQuests(player, battle, describeCard(hex, expedition.event));
         this.record(id, result);
@@ -89,16 +89,6 @@ export class Battles {
 
   private record(id: string, result: Result): void {
     this.sql.exec('UPDATE expeditions SET outcome = ? WHERE id = ?', JSON.stringify(result), id);
-  }
-
-  private reward(player: string, expedition: Expedition, { experience, shards }: Reward): void {
-    const team = teamOf(expedition.ranks);
-    const progress = gainExperience(this.players.progressOf(player), experience);
-    this.sql.exec('UPDATE players SET rank = ?, experience = ?, shards = shards + ? WHERE id = ?', progress.rank, progress.experience, shards, player);
-    for (const dragon of this.players.dragonsOf(player)) {
-      const next = growDragon(dragon, team.includes(dragon.id) ? withBonus(experience, soulOf(expedition, dragon.id).learning ?? 0) : 0, progress.rank);
-      this.sql.exec('UPDATE dragons SET rank = ?, experience = ? WHERE player = ? AND dragon = ?', next.rank, next.experience, player, dragon.id);
-    }
   }
 
   private describeOutcome(player: string, result: Result): Outcome {

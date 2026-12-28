@@ -207,8 +207,8 @@ test('a tap on a roof chooses that tower, not the place behind', async ({ page }
   const { x, y, under } = await spotOf(page, tall, [0, 0.78, -0.17]);
   expect(under).not.toBe('5,0');
   expect(await page.evaluate(([left, top]) => window.ryujin!.game.map.hexAt(left!, top!), [x, y])).toEqual(tall);
-  await tapPlace(page, SANCTUARY);
-  await expect(page.locator('#sheet-title')).toHaveText('Ton sanctuaire');
+  await tapPlace(page, { q: 2, r: 0 });
+  await expect(page.locator('#sheet-title')).toHaveText('Carte gagnée');
   const roof = await spotOf(page, tall, [0, 0.78, -0.17]);
   await page.locator('#scene').click({ position: roof });
   await expect(page.locator('#sheet-level')).toContainText('Difficulté 5');

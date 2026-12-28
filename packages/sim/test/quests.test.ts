@@ -6,7 +6,7 @@ import { createRandom } from '../src/random.ts';
 const DAYS = 20_000;
 const farAway = Array.from({ length: 3000 }, (_, place) => spiral(place)).find((hex) => describeCard(hex).difficulty === 28)!;
 const veteran = { rank: 30, reach: 40, owned: dragonIds, events: [{ hex: farAway }] };
-const nobody: Feats = { lesson: 0, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], lands: {} };
+const nobody: Feats = { lesson: 0, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], climbed: [], lands: {} };
 const ladders = ['reach', 'won', 'hunts', 'events', 'rank', 'challenges', 'dragons', 'stars', 'rare', 'epic', 'souls', 'kinds'] as const;
 const goalsOf = (kind: Quest['kind']): number[] => quests.filter((quest) => quest.kind === kind).map(({ goal }) => goal);
 const card = describeCard(spiral(0));
@@ -108,12 +108,12 @@ describe('a won battle', () => {
 describe('the quests done once', () => {
   it('have their own names, a goal and a reward', () => {
     expect(new Set(questIds).size).toBe(quests.length);
-    for (const { id, goal, shards } of quests) expect(goal > 0 && shards > 0, id).toBe(true);
+    for (const { id, goal, shards, souls } of quests) expect(goal > 0 && shards + souls > 0, id).toBe(true);
   });
 
-  it('pay 4 180 shards and 6 sealed souls in all', () => {
+  it('pay 4 180 shards and 11 sealed souls in all', () => {
     expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(4180);
-    expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(6);
+    expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(11);
   });
 
   it('ask for more each time, and pay more or the same', () => {
@@ -145,6 +145,12 @@ describe('the quests done once', () => {
     const bosses = quests.filter(({ kind }) => kind === 'boss');
     expect(bosses.map(({ biome }) => biome)).toEqual(['forest', 'marsh', 'reef', 'volcano', 'storm']);
     expect(bosses.filter((quest) => isDone(quest, { ...nobody, bosses: ['marsh'] })).map(({ id }) => id)).toEqual(['boss-marsh']);
+  });
+
+  it('give a sealed soul for each boss at the top of a land of Tenkaku', () => {
+    const towers = quests.filter(({ kind }) => kind === 'tower');
+    expect(towers.map(({ biome, souls }) => [biome, souls])).toEqual([['forest', 1], ['marsh', 1], ['reef', 1], ['volcano', 1], ['storm', 1]]);
+    expect(towers.filter((quest) => isDone(quest, { ...nobody, climbed: [1, 2, 3, 8, 11] })).map(({ id }) => id)).toEqual(['tower-marsh']);
   });
 
   it('ask for five cards in every biome', () => {

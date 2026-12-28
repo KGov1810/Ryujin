@@ -88,6 +88,19 @@ const TABLES = `
     done_at INTEGER NOT NULL,
     PRIMARY KEY (player, quest)
   );
+  CREATE TABLE IF NOT EXISTS climbs (
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    floor INTEGER NOT NULL,
+    won_at INTEGER NOT NULL,
+    PRIMARY KEY (player, floor)
+  );
+  CREATE TABLE IF NOT EXISTS shared_victories (
+    battle TEXT NOT NULL,
+    player TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    outcome TEXT NOT NULL,
+    paid_at INTEGER NOT NULL,
+    PRIMARY KEY (battle, player)
+  );
   CREATE TABLE IF NOT EXISTS rooms (
     code TEXT PRIMARY KEY,
     host TEXT,

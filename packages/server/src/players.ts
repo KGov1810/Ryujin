@@ -1,7 +1,9 @@
-import { describeCard, dragons, drawEvents, reachablePlaces, starterIds, teamSize } from '@ryujin/sim';
-import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, LessonStep, Lineup, Progress, TipId } from '@ryujin/sim';
+import { bestFloor, describeCard, dragons, drawEvents, gainExperience, reachablePlaces, soulOf, starterIds, teamOf, teamSize, withBonus } from '@ryujin/sim';
+import type { Battle, Card, DailyEvent, DragonId, EventId, Feats, Hex, LessonStep, Lineup, Progress, Reward, TipId } from '@ryujin/sim';
 import { dayOf, timeLeft } from './calendar.ts';
+import { growDragon } from './expedition.ts';
 import { Refusal } from './http.ts';
+import type { Guest } from './lobby.ts';
 import type { DragonProgress, Friend, OwnedSoul, Player, QuestLog, QuestStep } from './protocol.ts';
 import { QuestBook } from './quests.ts';
 import type { Row } from './schema.ts';
@@ -82,8 +84,23 @@ export class Players {
     return this.sql.exec<Progress & Row>('SELECT rank, experience FROM players WHERE id = ?', player).one();
   }
 
-  nameplateOf(player: string): { name: string; rank: number } {
-    return this.sql.exec<{ name: string; rank: number }>('SELECT name, rank FROM players WHERE id = ?', player).one();
+  nameplateOf(player: string): Guest {
+    const { name, rank } = this.sql.exec<{ name: string; rank: number }>('SELECT name, rank FROM players WHERE id = ?', player).one();
+    return { id: player, name, rank, best: bestFloor(this.climbedBy(player)) };
+  }
+
+  climbedBy(player: string): number[] {
+    return this.sql.exec<{ floor: number }>('SELECT floor FROM climbs WHERE player = ? ORDER BY floor', player).toArray().map(({ floor }) => floor);
+  }
+
+  earn(player: string, lineup: Pick<Lineup, 'ranks' | 'souls'>, { experience, shards }: Pick<Reward, 'experience' | 'shards'>): void {
+    const team = teamOf(lineup.ranks);
+    const progress = gainExperience(this.progressOf(player), experience);
+    this.sql.exec('UPDATE players SET rank = ?, experience = ?, shards = shards + ? WHERE id = ?', progress.rank, progress.experience, shards, player);
+    for (const dragon of this.dragonsOf(player)) {
+      const next = growDragon(dragon, team.includes(dragon.id) ? withBonus(experience, soulOf(lineup, dragon.id).learning ?? 0) : 0, progress.rank);
+      this.sql.exec('UPDATE dragons SET rank = ?, experience = ? WHERE player = ? AND dragon = ?', next.rank, next.experience, player, dragon.id);
+    }
   }
 
   lineUp(player: string, team: DragonId[]): Lineup {
@@ -135,7 +152,11 @@ export class Players {
   }
 
   advanceQuests(player: string, battle: Battle, card: Card): QuestStep[] {
-    return [...this.quests.advance(player, battle, card), ...this.quests.settle(player, this.featsOf(player))];
+    return [...this.quests.advance(player, battle, card), ...this.settleQuests(player)];
+  }
+
+  settleQuests(player: string): QuestStep[] {
+    return this.quests.settle(player, this.featsOf(player));
   }
 
   seeQuests(player: string): Player {
@@ -171,6 +192,7 @@ export class Players {
       souls,
       kinds,
       bosses: [...new Set(hunts.map(({ biome }) => biome))],
+      climbed: this.climbedBy(player),
       lands: Object.fromEntries(Object.entries(Object.groupBy(cards, ({ biome }) => biome)).map(([biome, here]) => [biome, here.length])),
     };
   }

@@ -31,6 +31,7 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | `npm run balance:souls` | Force de chaque âme comparée au même dragon sans âme |
 | `npm run calibrate` | Nouveau réglage des terrains de la forêt pour chaque menace (10 minutes environ), ajoute `marsh`, `reef`, `volcano` ou `storm` pour un autre biome |
 | `npm run terrains` | Nouvelle sélection des terrains de la forêt, puis réglage, ajoute `marsh`, `reef`, `volcano` ou `storm` pour un autre biome |
+| `npm run floors` | Nouveau réglage des 20 étages de Tenkaku à 2, 3 et 4 joueurs (11 minutes environ), ajoute `-- grow` pour changer aussi les terrains |
 | `npm run models` | Modèle 3D allégé pour le jeu : ajoute le fichier d'origine et le nom du dragon ou du chasseur |
 | `npm run portraits` | Portraits des dragons à partir de leurs modèles, ajoute un nom pour n'en refaire qu'un |
 | `npm run spells` | Planches des pouvoirs, pour les relire dans `docs/superpowers/captures/spells` |

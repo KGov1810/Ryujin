@@ -96,6 +96,15 @@ export interface Outcome {
   player: Player;
 }
 
+export interface FloorOutcome {
+  floor: number;
+  isFirst: boolean;
+  experience: number;
+  shards: number;
+  quests: QuestStep[];
+  player: Player;
+}
+
 export interface Welcome {
   player: Player;
   recovery: string;
@@ -168,7 +177,7 @@ export interface Mate {
   team: DragonId[];
   isReady: boolean;
   isHere: boolean;
-  isFast: boolean;
+  best: number;
 }
 
 export interface RoomState {
@@ -178,6 +187,8 @@ export interface RoomState {
   you: number;
   isFighting: boolean;
 }
+
+export type WishKind = 'wave' | 'pace';
 
 export type LiveOrder = Recording[number] & { seat: Seat };
 
@@ -198,6 +209,9 @@ export type RoomNews =
   | { type: 'battle'; battle: LiveBattle }
   | { type: 'beat'; orders: LiveOrder[]; until: number; speed: number }
   | { type: 'end'; battle: string; status: 'won' | 'lost' }
+  | { type: 'gains'; battle: string; outcome: FloorOutcome }
+  | { type: 'wish'; kind: WishKind; seat: Seat; yes: Seat[]; left: number }
+  | { type: 'wished'; kind: WishKind; seat: Seat; ending: 'granted' | 'refused' | 'late' | 'gone' }
   | { type: 'refused'; error: ErrorCode };
 
 export type RoomOrder =
@@ -205,8 +219,11 @@ export type RoomOrder =
   | { type: 'team'; team: DragonId[]; isReady: boolean }
   | { type: 'start'; team: DragonId[] }
   | { type: 'leave' }
+  | { type: 'heard'; battle: string }
   | { type: 'act'; command: Command }
-  | { type: 'pace'; isFast: boolean }
+  | { type: 'ask'; kind: WishKind }
+  | { type: 'answer'; kind: WishKind; isYes: boolean }
+  | { type: 'slow' }
   | { type: 'mark'; tick: number; fingerprint: number };
 
 export type ErrorCode =

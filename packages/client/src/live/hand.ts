@@ -1,10 +1,10 @@
-import { canCall, canPlace, canUnleash, costOf, energyOf, powerCostOf, seatOf } from '@ryujin/sim';
+import { canPlace, canUnleash, costOf, energyOf, powerCostOf, seatOf } from '@ryujin/sim';
 import type { Command, Fighter, Hex, PlacementCheck, PowerCheck, Seat } from '@ryujin/sim';
 import type { Play } from '../theatre/play.ts';
 
 const FORGOTTEN_AFTER = 40;
 
-export type Hand = Pick<Play, 'place' | 'retreat' | 'unleash' | 'freeDragon' | 'callWave'>;
+export type Hand = Pick<Play, 'place' | 'retreat' | 'unleash' | 'freeDragon'>;
 
 interface Asked {
   command: Command;
@@ -54,12 +54,6 @@ export class LiveHand implements Hand {
   freeDragon(dragon: Fighter): boolean {
     if (!this.game.battle.dragons.some(({ id, held }) => id === dragon && held > 0)) return false;
     if (!this.isAsked('free', dragon)) this.ask({ type: 'free', dragon });
-    return true;
-  }
-
-  callWave(): boolean {
-    if (!canCall(this.game.battle) || this.isAsked('call')) return false;
-    this.ask({ type: 'call' });
     return true;
   }
 

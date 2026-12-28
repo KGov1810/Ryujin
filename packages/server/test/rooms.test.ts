@@ -1,6 +1,8 @@
-import { dragonIds, seatOf, starterIds } from '@ryujin/sim';
+import { createHash } from 'node:crypto';
+import { canCall, dragonIds, seatOf, starterIds } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { addressOfServer, call, join, LIVE_RULES, OLD_RULES, query, restartRoom, signUp, startServer, strengthenAll } from './harness.ts';
+import { addressOfServer, call, join, LIVE_RULES, me, OLD_RULES, query, queryRoom, restartRoom, signUp, startServer, strengthenAll } from './harness.ts';
+import type { RoomNews } from '../src/protocol.ts';
 import { openRoom, Phone, rooms, sitAt } from './table.ts';
 
 startServer();
@@ -53,7 +55,7 @@ describe('opening a room', () => {
     expect((await openRoom('')).body.error).toBe('signed-out');
     expect((await rooms('')).body).toMatchObject({ error: 'signed-out' });
     expect((await openRoom(cookie, 1, OLD_RULES)).body.error).toBe('outdated');
-    expect((await openRoom(cookie, 20)).body.error).toBe('unreachable');
+    for (const floor of [2, 20]) expect((await openRoom(cookie, floor)).body.error).toBe('unreachable');
     for (const floor of [0, 21, 1.5, '1', null]) expect((await openRoom(cookie, floor)).body.error).toBe('request');
     expect((await openRoom((await signUp('Ren')).cookie)).status).toBe(422);
   });
@@ -163,6 +165,145 @@ describe('getting ready', () => {
   });
 });
 
+const winTogether = async (phones: Phone[]): Promise<void> => {
+  await fight(phones);
+  for (const phone of phones) phone.defend();
+  await everyoneSees(phones, (phone) => phone.last('end'));
+};
+
+const climb = (cookie: string, floors: number[]) => query('INSERT INTO climbs (player, floor, won_at) SELECT player, value, 1 FROM sessions, json_each(?) WHERE hash = ?', JSON.stringify(floors), createHash('sha256').update(cookie.split('=')[1]!).digest('hex'));
+
+describe('choosing the floor', () => {
+  it('goes up to the one that follows the best floor of the host', async () => {
+    const { phones, cookies, code } = await gather(2);
+    const [host, guest] = phones as [Phone, Phone];
+    host.tell({ type: 'floor', floor: 2 });
+    expect(await host.refusal()).toBe('unreachable');
+    await climb(cookies[1]!, [3, 5]);
+    guest.tell({ type: 'floor', floor: 1 });
+    host.tell({ type: 'leave' });
+    await guest.until(() => guest.room?.you === 0);
+    guest.hangUp();
+    const back = await sitAt(code, cookies[1]!);
+    await back.until(() => back.room?.mates[0]?.best === 5);
+    back.tell({ type: 'floor', floor: 6 });
+    await back.until(() => back.room?.floor === 6);
+    back.tell({ type: 'floor', floor: 7 });
+    expect(await back.refusal()).toBe('unreachable');
+    expect((await openRoom(cookies[1]!, 6)).body.code).toBe(code);
+  });
+});
+
+describe('a room that changes hands', () => {
+  it('comes down to a floor that its new host may open', async () => {
+    const { phones, cookies, code } = await gather(2);
+    await climb(cookies[0]!, [1, 2, 3]);
+    phones[0]!.hangUp();
+    const host = await sitAt(code, cookies[0]!);
+    await host.until(() => host.room?.mates[0]?.best === 3);
+    host.tell({ type: 'floor', floor: 4 });
+    await phones[1]!.until(() => phones[1]!.room?.floor === 4);
+    host.tell({ type: 'leave' });
+    await phones[1]!.until(() => phones[1]!.room?.you === 0);
+    expect(phones[1]!.room!.floor).toBe(1);
+  });
+});
+
+describe('winning a floor', () => {
+  it('pays everyone in full once, then half of the experience', async () => {
+    const { phones, cookies } = await gather(2);
+    await winTogether(phones);
+    await everyoneSees(phones, (phone) => phone.last('gains'));
+    expect(phones[0]!.last('gains')!.outcome).toMatchObject({ floor: 1, isFirst: true, experience: 39, shards: 60, quests: [], player: { name: 'Aki', shards: 60, experience: 39, quests: { feats: { climbed: [1] } } } });
+    for (const cookie of cookies) expect((await me(cookie)).body).toMatchObject({ shards: 60, experience: 39, quests: { feats: { climbed: [1] } } });
+    await phones[0]!.until(() => phones[0]!.room?.mates.every(({ best }) => best === 1));
+    expect(phones[0]!.room).toMatchObject({ floor: 2, isFighting: false });
+
+    phones[0]!.tell({ type: 'floor', floor: 1 });
+    await phones[0]!.until(() => phones[0]!.room?.floor === 1);
+    await winTogether(phones);
+    await everyoneSees(phones, (phone) => phone.heard.filter(({ type }) => type === 'gains').length === 2);
+    expect(phones[1]!.last('gains')!.outcome).toMatchObject({ isFirst: false, experience: 19, shards: 0, player: { shards: 60 } });
+    expect((await me(cookies[0]!)).body.quests.feats.climbed).toEqual([1]);
+  });
+
+  it('pays a victory once, even when the room sends it twice', async () => {
+    const { phones, cookies, code } = await gather(2);
+    await winTogether(phones);
+    await everyoneSees(phones, (phone) => phone.last('gains'));
+    const before = await Promise.all(cookies.map(async (cookie) => (await me(cookie)).body));
+    const crew = phones[0]!.live!;
+    const climbers = await query<{ id: string }>('SELECT id FROM players ORDER BY rowid');
+    const lineup = { ranks: { okibi: 30 }, fusions: {}, souls: {} };
+    const claim = [{ battle: crew.id, floor: 1, climbers: [...climbers.map(({ id }) => ({ player: id, lineup })), { player: 'gone', lineup }] }];
+    for (const phone of phones) phone.hangUp();
+    await queryRoom(code, "INSERT INTO kept (key, value) VALUES ('climbs', ?) ON CONFLICT (key) DO UPDATE SET value = excluded.value", JSON.stringify(claim));
+    await restartRoom(code);
+    const back = await sitAt(code, cookies[0]!);
+    expect((await back.until(() => back.last('gains'))).outcome).toMatchObject({ isFirst: true, experience: 39, shards: 60 });
+    expect(await Promise.all(cookies.map(async (cookie) => (await me(cookie)).body))).toEqual(before);
+  });
+
+  it('pays the experience of a card at the level of a beginner, and nothing for a defeat', async () => {
+    const { phones, cookies } = await gather(2, async () => {});
+    await climb(cookies[0]!, [1, 2, 3]);
+    await fight(phones);
+    await everyoneSees(phones, (phone) => phone.last('end'));
+    expect(phones[0]!.last('end')!.status).toBe('lost');
+    await phones[0]!.until(() => phones[0]!.room?.isFighting === false);
+    expect(phones[0]!.room!.floor).toBe(1);
+    expect((await me(cookies[1]!)).body).toMatchObject({ shards: 0, experience: 0 });
+    expect(phones.some((phone) => phone.last('gains'))).toBe(false);
+  });
+
+  it('pays later when everyone leaves before the realm could answer', async () => {
+    const { phones, cookies, code } = await gather(2);
+    const climbers = await query<{ id: string }>('SELECT id FROM players ORDER BY rowid');
+    const claim = [{ battle: 'late', floor: 1, climbers: climbers.map(({ id }) => ({ player: id, lineup: { ranks: { okibi: 30 }, fusions: {}, souls: {} } })) }];
+    await queryRoom(code, "INSERT INTO kept (key, value) VALUES ('climbs', ?)", JSON.stringify(claim));
+    for (const phone of phones) phone.tell({ type: 'leave' });
+    await Promise.all(phones.map((phone) => phone.until(() => phone.closed)));
+    await expect.poll(async () => (await me(cookies[1]!)).body.shards, { timeout: 15_000 }).toBe(60);
+  }, 40_000);
+
+  it('keeps the gains for a phone until it has heard them', async () => {
+    const { phones, cookies, code } = await gather(2);
+    await winTogether(phones);
+    await everyoneSees(phones, (phone) => phone.last('gains'));
+    const again = await sitAt(code, cookies[1]!);
+    const { battle } = await again.until(() => again.last('gains'));
+    again.tell({ type: 'heard', battle: 'another' });
+    again.tell({ type: 'heard', battle });
+    again.ready();
+    await again.until(() => again.room?.mates[1]?.isReady);
+    const calm = await sitAt(code, cookies[1]!);
+    await calm.until(() => calm.room);
+    expect(calm.last('gains')).toBeUndefined();
+  });
+
+  it('gives a sealed soul for the first boss of a land, also to a player who left before the end', async () => {
+    const { phones, cookies, code } = await gather(2);
+    await climb(cookies[0]!, [1, 2, 3]);
+    await query("DELETE FROM done_quests WHERE quest = 'tower-forest'");
+    phones[0]!.hangUp();
+    const host = await sitAt(code, cookies[0]!);
+    await host.until(() => host.room?.mates[0]?.best === 3);
+    host.tell({ type: 'floor', floor: 4 });
+    await host.until(() => host.room?.floor === 4);
+    const guest = phones[1]!;
+    const sealed = (await me(cookies[1]!)).body.sealed;
+    await fight([host, guest]);
+    for (const phone of [host, guest]) phone.defend();
+    await guest.until(() => guest.battle!.dragons.length === 6);
+    guest.hangUp();
+    await host.until(() => host.last('gains'));
+    expect(host.last('gains')!.outcome.quests).toEqual([{ id: 'tower-forest', progress: 1, goal: 1, shards: 0, souls: 1 }]);
+    expect((await me(cookies[1]!)).body).toMatchObject({ sealed: sealed + 1, shards: 60, quests: { feats: { climbed: [4] } } });
+    const back = await sitAt(code, cookies[1]!);
+    expect((await back.until(() => back.last('gains'))).outcome).toMatchObject({ floor: 4, isFirst: true, shards: 60 });
+  });
+});
+
 describe('fighting together', () => {
   it('shows the same battle to four players until the victory, then opens the room again', async () => {
     const { phones, code, cookies } = await gather(4);
@@ -179,14 +320,64 @@ describe('fighting together', () => {
     await fight(phones);
   });
 
-  it('goes twice as fast only when everyone wants it', async () => {
+  it('goes twice as fast once everyone accepts, and slows down as soon as one asks', async () => {
     const { phones } = await gather(2);
+    const [host, guest] = phones as [Phone, Phone];
     await fight(phones);
-    phones[0]!.tell({ type: 'pace', isFast: true });
-    await everyoneSees(phones, ({ room }) => room?.mates[0]?.isFast);
-    expect(phones[1]!.last('beat')?.speed ?? 1).toBe(1);
-    phones[1]!.tell({ type: 'pace', isFast: true });
+    host.tell({ type: 'ask', kind: 'pace' });
+    expect(await guest.until(() => guest.last('wish'))).toMatchObject({ kind: 'pace', seat: 0, yes: [0] });
+    guest.tell({ type: 'answer', kind: 'pace', isYes: false });
+    expect(await host.until(() => host.last('wished'))).toMatchObject({ kind: 'pace', seat: 1, ending: 'refused' });
+    expect(host.last('beat')?.speed ?? 1).toBe(1);
+    guest.tell({ type: 'ask', kind: 'pace' });
+    await host.until(() => host.last('wish')?.seat === 1);
+    host.tell({ type: 'answer', kind: 'pace', isYes: true });
     await everyoneSees(phones, (phone) => phone.last('beat')?.speed === 2);
+    expect(guest.last('wished')).toMatchObject({ kind: 'pace', ending: 'granted' });
+    host.tell({ type: 'slow' });
+    await everyoneSees(phones, (phone) => phone.last('beat')?.speed === 1);
+  });
+
+  it('calls the next wave only when everyone who is there accepts', async () => {
+    const { phones } = await gather(3);
+    const [host, guest, third] = phones as [Phone, Phone, Phone];
+    await fight(phones);
+    host.act({ type: 'call' });
+    await host.until(() => host.battle!.wave >= 1 && canCall(host.battle!));
+    host.tell({ type: 'ask', kind: 'wave' });
+    await guest.until(() => guest.last('wish')?.kind === 'wave');
+    guest.tell({ type: 'answer', kind: 'pace', isYes: false });
+    guest.tell({ type: 'answer', kind: 'wave', isYes: false });
+    await everyoneSees(phones, (phone) => phone.last('wished')?.ending === 'refused');
+    expect(host.heard.filter(({ type }) => type === 'wished')).toEqual([{ type: 'wished', kind: 'wave', seat: 1, ending: 'refused' }]);
+    expect(host.battle!.stats.calls).toBe(0);
+    await host.until(() => canCall(host.battle!));
+    host.tell({ type: 'ask', kind: 'wave' });
+    await guest.until(() => guest.heard.filter(({ type }) => type === 'wish').length > 1);
+    guest.tell({ type: 'ask', kind: 'wave' });
+    expect(guest.battle!.stats.calls).toBe(0);
+    third.hangUp();
+    await everyoneSees([host, guest], ({ battle }) => battle!.stats.calls === 1);
+    expect(host.heard.filter(({ type }) => type === 'beat').flatMap((beat) => (beat as Extract<RoomNews, { type: 'beat' }>).orders).map(({ command, seat }) => [command.type, seat])).toEqual([['call', 0]]);
+  });
+
+  it('asks again a phone whose battle was put right, and forgets the wish when everyone leaves', async () => {
+    const { phones, code, cookies } = await gather(2);
+    const [host, guest] = phones as [Phone, Phone];
+    await fight(phones);
+    host.tell({ type: 'ask', kind: 'pace' });
+    await guest.until(() => guest.last('wish'));
+    const tick = await guest.until(() => guest.battle!.tick >= 100 && 100);
+    guest.tell({ type: 'mark', tick, fingerprint: -1 });
+    await guest.until(() => guest.heard.filter(({ type }) => type === 'wish').length > 1);
+    expect(guest.heard.filter(({ type }) => type === 'battle' || type === 'wish').map(({ type }) => type)).toEqual(['battle', 'wish', 'battle', 'wish']);
+    host.hangUp();
+    guest.hangUp();
+    await Promise.all([host, guest].map((phone) => phone.until(() => phone.closed)));
+    const back = await sitAt(code, cookies[0]!);
+    await back.until(() => back.last('beat'));
+    expect(back.last('wish')).toBeUndefined();
+    expect(back.last('beat')!.speed).toBe(1);
   });
 
   it('lets a player come back in the middle of the battle, up to date', async () => {

@@ -7,7 +7,7 @@ import type { LiveOrder } from '../src/protocol.ts';
 
 const lineup: Lineup = { ranks: sameRank(starterIds, 30), fusions: {}, souls: {} };
 const fight: Fight = { id: 'one', floor: 1, seed: 7, crew: enlist([lineup, lineup]), names: ['Aki', 'Ren'], rules: '' };
-const cells: Hex[] = buildableCells(floorLevel(1));
+const cells: Hex[] = buildableCells(floorLevel(1, 2));
 const [mine, theirs] = [fighterOf('okibi', 0), fighterOf('okibi', 1)];
 
 describe('the live battle', () => {
@@ -29,8 +29,15 @@ describe('the live battle', () => {
     for (const type of ['retreat', 'power', 'place']) arena.hear(0, { type, dragon: theirs, hex: cells[0] });
     expect(arena.advance(1)).toEqual([]);
     arena.hear(0, { type: 'free', dragon: theirs });
+    expect(arena.advance(1)).toHaveLength(1);
+  });
+
+  it('leaves the next wave to the room, that asks everyone first', () => {
+    const arena = new Arena(fight);
     arena.hear(0, { type: 'call' });
-    expect(arena.advance(1)).toHaveLength(2);
+    expect(arena.advance(1)).toEqual([]);
+    arena.call(1);
+    expect(arena.advance(1)).toEqual([{ tick: 1, command: { type: 'call' }, seat: 1 }]);
   });
 
   it('ignores what is not an order, or a dragon left at home', () => {
@@ -41,8 +48,8 @@ describe('the live battle', () => {
 
   it('does not let one phone flood the battle', () => {
     const arena = new Arena(fight);
-    for (let i = 0; i < 500; i++) arena.hear(0, { type: 'call' });
-    arena.hear(1, { type: 'call' });
+    for (let i = 0; i < 500; i++) arena.hear(0, { type: 'free', dragon: mine });
+    arena.hear(1, { type: 'free', dragon: mine });
     const heard = arena.advance(1).length;
     expect(heard).toBeGreaterThan(5);
     expect(heard).toBeLessThan(30);

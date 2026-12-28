@@ -20,7 +20,7 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Énergie :** `battle.energy` est une liste, une valeur par joueur. Un ennemi vaincu rapporte à tous ; ce que ramasse une âme Moisson va à son porteur. Deux Kodama ne se cumulent pas.
 - **Vie des ennemis :** multipliée par le nombre de joueurs, que `createBattle` lit dans les noms des dragons.
 - **Équipe commune :** `crew.ts`. `enlist` réunit les équipes, `shareOf` donne 9, 6 ou 5 dragons par joueur.
-- **Étages :** `tower.ts`. `describeFloor` donne le biome, la difficulté et le boss des 20 étages. `OPEN_FLOORS` vaut 1 pour cette livraison.
+- **Étages :** `tower.ts`. `describeFloor` donne le biome, la difficulté et le boss des 20 étages. Seul l'étage 1 était ouvert dans cette livraison.
 - **Deux empreintes :** `RULES` pour le solo, `CREW_RULES` pour les combats à plusieurs. Régler la tour ne refuse donc aucun combat en solo.
 
 **Serveur, dans `packages/server/src`**
@@ -42,5 +42,33 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 - **Retour :** après une coupure ou une fermeture du jeu, le serveur renvoie le combat entier, recalculé depuis le début.
 - **Écrans :** `ui/tenkaku.ts` et `ui/tenkaku.css` pour la tour et le salon, `ui/mates.ts` pour les noms et le résultat, `scene/seat-rings.ts` pour les anneaux. Couleurs dans `live/colors.ts`.
 - **Combat d'essai :** `live/extras.ts`, visible seulement avec `?debug`.
+
+### Livraison 2 : les 20 étages
+
+**Règles, dans `packages/sim/src`**
+
+- **Terrains :** `floors.ts`, écrit par `npm run floors -- grow`. Même grille de 7 par 11 que les cartes, donc même caméra et mêmes décors.
+- **Difficulté :** chaque étage a trois réglages, pour 2, 3 et 4 joueurs. `floorLevel(floor, players)` choisit le bon. `npm run floors` les mesure avec `usualCrew`, l'équipe habituelle partagée entre les joueurs.
+- **Gains :** `floorReward`. L'exp est celle d'une carte à la difficulté de l'étage, ou au niveau du joueur s'il est plus bas.
+- **Âme des boss :** cinq quêtes uniques, `tower-forest` à `tower-storm`. `Feats.climbed` garde la liste des étages gagnés ; le téléphone la lit là, sans autre champ.
+
+**Serveur, dans `packages/server/src`**
+
+- **Paiement :** à la victoire, le salon écrit ce qu'il doit, puis demande à `Realm` de payer (`climbs.ts`). Si `Realm` ne répond pas, il réessaie toutes les 10 secondes.
+- **Une seule fois :** la table `shared_victories` garde le résultat par combat et par joueur. Une demande répétée rend le même résultat sans repayer.
+- **Joueur absent à la fin :** il est payé aussi. Son résultat l'attend dans le salon jusqu'à son retour.
+- **Étage du salon :** au plus celui qui suit le meilleur du créateur. Il augmente d'un après chaque victoire.
+- **Accord de tous :** `wishes.ts` et `room.ts`. Une demande à la fois, pour la vague suivante ou pour ×2. Les absents ne comptent pas. L'ordre `call` d'un téléphone est refusé : seul le salon lance la vague. Une réponse nomme sa demande, pour ne jamais compter pour la suivante. La demande est oubliée si tout le monde part.
+
+**Téléphone, dans `packages/client/src`**
+
+- **Page :** `ui/tower-picker.ts` pour les 20 étages, `ui/tenkaku.ts` pour le reste.
+- **Fenêtre d'accord :** `ui/wish.ts`, dans `#wish`. Elle ne couvre jamais la barre des dragons.
+- **Dragons allégés de loin :** `far-models.ts` ajoute, pendant `npm run build`, une seconde forme de 5 000 triangles dans chaque fichier de dragon de `dist/`. Elle utilise les mêmes points, donc elle ne pèse que 30 Ko et reste toujours accordée au modèle. `CameraRig.isFar` choisit la forme selon la taille à l'écran. Les fichiers de `public/` ne changent pas : un nouveau modèle est allégé tout seul.
+- **Fin manquée :** si le salon n'est plus en combat et que la fin n'a pas été reçue, `Party` prévient avec `missed` et le jeu revient au salon.
+
+**Fichiers du design touchés :** quelques lignes dans `scene/models.ts` et `scene/dragons.ts`, pour choisir la forme allégée. Cinq lignes dans `scene/casts/sango.ts` : la vague du Tsunami passe sur le bout de chemin où elle touche le plus d'ennemis. Deux lignes du test `e2e/tower-map.spec.ts` : la fiche du sanctuaire est plus haute, il ouvre donc une carte gagnée à la place.
+
+### Livraison 1, rappel
 
 **Fichiers du design touchés :** `scene/vials.ts`, `nets.ts`, `defiance.ts` et `harpoons.ts`, où seul le nom du dragon change de type.

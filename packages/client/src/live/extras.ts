@@ -17,7 +17,7 @@ export interface Rehearsal {
 export function rehearseCrew(): Rehearsal {
   const share = shareOf(MOST_PLAYERS);
   const crew = enlist(Array.from({ length: MOST_PLAYERS }, (_, seat) => ({ ranks: sameRank(dragonIds.filter((_dragon, i) => i % MOST_PLAYERS === seat).slice(0, share), MAX_RANK), fusions: {}, souls: {} })));
-  const level = { ...floorLevel(FLOORS), id: 'tower:rehearsal', startEnergy: PLENTY };
+  const level = { ...floorLevel(FLOORS, MOST_PLAYERS), id: 'tower:rehearsal', startEnergy: PLENTY };
   return { level, crew, plan: skilled(level, SEED, createBattle(level, SEED, crew.ranks).fighters) };
 }
 

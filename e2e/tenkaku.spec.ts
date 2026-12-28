@@ -1,5 +1,5 @@
 import type { Browser, Page, WebSocketRoute } from '@playwright/test';
-import type { LiveBattle, Mate, Player, RoomListing, RoomNews, RoomOrder, RoomState } from '@ryujin/server/protocol';
+import type { FloorOutcome, LiveBattle, Mate, Player, RoomListing, RoomNews, RoomOrder, RoomState } from '@ryujin/server/protocol';
 import { createBattle, crewTeamSize, dragonIds, enlist, floorLevel, recordPlan, sameRank, skilled } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { createGame, leaveGame, openMap, startCard, waitForGame } from './explorer.ts';
@@ -9,8 +9,8 @@ const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { widt
 const TINY = 0.2;
 const UNHURRIED = 500;
 const NAMES = ['Alexandre-Louis', 'Marie-Antoinette', 'Bartholomé 2000', 'Wwwwwwwwwwwwwwww'];
-const player: Player = { name: NAMES[1]!, rank: 60, experience: 0, shards: 1240, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 2, spares: 0 })), team: dragonIds.slice(0, 9), sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
-const mateNamed = (name: string, i: number): Mate => ({ name, rank: 60, team: dragonIds.slice(0, 5), isReady: i > 1, isHere: i !== 3, isFast: false });
+const player: Player = { name: NAMES[1]!, rank: 60, experience: 0, shards: 1240, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 2, spares: 0 })), team: dragonIds.slice(0, 9), sealed: 0, events: [], quests: { ...noQuests, feats: { ...noQuests.feats, climbed: [1, 2, 3, 5] } }, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const mateNamed = (name: string, i: number): Mate => ({ name, rank: 60, best: i === 1 ? 4 : 0, team: dragonIds.slice(0, 5), isReady: i > 1, isHere: i !== 3 });
 const roomOf = (count: number, you = 1): RoomState => ({ code: 'WMWM', floor: 1, mates: NAMES.slice(0, count).map(mateNamed), you, isFighting: false });
 
 const code = (page: Page) => page.locator('#tenkaku-value');
@@ -27,7 +27,7 @@ async function openTenkaku(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Tenkaku' })).toBeVisible();
 }
 
-async function pretend(page: Page, rooms: RoomListing[]): Promise<{ say(news: RoomNews): void; heard: RoomOrder[] }> {
+async function pretend(page: Page, rooms: RoomListing[], first = roomOf(2)): Promise<{ say(news: RoomNews): void; cut(): Promise<void>; heard: RoomOrder[] }> {
   const heard: RoomOrder[] = [];
   let line: WebSocketRoute | null = null;
   await page.route('**/api/me', (route) => route.fulfill({ json: player }));
@@ -39,13 +39,13 @@ async function pretend(page: Page, rooms: RoomListing[]): Promise<{ say(news: Ro
       if (message === 'ping') route.send('pong');
       else heard.push(JSON.parse(String(message)) as RoomOrder);
     });
-    route.send(JSON.stringify({ type: 'room', room: roomOf(2) } satisfies RoomNews));
+    route.send(JSON.stringify({ type: 'room', room: first } satisfies RoomNews));
   });
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await expect(page.locator('#player-name')).toHaveText(player.name);
   await openTenkaku(page);
-  return { say: (news) => line!.send(JSON.stringify(news)), heard };
+  return { say: (news) => line!.send(JSON.stringify(news)), cut: () => line!.close({ code: 1012 }), heard };
 }
 
 const listing = (mates: string[], isFighting = false): RoomListing => ({ code: 'WMWM', floor: 1, mates: mates.map((name) => ({ name, isHere: true })), isFighting });
@@ -64,6 +64,67 @@ test('the open rooms are listed, and the full or fighting ones stay shut', async
     await page.setViewportSize(phone);
     expect(await overflowOf(page, '#tenkaku-page'), `at ${phone.width}`).toBe(0);
   }
+});
+
+test('a player opens any floor up to the one after the best', async ({ page }) => {
+  const asked: unknown[] = [];
+  const { heard } = await pretend(page, [], { ...roomOf(1, 0), mates: [mateNamed(player.name, 1)], floor: 1 });
+  await page.route('**/api/rooms', (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] });
+    asked.push(route.request().postDataJSON());
+    return route.fulfill({ status: 201, json: listing([player.name]) });
+  });
+  const floors = page.locator('#tenkaku-tower button');
+  await expect(floors).toHaveCount(20);
+  await expect(page.locator('#tenkaku-tower button:enabled b')).toHaveText(['5', '6', '1', '2', '3', '4']);
+  await expect(page.locator('#tenkaku-climbed')).toHaveText('4 sur 20');
+  await expect(page.locator('#tenkaku-note')).toHaveText(/^Étage 6, marais, difficulté 18\.\sPremière\svictoire\s:\s\+84.*60\séclats\.$/);
+  await page.getByRole('button', { name: 'Étage 3, gagné' }).click();
+  await expect(page.locator('#tenkaku-note')).toContainText('Déjà gagné : +28');
+  await page.getByRole('button', { name: 'Étage 4, boss' }).click();
+  await expect(page.locator('#tenkaku-note')).toContainText('Boss : le Grand Veneur.');
+  await expect(page.locator('#tenkaku-note')).toContainText('1 âme scellée');
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    expect(await overflowOf(page, '#tenkaku-page'), `at ${phone.width}`).toBe(0);
+    await expect(page.locator('#tenkaku-open')).toBeInViewport({ ratio: 0.99 });
+    const sizes = await floors.evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect()).map(({ width, height }) => Math.min(width, height)));
+    expect(Math.min(...sizes), `at ${phone.width}`).toBeGreaterThanOrEqual(44);
+  }
+  await page.locator('#tenkaku-open').click();
+  await expect(code(page)).toHaveText('WMWM');
+  expect(asked).toEqual([expect.objectContaining({ floor: 4 })]);
+  await expect.poll(() => heard).toEqual([{ type: 'floor', floor: 4 }]);
+});
+
+test('only the host changes the floor of the room', async ({ page }) => {
+  const { say, heard } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  for (const id of ['#tenkaku-lower', '#tenkaku-upper']) await expect(page.locator(id)).toBeHidden();
+  const mine = { ...roomOf(2, 0), mates: [mateNamed(player.name, 1), mateNamed(NAMES[0]!, 2)] };
+  say({ type: 'room', room: { ...mine, floor: 4 } });
+  await page.getByRole('button', { name: 'Étage du dessus' }).click();
+  await expect.poll(() => heard).toEqual([{ type: 'floor', floor: 5 }]);
+  say({ type: 'room', room: { ...mine, floor: 5 } });
+  await expect(page.locator('#tenkaku-floor')).toHaveText('Étage 5, marais, difficulté 15');
+  await expect(page.locator('#tenkaku-upper')).toBeDisabled();
+  await page.getByRole('button', { name: 'Étage du dessous' }).click();
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'floor', floor: 4 });
+});
+
+test('the sanctuary of the map leads to the tower', async ({ page }) => {
+  await pretend(page, []);
+  await page.locator('#tenkaku-back').click();
+  await expect(page.locator('#map-tenkaku')).toHaveText('Tenkaku 4/20');
+  await page.evaluate(() => {
+    const { atlas, game } = window.ryujin!;
+    game.map.glideTo({ q: 0, r: 0 }, true);
+    atlas.choose({ q: 0, r: 0 });
+  });
+  await expect(page.locator('#sheet-title')).toHaveText('Ton sanctuaire');
+  await page.locator('#sheet-tenkaku').click();
+  await expect(page.locator('#tenkaku-tower')).toBeVisible();
 });
 
 test('a player has to take fewer dragons when a third one comes', async ({ page }) => {
@@ -115,13 +176,60 @@ test('the battle goes on behind the menu, and only its own dragons obey', async 
   await expect(page.locator('#details-name')).toHaveText(`Okibi de ${NAMES[0]}, niveau 60`);
   await expect(page.locator('#retreat')).toBeHidden();
   await page.locator('#speed').click();
-  await expect.poll(() => heard.at(-1)).toEqual({ type: 'pace', isFast: true });
-  await expect(page.locator('#toast')).toContainText('quand tout le monde la veut');
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'ask', kind: 'pace' });
   await expect(page.locator('#speed')).toHaveText('×1');
   await page.getByRole('button', { name: 'Pause' }).click();
   await page.getByRole('button', { name: 'Quitter le combat' }).click();
   await expect(page.locator('#map-top')).toBeVisible();
   expect(heard.at(-1)).toEqual({ type: 'leave' });
+});
+
+test('the next wave and the double speed wait for the answer of everyone', async ({ page }) => {
+  const { say, cut, heard } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  const lineup = { ranks: sameRank(['okibi'], 60), fusions: {}, souls: {} };
+  say({ type: 'room', room: { ...roomOf(2), isFighting: true } });
+  say({ type: 'battle', battle: { id: 'one', floor: 1, seed: 3, crew: enlist([lineup, lineup]), names: NAMES.slice(0, 2), seat: 1, orders: [], until: 10, speed: 1 } });
+  const box = page.locator('#wish');
+  await expect(box).toBeHidden();
+  say({ type: 'wish', kind: 'wave', seat: 0, yes: [0], left: 8000 });
+  await expect(page.locator('#wish-text')).toHaveText('Alexandre-Louis veut lancer la vague suivante.');
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    await expect(box).toBeInViewport({ ratio: 0.99 });
+    for (const name of ['Oui', 'Non']) {
+      const { width, height } = (await box.getByRole('button', { name }).boundingBox())!;
+      expect(Math.min(width, height), `${name} at ${phone.width}`).toBeGreaterThanOrEqual(44);
+    }
+    const covers = await page.evaluate(() => {
+      const [first, second] = ['wish', 'bottom'].map((id) => document.getElementById(id)!.getBoundingClientRect()) as [DOMRect, DOMRect];
+      return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
+    });
+    expect(covers, `at ${phone.width}`).toBe(false);
+  }
+  await box.getByRole('button', { name: 'Oui' }).click();
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'answer', kind: 'wave', isYes: true });
+  say({ type: 'wished', kind: 'wave', seat: 0, ending: 'granted' });
+  await expect(box).toBeHidden();
+
+  await page.locator('#speed').click();
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'ask', kind: 'pace' });
+  say({ type: 'wish', kind: 'pace', seat: 1, yes: [1], left: 8000 });
+  await expect(page.locator('#wish-text')).toHaveText('Tu veux passer en vitesse ×2. On attend Alexandre-Louis.');
+  await expect(box.getByRole('button')).toHaveCount(0);
+  say({ type: 'wished', kind: 'pace', seat: 0, ending: 'refused' });
+  await expect(page.locator('#toast')).toHaveText('Alexandre-Louis préfère attendre.');
+  say({ type: 'beat', orders: [], until: 12, speed: 2 });
+  await expect(page.locator('#speed')).toHaveText('×2');
+  await page.locator('#speed').click();
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'slow' });
+
+  say({ type: 'wish', kind: 'wave', seat: 0, yes: [0], left: 8000 });
+  await expect(box).toBeVisible();
+  await cut();
+  await expect(box).toBeHidden();
+  await expect(page.locator('#toast')).toHaveText(/Connexion perdue|Te revoilà/);
 });
 
 test('a shared victory shows the damage of each player and never sends the last lonely battle again', async ({ page }) => {
@@ -142,12 +250,18 @@ test('a shared victory shows the damage of each player and never sends the last 
   await expect(code(page)).toHaveText('WMWM');
   const lineup = { ranks: sameRank(['okibi', 'shizuku', 'hibana'], 60), fusions: {}, souls: {} };
   const crew = enlist([lineup, lineup]);
-  const level = floorLevel(1);
+  const level = floorLevel(1, 2);
   const { battle, recording } = recordPlan(level, 3, skilled(level, 3, createBattle(level, 3, crew.ranks).fighters), { powers: true, ...crew });
   expect(battle.status).toBe('won');
   say({ type: 'battle', battle: { id: 'two', floor: 1, seed: 3, crew, names: NAMES.slice(0, 2), seat: 1, orders: recording.map((order) => ({ ...order, seat: 0 })), until: battle.tick, speed: 1 } });
   await expect(page.locator('#result-title')).toHaveText('Victoire', { timeout: 40_000 });
-  await expect(page.locator('#gains')).toBeHidden();
+  await expect(page.locator('#gains-text')).toHaveText('Vérification de ta victoire…');
+  const outcome: FloorOutcome = { floor: 1, isFirst: true, experience: 39, shards: 60, quests: [{ id: 'tower-forest', progress: 1, goal: 1, shards: 0, souls: 1 }], player: { ...player, shards: 1300, sealed: 1 } };
+  say({ type: 'gains', battle: 'two', outcome });
+  await expect(page.locator('#gains-shards')).toHaveText('+60');
+  await expect(page.locator('#gains-challenge')).toHaveText('Première victoire à cet étage !');
+  await expect(page.locator('#gains-quests')).toContainText('Boss de l’étage 4 vaincu');
+  await expect(page.locator('#gains-open')).toBeVisible();
   await expect(page.locator('#mates-report li')).toHaveText(NAMES.slice(0, 2).map((name) => new RegExp(`${name}.*dégâts`)));
   expect(await battleOf(page)).toMatchObject({ status: 'won', fingerprint: battle.fingerprint });
   expect(sent).toEqual([]);
@@ -164,6 +278,35 @@ test('a shared victory shows the damage of each player and never sends the last 
 const drawSeldom = (wait: number): void => {
   window.requestAnimationFrame = (draw) => window.setTimeout(() => draw(performance.now()), wait);
 };
+
+test('a third player changes the difficulty of the same floor on every phone', async ({ page }) => {
+  const { say } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  const lineup = { ranks: sameRank(['okibi'], 60), fusions: {}, souls: {} };
+  const shown = () => page.evaluate(() => window.ryujin!.game.battle.level.waves.map(({ health }) => health));
+  for (const players of [2, 3]) {
+    say({ type: 'room', room: { ...roomOf(players), isFighting: true } });
+    say({ type: 'battle', battle: { id: `${players}`, floor: 17, seed: 3, crew: enlist(Array.from({ length: players }, () => lineup)), names: NAMES.slice(0, players), seat: 1, orders: [], until: 0, speed: 1 } });
+    await expect(page.locator('#mates li')).toHaveCount(players);
+    expect(await shown()).toEqual(floorLevel(17, players).waves.map(({ health }) => health));
+  }
+});
+
+test('a player who was cut at the end learns what the others won', async ({ page }) => {
+  const { say } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  const lineup = { ranks: sameRank(['okibi'], 60), fusions: {}, souls: {} };
+  say({ type: 'room', room: { ...roomOf(2), isFighting: true } });
+  say({ type: 'battle', battle: { id: 'gone', floor: 2, seed: 3, crew: enlist([lineup, lineup]), names: NAMES.slice(0, 2), seat: 1, orders: [], until: 10, speed: 1 } });
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'play');
+  say({ type: 'gains', battle: 'gone', outcome: { floor: 2, isFirst: true, experience: 48, shards: 60, quests: [], player: { ...player, shards: 1300 } } });
+  say({ type: 'room', room: { ...roomOf(2), floor: 3 } });
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'tenkaku');
+  await expect(page.locator('#toast')).toHaveText('Étage 2 gagné avec tes amis : +48 d’expérience et 60 éclats.');
+  await expect(page.locator('#tenkaku-floor')).toContainText('Étage 3');
+});
 
 async function invite(browser: Browser, baseURL: string, name: string): Promise<Page> {
   const context = await browser.newContext({ baseURL });
@@ -206,7 +349,9 @@ test('two phones see the same battle to the end, even after a cut and a closed g
     await phone.locator('#scene').click({ position: at });
   }
   for (const phone of [page, guest]) await expect.poll(async () => (await battleOf(phone)).dragons.toSorted()).toEqual(['okibi', 'okibi-1']);
-  for (const phone of [page, guest]) await phone.locator('#speed').click();
+  await page.locator('#speed').click();
+  await expect(page.locator('#wish-text')).toContainText(`On attend Ren ${run}`);
+  await guest.locator('#wish-yes').click();
   await expect(page.locator('#speed')).toHaveText('×2');
 
   await lines.at(-1)!.close({ code: 1011 });

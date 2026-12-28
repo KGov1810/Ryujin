@@ -10,19 +10,25 @@
 **Vérification :** `npm test`, `npm run e2e -- tenkaku`
 
 - [ ] Point de contrôle : un étage gagné à deux, avec un départ et un retour
-- [ ] Point de contrôle : combat d'essai à 20 dragons fluide sur l'iPhone et le Galaxy A54
+- [ ] Point de contrôle : combat à 20 dragons fluide sur l'iPhone et le Galaxy A54
 
 ## Livraison 2 : les 20 étages
 
-- [ ] Tâche 5 : 20 terrains, boss et difficulté
-- [ ] Tâche 6 : gains et avancement sur le serveur
-- [ ] Tâche 7 : Tenkaku sur la carte du monde et sa page
+- [x] Tâche 5 : 20 terrains, boss et difficulté
+- [x] Tâche 6 : gains et avancement sur le serveur
+- [x] Tâche 7 : Tenkaku sur la carte du monde et sa page
+- [x] Après l'essai à deux : vague suivante et ×2 acceptées par tous
+- [x] Tsunami de Sango dessiné là où sont les ennemis
+- [x] Bouton « Recommencer le niveau » dans la pause
+- [x] Après l'essai à deux : dragons allégés de loin, presque 3 fois moins de triangles à 20 dragons
+
+**Vérification :** `npm test`, `npm run e2e -- tenkaku`
 
 - [ ] Point de contrôle : le boss de l'étage 4 battu
 
 ## Livraison 3 : les finitions
 
-- [ ] Tâche 8 : quêtes, Guide et conseil
+- [ ] Tâche 8 : Guide et conseil (la quête des 5 boss est faite)
 - [ ] Tâche 9 : fluidité avec 20 dragons et coût réel
 
 - [ ] Point de contrôle : 4 téléphones finissent un étage, avec une déconnexion

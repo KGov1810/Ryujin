@@ -34,7 +34,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 - **Pas d’amélioration pendant le niveau :** la puissance se gagne en dehors, par les niveaux, les fusions et les âmes.
 - **Retrait :** retirer un dragon rend la moitié de son coût.
 - **Attaque de base :** tous les dragons attaquent, même ceux de soutien ou de blocage.
-- **Durée :** 3 à 5 minutes par niveau, avec une vitesse ×2 en solo.
+- **Durée :** 3 à 5 minutes par niveau, avec une vitesse ×2. À plusieurs, il faut que tout le monde l’accepte.
 
 | Ennemi | Particularité | Vie | Énergie donnée | Dégâts au sanctuaire |
 | --- | --- | --- | --- | --- |
@@ -255,12 +255,12 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 | --- | --- | --- |
 | Voyage | Gagner une carte de difficulté 5 à 60, gagner 10 à 200 cartes, battre le boss de chaque biome | 20 à 100 éclats |
 | Voyage | Atteindre le niveau 10, 20, 30… avec son personnage | 50 éclats et 1 âme scellée |
+| Voyage | Battre chaque boss de Tenkaku, la tour à plusieurs | 1 âme scellée par boss |
 | Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… Seules comptent les cartes à 2 niveaux du joueur ou plus dures | 20 éclats chacune, 20 de plus pour les 3 |
 | Succès | Réussir des défis, réunir les 20 dragons et les 15 âmes, fusionner 5 fois le même dragon | 30 à 200 éclats |
 | Succès | Fusionner 5, 10 puis 15 fois des dragons rares | 50, 100 puis 200 éclats |
 | Succès | Fusionner 1, 3 puis 6 fois des dragons épiques | 75, 150 puis 300 éclats |
 | Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |
-| Succès | Battre chaque boss de Tenkaku, la tour à plusieurs | 1 âme scellée par boss |
 
 ### Le tutoriel
 

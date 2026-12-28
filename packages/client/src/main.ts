@@ -14,7 +14,7 @@ import './ui/summon.css';
 import './ui/tenkaku.css';
 import './ui/visit.css';
 import './ui/wood.css';
-import type { LiveBattle, Player, Ticket } from '@ryujin/server/protocol';
+import type { FloorOutcome, LiveBattle, Player, RoomNews, Ticket } from '@ryujin/server/protocol';
 import { breedOf, describeCard, dragonOf, fightersOf, floorLevel, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, seatOf, starterRanks, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, DragonId, Fighter, Hex, Level, Ranks, Roster, SoulId } from '@ryujin/sim';
 import { Account, ServerError } from './account.ts';
@@ -50,11 +50,13 @@ import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
 import { Scenery } from './ui/summon-scenery.ts';
 import { Summon } from './ui/summon.ts';
+import { describeClimb } from './ui/tenkaku-texts.ts';
 import { Tenkaku } from './ui/tenkaku.ts';
 import { Tips } from './ui/tips.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 import { Visits } from './ui/visits.ts';
+import { endingText, WishBox } from './ui/wish.ts';
 
 declare global {
   interface Window {
@@ -110,12 +112,14 @@ async function boot(): Promise<void> {
       if (game.battle.status === 'running') setPaused(true);
     },
     speed: () => {
-      if (live) return askPace();
+      if (live && game.speed > 1) return tenkaku.party.send({ type: 'slow' });
+      if (live) return tenkaku.party.send({ type: 'ask', kind: 'pace' });
       game.speed = game.speed === 1 ? 2 : 1;
       hud.showSpeed(game.speed, false);
     },
     callWave: () => {
-      if (!game.paused) controls.hand.callWave();
+      if (live) tenkaku.party.send({ type: 'ask', kind: 'wave' });
+      else if (!game.paused) game.callWave();
     },
     unleash: (dragon) => controls.unleash(dragon),
     retreat: (dragon) => {
@@ -171,6 +175,7 @@ async function boot(): Promise<void> {
     train();
   });
   const report = new DrillReport();
+  const wishes = new WishBox((kind, isYes) => tenkaku.party.send({ type: 'answer', kind, isYes }));
   let ticket: Ticket | null = null;
   let before: Player | null = null;
   let card: Card | null = null;
@@ -178,6 +183,7 @@ async function boot(): Promise<void> {
   let seeded = 0;
   let isEager = false;
   let live: LiveBattle | null = null;
+  let climb: FloorOutcome | null = null;
   let extras: Extras | null = null;
   let usualSpeed = 1;
 
@@ -195,6 +201,7 @@ async function boot(): Promise<void> {
     collection.update();
     visits.update();
     if (isAt('home')) tips.show('home');
+    if (isAt('tenkaku')) tenkaku.update();
     if (!isAt('map')) return;
     const { player } = account;
     if (player) noticeMidnight(() => atlas.refresh(player));
@@ -251,18 +258,21 @@ async function boot(): Promise<void> {
 
   const isForeign = (dragon: Fighter): boolean => live !== null && seatOf(dragon) !== live.seat;
 
-  function askPace(): void {
-    const { room } = tenkaku.party;
-    if (!room) return;
-    const isFast = !room.mates[room.you]!.isFast;
-    tenkaku.party.send({ type: 'pace', isFast });
-    hud.say(isFast ? 'Vitesse ×2 demandée : elle démarre quand tout le monde la veut.' : 'Retour à la vitesse normale.', 3000);
+  function hearWish(news: Extract<RoomNews, { type: 'wish' | 'wished' }>): void {
+    if (!live) return;
+    if (news.type === 'wish') return wishes.show(news, live, tenkaku.party.room);
+    wishes.hide();
+    const ending = endingText(news, live);
+    if (ending) hud.say(ending, 2200);
   }
 
   function setLive(battle: LiveBattle | null): void {
     if (battle && !live) usualSpeed = game.speed;
     if (!battle && live) game.speed = usualSpeed;
     live = battle;
+    climb = null;
+    wishes.hide();
+    if (battle) before = account.player;
     setText(element('veil-title'), live ? 'Menu' : 'Pause');
     element('veil-text').hidden = !live;
     setText(element('quit'), live ? 'Quitter le combat' : 'Quitter le niveau');
@@ -368,6 +378,7 @@ async function boot(): Promise<void> {
     hud.hush();
     show('tenkaku');
     tenkaku.open();
+    void account.refresh();
   }
 
   function tryExtras(): void {
@@ -417,10 +428,34 @@ async function boot(): Promise<void> {
 
   function claimReward(won: boolean): void {
     profile.hideOutcome();
+    if (live) return won ? claimClimb() : undefined;
     before = account.player;
     if (!won || !ticket) return;
     profile.waitForOutcome();
     void account.finishBattle(ticket.id, game.recording);
+  }
+
+  function claimClimb(): void {
+    if (climb) profile.showClimb(before, climb);
+    else profile.waitForOutcome();
+  }
+
+  function hearGains(battle: string, outcome: FloorOutcome): void {
+    const isAwaited = battle === live?.id && (isAt('play') || isAt('result'));
+    if (!isAwaited) {
+      void account.refresh();
+      return hud.say(describeClimb(outcome), 8000);
+    }
+    climb = outcome;
+    account.hearGains(outcome.player);
+    if (game.battle.status === 'won') claimClimb();
+  }
+
+  function missEnd(): void {
+    if (!live || !isAt('play')) return;
+    const news = climb ? describeClimb(climb) : 'Le combat s’est terminé pendant ton absence.';
+    openTenkaku();
+    hud.say(news, 8000);
   }
 
   function hearVerdict(battle: string, verdict: Verdict): void {
@@ -440,6 +475,7 @@ async function boot(): Promise<void> {
   function finish(status: BattleStatus): void {
     const won = status === 'won';
     controls.cancel();
+    wishes.hide();
     claimReward(won);
     window.setTimeout(() => {
       if (document.body.dataset['screen'] !== 'play') return;
@@ -452,6 +488,7 @@ async function boot(): Promise<void> {
       element('leave').hidden = card !== null && won;
       element('result').classList.toggle('is-lost', !won);
       showShares(live, game.battle);
+      if (live) hud.hush();
       if (drill && !card) void report.show(game.battle, seeded, game.recording);
       show('result');
     }, 900);
@@ -498,7 +535,7 @@ async function boot(): Promise<void> {
     show('quests');
     quests.open();
   });
-  element('map-tenkaku').addEventListener('click', openTenkaku);
+  for (const id of ['map-tenkaku', 'sheet-tenkaku']) element(id).addEventListener('click', openTenkaku);
   element('open-collection').addEventListener('click', openCollection);
   element('open-squad').addEventListener('click', () => atlas.chosen && chooseTeam(atlas.chosen));
   element('squad-done').addEventListener('click', () => {
@@ -544,18 +581,20 @@ async function boot(): Promise<void> {
       ticket = null;
       drill = null;
       showMates(battle, tenkaku.party.room);
-      start(floorLevel(battle.floor), battle.crew.ranks, { seed: battle.seed, fusions: battle.crew.fusions, souls: battle.crew.souls, live: battle });
+      start(floorLevel(battle.floor, battle.names.length), battle.crew.ranks, { seed: battle.seed, fusions: battle.crew.fusions, souls: battle.crew.souls, live: battle });
     },
     follow: ({ orders, until, speed }) => {
       if (speed !== game.speed) hud.showSpeed(speed, false);
       game.follow(orders, until, speed);
-      const caller = orders.find(({ command, seat }) => command.type === 'call' && seat !== live?.seat);
-      if (caller) hud.say(`${live?.names[caller.seat]} lance la vague suivante.`, 1800);
     },
     changed: (room) => {
       if (live) showMates(live, room);
+      if (tenkaku.party.isCut) wishes.hide();
       if (isAt('play')) layout();
     },
+    wish: hearWish,
+    gains: hearGains,
+    missed: missEnd,
     show: openTenkaku,
     leave: () => openMap(),
     isFighting: () => live !== null && isAt('play'),

@@ -290,7 +290,7 @@ it('dates the moment of a summon so that both sides see the same one', async () 
 });
 
 describe('a live battle', () => {
-  const level = floorLevel(1);
+  const level = floorLevel(1, 2);
   const lineup = { ranks: sameRank(team, 5), fusions: {}, souls: {} };
   const crew = enlist([lineup, lineup]);
   const { battle: model, recording } = recordPlan(level, 9, skilled(level, 9, createBattle(level, 9, crew.ranks).fighters), { powers: true, ...crew });

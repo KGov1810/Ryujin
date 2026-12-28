@@ -2,11 +2,13 @@ import { DurableObject } from 'cloudflare:workers';
 import type { DragonId, Lineup } from '@ryujin/sim';
 import { Accounts } from './accounts.ts';
 import { Battles } from './battles.ts';
+import { Climbs } from './climbs.ts';
+import type { Climb } from './climbs.ts';
 import { readBody, refuse, Refusal, reply } from './http.ts';
 import { Lessons } from './lessons.ts';
 import type { Guest } from './lobby.ts';
 import { Players } from './players.ts';
-import type { RoomListing } from './protocol.ts';
+import type { FloorOutcome, RoomListing } from './protocol.ts';
 import { RoomBook } from './rooms.ts';
 import { prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
@@ -17,6 +19,7 @@ export class Realm extends DurableObject<Env> {
   private readonly souls = new SoulVault(this.ctx.storage, this.players);
   private readonly accounts = new Accounts(this.ctx.storage, this.players, this.env.INVITE_CODE ?? '');
   private readonly battles = new Battles(this.ctx.storage, this.players);
+  private readonly climbs = new Climbs(this.ctx.storage, this.players);
   private readonly summons = new Summons(this.ctx.storage, this.players);
   private readonly lessons = new Lessons(this.ctx.storage, this.players, this.summons);
   private readonly rooms = new RoomBook(this.ctx.storage.sql, this.players, this.env.ROOMS);
@@ -40,7 +43,7 @@ export class Realm extends DurableObject<Env> {
   async admit(token: string, code: string): Promise<Guest | null | undefined> {
     const player = await this.accounts.playerWith(token);
     if (!player) return null;
-    return this.rooms.knows(code) ? { id: player, ...this.players.nameplateOf(player) } : undefined;
+    return this.rooms.knows(code) ? this.players.nameplateOf(player) : undefined;
   }
 
   lineUp(player: string, team: DragonId[]): Lineup | null {
@@ -50,6 +53,10 @@ export class Realm extends DurableObject<Env> {
       if (error instanceof Refusal) return null;
       throw error;
     }
+  }
+
+  payClimb(climb: Climb): Record<string, FloorOutcome> {
+    return this.climbs.pay(climb);
   }
 
   announce(listing: RoomListing, host: string): void {

@@ -1,8 +1,10 @@
 import { dragonIds, sameRank } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ABSENCE, canStart, enter, forgetAbsent, leave, listingOf, nextAbsence, speedOf, stepOut } from '../src/lobby.ts';
+import { ABSENCE, canStart, enter, forgetAbsent, leave, listingOf, nextAbsence, seatsHere, stepOut } from '../src/lobby.ts';
 import type { Lobby } from '../src/lobby.ts';
+import { agree, isGranted } from '../src/wishes.ts';
+import type { Wish } from '../src/wishes.ts';
 
 let lobby: Lobby;
 
@@ -14,8 +16,8 @@ function prepare(id: string, size = 3): void {
 }
 
 beforeEach(() => {
-  lobby = { code: 'ABCD', floor: 1, mates: [], crew: null };
-  for (const name of ['Aki', 'Ren', 'Yuna']) enter(lobby, { id: name.toLowerCase(), name, rank: 60 });
+  lobby = { code: 'ABCD', floor: 1, mates: [], crew: null, isFast: false };
+  for (const name of ['Aki', 'Ren', 'Yuna']) enter(lobby, { id: name.toLowerCase(), name, rank: 60, best: 0 });
 });
 
 describe('who can start', () => {
@@ -50,7 +52,7 @@ describe('the absent', () => {
     expect(nextAbsence(lobby)).toBe(1000 + ABSENCE);
     forgetAbsent(lobby, 1000 + ABSENCE - 1);
     expect(lobby.mates).toHaveLength(3);
-    enter(lobby, { id: 'ren', name: 'Ren', rank: 60 });
+    enter(lobby, { id: 'ren', name: 'Ren', rank: 60, best: 0 });
     forgetAbsent(lobby, 9000 + ABSENCE);
     expect(listingOf(lobby).mates).toEqual([{ name: 'Ren', isHere: true }, { name: 'Yuna', isHere: true }]);
     expect(nextAbsence(lobby)).toBeNull();
@@ -72,15 +74,21 @@ describe('the absent', () => {
   it('can come back to their battle even after leaving, but nobody else can', () => {
     lobby.crew = ['aki', 'ren', 'yuna'];
     leave(lobby, 'ren');
-    enter(lobby, { id: 'ren', name: 'Ren', rank: 60 });
+    enter(lobby, { id: 'ren', name: 'Ren', rank: 60, best: 0 });
     expect(get('ren').awaySince).toBeNull();
-    expect(() => enter(lobby, { id: 'kai', name: 'Kai', rank: 60 })).toThrow('busy');
+    expect(() => enter(lobby, { id: 'kai', name: 'Kai', rank: 60, best: 0 })).toThrow('busy');
   });
 
-  it('do not hold back the speed of the others', () => {
-    get('aki').isFast = get('ren').isFast = true;
-    expect(speedOf(lobby)).toBe(1);
+  it('are not asked when the others agree on something', () => {
+    lobby.crew = ['aki', 'ren', 'yuna'];
+    const wish: Wish = { kind: 'pace', seat: 0, wave: 1, yes: [], until: 0 };
+    for (const seat of [0, 1, 1] as const) agree(wish, seat);
+    expect(wish.yes).toEqual([0, 1]);
+    expect(isGranted(wish, seatsHere(lobby))).toBe(false);
     stepOut(lobby, 'yuna', 1000);
-    expect(speedOf(lobby)).toBe(2);
+    expect(seatsHere(lobby)).toEqual([0, 1]);
+    expect(isGranted(wish, seatsHere(lobby))).toBe(true);
+    for (const id of ['aki', 'ren']) stepOut(lobby, id, 1000);
+    expect(isGranted(wish, seatsHere(lobby))).toBe(false);
   });
 });

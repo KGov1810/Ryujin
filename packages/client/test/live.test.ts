@@ -1,6 +1,6 @@
 import { buildableCells, createBattle, enlist, fighterOf, floorLevel, sameRank, step } from '@ryujin/sim';
 import type { Battle, Command, DragonId } from '@ryujin/sim';
-import type { RoomNews, RoomState } from '@ryujin/server/protocol';
+import type { Player, RoomNews, RoomState } from '@ryujin/server/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveHand } from '../src/live/hand.ts';
 import { Party } from '../src/live/party.ts';
@@ -8,10 +8,13 @@ import type { PartyListener } from '../src/live/party.ts';
 import { Score } from '../src/live/score.ts';
 import type { Play } from '../src/theatre/play.ts';
 import { sharesOf } from '../src/ui/mates.ts';
-import { guestNote, hostNote, limitOf, mateText, teamNote } from '../src/ui/tenkaku-texts.ts';
+import { describeClimb, floorLabel, floorText, guestNote, hostNote, limitOf, mateText, prizeText, teamNote } from '../src/ui/tenkaku-texts.ts';
+import { endingText, wishText } from '../src/ui/wish.ts';
+import { noQuests } from './players.ts';
 
 const team: DragonId[] = ['okibi', 'shizuku', 'hibana'];
-const level = floorLevel(1);
+const player: Player = { name: 'Ren', rank: 12, experience: 0, shards: 0, dragons: [], team, sealed: 0, events: [], quests: noQuests, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const level = floorLevel(1, 2);
 const cells = buildableCells(level);
 
 describe('the pace of a phone', () => {
@@ -125,7 +128,7 @@ class FakeLine extends EventTarget {
   }
 }
 
-const mate = { name: 'Aki', rank: 12, team, isReady: false, isHere: true, isFast: false };
+const mate = { name: 'Aki', rank: 12, best: 3, team, isReady: false, isHere: true };
 const room: RoomState = { code: 'ABCD', floor: 1, mates: [mate, { ...mate, name: 'Ren' }], you: 1, isFighting: false };
 
 describe('the link with the room', () => {
@@ -143,7 +146,7 @@ describe('the link with the room', () => {
     FakeLine.lines = [];
     calls = [];
     const note = (name: string) => (value?: unknown) => void calls.push(`${name} ${JSON.stringify(value ?? null)}`);
-    const listener: PartyListener = { changed: () => undefined, begin: note('begin'), follow: note('follow'), refused: note('refused'), over: note('over') };
+    const listener: PartyListener = { changed: () => undefined, begin: note('begin'), follow: note('follow'), wish: note('wish'), gains: note('gains'), missed: note('missed'), refused: note('refused'), over: note('over') };
     party = new Party(listener, () => new FakeLine() as unknown as WebSocket);
     party.join('ABCD');
     last().say({ type: 'room', room });
@@ -210,6 +213,58 @@ describe('the link with the room', () => {
     last().say({ type: 'battle', battle: { id: 'one', floor: 1, seed: 1, crew: { ranks: {}, fusions: {}, souls: {} }, names: ['Aki', 'Ren'], seat: 1, orders: [], until: 0, speed: 1 } });
     last().say({ type: 'beat', orders: [], until: 2, speed: 1 });
     expect(calls.map((call) => call.split(' ')[0])).toEqual(['begin', 'follow']);
+  });
+
+  it('tells a battle that ended during a cut, but not one whose end was heard', () => {
+    const battle = { id: 'one', floor: 1, seed: 1, crew: { ranks: {}, fusions: {}, souls: {} }, names: ['Aki', 'Ren'], seat: 1 as const, orders: [], until: 0, speed: 1 };
+    const names = (): (string | undefined)[] => calls.map((call) => call.split(' ')[0]);
+    last().say({ type: 'battle', battle });
+    last().say({ type: 'room', room: { ...room, isFighting: true } });
+    last().say({ type: 'end', battle: 'one', status: 'won' });
+    last().say({ type: 'room', room });
+    expect(names()).toEqual(['begin']);
+    last().say({ type: 'battle', battle });
+    last().say({ type: 'room', room: { ...room, isFighting: true } });
+    last().drop();
+    vi.advanceTimersByTime(400);
+    last().say({ type: 'gains', battle: 'one', outcome: { floor: 1, isFirst: true, experience: 39, shards: 60, quests: [], player } });
+    last().say({ type: 'room', room });
+    expect(names()).toEqual(['begin', 'begin', 'gains', 'missed']);
+    expect(party.live).toBeNull();
+  });
+});
+
+describe('the words of a wish', () => {
+  const live = { names: ['Aki', 'Ren', 'Yuna'], seat: 1 as const };
+  const mates = ['Aki', 'Ren', 'Yuna'].map((name) => ({ ...mate, name }));
+
+  it('ask the others, and tell who is awaited', () => {
+    const wish = { type: 'wish', kind: 'wave', seat: 0, yes: [0], left: 8000 } as const;
+    expect(wishText({ ...wish, yes: [0] }, live, { ...room, mates })).toBe('Aki veut lancer la vague suivante.');
+    expect(wishText({ ...wish, kind: 'pace', yes: [0, 1] }, live, { ...room, mates })).toBe('Tu veux passer en vitesse ×2. On attend Yuna.');
+    expect(wishText({ ...wish, seat: 1, yes: [1] }, live, { ...room, mates: mates.map((other) => ({ ...other, isHere: other.name !== 'Yuna' })) })).toBe('Tu veux lancer la vague suivante. On attend Aki.');
+  });
+
+  it('say why nothing changed', () => {
+    const ended = { type: 'wished', kind: 'pace', seat: 2, ending: 'refused' } as const;
+    expect(endingText(ended, live)).toBe('Yuna préfère attendre.');
+    expect(endingText({ ...ended, seat: 1 }, live)).toBe('');
+    expect(endingText({ ...ended, ending: 'late' }, live)).toContain('rien ne change');
+    expect(endingText({ ...ended, ending: 'granted' }, live)).toBe('Vitesse ×2 !');
+    expect(endingText({ ...ended, kind: 'wave', ending: 'granted' }, live)).toBe('');
+  });
+});
+
+describe('the words of the tower', () => {
+  it('say what a floor gives, and that a floor already won gives less', () => {
+    const climber = { ...player, quests: { ...noQuests, feats: { ...noQuests.feats, climbed: [1, 2, 3] } } };
+    expect(floorText(4)).toBe('Étage 4, forêt, difficulté 12');
+    expect(prizeText(4, climber)).toBe('Boss : le Grand Veneur. Première victoire : +66\u00a0d’expérience, 60 éclats et 1 âme scellée.');
+    expect(prizeText(3, climber)).toBe('Déjà gagné : +28\u00a0d’expérience.');
+    expect(prizeText(20, climber)).toContain('+66\u00a0d’expérience');
+    expect([1, 4, 5].map((floor) => floorLabel(floor, [1, 2, 3], floor <= 4))).toEqual(['Étage 1, gagné', 'Étage 4, boss', 'Étage 5, fermé']);
+    expect(describeClimb({ floor: 4, isFirst: true, experience: 66, shards: 60, quests: [], player })).toBe('Étage 4 gagné avec tes amis : +66 d’expérience et 60 éclats.');
+    expect(describeClimb({ floor: 4, isFirst: false, experience: 33, shards: 0, quests: [], player })).toBe('Étage 4 gagné avec tes amis : +33 d’expérience.');
   });
 });
 

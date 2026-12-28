@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { advances, dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
 import { noQuests } from './players.ts';
 
-const feats: Feats = { ...noQuests.feats, reach: 13, rank: 17, rare: 6, souls: 14, bosses: ['forest', 'marsh'], lands: { forest: 9, marsh: 4 } };
+const feats: Feats = { ...noQuests.feats, reach: 13, rank: 17, rare: 6, souls: 14, bosses: ['forest', 'marsh'], climbed: [], lands: { forest: 9, marsh: 4 } };
 const done = ['reach-5', 'reach-10', 'boss-forest', 'boss-marsh', 'rank-10', 'rare-5', 'souls-10'];
 const step = (id: string, progress: number, goal: number) => ({ id, progress, goal, shards: 0, souls: 0 });
 
@@ -55,6 +55,7 @@ describe('the quests done once', () => {
   it('name the bosses still to beat', () => {
     expect(describeLadder('boss', done, feats)).toEqual({ title: 'Battre le boss de chaque biome', detail: 'Il reste : le Harponneur, le Forgeron et Raiko.', progress: 2, goal: 5, gain: '+50 éclats chacun' });
     expect(describeLadder('boss', questIds, feats)).toMatchObject({ detail: '', progress: 5, goal: 5 });
+    expect(describeLadder('tower', ['tower-forest'], feats)).toEqual({ title: 'Battre les boss de Tenkaku', detail: 'Il reste : l’étage 8, l’étage 12, l’étage 16 et l’étage 20.', progress: 1, goal: 5, gain: '+1 âme chacun' });
   });
 
   it('count the cards left in each biome', () => {
@@ -84,7 +85,7 @@ describe('a victory', () => {
   it('names every quest it can finish', () => {
     const names = [...dailyIds, ...questIds, 'full-day'].map(nameStep);
     expect(new Set(names).size).toBe(names.length);
-    expect(['explorer', 'reach-10', 'rank-20', 'boss-reef', 'land-reef', 'hunts-15', 'stars-3', 'rare-20', 'epic-1', 'souls-25', 'full-day'].map(nameStep)).toEqual(['Explorateur', 'Difficulté 10 gagnée', 'Niveau 20 atteint', 'Boss vaincu : le Harponneur', '5 cartes gagnées sur le récif', '15 boss battus', 'Un dragon fusionné 3 fois', '15 fusions de dragons rares', 'Un dragon épique fusionné', '25 âmes ouvertes', 'Les 3 quêtes du jour']);
+    expect(['explorer', 'reach-10', 'rank-20', 'boss-reef', 'tower-reef', 'land-reef', 'hunts-15', 'stars-3', 'rare-20', 'epic-1', 'souls-25', 'full-day'].map(nameStep)).toEqual(['Explorateur', 'Difficulté 10 gagnée', 'Niveau 20 atteint', 'Boss vaincu : le Harponneur', 'Boss de l’étage 12 vaincu', '5 cartes gagnées sur le récif', '15 boss battus', 'Un dragon fusionné 3 fois', '15 fusions de dragons rares', 'Un dragon épique fusionné', '25 âmes ouvertes', 'Les 3 quêtes du jour']);
   });
 
   it('counts the other ones on one line', () => {
@@ -95,4 +96,5 @@ describe('a victory', () => {
 it('gives the gains with their souls, and the news since the last visit', () => {
   expect([describeGain({ shards: 20, souls: 0 }), describeGain({ shards: 50, souls: 1 })]).toEqual(['+20 éclats', '+50 éclats, 1 âme']);
   expect([describeNews({ count: 1, shards: 20 }), describeNews({ count: 8, shards: 335 })]).toEqual(['Une quête finie : +20 éclats !', '8 quêtes finies : +335 éclats !']);
+  expect(describeNews({ count: 1, shards: 0 })).toBe('Une quête finie !');
 });

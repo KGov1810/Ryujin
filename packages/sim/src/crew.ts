@@ -1,8 +1,8 @@
 import type { Battle, Ranks } from './battle.ts';
-import { recordPlan, scattered } from './bots.ts';
+import { recordPlan, scattered, usualCompany } from './bots.ts';
 import { dragonIds } from './dragons.ts';
 import type { DragonId } from './dragons.ts';
-import { fighterOf, fightersOf, seats } from './fighters.ts';
+import { breedOf, fighterOf, fightersOf, LEAST_PLAYERS, MOST_PLAYERS, seatOf } from './fighters.ts';
 import type { Roster, Seat } from './fighters.ts';
 import { EMPTY_FINGERPRINT, mix } from './fingerprint.ts';
 import { MAX_FUSIONS } from './gacha.ts';
@@ -12,9 +12,6 @@ import type { Recording } from './replay.ts';
 import { soulIds } from './souls.ts';
 import type { SoulId, Souls } from './souls.ts';
 import { FLOORS, floorLevel } from './tower.ts';
-
-export const LEAST_PLAYERS = 2;
-export const MOST_PLAYERS = seats.length;
 
 const SHARES = [9, 9, 6, 5] as const;
 const STRIDE = 7;
@@ -49,6 +46,20 @@ export function enlist(lineups: readonly Lineup[]): Crew {
   return { ranks: gather(({ ranks }) => ranks), fusions: gather(({ fusions }) => fusions), souls: gather(({ souls }) => souls) };
 }
 
+export function lineupOf(crew: Crew, seat: Seat): Lineup {
+  const own = <T>(roster: Roster<T>): Partial<Record<DragonId, T>> => Object.fromEntries(fightersOf(roster).filter((id) => seatOf(id) === seat).map((id) => [breedOf(id), roster[id]!]));
+  return { ranks: own(crew.ranks), fusions: own(crew.fusions), souls: own(crew.souls) };
+}
+
+export function usualCrew(rank: number, players: number): Lineup[] {
+  const { team, ranks, fusions } = usualCompany(rank);
+  const size = crewTeamSize(rank, players);
+  return Array.from({ length: players }, (_, seat) => {
+    const mine = Array.from({ length: size }, (_dragon, i) => team[(seat * size + i) % team.length]!);
+    return { ranks: Object.fromEntries(mine.map((id) => [id, ranks[id]!])), fusions: Object.fromEntries(mine.map((id) => [id, fusions[id]!])), souls: {} };
+  });
+}
+
 function referenceLineup(game: number, seat: number, players: number): Lineup {
   const rank = 1 + ((game * 11 + seat * 17) % MAX_RANK);
   const team = Array.from({ length: crewTeamSize(rank, players) }, (_, i) => dragonIds[(game + seat * 2 + i * STRIDE) % dragonIds.length]!);
@@ -62,7 +73,7 @@ function referenceLineup(game: number, seat: number, players: number): Lineup {
 export function playCrewReference(game: number): { battle: Battle; recording: Recording; crew: Crew; seed: number } {
   const players = LEAST_PLAYERS + (game % (MOST_PLAYERS - LEAST_PLAYERS + 1));
   const crew = enlist(Array.from({ length: players }, (_, seat) => referenceLineup(game, seat, players)));
-  const level = floorLevel(1 + (game % FLOORS));
+  const level = floorLevel(1 + (game % FLOORS), players);
   const plan = scattered(level, game, fightersOf(crew.ranks)).filter(({ hex }) => hex);
   return { ...recordPlan(level, game, plan, { powers: true, calls: game % 4 < 2, ...crew }), crew, seed: game };
 }

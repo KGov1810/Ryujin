@@ -29,7 +29,7 @@ startServer();
 describe('the quests of the day', () => {
   it('wait for a new player, three and all different', async () => {
     const { quests: log } = (await joinFresh('Hana')).body;
-    expect(log).toEqual({ daily: expect.any(Array), feats: { lesson: 1, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], lands: {} }, done: ['lesson-1'], news: { count: 0, shards: 0 } });
+    expect(log).toEqual({ daily: expect.any(Array), feats: { lesson: 1, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], climbed: [], lands: {} }, done: ['lesson-1'], news: { count: 0, shards: 0 } });
     expect(new Set(log.daily.map(({ id }) => id)).size).toBe(3);
     for (const { id, progress, dragon } of log.daily) {
       expect(dailyIds).toContain(id);
@@ -278,6 +278,7 @@ describe('the quests done once', () => {
     await query('DELETE FROM victories; DELETE FROM done_quests');
     await discover([...places, spiral(3 * 60 * 61 - 1)]);
     await query("UPDATE victories SET won_event = 'rain', won_challenge = 1");
+    await query('INSERT INTO climbs (player, floor, won_at) SELECT players.id, value, 1 FROM players, json_each(?)', JSON.stringify([4, 8, 12, 16, 20]));
     const { body } = await me(cookie);
     expect([...body.quests.done].sort()).toEqual([...questIds].sort());
     expect(body.shards).toBe(quests.reduce((sum, { shards }) => sum + shards, 0));
