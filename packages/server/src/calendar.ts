@@ -6,6 +6,8 @@ function offsetAt(now: number): number {
   return ((Number(clock.format(now)) - new Date(now).getUTCHours() + 24) % 24) * HOUR;
 }
 
+export const hourOfParis = (shown: number): number => shown - offsetAt(shown - offsetAt(shown));
+
 export function dayOf(now: number): number {
   return Math.floor((now + offsetAt(now)) / DAY);
 }

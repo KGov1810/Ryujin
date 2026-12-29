@@ -144,7 +144,8 @@ export function prepareSchema(sql: SqlStorage): void {
   sql.exec(RECALL_VICTORIES);
 }
 
+export const claimChore = (sql: SqlStorage, name: string): boolean => sql.exec('INSERT OR IGNORE INTO chores (name) VALUES (?) RETURNING name', name).toArray().length > 0;
+
 export function eraseTrialAccounts(sql: SqlStorage): void {
-  const isDue = sql.exec("INSERT OR IGNORE INTO chores (name) VALUES ('trial-accounts') RETURNING name").toArray().length > 0;
-  if (isDue) sql.exec('DELETE FROM players WHERE name_key IN (?, ?, ?)', ...TRIAL_ACCOUNTS);
+  if (claimChore(sql, 'trial-accounts')) sql.exec('DELETE FROM players WHERE name_key IN (?, ?, ?)', ...TRIAL_ACCOUNTS);
 }

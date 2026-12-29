@@ -9,8 +9,9 @@ import { Lessons } from './lessons.ts';
 import type { Guest } from './lobby.ts';
 import { Players } from './players.ts';
 import type { FloorOutcome, RoomListing } from './protocol.ts';
+import { rescue } from './rescue.ts';
 import { RoomBook } from './rooms.ts';
-import { eraseTrialAccounts, prepareSchema } from './schema.ts';
+import { claimChore, eraseTrialAccounts, prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
 
@@ -29,6 +30,8 @@ export class Realm extends DurableObject<Env> {
     prepareSchema(ctx.storage.sql);
     eraseTrialAccounts(ctx.storage.sql);
     offerFirstSouls(ctx.storage.sql);
+    const { RESCUE } = env as { RESCUE?: string };
+    if (RESCUE && env.REALM.idFromName('ryujin').equals(ctx.id)) void ctx.blockConcurrencyWhile(() => rescue(ctx, RESCUE, async (to) => env.REALM.getByName('ledger').claim(`rescue ${to}`)));
   }
 
   override async fetch(request: Request): Promise<Response> {
@@ -54,6 +57,10 @@ export class Realm extends DurableObject<Env> {
       if (error instanceof Refusal) return null;
       throw error;
     }
+  }
+
+  claim(chore: string): boolean {
+    return claimChore(this.ctx.storage.sql, chore);
   }
 
   payClimb(climb: Climb): Record<string, FloorOutcome> {

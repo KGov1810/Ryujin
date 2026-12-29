@@ -26,6 +26,7 @@
     "spells": "node scripts/spells.ts",
     "fingerprint": "node scripts/fingerprint.ts",
     "deploy": "node scripts/deploy.ts",
+    "drill": "node scripts/drill.ts",
     "e2e": "playwright test"
   },
   "devDependencies": {

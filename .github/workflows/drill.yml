@@ -1,0 +1,37 @@
+name: Rehearse a rescue
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - packages/server/src/calendar.ts
+      - packages/server/src/realm.ts
+      - packages/server/src/rescue.ts
+      - packages/server/src/schema.ts
+      - packages/server/wrangler.jsonc
+      - scripts/cloud.ts
+      - scripts/drill.ts
+      - scripts/rehearsal.ts
+      - .github/workflows/drill.yml
+
+permissions:
+  contents: read
+
+concurrency: drill
+
+jobs:
+  drill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run drill
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

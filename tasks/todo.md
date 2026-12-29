@@ -43,11 +43,11 @@ Référence : [plan de l'étape 8](../docs/step-8.md)
 
 - [x] Tâche 1 : changement de pseudo et suppression des comptes de test
 - [x] Tâche 2 : chargement en 4G mesuré, 2,6 secondes sur un réseau moyen
-- [ ] Tâche 3 : parcours d'un nouveau joueur
-- [ ] Tâche 4 : restauration des parties essayée sur une copie
-- [ ] Tâche 5 : erreurs du serveur visibles dans les journaux
+- [x] Tâche 3 : parcours d'un nouveau joueur
+- [ ] Tâche 4 : restauration des parties, à essayer sur une copie avec `npm run drill`
+- [ ] Tâche 5 : erreurs du serveur visibles dans les journaux, à confirmer par `npm run drill`
 
-**Vérification :** `npm test`, `npm run e2e -- account`
+**Vérification :** `npm test`, `npm run e2e -- account tenkaku buttons`, `npm run drill`
 
 - [ ] Retirer `eraseTrialAccounts` de `schema.ts` une fois les 3 comptes supprimés en ligne
 - [ ] Point de contrôle : 10 joueurs jouent une semaine sans dépasser l'offre gratuite

@@ -2,7 +2,7 @@
 
 Tower defense 3D pour mobile : des chasseurs attaquent le sanctuaire, tes dragons le défendent.
 
-Étape actuelle : la tour à plusieurs, de 2 à 4 joueurs en direct. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-7.md](docs/step-7.md) et le suivi dans `tasks/`.
+Étape actuelle : ouvrir le jeu aux proches. Les règles du jeu sont dans [docs/design.md](docs/design.md), le plan en cours dans [docs/step-8.md](docs/step-8.md) et le suivi dans `tasks/`.
 
 ## Lancer le jeu
 
@@ -37,6 +37,7 @@ Pour essayer les comptes sur ton ordinateur, crée le fichier `packages/server/.
 | `npm run spells` | Planches des pouvoirs, pour les relire dans `docs/superpowers/captures/spells` |
 | `npm run fingerprint` | Nouvelle référence, à lancer après chaque changement des règles |
 | `npm run deploy` | Mise en ligne sur Cloudflare, lancée par GitHub |
+| `npm run drill` | Essai de restauration sur une copie du serveur, lancé par GitHub |
 
 Ajoute `?debug` à l'adresse du jeu pour afficher les images par seconde.
 
