@@ -1,6 +1,6 @@
 # Tenkaku : la page, la question Oui/Non et la tour sur la carte
 
-**État : validée le 29 décembre 2026, à construire.** Image de référence : `docs/art/tenkaku.webp` (la page, la carte avec deux puis cinq boss battus, la question Oui/Non). C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
+**État : construite le 29 décembre 2026, pas encore en ligne.** Image de référence : `docs/art/tenkaku.webp` (la page, la carte avec deux puis cinq boss battus, la question Oui/Non). C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
 
 ## Pourquoi
 
@@ -83,7 +83,7 @@ Une pagode à cinq toits derrière le sanctuaire, sur un haut socle de pierre av
 | `client/src/scene/stands.ts` | Design | `sanctuaryAt` reconnaît aussi la pagode |
 | `client/src/scene/worldmap.ts` | Commun | Pose la pagode, reçoit les étages gagnés |
 | `client/src/ui/tenkaku.css` | Code | Styles de la tour et de la plaquette |
-| `client/src/ui/tenkaku.ts` | Code | Une ligne : défiler jusqu'à l'étage choisi |
+| `client/src/ui/tenkaku.ts` | Code | Quelques lignes : défiler jusqu'à l'étage choisi, à l'ouverture et au retour d'un salon |
 | `client/src/ui/wish.ts` | Code | Une ligne : le bâton glisse au lieu d'être écrasé, sinon la braise se déforme |
 | `client/src/scene/map-sight.ts`, `client/src/theatre/remote.ts`, `client/src/ui/atlas.ts` | Code | `explore` transmet `feats.climbed` jusqu'à la carte |
 
@@ -122,3 +122,26 @@ Branche `feat/tenkaku-look`, partie de `main` (`4ca61c7`), donc avec les changem
 ## Laissé au constructeur
 
 Le dessin du toit et le détail des fenêtres sur la page.
+
+## Résultat
+
+Mesuré le 29 décembre 2026, sur le dernier `main` (`4ca61c7`).
+
+- Types corrects. 31 tests de navigateur réussis au format Android : `tenkaku` et `tower-map` en entier. 241 tests unitaires réussis sur les fichiers touchés.
+- Le modèle de la pagode et ses deux images pèsent 165 Ko, pour une limite de 180.
+- Captures regardées en 320 × 568, 393 × 852 et 852 × 393, dont une fenêtre à la fois gagnée et choisie : le cadre doré se voit.
+
+Corrigé après la relecture de la branche :
+
+- au retour d'un salon, l'étage choisi sortait de l'écran sur un petit téléphone ;
+- le contour du clavier était en partie caché par la fenêtre voisine (correction pas encore regardée dans un navigateur) ;
+- le contraste de la plaquette et du mot « Boss » est maintenant testé sur les vraies couleurs du style.
+
+Limites connues :
+
+- au zoom le plus proche, la pancarte de la carte juste derrière couvre le dernier toit tant que cette carte n'est pas gagnée ;
+- téléphone couché, la pagode est petite et la pancarte touche le dernier toit.
+
+Pas lancé : la suite complète, les autres tests de navigateur et le format iPhone.
+
+Pas encore vérifié : un vrai iPhone, pour la fluidité de la carte (`map.html?won=60&zoom=24`) et de la question Oui/Non.
