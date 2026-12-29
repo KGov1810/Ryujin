@@ -77,13 +77,14 @@ body:has(#tenkaku:not([hidden])) { background: #9c7248; }
 #mates li { padding: 2px 11px 4px; border-radius: 9px; background: rgb(30 34 51 / 0.88); color: #ffffff; font-size: 16px; line-height: 1.2; }
 #mates .is-away { opacity: 0.55; text-decoration: line-through; }
 
-#wish { position: absolute; z-index: 2; inset: var(--under-header, calc(var(--safe-top) + 100px)) 12px auto; width: fit-content; min-width: min(300px, 100% - 24px); max-width: 420px; margin: 0 auto; padding: 10px 14px 12px; border: 2px solid var(--seat); border-radius: 14px; background: rgb(30 34 51 / 0.96); color: #ffffff; text-align: center; }
-#wish-text { font-size: 19px; line-height: 1.2; text-wrap: balance; }
+#wish { position: absolute; z-index: 2; inset: var(--under-header, calc(var(--safe-top) + 100px)) 12px auto; width: fit-content; min-width: min(300px, 100% - 24px); max-width: 420px; margin: 0 auto; padding: 34px 16px 13px; border: 0; border-radius: 0; background: url('../icons/eaves-bright.svg') top / 100% 34px no-repeat, url('../icons/plank-fresh-2.svg') bottom / calc(100% - 10px) calc(100% - 17px) no-repeat; color: #1e1005; text-align: center; text-shadow: 0 0 2px #ffe9bd, 0 0 3px #ffe9bd, 0 1px 0 #ffe9bd; filter: drop-shadow(0 5px 8px rgb(10 5 0 / 0.5)); }
+#wish-text { font-size: 19px; font-weight: 600; line-height: 1.2; text-wrap: balance; }
 #wish .actions { gap: 10px; margin: 10px 0 0; }
 #wish .actions[hidden] { display: none; }
 #wish .button { flex: 1; width: auto; min-width: 0; min-height: 50px; margin: 0; }
-#wish .bar { height: 6px; margin-top: 10px; border-radius: 3px; background: rgb(255 255 255 / 0.2); overflow: hidden; }
-#wish-left { display: block; height: 100%; background: var(--seat); transform-origin: 0 50%; }
+#wish .bar { height: 9px; margin: 11px 4px 0; border-radius: 5px; background: #2a1208; overflow: hidden; box-shadow: inset 0 1px 3px #000000, 0 1px 0 rgb(255 240 201 / 0.6); }
+#wish-left { position: relative; display: block; height: 100%; border-radius: 5px; background: linear-gradient(rgb(255 255 255 / 0.3), transparent 50%), var(--seat); }
+#wish-left::after { content: ''; position: absolute; top: 0; right: 0; width: 10px; height: 100%; border-radius: 5px; background: #ff5a1f; box-shadow: 0 0 6px 3px #ff9a2e; }
 body:has(#wish:not([hidden])) #toast { visibility: hidden; }
 
 #mates-report { display: grid; gap: 8px; width: min(100%, 360px); margin: 0; padding: 0; list-style: none; text-align: left; }

@@ -238,6 +238,15 @@ test('the next wave and the double speed wait for the answer of everyone', async
   await expect(box).toBeHidden();
   say({ type: 'wish', kind: 'wave', seat: 0, yes: [0], left: 8000 });
   await expect(page.locator('#wish-text')).toHaveText('Alexandre-Louis veut lancer la vague suivante.');
+  const stick = await page.locator('#wish-left').evaluate((left) => {
+    const [burning] = left.getAnimations();
+    burning!.pause();
+    burning!.currentTime = 4000;
+    const [own, whole] = [left, left.parentElement!].map((node) => node.getBoundingClientRect());
+    return { width: own!.width / whole!.width, end: (own!.right - whole!.left) / whole!.width };
+  });
+  expect(stick.width).toBeCloseTo(1, 1);
+  expect(stick.end).toBeCloseTo(0.5, 1);
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
     await expect(box).toBeInViewport({ ratio: 0.99 });
