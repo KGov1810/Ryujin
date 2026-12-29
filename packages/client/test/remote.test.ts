@@ -196,7 +196,7 @@ it('keeps the map of the page and the drawn map together', async () => {
   const { game, play } = await openBoth();
   game.resize(393, 852, INSETS);
   game.showMap(true);
-  game.map.explore([[1, 0], [2, -1]], 4, 3, [{ hex: { q: 3, r: -1 }, event: 'rain' }]);
+  game.map.explore([[1, 0], [2, -1]], 4, 3, [{ hex: { q: 3, r: -1 }, event: 'rain' }], [4, 8]);
   game.map.glideTo({ q: 2, r: -1 });
   play(5);
   const { map } = drawn.mock.contexts[0] as InstanceType<typeof Game>;
@@ -206,6 +206,7 @@ it('keeps the map of the page and the drawn map together', async () => {
     expect(game.map.openPlaces()).toEqual(map.openPlaces());
     expect(map.openPlaces().map((hex) => map.cardAt(hex))).toEqual(game.map.openPlaces().map((hex) => game.map.cardAt(hex)));
     expect(map.cardAt({ q: 3, r: -1 }).event).toBe('rain');
+    expect(map['climbed']).toEqual([4, 8]);
   };
   same();
   game.map.drag(40, -25);
