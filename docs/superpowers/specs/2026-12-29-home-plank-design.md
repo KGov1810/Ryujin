@@ -1,6 +1,6 @@
 # L'accueil sur une planche, avec Ryujin
 
-**État : forme choisie par SamsGhDev le 29 décembre 2026. Fiche à valider.** Image de référence à livrer : `docs/art/home-plank.webp`.
+**État : construit le 29 décembre 2026. Reste un essai sur un vrai iPhone.** Image de référence : `docs/art/home-plank.webp`.
 
 ## Pourquoi
 
@@ -51,3 +51,14 @@ La mise en page des écrans et `theatre/` sont de son côté, et `index.html` es
 ## Hors de ce lot
 
 Ryujin animé ou en 3D, de nouveaux symboles, les autres pages.
+
+## Résultat
+
+Mesuré le 29 décembre 2026, sur le dernier `main`.
+
+- Types corrects. Tests de navigateur réussis : les 8 de l'accueil, et ceux du tutoriel, des boutons, de l'interface, des quêtes et de l'iPhone. La suite complète n'a pas été lancée.
+- Contraste des textes sur le bois : au moins 4,4 pour 1 sur le pire point d'une fente, 5 à 6 ailleurs.
+- Ajouté après relecture : le résultat de « Tester ce téléphone » est sur une plaque noircie, le badge des quêtes est dans sa ligne, et les bulles d'aide sont plus petites sur les écrans courts.
+- Okibi n'est plus gardé en mémoire quand il n'est pas dans l'équipe. Il se recharge s'il est repris.
+- Pas encore vérifié : un vrai iPhone.
+- Styles devenus inutiles dans `style.css` et `quests.css` (accueil), laissés à Kévin.

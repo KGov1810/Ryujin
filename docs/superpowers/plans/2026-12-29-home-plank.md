@@ -39,11 +39,11 @@
 **Interfaces:**
 - Produces: `View = { summon: SummonView | null; isHidden: boolean }`, `nothing: View = { summon: null, isHidden: false }`. `HeroRoom` et `homeDragon` n'existent plus.
 
-- [ ] **Step 1:** retirer `hero: null` de l'appel `show.update` dans `remote.test.ts`, puis lancer `npm run typecheck`. Attendu : échec, `hero` est requis.
-- [ ] **Step 2:** supprimer les quatre fichiers et toute référence à `Hero`, `HeroRoom`, `heroRoom`, `homeDragon`. `releaseDragonModels` ne garde plus que `team`. Retirer `LONGEST_FRAME` et `previous` de `Theatre`, qui ne servaient qu'au dragon.
-- [ ] **Step 3:** `grep -rnE "heroRoom|HeroRoom|homeDragon|roomAbove|hero\.ts" packages e2e scripts --include=*.ts` ne rend rien, `npm run typecheck` passe.
-- [ ] **Step 4:** `npx vitest run packages/client/test/remote.test.ts` passe.
-- [ ] **Step 5:** commit `refactor: take the 3D dragon off the home page`.
+- [x] **Step 1:** retirer `hero: null` de l'appel `show.update` dans `remote.test.ts`, puis lancer `npm run typecheck`. Attendu : échec, `hero` est requis.
+- [x] **Step 2:** supprimer les quatre fichiers et toute référence à `Hero`, `HeroRoom`, `heroRoom`, `homeDragon`. `releaseDragonModels` ne garde plus que `team`. Retirer `LONGEST_FRAME` et `previous` de `Theatre`, qui ne servaient qu'au dragon.
+- [x] **Step 3:** `grep -rnE "heroRoom|HeroRoom|homeDragon|roomAbove|hero\.ts" packages e2e scripts --include=*.ts` ne rend rien, `npm run typecheck` passe.
+- [x] **Step 4:** `npx vitest run packages/client/test/remote.test.ts` passe.
+- [x] **Step 5:** commit `refactor: take the 3D dragon off the home page`.
 
 ### Task 2: la planche et Ryujin
 
@@ -55,24 +55,24 @@
 - Consumes: `--burnt-frame`, `--cedar`, `--burn`, `--char`, `--scorch` de `quests.css` ; `icons/ryujin.webp`.
 - Produces: `#board`, contenant tout le contenu de `#home` dans le même ordre.
 
-- [ ] **Step 1:** écrire `e2e/home.spec.ts`, avec `/api/me` simulé comme dans `iphone.spec.ts`, pour chaque écran et chaque état (connecté, 401 `signed-out`, requête coupée) :
+- [x] **Step 1:** écrire `e2e/home.spec.ts`, avec `/api/me` simulé comme dans `iphone.spec.ts`, pour chaque écran et chaque état (connecté, 401 `signed-out`, requête coupée) :
   - `Ryujin stands on the plank` : le fond de `#home::before` contient `ryujin`, `scrollHeight - clientHeight` et `scrollWidth - clientWidth` valent 0, chaque bouton visible fait au moins 44 px et reste dans les bords de `#board`.
   - En hauteur, le bas de `#home::before` est entre 0 et 20 px sous le haut de `#board` (le haut de `#board` plus la marge négative calculée).
   - `the tip of the quests has no outline` : `tips: ['quests']`, `#open-quests` a la classe `is-pointed` et `outline-style: none`. Avec `tips: ['souls']` et `sealed: 1`, `#open-hoard` a `outline-style: solid`.
   - `Ryujin leaves room for a tip` : bulle visible, `scale` de `#home::before` vaut `0.72` ; sur 393 × 852, le bas de `#toast` est au-dessus de Ryujin réduit.
   - `Ryujin stays still with reduced motion` : avec `reducedMotion: 'reduce'`, `animation-iteration-count` vaut `1`.
-- [ ] **Step 2:** construire, lancer `npx playwright test e2e/home.spec.ts --project=android --workers=1`. Attendu : échec, `#board` n'existe pas.
-- [ ] **Step 3:** modifier `index.html` et `main.ts`, puis écrire `home.css` avec les valeurs de la maquette validée :
+- [x] **Step 2:** construire, lancer `npx playwright test e2e/home.spec.ts --project=android --workers=1`. Attendu : échec, `#board` n'existe pas.
+- [x] **Step 3:** modifier `index.html` et `main.ts`, puis écrire `home.css` avec les valeurs de la maquette validée :
   - Ryujin : `flex: 0 1 250px`, marge basse de -14 px, `transform-origin: bottom`, `scale: 0.72` sous `body:has(#toast.is-visible)` en 240 ms, respiration `scaleY(1.018)` en 3,2 s alternée.
   - `#board` : largeur `min(100%, 370px)`, cadre brûlé de 30 px, espaces de 10 px, titre de 70 px, collé en bas avec 12 px de marge plus la zone sûre. `margin-top: 0`, sinon Ryujin flotte.
   - `#home .quest-strip.is-pointed` : ni contour ni animation. Message hors ligne sur plaque noircie.
   - `max-height: 700px` : espaces de 6 px, titre de 46 px, boutons de 48 px, liens de 16 px.
   - Largeur (`max-height: 520px`) : deux colonnes, planche de `min(50%, 400px)`, Ryujin à 74 % de la hauteur, titre de 32 px, boutons de 44 px.
-- [ ] **Step 4:** relancer `home.spec.ts`. Attendu : réussi.
-- [ ] **Step 5:** adapter les tests existants :
+- [x] **Step 4:** relancer `home.spec.ts`. Attendu : réussi.
+- [x] **Step 5:** adapter les tests existants :
   - `iphone.spec.ts` : `the entry page leaves room for the dragon above the title` devient `the entry page leaves room for Ryujin above the plank` et mesure `#board`.
   - `lesson.spec.ts` : supprimer `a player past the lesson never downloads Ryujin`, qui n'est plus vrai puisque l'accueil l'affiche.
-- [ ] **Step 6:** commit `feat: carve the home page and let Ryujin stand on it`.
+- [x] **Step 6:** commit `feat: carve the home page and let Ryujin stand on it`.
 
 ### Task 3: vérifier et livrer
 
@@ -80,8 +80,8 @@
 - Create: `docs/art/home-plank.webp`
 - Modify: `docs/superpowers/specs/2026-12-29-home-plank-design.md` (état et résultat)
 
-- [ ] **Step 1:** lancer les tests de navigateur touchés, un worker : `home`, `iphone`, `lesson`, `buttons`, `interface`, `quests`, plus `hoard` avec `-g "home screen fits"` et `tenkaku` avec `-g "tip"`. Tout passe.
-- [ ] **Step 2:** captures des trois tailles et trois états, avec et sans bulle, et contraste mesuré sur le bois. Les assembler dans `docs/art/home-plank.webp`.
-- [ ] **Step 3:** noter le résultat dans la fiche, avec ce qui n'a pas été vérifié (vrai iPhone, suite complète).
-- [ ] **Step 4:** `git merge-tree --write-tree --name-only HEAD origin/feat/tenkaku-look` : aucun conflit. Commit `docs: record the result of the home plank`.
+- [x] **Step 1:** lancer les tests de navigateur touchés, un worker : `home`, `iphone`, `lesson`, `buttons`, `interface`, `quests`, plus `hoard` avec `-g "home screen fits"` et `tenkaku` avec `-g "tip"`. Tout passe.
+- [x] **Step 2:** captures des trois tailles et trois états, avec et sans bulle, et contraste mesuré sur le bois. Les assembler dans `docs/art/home-plank.webp`.
+- [x] **Step 3:** noter le résultat dans la fiche, avec ce qui n'a pas été vérifié (vrai iPhone, suite complète).
+- [x] **Step 4:** `git merge-tree --write-tree --name-only HEAD origin/feat/tenkaku-look` : aucun conflit. Commit `docs: record the result of the home plank`.
 - [ ] **Step 5:** demander l'accord de SamsGhDev avant d'envoyer la branche et d'ouvrir la pull request, qui signale les fichiers du côté de Kévin.
