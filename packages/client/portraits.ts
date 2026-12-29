@@ -1,11 +1,15 @@
+import { dragonIds, dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import * as THREE from 'three';
+import { TILT } from './src/scene/camera.ts';
 import { DragonView } from './src/scene/dragons.ts';
 import { modelOf, sculptedIds } from './src/scene/models.ts';
 
 declare global {
   interface Window {
     portrait?: (id: DragonId) => Promise<string>;
+    lineup?: (id: DragonId, beside: DragonId) => Promise<string>;
+    shadows?: () => Promise<string>;
   }
 }
 
@@ -44,12 +48,16 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
 const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
 
-window.portrait = async (id) => {
+async function loaded(id: DragonId): Promise<void> {
   const limit = performance.now() + 20_000;
   while (!modelOf(id) && sculptedIds.some((sculpted) => sculpted === id)) {
     if (performance.now() > limit) throw new Error(`The model of ${id} did not load`);
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
+}
+
+window.portrait = async (id) => {
+  await loaded(id);
   const { look, from, aim, span } = poses[id];
   const view = new DragonView(id);
   view.face(new THREE.Vector3(look[0], 0, look[1]));
@@ -77,4 +85,79 @@ window.portrait = async (id) => {
   pen.fillStyle = fade;
   pen.fillRect(0, 0, SIZE, SIZE);
   return small.toDataURL('image/webp', 0.8);
+};
+
+const [WIDTH, TALL, SMALL] = [1600, 560, 440];
+const STAGES = [0.55, 0.8, 1.08];
+const GROUNDS = ['#7f9a5a', '#24262f'];
+const VIEWS = [[-1, 1.1], [0, 1], [-1, 0], [0, -1]] as const;
+
+function board(width: number, height: number): { pen: CanvasRenderingContext2D; url: () => string } {
+  const sheet = Object.assign(document.createElement('canvas'), { width, height });
+  const pen = sheet.getContext('2d')!;
+  pen.imageSmoothingQuality = 'high';
+  return { pen, url: () => sheet.toDataURL('image/png') };
+}
+
+function standing(id: DragonId, [x, z]: readonly [number, number], at = 0, size = 1): DragonView {
+  const view = new DragonView(id);
+  view.object.position.x = at;
+  view.grow(size);
+  view.face(new THREE.Vector3(at + x, 0, z));
+  view.update(1, 0);
+  view.update(1, 0);
+  return view;
+}
+
+function shooter() {
+  const film = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+  return (pen: CanvasRenderingContext2D, views: DragonView[], [x, y, width, height]: readonly [number, number, number, number], high: number, tilt: number, ground: string, flat?: string): void => {
+    const sun = new THREE.DirectionalLight('#fff1d6', 2);
+    sun.position.set(-2, 4, 4);
+    const scene = new THREE.Scene().add(...views.map(({ object }) => object), new THREE.HemisphereLight('#ffffff', '#8a7fa8', 2), sun);
+    if (flat) scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: flat });
+    const half = high / 2;
+    const wide = (half * width) / height;
+    const camera = new THREE.OrthographicCamera(-wide, wide, half, -half, 0.1, 60);
+    camera.position.set(0, 1.1 + Math.sin(tilt) * 20, Math.cos(tilt) * 20);
+    camera.lookAt(0, 1.1, 0);
+    film.setSize(width * 2, height * 2, false);
+    film.render(scene, camera);
+    pen.fillStyle = ground;
+    pen.fillRect(x, y, width, height);
+    pen.drawImage(film.domElement, x, y, width, height);
+    for (const view of views) view.dispose();
+  };
+}
+
+window.lineup = async (id, beside) => {
+  await Promise.all([loaded(id), loaded(beside)]);
+  const { pen, url } = board(WIDTH, TALL + SMALL);
+  const shoot = shooter();
+  const side = WIDTH / VIEWS.length;
+  VIEWS.forEach((look, i) => shoot(pen, [standing(id, look)], [i * side, 0, side, TALL], 4.1, 0.2, i % 2 ? '#8c9a8f' : '#96a499'));
+  shoot(pen, [standing(id, [-0.5, 1], -1.4), standing(beside, [0.5, 1], 1.4)], [0, TALL, WIDTH / 2, SMALL], 3.4, 0.35, '#7f9a5a');
+  const sizes = dragons[id].molts ? STAGES : [1];
+  const each = SMALL / GROUNDS.length;
+  GROUNDS.forEach((ground, i) => shoot(pen, [...sizes.map((size, n) => standing(id, [-1, 1], (n - sizes.length) * 2.8, size)), standing(beside, [-1, 1], 2.8)], [WIDTH / 2, TALL + i * each, WIDTH / 2, each], 7.6, TILT, ground));
+  return url();
+};
+
+window.shadows = async () => {
+  await Promise.all(dragonIds.map(loaded));
+  const [columns, side] = [7, 230];
+  const { pen, url } = board(columns * side, Math.ceil(dragonIds.length / columns) * (side + 24));
+  const shoot = shooter();
+  dragonIds.forEach((id, i) => {
+    const [x, y] = [(i % columns) * side, Math.floor(i / columns) * (side + 24)];
+    const view = standing(id, [-1, 1.1]);
+    view.object.children[0]!.visible = false;
+    shoot(pen, [view], [x, y, side, side], 3.4, 0.35, '#f2efe6', '#4a4d57');
+    pen.fillStyle = '#f2efe6';
+    pen.fillRect(x, y + side, side, 24);
+    pen.fillStyle = '#22242b';
+    pen.font = '16px sans-serif';
+    pen.fillText(dragons[id].name, x + 12, y + side + 16);
+  });
+  return url();
 };
