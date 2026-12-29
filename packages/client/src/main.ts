@@ -14,6 +14,7 @@ import './ui/summon.css';
 import './ui/tenkaku.css';
 import './ui/visit.css';
 import './ui/wood.css';
+import './ui/home.css';
 import type { FloorOutcome, LiveBattle, Player, RoomNews, Ticket } from '@ryujin/server/protocol';
 import { breedOf, describeCard, dragonOf, fightersOf, floorLevel, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, seatOf, starterRanks, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, DragonId, Fighter, Hex, Level, Ranks, Roster, SoulId } from '@ryujin/sim';

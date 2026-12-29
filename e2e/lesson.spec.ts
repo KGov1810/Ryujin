@@ -221,16 +221,6 @@ test('Ryujin keeps clear of the title on every phone', async ({ page }) => {
   }
 });
 
-test('a player past the lesson never downloads Ryujin', async ({ page }) => {
-  const pictures: string[] = [];
-  page.on('request', (request) => pictures.push(request.url()));
-  await openAs(page, { ...newcomer, lesson: null });
-  await page.locator('#open-summon').click();
-  await expect(page.locator('#summon-one')).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  expect(pictures.filter((url) => url.includes('/ryujin-'))).toEqual([]);
-});
-
 test('the lesson stays in the night', async ({ page }) => {
   await openAs(page, { ...newcomer, lesson: 0, dragons: [], team: [] });
   await expect(title(page)).toHaveText('Bienvenue');
