@@ -16,6 +16,7 @@ import { isMarked, MapSight, MEDAL, PLATE, plateSpot } from './map-sight.ts';
 import type { Place } from './map-sight.ts';
 import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
+import { pagodaPieces } from './pagoda.ts';
 import { FLAG_RATIO, flagHeight, flagOf, medalOf, plateHeight, plateOf, plateRatio } from './plates.ts';
 import { SIZE, topOf } from './stands.ts';
 import type { Stand } from './stands.ts';
@@ -84,6 +85,7 @@ export class WorldMap extends MapSight {
   private center: Hex = SANCTUARY;
   private selected: Hex | null = null;
   private kit: TowerKit | null = null;
+  private pagoda: TowerKit | null = null;
   private readonly skirt = duskSkirt();
   private outdated: THREE.Object3D[] = [];
   private isDrawn = false;
@@ -101,9 +103,9 @@ export class WorldMap extends MapSight {
     return this.lands.placeAt(hex);
   }
 
-  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = []): void {
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = []): void {
     const before = this.isExplored ? this.won : null;
-    super.explore(won, rank, team, events);
+    super.explore(won, rank, team, events, climbed);
     this.isExplored = true;
     const known = this.won;
     if (!before || known.size !== before.size || [...known].some((key) => !before.has(key))) {
@@ -115,6 +117,7 @@ export class WorldMap extends MapSight {
     }
     this.rebuild();
     if (!this.kit) void this.raiseTowers();
+    if (!this.pagoda) void this.raisePagoda();
   }
 
   private async raiseTowers(): Promise<void> {
@@ -126,6 +129,17 @@ export class WorldMap extends MapSight {
       this.rebuild();
     } catch (error) {
       console.warn('The towers of the map did not load', error);
+    }
+  }
+
+  private async raisePagoda(): Promise<void> {
+    try {
+      const pagoda = await TowerKit.load('pagoda');
+      if (this.pagoda) return;
+      this.pagoda = pagoda;
+      this.building = this.build();
+    } catch (error) {
+      console.warn('The pagoda of the map did not load', error);
     }
   }
 
@@ -291,6 +305,7 @@ export class WorldMap extends MapSight {
     tiles.push(glows.mesh);
     yield;
     if (this.kit) tiles.push(...this.kit.raise(stands, duskTowers(veil, this.kit.color, this.kit.light)));
+    if (this.pagoda && hexDistance(SANCTUARY, this.center) <= VIEW_RADIUS) tiles.push(...this.pagoda.draw(pagodaPieces(this.climbed), duskTowers(veil, this.pagoda.color, this.pagoda.light)));
     const plates: Plate[] = [];
     for (const { hex, kind } of cells) {
       if (!isMarked(hex, kind) || hexDistance(hex, this.center) > PLATE.radius) continue;

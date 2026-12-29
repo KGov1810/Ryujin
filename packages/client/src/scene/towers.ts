@@ -22,17 +22,21 @@ export class TowerKit {
   readonly color: THREE.Texture;
   readonly light: THREE.Texture;
   private readonly parts: ReadonlyMap<PartName, THREE.BufferGeometry>;
-  private static asked: Promise<TowerKit> | null = null;
+  private static readonly asked = new Map<string, Promise<TowerKit>>();
 
-  static load(): Promise<TowerKit> {
-    return (TowerKit.asked ??= TowerKit.fetch().catch((error: unknown) => {
-      TowerKit.asked = null;
+  static load(name: 'towers' | 'pagoda' = 'towers'): Promise<TowerKit> {
+    const known = TowerKit.asked.get(name);
+    if (known) return known;
+    const asked = TowerKit.fetch(name).catch((error: unknown) => {
+      TowerKit.asked.delete(name);
       throw error;
-    }));
+    });
+    TowerKit.asked.set(name, asked);
+    return asked;
   }
 
-  private static async fetch(): Promise<TowerKit> {
-    const [{ scene }, color, light] = await Promise.all([new GLTFLoader().loadAsync('./towers/towers.glb'), picture('towers'), picture('towers-light')]);
+  private static async fetch(name: string): Promise<TowerKit> {
+    const [{ scene }, color, light] = await Promise.all([new GLTFLoader().loadAsync(`./towers/${name}.glb`), picture(name), picture(`${name}-light`)]);
     color.colorSpace = THREE.SRGBColorSpace;
     return new TowerKit(scene, color, light);
   }
@@ -55,13 +59,15 @@ export class TowerKit {
   }
 
   raise(stands: readonly Stand[], material: THREE.Material): THREE.InstancedMesh[] {
+    return this.draw(stands.flatMap((stand) => piecesOf(stand, this.rises)), material);
+  }
+
+  draw(pieces: readonly Piece[], material: THREE.Material): THREE.InstancedMesh[] {
     const series = new Map<PartName, Piece[]>();
-    for (const stand of stands) {
-      for (const piece of piecesOf(stand, this.rises)) {
-        const pieces = series.get(piece.part);
-        if (pieces) pieces.push(piece);
-        else series.set(piece.part, [piece]);
-      }
+    for (const piece of pieces) {
+      const same = series.get(piece.part);
+      if (same) same.push(piece);
+      else series.set(piece.part, [piece]);
     }
     const color = new THREE.Color();
     return [...series].map(([part, pieces]) => {

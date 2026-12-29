@@ -72,8 +72,8 @@ export class Tenkaku {
     setText(this.error, '');
     this.code.value = '';
     if (this.player) this.floor = Math.min(FLOORS, bestFloor(climbedBy(this.player)) + 1);
-    for (const part of ['tenkaku', 'tenkaku-room']) element(part).scrollTop = 0;
     this.update();
+    this.scrollToChosen();
     void this.readRooms();
   }
 
@@ -89,22 +89,30 @@ export class Tenkaku {
 
   update(): void {
     const { room, code, isCut } = this.party;
+    const place = code === null ? 'doors' : 'room';
+    const hasMoved = element('tenkaku').dataset['place'] !== place;
     element('tenkaku-doors').hidden = code !== null;
     element('tenkaku-room').hidden = code === null;
     element('tenkaku-foot').hidden = code !== null && room === null;
     element('tenkaku-open').hidden = code !== null;
     element('tenkaku-ready').hidden = code === null;
-    element('tenkaku').dataset['place'] = code === null ? 'doors' : 'room';
+    element('tenkaku').dataset['place'] = place;
     this.tellCut(isCut);
     setText(element('tenkaku-value'), code ?? '');
     setText(element('tenkaku-link'), isCut ? 'Connexion perdue. Le jeu essaie de te remettre dans le salon…' : room ? '' : 'Tu entres dans le salon…');
     if (code === null) this.describeTower();
+    if (hasMoved) this.scrollToChosen();
     if (code === null && this.isShown) this.awaitRooms();
     if (room) {
       this.describeRoom();
       this.askWished(room);
     }
     this.actions.changed(room);
+  }
+
+  private scrollToChosen(): void {
+    element('tenkaku-page').scrollTop = 0;
+    element('tenkaku-tower').querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
   }
 
   private tellCut(isCut: boolean): void {

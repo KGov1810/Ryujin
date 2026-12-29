@@ -40,7 +40,7 @@ export class WishBox {
     this.box.style.setProperty('--seat', COLORS[wish.seat]!);
     setText(element('wish-text'), wishText(wish, live, room));
     element('wish-answers').hidden = wish.yes.includes(live.seat);
-    if (wasHidden) this.left.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: Math.max(0, wish.left), fill: 'forwards' });
+    if (wasHidden) this.left.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-100%)' }], { duration: Math.max(0, wish.left), fill: 'forwards' });
   }
 
   hide(): void {

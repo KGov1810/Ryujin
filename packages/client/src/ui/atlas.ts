@@ -60,7 +60,7 @@ export class Atlas {
     setText(element('map-shards'), formatCount(player.shards));
     setText(element('map-tenkaku'), `Tenkaku ${climbedBy(player).length}/${FLOORS}`);
     setLabel(element('map-tenkaku'), `Tenkaku, étages gagnés : ${climbedBy(player).length} sur ${FLOORS}`);
-    this.map.explore(player.won, player.rank, this.team, player.events);
+    this.map.explore(player.won, player.rank, this.team, player.events, climbedBy(player));
     const events = JSON.stringify(player.events);
     if (events === this.events) return;
     this.events = events;
