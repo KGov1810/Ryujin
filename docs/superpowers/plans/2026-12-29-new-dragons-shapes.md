@@ -235,7 +235,7 @@ Quand plusieurs dragons avancent en même temps, chaque agent n'écrit que `scri
 - [ ] **Step 4: Regarder le jeu construit.** Entraînement avec les quatre dragons, de près puis de loin. Tatsuko grandit sans à-coup.
 - [ ] **Step 5: Reprendre `main`.** Attendre `feat/home-plank` si elle n'est pas encore sur `main` : elle touche aussi `scene/models.ts`. Essayer la fusion avec chaque branche en cours, comme le demande `CLAUDE.md`.
 - [ ] **Step 6: Essai sur l'iPhone** par l'utilisateur, avec les quatre dragons posés.
-- [ ] **Step 7: Pull request.** Elle liste les lignes de `scene/dragons.ts`, dit que la suite complète et les tests de navigateur n'ont pas été lancés, et attend l'accord de Kévin.
+- [ ] **Step 7: Pull request, reportée** à la fin des effets, avec les 8 dragons (décision du 2026-12-29). Elle liste les lignes de `scene/dragons.ts`, dit que la suite complète et les tests de navigateur n'ont pas été lancés, et attend l'accord de Kévin.
 
 ---
 

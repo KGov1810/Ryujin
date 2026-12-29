@@ -92,16 +92,16 @@ Ils sont photographiés depuis les modèles par l'outil actuel, avec un cadrage 
 3. **Les portraits**, une fois la forme validée.
 4. **Les effets.** Un film Blender par dragon, attaque et pouvoir, validé avant d'être codé. Puis une validation dans le jeu.
 
-**Quatre branches**, car le travail dépasse les 2 jours conseillés par branche :
+**Une seule pull request à la fin**, avec les 8 dragons, leurs attaques et leurs pouvoirs (décision du 2026-12-29, à la place des quatre branches prévues). Le travail avance en quatre étapes :
 
-| Branche | Contenu |
+| Étape | Contenu |
 | --- | --- |
 | 1 | Formes et portraits de Tatsuko, Tsubame, Sabi et Hotaru |
 | 2 | Formes et portraits de Kitsunebi, Ibuki, Kagami et Enishi |
 | 3 | Effets des quatre premiers |
 | 4 | Effets des quatre derniers |
 
-Chacune part du dernier `main` et passe par une pull request, avec l'accord de Kévin avant la mise en ligne.
+La branche dépasse donc les 2 jours conseillés : `main` y est repris chaque jour. La pull request attend l'accord de Kévin avant la mise en ligne.
 
 ## Pour la construction
 
