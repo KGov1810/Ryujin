@@ -27,10 +27,10 @@ async function openTenkaku(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Tenkaku' })).toBeVisible();
 }
 
-async function pretend(page: Page, rooms: RoomListing[], first = roomOf(2)): Promise<{ say(news: RoomNews): void; cut(): Promise<void>; heard: RoomOrder[] }> {
+async function pretend(page: Page, rooms: RoomListing[], first = roomOf(2), me = player): Promise<{ say(news: RoomNews): void; cut(): Promise<void>; heard: RoomOrder[] }> {
   const heard: RoomOrder[] = [];
   let line: WebSocketRoute | null = null;
-  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: me }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/rooms', (route) => route.fulfill({ json: rooms }));
   await page.routeWebSocket('**/api/rooms/*', (route) => {
@@ -111,6 +111,19 @@ test('only the host changes the floor of the room', async ({ page }) => {
   await expect(page.locator('#tenkaku-upper')).toBeDisabled();
   await page.getByRole('button', { name: 'Étage du dessous' }).click();
   await expect.poll(() => heard.at(-1)).toEqual({ type: 'floor', floor: 4 });
+});
+
+test('a beginner sees the first floor on a small phone', async ({ page }) => {
+  await page.setViewportSize(PHONES[0]!);
+  await pretend(page, [listing(NAMES.slice(0, 1))], roomOf(2), { ...player, quests: noQuests });
+  const first = page.getByRole('button', { name: 'Étage 1', exact: true });
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toBeInViewport({ ratio: 0.99 });
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  await expect(code(page)).toBeInViewport({ ratio: 0.99 });
+  await page.locator('#tenkaku-back').click();
+  await expect(first).toBeInViewport({ ratio: 0.99 });
 });
 
 test('the sanctuary of the map leads to the tower', async ({ page }) => {
@@ -224,6 +237,15 @@ test('the next wave and the double speed wait for the answer of everyone', async
   await expect(box).toBeHidden();
   say({ type: 'wish', kind: 'wave', seat: 0, yes: [0], left: 8000 });
   await expect(page.locator('#wish-text')).toHaveText('Alexandre-Louis veut lancer la vague suivante.');
+  const stick = await page.locator('#wish-left').evaluate((left) => {
+    const [burning] = left.getAnimations();
+    burning!.pause();
+    burning!.currentTime = 4000;
+    const [own, whole] = [left, left.parentElement!].map((node) => node.getBoundingClientRect());
+    return { width: own!.width / whole!.width, end: (own!.right - whole!.left) / whole!.width };
+  });
+  expect(stick.width).toBeCloseTo(1, 1);
+  expect(stick.end).toBeCloseTo(0.5, 1);
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
     await expect(box).toBeInViewport({ ratio: 0.99 });

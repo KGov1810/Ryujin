@@ -8,7 +8,7 @@ import { expect, SHARP, test } from './test.ts';
 
 type Won = Player['won'];
 
-const playerWith = (won: Won, rank = 6): Player => ({
+const playerWith = (won: Won, rank = 6, climbed: number[] = []): Player => ({
   name: 'Kévin',
   rank,
   experience: 0,
@@ -17,7 +17,7 @@ const playerWith = (won: Won, rank = 6): Player => ({
   team: ['okibi'],
   sealed: 0,
   events: [],
-  quests: noQuests,
+  quests: { ...noQuests, feats: { ...noQuests.feats, climbed } },
   lesson: null,
   tips: [],
   eventsEndIn: 3_600_000,
@@ -73,7 +73,27 @@ test('the towers are asked for when the map opens, not before', async ({ page })
   expect(asked).toEqual([]);
   await openMap(page);
   await towersReady(page);
-  expect(asked.sort()).toEqual(['/towers/towers-light.webp', '/towers/towers.glb', '/towers/towers.webp']);
+  await expect.poll(() => countOf(page, 'pagoda-foot'), { timeout: 30_000 }).toBe(1);
+  expect(asked.sort()).toEqual(['/towers/pagoda-light.webp', '/towers/pagoda.glb', '/towers/pagoda.webp', '/towers/towers-light.webp', '/towers/towers.glb', '/towers/towers.webp']);
+});
+
+const upTo = (floor: number): number[] => Array.from({ length: floor }, (_, i) => i + 1);
+const roofsOf = (page: Page): Promise<number[]> => Promise.all(['pagoda-lit', 'pagoda-dark', 'pagoda-crown-dark'].map((part) => countOf(page, part)));
+
+test('the pagoda lights one roof for each boss of Tenkaku', async ({ page }) => {
+  await openHome(page, playerWith([], 6, upTo(9)));
+  await openMap(page);
+  await expect.poll(() => roofsOf(page), { timeout: 30_000 }).toEqual([2, 2, 1]);
+  await page.evaluate((climbed) => window.ryujin!.game.map.explore([], 6, 1, [], climbed), upTo(12));
+  await expect.poll(() => roofsOf(page)).toEqual([3, 1, 1]);
+});
+
+test('the towers stand even without the pagoda', async ({ page }) => {
+  await page.route('**/towers/pagoda*', (route) => route.abort());
+  await openHome(page, playerWith([]));
+  await openMap(page);
+  await towersReady(page);
+  expect(await countOf(page, 'pagoda-foot')).toBe(0);
 });
 
 test('every open place has its tower, and the next ones all look the same', async ({ page }) => {

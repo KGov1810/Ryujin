@@ -1,10 +1,12 @@
 import { SANCTUARY } from '@ryujin/sim';
 import type { Hex, ThreatId } from '@ryujin/sim';
 import * as THREE from 'three';
+import { pagodaBoxes } from './pagoda.ts';
+import type { PagodaPart } from './pagoda.ts';
 import { hexToWorld } from './units.ts';
 
 export type TowerId = ThreatId | 'den';
-export type PartName = `${ThreatId}-${'foot' | 'storey' | 'crown'}` | 'den' | 'fire' | 'torch' | 'banner';
+export type PartName = `${ThreatId}-${'foot' | 'storey' | 'crown'}` | 'den' | 'fire' | 'torch' | 'banner' | PagodaPart;
 export type Rises = ReadonlyMap<PartName, number>;
 
 export interface Stand {
@@ -116,6 +118,6 @@ export function towerAt(ray: THREE.Ray, stands: readonly Stand[], rises: Rises):
 }
 
 export function sanctuaryAt(ray: THREE.Ray): Touched | null {
-  const distance = nearest(ray, SANCTUARY_BOXES);
+  const distance = nearest(ray, [...SANCTUARY_BOXES, ...pagodaBoxes]);
   return distance === null ? null : { hex: SANCTUARY, distance };
 }
