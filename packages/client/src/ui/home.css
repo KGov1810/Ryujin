@@ -9,10 +9,20 @@ body:has(#toast.is-visible) #home::before { scale: 0.72; }
 #home h1 { margin: 0; font-size: 70px; }
 #home .lead { margin: 0; font-size: 20px; }
 #home .notice { background: var(--char); color: #ffffff; text-shadow: none; }
+#home #check-report { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); text-shadow: none; }
+#check-report { color: #ffffff; }
 #home :is(.profile, .quest-strip) { padding: 0 4px; border-image: none; background: none; box-shadow: none; }
 #home .quest-strip { min-height: 44px; }
-#home .quest-strip.is-pointed { outline: 0; animation: none; }
+#home .quest-strip::after { position: static; }
+#home #quest-count { white-space: nowrap; }
+#home .quest-strip.is-pointed:not(:focus-visible) { outline: 0; animation: none; }
 #home .link, body[data-account='guest'] #play { color: var(--burn); }
+
+@media (max-width: 350px) {
+  #home .quest-strip { gap: 4px; }
+  #home #quest-pips { gap: 1px; }
+  #home #quest-pips i { width: 16px; }
+}
 
 @media (max-height: 700px) {
   #board { gap: 6px; padding: 14px 22px 6px; }
@@ -26,8 +36,12 @@ body:has(#toast.is-visible) #home::before { scale: 0.72; }
   #home .link { padding: 0 5px; font-size: 16px; }
 }
 
+@media (orientation: portrait) and (max-height: 700px) {
+  [data-screen='home'] #toast { max-width: calc(100vw - 24px); padding-inline: 12px; font-size: 17px; }
+}
+
 @media (orientation: landscape) and (max-height: 520px) {
-  #home { flex-direction: row; justify-content: center; padding: 6px max(12px, env(safe-area-inset-right)) calc(var(--safe-bottom) + 8px) max(12px, env(safe-area-inset-left)); }
+  #home { flex-direction: row; align-items: safe center; justify-content: center; padding: 6px max(12px, env(safe-area-inset-right)) calc(var(--safe-bottom) + 8px) max(12px, env(safe-area-inset-left)); }
   #home::before { flex: 1 1 0; height: 74%; margin: auto 0 0; }
   #board { flex: 0 0 min(50%, 400px); gap: 5px; padding: 11px 24px 3px; }
   #home h1 { font-size: 32px; }
