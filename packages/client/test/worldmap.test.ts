@@ -4,8 +4,11 @@ import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import { biomes } from '../src/scene/biomes.ts';
 import { buildingOf, sanctuary } from '../src/scene/decor.ts';
+import { plateSpot } from '../src/scene/map-sight.ts';
+import { pagodaBoxes } from '../src/scene/pagoda.ts';
 import { plateOf } from '../src/scene/plates.ts';
 import { SIZE } from '../src/scene/stands.ts';
+import { hexToWorld } from '../src/scene/units.ts';
 import { WorldMap } from '../src/scene/worldmap.ts';
 
 vi.mock('../src/scene/pictures.ts', () => ({
@@ -84,4 +87,20 @@ it('chooses the sanctuary under a finger on its gate or its dragons', () => {
     return !hex || hexKey(hex) !== hexKey(SANCTUARY);
   });
   expect(missed.length / points.count).toBeLessThan(0.05);
+});
+
+const under = (map: WorldMap, point: THREE.Vector3): Hex | null => {
+  const { x, y } = point.clone().project(map.camera);
+  return map.hexAt(((x + 1) / 2) * 393, ((1 - y) / 2) * 852);
+};
+
+it('chooses the sanctuary under a finger on the pagoda', () => {
+  const map = opened([{ q: 0, r: -1 }, { q: 1, r: -1 }]);
+  for (const box of pagodaBoxes) expect(hexKey(under(map, box.getCenter(new THREE.Vector3()))!)).toBe(hexKey(SANCTUARY));
+});
+
+it('keeps the places around the pagoda under the finger', () => {
+  const map = opened([{ q: 0, r: -1 }, { q: 1, r: -1 }]);
+  expect(hexKey(under(map, plateSpot({ q: 1, r: -2 }))!)).toBe('1,-2');
+  for (const hex of [{ q: 0, r: -1 }, { q: 1, r: -1 }]) expect(hexKey(under(map, hexToWorld(hex))!)).toBe(hexKey(hex));
 });
