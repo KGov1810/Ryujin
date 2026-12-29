@@ -1,6 +1,6 @@
 # Tenkaku : la page, la question Oui/Non et la tour sur la carte
 
-**État : à valider, 29 décembre 2026.** Image de référence : `docs/art/tenkaku.webp`. C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
+**État : à valider, 29 décembre 2026.** Image de référence : `docs/art/tenkaku.webp` (la page, la carte avec deux puis cinq boss battus, la question Oui/Non). C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
 
 ## Pourquoi
 
@@ -34,10 +34,10 @@ La place, les textes et la taille des boutons ne changent pas.
 
 ### La carte du monde : la pagode derrière le torii
 
-Une pagode à cinq toits, sur un socle de pierre, derrière le sanctuaire.
+Une pagode à cinq toits derrière le sanctuaire, sur un haut socle de pierre avec un escalier. Elle a les mêmes textures peintes que les tours des cartes : tuiles, bois, pierre moussue et lanternes.
 
 - **Un toit s'allume par boss battu :** étage 4 pour la forêt, 8 pour le marais, 12 pour le récif, 16 pour le volcan, 20 pour l'orage, de bas en haut.
-- **Allumé :** toit rouge, bord doré et fenêtres qui brillent. **Éteint :** toit ardoise, fenêtres noires.
+- **Allumé :** tuiles rouges, bord doré, fenêtres et lanternes qui brillent. **Éteint :** tuiles ardoise, fenêtres noires, pas de lanterne.
 - **Chaque toit suit son propre boss.** En jouant chez un ami plus avancé, on peut battre l'étage 8 sans l'étage 4 : le deuxième toit s'allume alors seul.
 - **Toucher la pagode** ouvre la fiche du sanctuaire, qui a déjà son bouton « Tenkaku ». Le bouton « Tenkaku 9/20 » en haut reste.
 
@@ -68,8 +68,8 @@ Une pagode à cinq toits, sur un socle de pierre, derrière le sanctuaire.
 
 | Approche | Pour | Contre |
 |---|---|---|
-| **Formes en code, comme le sanctuaire (choisie)** | Rien à télécharger, même style que le torii voisin | Moins détaillée que les tours peintes |
-| Modèle Blender | Plus riche | Un fichier de plus à charger |
+| **Modèle Blender peint, comme les tours des cartes (choisie)** | Mêmes textures que ses voisines | Environ 165 Ko de plus au chargement de la carte |
+| Formes en code, comme le sanctuaire | Rien à télécharger | Couleurs unies : refusée le 29 décembre 2026, elle jurait à côté des tours |
 | Empiler les morceaux des tours de cartes | Rien à dessiner | Se confond avec une carte difficile |
 
 ## Comment
@@ -77,7 +77,9 @@ Une pagode à cinq toits, sur un socle de pierre, derrière le sanctuaire.
 | Fichier | Côté | Changement |
 |---|---|---|
 | `client/src/icons/tower-roof.svg` | Design | Nouveau : le toit de la page |
-| `client/src/scene/pagoda.ts` | Design | Nouveau : formes, place et zone de toucher de la pagode |
+| `client/public/towers/pagoda.glb`, `pagoda.webp`, `pagoda-light.webp` | Design | Nouveaux : le modèle et ses deux images |
+| `client/src/scene/pagoda.ts` | Design | Nouveau : place des étages et zone de toucher |
+| `client/src/scene/towers.ts` | Design | Charge aussi la pagode, avec le même code que les tours |
 | `client/src/scene/stands.ts` | Design | `sanctuaryAt` reconnaît aussi la pagode |
 | `client/src/scene/worldmap.ts` | Commun | Pose la pagode, reçoit les étages gagnés |
 | `client/src/ui/tenkaku.css` | Code | Styles de la tour et de la plaquette |
@@ -87,13 +89,18 @@ Une pagode à cinq toits, sur un socle de pierre, derrière le sanctuaire.
 
 - `explore` reçoit un dernier paramètre `climbed`, vide par défaut : les appels existants restent valables.
 - Un toit est allumé si `climbed` contient l'étage du boss de ce biome, d'après `lands` et `floorsOf`. `feats.bosses` ne convient pas : il compte les boss des cartes.
-- La pagode suit le chemin de dessin du décor (`put` puis `scatter`). Trois formes suffisent : socle et flèche, étage allumé, étage éteint.
+- Le modèle a cinq pièces : socle, étage allumé, étage éteint, sommet allumé, sommet éteint. Chacune est dessinée avec la matière des tours (`duskTowers`).
+- Les fichiers des tours existantes ne sont pas repeints. Les sources Blender restent sur la machine, dans `docs/superpowers/models/tenkaku/`, comme celles des tours.
+- Si le modèle ne charge pas, la carte se joue normalement, sans la pagode.
+- La page ne charge pas le modèle : elle répond au doigt avec une boîte fixe, comme pour le sanctuaire.
 - `tower-picker.ts` et `index.html` ne changent pas.
 
 ### Contraintes
 
 - Fenêtres d'au moins 44 px et aucun débordement à 320, 393 et 852 px de large (déjà testé par `e2e/tenkaku.spec.ts`).
-- La pagode ne couvre aucune pancarte. Sur la maquette, sa flèche touche le bas de la tour de la carte juste derrière : la version finale sera un peu plus basse.
+- Les cinq toits se comptent, même quand la carte juste derrière est ouverte : le torii ne cache pas le premier, la pancarte ne cache pas le dernier. Seule la flèche passe derrière la pancarte. Réglage de la maquette : taille 0,74, à une unité derrière le centre du sanctuaire.
+- La pancarte de derrière reste toujours devant la pagode.
+- Poids des trois fichiers : 180 Ko au maximum.
 - Le contour doré du clavier reste visible sur les fenêtres et les boutons.
 - Aucun commentaire dans le code.
 
@@ -114,4 +121,4 @@ Branche `feat/tenkaku-look`, partie de `main` (`4ca61c7`), donc avec les changem
 
 ## Laissé au constructeur
 
-Les proportions exactes de la pagode, le dessin du toit et le détail des fenêtres.
+Le dessin du toit et le détail des fenêtres sur la page.
