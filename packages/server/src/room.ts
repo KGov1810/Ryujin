@@ -64,7 +64,10 @@ export class Room extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     const guest = JSON.parse(decodeURIComponent(request.headers.get(GUEST) ?? 'null')) as Guest | null;
-    if (!guest || !this.lobby) return turnAway('room');
+    if (!guest || !this.lobby) {
+      await this.realm.retire(new URL(request.url).pathname.split('/').at(-1)!);
+      return turnAway('room');
+    }
     try {
       enter(this.lobby, guest);
     } catch (error) {
@@ -233,7 +236,7 @@ export class Room extends DurableObject<Env> {
     if (this.beating !== null) return;
     this.previous = Date.now();
     this.owed = 0;
-    this.beating = setInterval(() => void this.beat(), BEAT);
+    this.beating = setInterval(() => void this.beat().catch((error: unknown) => console.error(error)), BEAT);
   }
 
   private rest(): void {

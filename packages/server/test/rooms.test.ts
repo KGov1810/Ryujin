@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { canCall, dragonIds, seatOf, starterIds } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { addressOfServer, call, join, LIVE_RULES, me, OLD_RULES, query, queryRoom, restartRoom, signUp, startServer, strengthenAll } from './harness.ts';
+import { addressOfServer, call, errors, join, LIVE_RULES, me, OLD_RULES, query, queryRoom, restartRoom, signUp, startServer, strengthenAll } from './harness.ts';
 import type { RoomNews } from '../src/protocol.ts';
 import { openRoom, Phone, rooms, sitAt } from './table.ts';
 
@@ -105,6 +105,22 @@ describe('entering a room', () => {
     const second = await sitAt(code, cookies[1]!);
     expect(await phones[1]!.until(() => phones[1]!.closed)).toEqual({ code: 4001, reason: 'elsewhere' });
     await second.until(() => second.room?.mates[1]?.isHere && second.room.mates.length === 2);
+  });
+});
+
+describe('a room that only the list remembers', () => {
+  it('leaves the list as soon as someone tries its door', async () => {
+    const { cookie } = await join('Aki');
+    const { body: listing } = await openRoom(cookie);
+    const phone = await sitAt(listing.code, cookie);
+    await phone.until(() => phone.room);
+    phone.tell({ type: 'leave' });
+    await expect.poll(async () => (await rooms(cookie)).body).toEqual([]);
+    await query("INSERT INTO rooms SELECT ?, id, ?, ? FROM players", listing.code, JSON.stringify(listing), Date.now());
+    expect((await openRoom(cookie)).body.code).toBe(listing.code);
+    expect(await (await sitAt(listing.code, cookie)).refusal()).toBe('room');
+    expect((await rooms(cookie)).body).toEqual([]);
+    expect((await openRoom(cookie)).body.code).not.toBe(listing.code);
   });
 });
 
@@ -426,6 +442,16 @@ describe('fighting together', () => {
     for (const phone of back) phone.defend();
     await everyoneSees(back, (phone) => phone.last('end'));
     expect(back[0]!.battle!.fingerprint).toBe(back[1]!.battle!.fingerprint);
+  });
+
+  it('writes a problem of the battle in the logs, and goes on', async () => {
+    const { phones, code } = await gather(2);
+    await fight(phones);
+    await queryRoom(code, 'DROP TABLE orders');
+    phones[0]!.defend();
+    await expect.poll(errors).toContainEqual(expect.stringContaining('no such table: orders'));
+    const { tick } = phones[1]!.battle!;
+    await phones[1]!.until(() => phones[1]!.battle!.tick > tick + 40);
   });
 
   it('sends the battle again to a phone that sees another one', async () => {

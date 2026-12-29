@@ -121,7 +121,9 @@ export async function strengthenAll(): Promise<void> {
   await query('UPDATE dragons SET rank = 30');
 }
 
-export const warnings = (): string[] => server.getLogs().filter(({ level }) => level === 'warn').map(({ message }) => message);
+const logs = (wanted: string) => (): string[] => server.getLogs().filter(({ level }) => level === wanted).map(({ message }) => message);
+export const warnings = logs('warn');
+export const errors = logs('error');
 export const addressOfServer = async (): Promise<URL> => (await server.listen()).url;
 export const restartRoom = (code: string, webSockets: 'close' | 'hibernate' = 'close'): Promise<void> => server.getWorker().evictDurableObject('Room', { name: code, webSockets });
 export const restartRealm = (): Promise<void> => server.getWorker().evictDurableObject('Realm', REALM);
