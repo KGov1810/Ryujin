@@ -113,6 +113,20 @@ test('only the host changes the floor of the room', async ({ page }) => {
   await expect.poll(() => heard.at(-1)).toEqual({ type: 'floor', floor: 4 });
 });
 
+test('a beginner sees the first floor on a small phone', async ({ page }) => {
+  await page.setViewportSize(PHONES[0]!);
+  await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, quests: noQuests } }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/rooms', (route) => route.fulfill({ json: [] }));
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  await expect(page.locator('#player-name')).toHaveText(player.name);
+  await openTenkaku(page);
+  const first = page.getByRole('button', { name: 'Étage 1', exact: true });
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toBeInViewport({ ratio: 0.99 });
+});
+
 test('the sanctuary of the map leads to the tower', async ({ page }) => {
   await pretend(page, []);
   await page.locator('#tenkaku-back').click();

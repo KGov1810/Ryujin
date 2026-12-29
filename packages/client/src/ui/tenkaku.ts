@@ -74,6 +74,7 @@ export class Tenkaku {
     if (this.player) this.floor = Math.min(FLOORS, bestFloor(climbedBy(this.player)) + 1);
     for (const part of ['tenkaku', 'tenkaku-room']) element(part).scrollTop = 0;
     this.update();
+    element('tenkaku-tower').querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
     void this.readRooms();
   }
 
