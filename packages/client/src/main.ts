@@ -36,7 +36,6 @@ import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts'
 import { Equipment } from './ui/equipment.ts';
 import { Guide } from './ui/guide.ts';
 import { Handbook } from './ui/handbook.ts';
-import { heroRoom } from './ui/hero-room.ts';
 import { Hoard } from './ui/hoard.ts';
 import { Hud } from './ui/hud.ts';
 import { Lesson } from './ui/lesson.ts';
@@ -623,7 +622,7 @@ async function boot(): Promise<void> {
   }
 
   function loop(now: number): void {
-    theatre.update(now, { hero: heroRoom(), summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
+    theatre.update(now, { summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
     if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) unveil();
     account.watchMidnight();
     if (debug) measure(theatre);

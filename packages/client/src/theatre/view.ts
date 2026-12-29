@@ -1,14 +1,6 @@
 import type { Target } from '../scene/shrine.ts';
 import type { Moment } from '../ui/summon-shots.ts';
 
-export interface HeroRoom {
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  screen: { width: number; height: number };
-}
-
 type Dated<M> = M extends { time: number } ? Omit<M, 'time'> & { since: number } : never;
 
 export interface SummonView {
@@ -22,12 +14,11 @@ export interface SummonView {
 }
 
 export interface View {
-  hero: HeroRoom | null;
   summon: SummonView | null;
   isHidden: boolean;
 }
 
-export const nothing: View = { hero: null, summon: null, isHidden: false };
+export const nothing: View = { summon: null, isHidden: false };
 
 export function dated(moment: Moment, now: number): Dated<Moment> {
   const { time, ...rest } = moment;

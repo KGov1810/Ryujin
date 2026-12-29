@@ -79,7 +79,7 @@ async function openBoth() {
       post();
       next!(now);
       receive();
-      show.update(now, { hero: null, summon: null, isHidden: false });
+      show.update(now, { summon: null, isHidden: false });
     }
   };
   return { show, game: show.game, events, marks, post, receive, play, canvas, obey, frames, stageOf: () => (watched.mock.contexts.at(-1) as InstanceType<typeof Theatre>).game.stage };
