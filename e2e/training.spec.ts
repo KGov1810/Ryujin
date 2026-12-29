@@ -160,18 +160,21 @@ test('a mirror copies its neighbour and repeats the last power, in training', as
   const [first, second] = cells
     .flatMap((hex) => cells.filter((other) => hexDistance(hex, other) === 1).map((other) => [hex, other] as const))
     .toSorted((a, b) => Math.min(...road.map((hex) => hexDistance(a[0], hex))) - Math.min(...road.map((hex) => hexDistance(b[0], hex))))[0]!;
-  await dragTo(page, 'okibi', first);
-  await expect(page.locator('[data-dragon=okibi]')).toHaveClass(/is-placed/);
+  await dragTo(page, 'hibana', first);
+  await expect(page.locator('[data-dragon=hibana]')).toHaveClass(/is-placed/);
   await page.evaluate(() => window.ryujin!.game.battle.energy.fill(200));
   await dragTo(page, 'kagami', second);
   await expect(page.locator('[data-dragon=kagami]')).toHaveClass(/is-placed/);
   await page.waitForFunction(() => window.ryujin!.game.battle.enemies.length > 0);
+  await page.evaluate(() => {
+    for (const enemy of window.ryujin!.game.battle.enemies) Object.assign(enemy, { health: 1e9, maxHealth: 1e9, stunTicks: 1e6 });
+  });
   await page.locator('[data-dragon=kagami]').click();
-  await expect(page.locator('#toast')).not.toHaveText(/Écho/);
-  await page.locator('[data-dragon=okibi]').click();
-  await expect(page.locator('#toast')).toHaveText('Brasier !');
+  await expect(page.locator('#toast')).toHaveText(/^Rien à rejouer/);
+  await page.locator('[data-dragon=hibana]').click();
+  await expect(page.locator('#toast')).toHaveText('Orage !');
   await page.locator('[data-dragon=kagami]').click();
-  await expect(page.locator('#toast')).toHaveText('Écho : Brasier !');
+  await expect(page.locator('#toast')).toHaveText('Écho : Orage !');
 });
 
 test('the panel of Tatsuko follows her while she grows', async ({ page }) => {
