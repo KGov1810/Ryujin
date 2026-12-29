@@ -78,6 +78,7 @@ const shapes: Record<string, Shape> = {
   nichirin: { height: 2.9, turn: 0, depth: 1, detail: statue, head: { at: [0.05, 2.2, 0.45], radius: 0.4 }, marks: { stars: [], glow: [{ hue: [32, 52], saturation: [0.4, 0.65], value: [0.85, 1], strength: 0.45 }] } },
   kurayami: { height: 2.8, turn: -0.3, depth: 1, detail: statue, head: { at: [-0.1, 2.15, 0.42], radius: 0.4 }, tone: [1.15, 1.15, 1.15], marks: { stars: [{ hue: [240, 310], saturation: [0.5, 0.8], value: [0.12, 0.35], strength: 1 }], glow: [{ hue: [260, 310], saturation: [0.4, 0.6], value: [0.6, 0.9], strength: 0.8 }] } },
   kodama: { height: 2.9, turn: 0, depth: 1, detail: { ...dragon, triangles: 15_000, quality: 0.86 }, marks: { stars: [{ hue: [75, 100], saturation: [0.65, 0.8], value: [0.55, 0.75], strength: 0.35 }], glow: [{ hue: [28, 48], saturation: [0.75, 0.9], value: [0.8, 0.95], strength: 0.6 }] } },
+  tatsuko: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0, 2.05, 0.7], radius: 0.45 }, marks: { stars: [], glow: [{ hue: [38, 50], saturation: [0.5, 0.8], value: [0.85, 1], strength: 0.5 }] } },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
   swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },

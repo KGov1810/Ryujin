@@ -4,10 +4,12 @@ import os
 import struct
 import sys
 import tempfile
+from collections import namedtuple
 
 import bpy
 import numpy as np
 import openvdb
+from mathutils.bvhtree import BVHTree
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -19,7 +21,10 @@ SHEET = 4096
 MOST_FACES = 1_000_000
 CELL = 0.03
 HIDDEN = 0.02
+RAYS = 28
+SHADE = 0.6
 BLOCK = 8
+FINE = 0.005
 
 
 class Loose(Exception):
@@ -183,7 +188,9 @@ def together(*meshes):
 
 
 def mirrored(mesh):
-    return shaped(mesh.name, pointsof(mesh) * (-1, 1, 1), facesof(mesh)[:, ::-1])
+    faces = facesof(mesh)
+    three = faces[:, 2:3] == faces[:, 3:4]
+    return shaped(mesh.name, pointsof(mesh) * (-1, 1, 1), np.where(three, faces[:, [2, 1, 0, 0]], faces[:, ::-1]))
 
 
 def pair(mesh):
@@ -241,7 +248,7 @@ def locks(roots, ways, lengths, widths, droop=0.3, curl=0.0, flat=0.6, sides=8):
     down = np.array([0, 0, -1.0])
     side = np.cross(ways, down + 1e-3)
     side = unit(np.where(np.linalg.norm(side, axis=1, keepdims=True) < 0.05, np.array([[1.0, 0, 0]]), side))
-    up = np.cross(side, ways)
+    up = np.cross(ways, side)
     turn = np.arange(sides) * TAU / sides
     rings = []
     for t, wide in PROFILE:
@@ -287,6 +294,50 @@ def sheet(rows, thick=0.03):
     return shaped('sheet', verts, np.concatenate([cells, cells[:, ::-1] + under, walls]))
 
 
+def fin(roots, tips, bow=(0, 0, 0), scallop=0.14, thick=0.035, steps=14, fill=6):
+    roots, tips = np.asarray(roots, float), np.asarray(tips, float)
+    count = (len(roots) - 1) * fill + 1
+    base, ends = spline(roots, count), spline(tips, count)
+    across = np.arange(count) / fill
+    near = np.abs(across - np.round(across)) * 2
+    reach = 1 - scallop * (1 - (1 - near) ** 2)
+    t = np.linspace(0, 1, steps)[:, None, None]
+    way = (ends - base) * reach[:, None]
+    rows = base + way * t + np.asarray(bow, float) * np.sin(t * math.pi) + 0.018 * (near[None, :, None] - 0.5) * unit(np.cross(way, np.gradient(base, axis=0)))
+    mesh = sheet(rows, thick)
+    share = np.broadcast_to(np.linspace(0, 1, steps)[:, None], (steps, count)).ravel()
+    rib = np.broadcast_to(1 - near, (steps, count)).ravel()
+    return mesh, np.tile(share, 2), np.tile(rib, 2)
+
+
+def strands(count, sides=8):
+    share = np.concatenate([PROFILE[:, 0].repeat(sides), [0, 1]])
+    return np.arange(count).repeat(len(share)), np.tile(share, count)
+
+
+def fibres(count, sides=8):
+    turn = np.abs(np.arange(sides) / sides * 2 - 1)
+    return np.tile(np.concatenate([np.tile(turn, len(PROFILE)), [0.5, 0.5]]), count)
+
+
+class Frame:
+    def __init__(self, at, pitch=0.0, yaw=0.0, roll=0.0, size=1.0):
+        cp, sp, cy, sy, cr, sr = (f(a) for a in (pitch, yaw, roll) for f in (math.cos, math.sin))
+        nod = np.array([(1, 0, 0), (0, cp, -sp), (0, sp, cp)])
+        spin = np.array([(cy, -sy, 0), (sy, cy, 0), (0, 0, 1)])
+        lean = np.array([(cr, 0, sr), (0, 1, 0), (-sr, 0, cr)])
+        self.turn, self.at, self.size = spin @ nod @ lean, np.asarray(at, float), size
+
+    def world(self, place):
+        return np.asarray(place, float) @ self.turn.T * self.size + self.at
+
+    def local(self, place):
+        return (np.asarray(place, float) - self.at) @ self.turn / self.size
+
+    def moved(self, mesh):
+        return shaped(mesh.name, self.world(pointsof(mesh)), facesof(mesh))
+
+
 def shingles(tube, size, stretch=1.3):
     def read(place):
         along, turn, _ = tube.where(place)
@@ -311,12 +362,15 @@ def shingles(tube, size, stretch=1.3):
     return read
 
 
+Part = namedtuple('Part', 'name mesh paint relief traits wear')
+
+
 class Sculpt:
     def __init__(self):
         self.parts = []
 
-    def add(self, name, mesh, paint, relief=None):
-        self.parts.append((name, mesh, paint, relief))
+    def add(self, name, mesh, paint, relief=None, traits=(), wear=1.0):
+        self.parts.append(Part(name, mesh, paint, relief, traits, wear))
 
 
 def linked(count, a, b):
@@ -365,33 +419,26 @@ def held(sculpt, place, faces, owner):
     if len(names) == 1:
         return
     lost = root != names[sizes.argmax()]
-    parts = sorted({sculpt.parts[i][0] for i in np.unique(owner[lost])})
+    parts = sorted({sculpt.parts[i].name for i in np.unique(owner[lost])})
     spots = [np.round(place[root == name].mean(0), 2).tolist() for name in names[sizes.argsort()[::-1][1:6]]]
     raise Loose(f'{", ".join(parts)}: {len(names) - 1} loose pieces, such as {spots}')
 
 
-def shaded(mesh):
-    scene = bpy.context.scene
-    scene.render.engine = 'CYCLES'
-    scene.cycles.device = 'CPU'
-    scene.cycles.samples = 48
-    scene.render.bake.target = 'VERTEX_COLORS'
-    world = scene.world or bpy.data.worlds.new('sky')
-    scene.world = world
-    world.light_settings.distance = 0.6
-    light = mesh.color_attributes.new('light', 'FLOAT_COLOR', 'POINT')
-    mesh.color_attributes.active_color = light
-    thing = bpy.data.objects.new('whole', mesh)
-    scene.collection.objects.link(thing)
-    mesh.materials.append(bpy.data.materials.new('clay'))
-    bpy.ops.object.select_all(action='DESELECT')
-    thing.select_set(True)
-    bpy.context.view_layer.objects.active = thing
-    bpy.ops.object.bake(type='AO')
-    seen = np.empty(len(mesh.vertices) * 4, 'f')
-    mesh.color_attributes['light'].data.foreach_get('color', seen)
-    bpy.data.objects.remove(thing)
-    return seen.reshape(-1, 4)[:, 0].clip(0, 1)
+def shaded(place, faces, normal):
+    tree = BVHTree.FromPolygons(place.tolist(), [face[:3] if face[2] == face[3] else face for face in faces.tolist()])
+    rise = 1 - (np.arange(RAYS) + 0.5) / RAYS
+    spin = np.arange(RAYS) * 2.39996
+    wide = np.sqrt(1 - rise)
+    side = unit(np.cross(normal, np.where(np.abs(normal[:, 2:]) < 0.9, [[0.0, 0, 1]], [[1.0, 0, 0]])))
+    up = np.cross(normal, side)
+    start = (place + normal * 0.012).tolist()
+    free = np.zeros(len(place))
+    cast = tree.ray_cast
+    for k in range(RAYS):
+        ways = side * (wide[k] * math.cos(spin[k])) + up * (wide[k] * math.sin(spin[k])) + normal * math.sqrt(rise[k])
+        far = [cast(at, way, SHADE)[3] for at, way in zip(start, ways.tolist())]
+        free += [1 if hit is None else hit / SHADE * 0.6 for hit in far]
+    return free / RAYS
 
 
 def normalsof(mesh):
@@ -400,21 +447,55 @@ def normalsof(mesh):
     return normal.reshape(-1, 3).astype(float)
 
 
-def mosaic(colors):
-    count = len(colors)
-    wide = math.ceil(math.sqrt(count))
-    side = SHEET // wide
-    share = np.clip((np.arange(side) + 0.5 - 0.5) / max(side - 1, 1), 0, 1)
+def folds(place, faces, normal):
+    first, second = (np.concatenate([faces[:, k] if side == 0 else faces[:, (k + 1) % 4] for k in range(4)]) for side in (0, 1))
+    count = np.maximum(np.bincount(first, minlength=len(place)) + np.bincount(second, minlength=len(place)), 1)
+    span = (np.bincount(first, np.linalg.norm(place[first] - place[second], axis=1), len(place)) + np.bincount(second, np.linalg.norm(place[first] - place[second], axis=1), len(place))) / count
+    soft = place
+    for _ in range(3):
+        soft = np.stack([(np.bincount(first, soft[second, k], len(place)) + np.bincount(second, soft[first, k], len(place))) / count for k in range(3)], 1)
+    return ((soft - place) * normal).sum(1) / np.maximum(span, 1e-6)
+
+
+def grid(side):
+    share = np.linspace(0, 1, side)
     down, across = np.meshgrid(share, share, indexing='ij')
-    weights = np.stack([(1 - across) * (1 - down), across * (1 - down), across * down, (1 - across) * down])
-    image = np.zeros((SHEET, SHEET, 3), 'u1')
-    for row in range(math.ceil(count / wide)):
-        some = colors[row * wide:(row + 1) * wide]
-        strip = np.einsum('kab,fkc->afbc', weights, some).reshape(side, len(some) * side, 3)
-        image[row * side:(row + 1) * side, :len(some) * side] = np.round(strip.clip(0, 1) * 255)
-    at = np.stack([np.arange(count) % wide, np.arange(count) // wide], 1) * side
-    ends = np.array([(0.5, 0.5), (side - 0.5, 0.5), (side - 0.5, side - 0.5), (0.5, side - 0.5)])
-    return image, (at[:, None] + ends[None]) / SHEET
+    return np.stack([(1 - across) * (1 - down), across * (1 - down), across * down, (1 - across) * down], -1).reshape(-1, 4)
+
+
+def spread(values, faces, weights):
+    corners = values[faces]
+    three = faces[:, 2] == faces[:, 3]
+    corners[three, 3] = corners[three, 0] + corners[three, 2] - corners[three, 1]
+    return np.einsum('sk,fk...->fs...', weights, corners).reshape(-1, *values.shape[1:])
+
+
+def worn(color, place, fold, amount):
+    bend = place + 0.05 * np.stack([fuzz(place * 5, seed) for seed in (21, 22, 23)], 1)
+    brush = fuzz(bend * (70, 70, 24), 24)
+    patch = clouded(bend * 7, 25)
+    pale = ease(0.022, 0.0, np.abs(clouded(bend * 15, 27) - 0.5)) * ease(0.5, 0.35, patch)
+    deep = 0.5 * (0.5 - brush) + 0.8 * (0.5 - patch) + 0.9 * ease(0.12, 0.5, fold)
+    lit = np.clip(0.25 * pale + 0.65 * ease(0.1, 0.45, -fold), 0, 1)
+    color = np.clip(color, 0.004, 1) ** np.exp(amount * deep)[:, None] * (1 - 0.16 * amount * np.clip(deep, 0, 1))[:, None]
+    return color + (color**0.5 - color) * (amount * lit)[:, None]
+
+
+def mosaic(colors, cells, side, image):
+    wide = SHEET // side
+    count = math.isqrt(colors.shape[1])
+    weights = np.zeros((side, count))
+    reach = np.linspace(0, count - 1, side)
+    low = np.minimum(reach.astype(int), count - 2)
+    weights[np.arange(side), low] = 1 - (reach - low)
+    weights[np.arange(side), low + 1] = reach - low
+    for first in range(0, len(colors), 8000):
+        some = colors[first:first + 8000].reshape(-1, count, count, 3)
+        tiles = np.round(np.einsum('ay,bx,fyxc->fabc', weights, weights, some, optimize=True).clip(0, 1) * 255).astype('u1')
+        cell = cells[first:first + 8000]
+        rows = (cell // wide * side)[:, None, None] + np.arange(side)[None, :, None]
+        columns = (cell % wide * side)[:, None, None] + np.arange(side)[None, None, :]
+        image[rows, columns] = tiles
 
 
 def png(image):
@@ -467,28 +548,52 @@ def contents(path):
 
 def finished(sculpt, name, folder):
     meshes = []
-    for _, mesh, _, relief in sculpt.parts:
-        if relief:
+    for part in sculpt.parts:
+        mesh = part.mesh
+        if part.relief:
             place = pointsof(mesh)
-            moved = place + normalsof(mesh) * relief(place, normalsof(mesh))[:, None]
+            moved = place + normalsof(mesh) * part.relief(place, normalsof(mesh))[:, None]
             mesh = mesh.copy()
             mesh.vertices.foreach_set('co', moved.astype('f').ravel())
             mesh.update()
         meshes.append(mesh)
     whole = together(*meshes)
     place, faces = pointsof(whole), facesof(whole)
-    owner = np.concatenate([np.full(len(mesh.vertices), i) for i, mesh in enumerate(meshes)])
+    sizes = [len(mesh.vertices) for mesh in meshes]
+    starts = np.cumsum([0, *sizes])
+    owner = np.arange(len(meshes)).repeat(sizes)
     held(sculpt, place, faces, owner)
-    light = shaded(whole)
-    color = np.concatenate([paint(pointsof(mesh), normalsof(whole)[owner == i]) for i, (mesh, (_, _, paint, _)) in enumerate(zip(meshes, sculpt.parts))])
-    color = color * (0.35 + 0.65 * light)[:, None]
+    normal = normalsof(whole)
+    light = shaded(place, faces, normal)
+    fold = folds(place, faces, normal)
     faces = faces[(light[faces] >= HIDDEN).any(1)]
     if len(faces) > MOST_FACES:
         raise ValueError(f'{len(faces)} faces, {MOST_FACES} at most')
-    corners = color[faces]
+    side = SHEET // math.ceil(math.sqrt(len(faces)))
+    image = np.zeros((SHEET, SHEET, 3), 'u1')
+    for i, part in enumerate(sculpt.parts):
+        cells = np.nonzero(owner[faces[:, 0]] == i)[0]
+        if not len(cells):
+            continue
+        some = faces[cells]
+        spans = np.linalg.norm(place[some[:, :3]] - place[some[:, 1:]], axis=2)
+        weights = grid(int(np.clip(math.ceil(np.percentile(spans, 75) / FINE) + 1, 2, side)))
+        spots = spread(place, some, weights)
+        ways = unit(spread(normal, some, weights))
+        if callable(part.paint):
+            color = part.paint(spots, ways, *(spread(np.asarray(trait, float), some - starts[i], weights) for trait in part.traits))
+        else:
+            color = spread(part.paint, some - starts[i], weights)
+        color = worn(color.clip(0, 1), spots, spread(fold, some, weights), part.wear)
+        bright = spread(light, some, weights).clip(0, 1)
+        color = color.clip(0, 1) ** (1 + 0.5 * (1 - bright))[:, None] * (0.5 + 0.5 * bright)[:, None]
+        mosaic(color.reshape(len(some), -1, 3), cells, side, image)
+    wide = SHEET // side
+    count = np.arange(len(faces))
+    at = np.stack([count % wide, count // wide], 1) * side
+    ends = np.array([(0.5, 0.5), (side - 0.5, 0.5), (side - 0.5, side - 0.5), (0.5, side - 0.5)])
+    uv = (at[:, None] + ends[None]) / SHEET
     three = faces[:, 2] == faces[:, 3]
-    corners[three, 3] = corners[three, 0] + corners[three, 2] - corners[three, 1]
-    image, uv = mosaic(corners)
     base = np.arange(len(faces))[:, None] * 4
     index = np.concatenate([base + (0, 1, 2), base[~three] + (0, 2, 3)])
     turned = place[faces].reshape(-1, 3)
@@ -508,7 +613,17 @@ if __name__ == '__main__':
     for sculpt, low in ((held_horn, 1.8), (loose_horn, 2.4)):
         sculpt.add('body', body.copy(), grey)
         sculpt.add('horn', horn(low), grey)
+    for mesh in (body, horn(1.8), locks([(0, 0, 0)], [(0, 0, 1)], 1, 0.2), sheet(np.stack(np.meshgrid([0, 1], [0, 1], [0.0]), -1)[:, :, 0])):
+        corners = pointsof(mesh)[facesof(mesh)]
+        assert np.einsum('ij,ij->i', corners[:, 0], np.cross(corners[:, 1], corners[:, 2]) + np.cross(corners[:, 2], corners[:, 3])).sum() > 0, mesh.name
+    light = shaded(pointsof(body), facesof(body), normalsof(body))
+    assert light.min() > 0.9, light.min()
+    seen = []
+    ball_paint = lambda place, normal, high: seen.append((place, high)) or grey(place, normal)
+    held_horn.add('ring', body.copy(), ball_paint, traits=(pointsof(body)[:, 2],))
     path = finished(held_horn, 'held', folder)
+    assert len(seen[0][0]) > 4 * len(body.vertices)
+    assert np.abs(seen[0][0][:, 2] - seen[0][1]).max() < 1e-6
     gltf = contents(path)
     assert len(gltf['nodes']) == len(gltf['meshes']) == len(gltf['meshes'][0]['primitives']) == 1
     assert len(gltf['images']) == 1
