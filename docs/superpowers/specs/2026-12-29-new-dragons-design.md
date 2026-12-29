@@ -117,7 +117,7 @@ Chacune part du dernier `main` et passe par une pull request, avec l'accord de K
 - Les 8 formes, les 8 portraits et les 8 films sont validés, puis les effets dans le jeu.
 - Une planche des 28 dragons en gris montre qu'on reconnaît chacun à sa silhouette.
 - Les tests des fichiers touchés passent, avec les limites de poids et d'effets existantes. La pull request dit ce qui n'a pas été lancé.
-- Un combat avec les 8 reste fluide sur un vrai iPhone.
+- Un combat avec les 8 reste fluide sur un vrai iPhone. (Essai du 2026-12-29 avec Tatsuko, Tsubame, Sabi et Hotaru : 60 images par seconde, netteté stable.)
 
 ## Hors de ce travail
 
