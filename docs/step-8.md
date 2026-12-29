@@ -42,7 +42,7 @@ Refait en entier le 29 décembre 2026, en 375 × 667 et en 412 × 915 : invitati
 
 Cloudflare garde l’historique des parties pendant 30 jours. On peut donc remettre toutes les parties comme elles étaient à un moment choisi.
 
-**À savoir avant :** la restauration concerne tout le monde à la fois. Ce qui a été joué après le moment choisi est perdu. Un compte créé après ce moment disparaît, et un joueur connecté depuis doit utiliser son code de récupération.
+**À savoir avant :** la restauration concerne tout le monde à la fois. Ce qui a été joué après le moment choisi est perdu. Un compte créé après ce moment disparaît, et un joueur connecté depuis doit utiliser son code de récupération. L’historique a une ou deux minutes de retard : les parties peuvent revenir un peu avant le moment choisi. Après un accident tout récent, attendre 3 minutes avant de commencer.
 
 1. Dans le tableau de bord de Cloudflare, ouvrir **Workers & Pages**, puis `ryujin`, puis **Settings**.
 2. Sous **Variables and Secrets**, choisir **Add**. Type : texte. Nom : `RESCUE`. Valeur : le moment voulu, à l’heure de Paris, par exemple `2026-12-29 14:30`.

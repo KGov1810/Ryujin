@@ -3,7 +3,8 @@ import { neighbors, RULES, sameHex, SANCTUARY } from '@ryujin/sim';
 import type { Player, Ticket } from '@ryujin/server/protocol';
 import { answers, waitUntil } from './cloud.ts';
 
-const MARGIN = 30_000;
+const HISTORY = 180_000;
+const PAUSE = 30_000;
 const LISTENING = 5000;
 const paris = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'medium' });
 
@@ -13,7 +14,7 @@ export interface Copy {
   logs(): string;
 }
 
-export async function rehearse({ invitation, publish, logs }: Copy, margin = MARGIN): Promise<void> {
+export async function rehearse({ invitation, publish, logs }: Copy, history = HISTORY, pause = PAUSE): Promise<void> {
   const address = await publish();
   await waitUntil(() => answers(address), `${address} does not answer as expected`);
 
@@ -32,21 +33,19 @@ export async function rehearse({ invitation, publish, logs }: Copy, margin = MAR
 
   const run = String(Date.now() % 10_000);
   const early = await join(`Avant ${run}`);
-  await sleep(margin);
+  await sleep(history);
   const safe = paris.format(Date.now());
-  await sleep(margin);
+  await sleep(pause);
   await ask('me', { method: 'DELETE', cookie: early });
   const late = await join(`Apres ${run}`);
   await expectPlayers(late, early, 'the accident erased the first player');
-  await sleep(margin);
-  const wrecked = paris.format(Date.now());
-  await sleep(margin);
+  await sleep(history);
 
   await publish(safe);
   await expectPlayers(early, late, `the games went back to ${safe}`);
   const next = await join(`Suite ${run}`);
   await publish(safe);
-  await sleep(margin);
+  await sleep(pause);
   await expectPlayers(next, late, 'a second deployment with the same moment kept the new games');
 
   for (const step of [0, 1, 2]) await ask('lesson', { cookie: next, body: { step } });
@@ -61,7 +60,7 @@ export async function rehearse({ invitation, publish, logs }: Copy, margin = MAR
   console.log('Checked: a problem of the server reaches the logs of Cloudflare');
 
   const undo = /set RESCUE to ([\w-]+)/.exec(logs())?.[1];
-  await publish(undo ?? wrecked);
-  await expectPlayers(late, early, `the rescue was cancelled with ${undo ? 'the code of the log' : `the moment ${wrecked}`}`);
   if (!undo) throw new Error('Failed: the log does not give the code that cancels the rescue');
+  await publish(undo);
+  await expectPlayers(late, early, 'the code of the log cancelled the rescue');
 }

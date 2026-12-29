@@ -46,6 +46,7 @@ try {
   });
 } finally {
   tails.pop()?.kill();
+  for (const line of new Set(heard.match(/Rescue[^"\\]*/g))) console.log(line);
   try {
     wrangler(['delete', '--config', config, '--force']);
   } catch (error) {
