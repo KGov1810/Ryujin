@@ -1,6 +1,6 @@
 # Tenkaku : la page, la question Oui/Non et la tour sur la carte
 
-**État : à valider, 29 décembre 2026.** Image de référence : `docs/art/tenkaku.webp` (la page, la carte avec deux puis cinq boss battus, la question Oui/Non). C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
+**État : validée le 29 décembre 2026, à construire.** Image de référence : `docs/art/tenkaku.webp` (la page, la carte avec deux puis cinq boss battus, la question Oui/Non). C'est une maquette jetable posée sur les vrais écrans : le dessin final peut bouger dans les détails.
 
 ## Pourquoi
 
@@ -98,7 +98,7 @@ Une pagode à cinq toits derrière le sanctuaire, sur un haut socle de pierre av
 ### Contraintes
 
 - Fenêtres d'au moins 44 px et aucun débordement à 320, 393 et 852 px de large (déjà testé par `e2e/tenkaku.spec.ts`).
-- Les cinq toits se comptent, même quand la carte juste derrière est ouverte : le torii ne cache pas le premier, la pancarte ne cache pas le dernier. Seule la flèche passe derrière la pancarte. Réglage de la maquette : taille 0,74, à une unité derrière le centre du sanctuaire.
+- Les cinq toits se comptent, même quand la carte juste derrière est ouverte : le torii ne cache pas le premier, la pancarte ne cache pas le dernier. Seule la flèche passe derrière la pancarte. C'est vrai au zoom d'ouverture, téléphone droit ; au zoom le plus proche, la pancarte couvre le dernier toit tant que cette carte n'est pas gagnée. Réglage de la maquette : taille 0,74, à une unité derrière le centre du sanctuaire.
 - La pancarte de derrière reste toujours devant la pagode.
 - Poids des trois fichiers : 180 Ko au maximum.
 - Le contour doré du clavier reste visible sur les fenêtres et les boutons.
