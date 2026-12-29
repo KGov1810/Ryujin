@@ -91,6 +91,7 @@ test('the news of the quests stay in their row', async ({ page }) => {
   await openHome(page, 'member', [], busy);
   const strip = page.locator('#open-quests');
   await expect(strip).toHaveAttribute('data-news', '12');
+  for (const part of ['.profile', '.quest-strip']) await expect(page.locator(`#home ${part}`)).toHaveCSS('border-image-source', 'none');
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
     const look = await strip.evaluate((row) => ({ position: getComputedStyle(row, '::after').position, spill: row.scrollWidth - row.clientWidth, lines: Math.round(row.querySelector('#quest-count')!.clientHeight / Number.parseFloat(getComputedStyle(row).fontSize) / 1.2) }));

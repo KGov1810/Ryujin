@@ -11,7 +11,7 @@ body:has(#toast.is-visible) #home::before { scale: 0.72; }
 #home .notice { background: var(--char); color: #ffffff; text-shadow: none; }
 #home #check-report { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); text-shadow: none; }
 #check-report { color: #ffffff; }
-#home :is(.profile, .quest-strip) { padding: 0 4px; border-image: none; background: none; box-shadow: none; }
+#home :is(.profile, .quest-strip) { padding: 0 4px; border-image-source: none; background: none; box-shadow: none; }
 #home .quest-strip { min-height: 44px; }
 #home .quest-strip::after { position: static; }
 #home #quest-count { white-space: nowrap; }
