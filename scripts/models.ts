@@ -79,6 +79,7 @@ const shapes: Record<string, Shape> = {
   kurayami: { height: 2.8, turn: -0.3, depth: 1, detail: statue, head: { at: [-0.1, 2.15, 0.42], radius: 0.4 }, tone: [1.15, 1.15, 1.15], marks: { stars: [{ hue: [240, 310], saturation: [0.5, 0.8], value: [0.12, 0.35], strength: 1 }], glow: [{ hue: [260, 310], saturation: [0.4, 0.6], value: [0.6, 0.9], strength: 0.8 }] } },
   kodama: { height: 2.9, turn: 0, depth: 1, detail: { ...dragon, triangles: 15_000, quality: 0.86 }, marks: { stars: [{ hue: [75, 100], saturation: [0.65, 0.8], value: [0.55, 0.75], strength: 0.35 }], glow: [{ hue: [28, 48], saturation: [0.75, 0.9], value: [0.8, 0.95], strength: 0.6 }] } },
   tatsuko: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0, 2.05, 0.7], radius: 0.45 }, marks: { stars: [], glow: [{ hue: [38, 50], saturation: [0.5, 0.8], value: [0.85, 1], strength: 0.5 }] } },
+  sabi: { height: 1.8, turn: 0, depth: 1, detail: statue, head: { at: [-0.02, 0.94, 1.05], radius: 0.55 }, marks: { stars: [], glow: [{ hue: [145, 170], saturation: [0.15, 0.3], value: [0.65, 0.85], strength: 1 }] } },
   hotaru: { height: 2.3, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.75, 1.1], radius: 0.8 }, marks: { stars: [], glow: [{ hue: [60, 85], saturation: [0.35, 0.6], value: [0.85, 1], strength: 1 }] } },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },

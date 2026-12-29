@@ -27,7 +27,7 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   kurogane: { look: [-1, 0.6], from: [0.1, 0.2, 1], aim: [0.35, 0.1, 0], span: 1.35 },
   tsukikage: { look: [-1, 0.3], from: [0.1, 0.2, 1], aim: [0.3, 0.15, 0], span: 1.35 },
   sango: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.25, 0.15, 0], span: 1.6 },
-  sabi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.45, 0.25, 0], span: 1.55 },
+  sabi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.47, -0.03, 0], span: 1.68 },
   hotaru: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.1, 0], span: 1.65 },
   kazan: { look: [-1, 0.45], from: [0.1, 0.2, 1], aim: [0.35, 0.08, 0], span: 1.35 },
   inazuma: { look: [-1, 0.55], from: [0.1, 0.2, 1], aim: [0.3, 0.15, 0], span: 1.4 },

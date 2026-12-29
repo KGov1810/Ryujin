@@ -21,6 +21,7 @@ All models except Kodama, the dragons listed as sculpted in Blender and the five
 | Suigin | `Meshy_AI_Three_Headed_Silver_Hydra_20261223_image-to-3d-texture.glb` |
 | Kodama | none: sculpted by code for this project |
 | Tatsuko | none: sculpted in Blender by code for this project |
+| Sabi | none: sculpted in Blender by code for this project |
 | Hotaru | none: sculpted in Blender by code for this project |
 | Ryūsei | `Meshy_AI_comet_dragon_3d_20261223_image-to-3d-texture.glb` |
 | Gaikotsu | `Meshy_AI_Chunky_Bone_Dragon_20261223_image-to-3d-texture.glb` |
