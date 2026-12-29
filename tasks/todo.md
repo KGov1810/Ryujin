@@ -49,5 +49,15 @@ Référence : [plan de l'étape 8](../docs/step-8.md)
 
 **Vérification :** `npm test`, `npm run e2e -- account tenkaku buttons`, `npm run drill`
 
-- [ ] Retirer `eraseTrialAccounts` de `schema.ts` une fois les 3 comptes supprimés en ligne
+- [x] Retirer `eraseTrialAccounts` de `schema.ts` : les 3 comptes sont supprimés
 - [ ] Point de contrôle : 10 joueurs jouent une semaine sans dépasser l'offre gratuite
+
+# Étape 9 : 8 nouveaux dragons
+
+Référence : [plan de l'étape 9](../docs/step-9.md)
+
+- [ ] Livraison 1 : Tsubame, Sabi, Hotaru et Kitsunebi à l'entraînement
+- [ ] Livraison 2 : Tatsuko, Ibuki, Kagami et Enishi à l'entraînement
+- [ ] Livraison 3 : les 8 dans les invocations
+
+**Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e`

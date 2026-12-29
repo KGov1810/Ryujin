@@ -87,4 +87,13 @@ Chaque livraison attend l'accord du joueur avant la suivante.
 Référence : [plan de l'étape 8](../docs/step-8.md). Ce fichier garde les décisions techniques.
 
 - **Changement de pseudo :** `POST /api/name`, `Accounts.rename`. `readName` et `assertFree` servent aussi à l'inscription. Le téléphone range ses demandes en attente (invocation, âme, tutoriel) sous le pseudo du joueur : `KeptRequest.hand` les transmet au nouveau.
-- **Comptes de test :** `eraseTrialAccounts`, dans `schema.ts`. La table `chores` retient que c'est fait, pour qu'un futur joueur puisse reprendre un de ces pseudos sans être supprimé.
+- **Restauration :** `rescue.ts`, déclenchée par la variable `RESCUE`. L'objet `ledger` retient dans sa table `chores` les moments déjà utilisés, car les parties restaurées oublient tout ce qui suit.
+
+# Plan de l'étape 9 : 8 nouveaux dragons
+
+Référence : [plan de l'étape 9](../docs/step-9.md). Ce fichier garde les décisions techniques.
+
+- **Moteur :** chaque capacité est un champ de `DragonDefinition`, comme les 20 premières. La logique nouvelle va dans des fichiers à part (`marks.ts`, `wisps.ts`, `bonds.ts`, `mirrors.ts`), et `battle.ts` ne reçoit que les appels.
+- **Hors des invocations :** `summonable` dans `gacha.ts` écarte les nouveaux dragons jusqu'à la livraison 3. `dragonsOfRarity`, la collection et l'équipe le lisent.
+- **Formes provisoires :** les 8 maquettes deviennent des entrées de `models/roster.ts`.
+- **Empreinte :** `npm run fingerprint` une fois par livraison.
