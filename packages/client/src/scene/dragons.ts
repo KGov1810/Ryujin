@@ -74,7 +74,7 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   shikkoku: { mouth: new THREE.Vector3(0.28, 1.25, 1.28), light: { stars: '#e0c4ff', edge: '#8a4dff' } },
   kodama: { mouth: new THREE.Vector3(0.2, 1.75, 1.15), light: { stars: '#fff0a8', edge: '#b9e27a' } },
   tatsuko: { mouth: new THREE.Vector3(0, 1.9, 0.9), light: { stars: '#fff0b8', edge: '#8ff0c4' } },
-  tsubame: { mouth: new THREE.Vector3(0, 1.3, 1.33), light: { stars: '#ffffff', edge: '#9fc0ff' } },
+  tsubame: { mouth: new THREE.Vector3(0, 1.81, 1.44), light: { stars: '#ffffff', edge: '#9fc0ff' } },
   sabi: { mouth: new THREE.Vector3(-0.02, 0.74, 1.57), light: { stars: '#ffd9a8', edge: '#e08a3c' } },
   hotaru: { mouth: new THREE.Vector3(0, 1.18, 1.36), light: { stars: '#f4ffb0', edge: '#c4f23a' } },
   suigin: { mouth: new THREE.Vector3(-0.13, 1.87, 0.98), light: { stars: '#dffaff', edge: '#c4e6ff' } },

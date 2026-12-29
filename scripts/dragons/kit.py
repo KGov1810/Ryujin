@@ -585,7 +585,7 @@ def finished(sculpt, name, folder):
         else:
             color = spread(part.paint, some - starts[i], weights)
         color = worn(color.clip(0, 1), spots, spread(fold, some, weights), part.wear)
-        bright = spread(light, some, weights).clip(0, 1)
+        bright = spread(light, some, weights).clip(0.35, 1)
         color = color.clip(0, 1) ** (1 + 0.5 * (1 - bright))[:, None] * (0.5 + 0.5 * bright)[:, None]
         mosaic(color.reshape(len(some), -1, 3), cells, side, image)
     wide = SHEET // side
