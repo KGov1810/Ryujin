@@ -21,7 +21,7 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   ishigaki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.32, 0.15, 0], span: 1.4 },
   wakaba: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.2, 0.22, 0], span: 1.5 },
   hayate: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.3, 0.05, 0], span: 1.4 },
-  tsubame: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.42, 0.1, 0], span: 1.55 },
+  tsubame: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.41, 0.03, 0], span: 1.52 },
   tsurara: { look: [-1, 0.35], from: [0.1, 0.2, 1], aim: [0.3, 0.12, 0], span: 1.3 },
   dokunuma: { look: [-1, 0.75], from: [0.1, 0.3, 1], aim: [0.42, 0.12, 0], span: 1.55 },
   kurogane: { look: [-1, 0.6], from: [0.1, 0.2, 1], aim: [0.35, 0.1, 0], span: 1.35 },

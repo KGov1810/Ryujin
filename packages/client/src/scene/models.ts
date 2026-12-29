@@ -21,7 +21,7 @@ export interface Model extends HunterModel {
 export const sculptedIds = [
   'okibi', 'shizuku', 'hibana',
   'ishigaki', 'wakaba', 'hayate', 'tsurara', 'dokunuma', 'kurogane', 'tsukikage', 'sango',
-  'kazan', 'inazuma', 'shikkoku', 'kodama', 'tatsuko', 'sabi', 'hotaru', 'suigin', 'ryusei', 'gaikotsu',
+  'kazan', 'inazuma', 'shikkoku', 'kodama', 'tatsuko', 'tsubame', 'sabi', 'hotaru', 'suigin', 'ryusei', 'gaikotsu',
   'nichirin', 'kurayami',
 ] as const satisfies readonly DragonId[];
 
