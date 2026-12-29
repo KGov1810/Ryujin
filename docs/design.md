@@ -89,7 +89,7 @@ Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent 
 
 Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
 
-Les pouvoirs des 20 dragons sont jouables à l’entraînement.
+Les pouvoirs des 20 dragons sont jouables à l’entraînement. Les 8 nouveaux dragons s’y essaient aussi, avant leur arrivée dans les invocations ([étape 9](step-9.md)).
 
 | Dragon | Pouvoir | Coût (énergie) | Effet |
 | --- | --- | --- | --- |

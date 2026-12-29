@@ -45,6 +45,6 @@ export function landRocks(battle: Battle, events: BattleEvent[]): void {
   for (const { dragon, damage, targets } of landing) {
     const hit = targets.flatMap((target) => battle.enemies.filter((enemy) => enemy.id === target && enemy.health > 0 && !isDiving(enemy, battle.tick)));
     for (const enemy of hit) hurt(battle, dragon, enemy, against(battle, dragon, enemy, damage));
-    events.push({ type: 'impact', dragon, targets: hit.map(({ id }) => id), at: hit.map(({ progress, route }) => enemyPosition(battle.level, progress, route)) });
+    events.push({ type: 'impact', kind: 'rock', dragon, targets: hit.map(({ id }) => id), at: hit.map(({ progress, route }) => enemyPosition(battle.level, progress, route)) });
   }
 }

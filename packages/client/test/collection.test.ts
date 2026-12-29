@@ -1,4 +1,4 @@
-import { dragonIds, dragons, rarities } from '@ryujin/sim';
+import { dragons, rarities, summonableIds } from '@ryujin/sim';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { abilityOf } from '../src/ui/bestiary.ts';
 import { fusionsText, labelOf, marksOf, nextFusion, oddsText, readyFusions, shelves, sparesText } from '../src/ui/collection-texts.ts';
@@ -13,7 +13,7 @@ beforeEach(() => {
 
 it('puts every dragon once on its shelf, from common to legendary', () => {
   expect(shelves.map(({ rarity }) => rarity)).toEqual(rarities);
-  expect(shelves.flatMap(({ ids }) => ids).toSorted()).toEqual(dragonIds.toSorted());
+  expect(shelves.flatMap(({ ids }) => ids).toSorted()).toEqual(summonableIds.toSorted());
   for (const { rarity, ids } of shelves) expect(ids.every((id) => dragons[id].rarity === rarity)).toBe(true);
 });
 

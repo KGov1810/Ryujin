@@ -1,4 +1,4 @@
-import { canFuse, dragonIds, dragons } from '@ryujin/sim';
+import { canFuse, dragons, summonableIds } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
@@ -111,8 +111,8 @@ export class Collection {
     const { owned } = this;
     for (const [id, tile] of this.tiles) tile.show(owned.get(id), this.soulOf(id));
     for (const [{ ids }, count] of this.counts) setText(count, `${ids.filter((id) => owned.has(id)).length} sur ${ids.length}`);
-    setText(element('gallery-count'), `${owned.size} sur ${dragonIds.length}`);
-    setVariable(element('gallery-bar'), '--share', String(owned.size / dragonIds.length));
+    setText(element('gallery-count'), `${owned.size} sur ${summonableIds.length}`);
+    setVariable(element('gallery-bar'), '--share', String(owned.size / summonableIds.length));
   }
 
   private createShelf(shelf: Shelf): HTMLElement {

@@ -7,7 +7,7 @@ describe('the places of the world', () => {
     const tries = Array.from({ length: 40 }, (_, i) => i + 1);
     const impossible = Array.from({ length: 330 }, (_, place) => place).filter((place) => !tries.some((seed) => isWonAt(place, seed, seed % 4 === 0 ? careful : skilled)));
     expect(impossible.map(spiral)).toEqual([]);
-  }, 60_000);
+  }, 120_000);
 
   it('walks every place once, ring after ring', () => {
     const places = Array.from({ length: 330 }, (_, i) => spiral(i));

@@ -78,7 +78,7 @@ export class Defiance {
   }
 
   follow(battle: Battle, events: readonly BattleEvent[]): void {
-    for (const event of events) if (event.type === 'power') this.withstand(battle, event.dragon, event.targets);
+    for (const event of events) if (event.type === 'power') this.withstand(battle, event.source, event.targets);
     this.crossWalls(battle);
   }
 

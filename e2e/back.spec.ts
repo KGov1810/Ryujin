@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { dragonIds, soulIds } from '@ryujin/sim';
+import { soulIds, summonableIds } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
@@ -21,7 +21,7 @@ const player: Player = {
   rank: 12,
   experience: 0,
   shards: 340,
-  dragons: dragonIds.slice(0, 13).map((id) => ({ id, rank: 12, experience: 0, fusions: 1, spares: 1 })),
+  dragons: summonableIds.slice(0, 13).map((id) => ({ id, rank: 12, experience: 0, fusions: 1, spares: 1 })),
   team: ['okibi', 'shizuku', 'hibana'],
   sealed: 2,
   events: [],

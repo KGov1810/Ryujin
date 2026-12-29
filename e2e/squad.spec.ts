@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { ErrorCode, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
-import { dragonIds, hexDistance, SANCTUARY, spiral } from '@ryujin/sim';
+import { hexDistance, SANCTUARY, spiral, summonableIds } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { openCard, openMap, waitForGame } from './explorer.ts';
@@ -180,7 +180,7 @@ test('Ishigaki alone is sent to the road', async ({ page }) => {
 
 test('nine dragons fit every map sheet, upright and sideways', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
-  await openAs(page, playerOf(60, dragonIds, dragonIds.slice(3, 12), lands.map(({ q, r }) => [q, r])));
+  await openAs(page, playerOf(60, summonableIds, summonableIds.slice(3, 12), lands.map(({ q, r }) => [q, r])));
   await expect(page.locator('#squad-places [data-element]')).toHaveCount(9);
   for (const [width, height] of [[320, 568], [852, 393]] as const) {
     await page.setViewportSize({ width, height });

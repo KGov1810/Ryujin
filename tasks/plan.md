@@ -93,7 +93,7 @@ Référence : [plan de l'étape 8](../docs/step-8.md). Ce fichier garde les déc
 
 Référence : [plan de l'étape 9](../docs/step-9.md). Ce fichier garde les décisions techniques.
 
-- **Moteur :** chaque capacité est un champ de `DragonDefinition`, comme les 20 premières. La logique nouvelle va dans des fichiers à part (`marks.ts`, `wisps.ts`, `bonds.ts`, `mirrors.ts`), et `battle.ts` ne reçoit que les appels.
-- **Hors des invocations :** `summonable` dans `gacha.ts` écarte les nouveaux dragons jusqu'à la livraison 3. `dragonsOfRarity`, la collection et l'équipe le lisent.
-- **Formes provisoires :** les 8 maquettes deviennent des entrées de `models/roster.ts`.
+- **Moteur :** chaque capacité est un champ de `DragonDefinition`, comme les 20 premières. La logique nouvelle va dans des fichiers à part (`wisps.ts`, `forms.ts`, `bonds.ts` et `mirrors.ts`), et `battle.ts` ne reçoit que les appels. `blows.ts` contient la préparation d'une attaque, sortie de `battle.ts` pour servir aussi aux feux follets.
+- **Hors des invocations :** `inTraining` dans `gacha.ts` écarte les nouveaux dragons jusqu'à la livraison 3. `summonableIds` et `dragonsOfRarity` servent aux invocations, à la collection, à l'équipe, à Tenkaku et aux quêtes. Seul l'entraînement lit `dragonIds`.
+- **Formes provisoires :** les maquettes deviennent `models/young.ts` et `models/fabled.ts`, avec un pouvoir simple par dragon dans `scene/casts/`. `foxfires.ts` dessine les feux follets, `fireflies.ts` la marque de Hotaru, `growths.ts` la taille de Tatsuko, `ward.ts` la barrière d'Ibuki et `threads.ts` les liens d'Enishi.
 - **Empreinte :** `npm run fingerprint` une fois par livraison.

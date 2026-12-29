@@ -30,7 +30,7 @@ beforeEach(() => {
 const trianglesOf = ({ index, attributes }: THREE.BufferGeometry): number => (index ? index.count : attributes['position']!.count) / 3;
 
 function placed(id: DragonId, hex: Hex): Battle['dragons'][number] {
-  return { id, hex, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 };
+  return { id, hex, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 };
 }
 
 async function openWeather(over: Level = level) {

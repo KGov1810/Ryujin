@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { dragonIds } from '@ryujin/sim';
+import { dragonIds, summonableIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { noQuests } from '../packages/client/test/players.ts';
 import { drawingOf } from './drawings.ts';
@@ -188,7 +188,7 @@ for (const size of SIZES) {
     await page.setViewportSize(size);
     await openTraining(page);
     await page.evaluate(() => document.fonts.ready);
-    await expect(page.locator('#drill-dragons .recruit')).toHaveCount(20);
+    await expect(page.locator('#drill-dragons .recruit')).toHaveCount(dragonIds.length);
     expect(await problemsOf(page, '#drill-dragons .recruit')).toEqual([]);
   });
 }
@@ -217,7 +217,7 @@ test('neighbours do not share the same wood', async ({ page }) => {
 });
 
 async function openTeam(page: Page, count: number): Promise<void> {
-  const owned = dragonIds.slice(0, count);
+  const owned = summonableIds.slice(0, count);
   const player: Player = {
     name: 'Élève',
     rank: 60,

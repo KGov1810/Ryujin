@@ -1,4 +1,4 @@
-import { dragonOf, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, paceOf, rangeOf, routeLength, ruleOf, selectTargets, toPlane } from '@ryujin/sim';
+import { aimOf, definitionOf, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, nextWisp, paceOf, routeLength, ruleOf, toPlane } from '@ryujin/sim';
 import type { Battle, Candidate, DragonId, Fighter, PlacedDragon, Point } from '@ryujin/sim';
 import * as THREE from 'three';
 
@@ -17,20 +17,28 @@ export const styles: Readonly<Record<DragonId, Style>> = {
   ishigaki: { gesture: 'slam' },
   wakaba: { gesture: 'spit', wings: true },
   hayate: { gesture: 'flap', wings: true },
+  tsubame: { gesture: 'flap', wings: true },
   tsurara: { gesture: 'spit', wings: true },
   dokunuma: { gesture: 'spit', wings: true },
   kurogane: { gesture: 'slam', wings: true },
   tsukikage: { gesture: 'flap', wings: true },
   sango: { gesture: 'whip' },
+  sabi: { gesture: 'claw' },
+  hotaru: { gesture: 'spit', wings: true },
   kazan: { gesture: 'spit', wings: true },
   inazuma: { gesture: 'flap', wings: true },
   shikkoku: { gesture: 'claw', wings: true },
   kodama: { gesture: 'spit' },
+  kitsunebi: { gesture: 'whip' },
+  tatsuko: { gesture: 'whip' },
+  ibuki: { gesture: 'spit' },
   suigin: { gesture: 'spit', heads: 3 },
   ryusei: { gesture: 'whip' },
   gaikotsu: { gesture: 'spit', wings: true },
+  kagami: { gesture: 'spit', wings: true },
   nichirin: { gesture: 'hold', wings: true },
   kurayami: { gesture: 'flap', wings: true },
+  enishi: { gesture: 'whip' },
 };
 
 export const WINDUP = 0.16;
@@ -340,12 +348,13 @@ function whereabouts(battle: Battle, ticks: number): Candidate[] {
 }
 
 function targetOf(battle: Battle, placed: PlacedDragon, candidates: Candidate[]): Point | undefined {
-  const dragon = dragonOf(placed.id);
-  const { rhythm, beam } = dragon;
-  const strike = rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon;
-  const range = rangeOf(battle, placed.id, placed.hex);
-  const firstOf = (among: Candidate[]): Point | undefined => selectTargets(strike, range, toPlane(placed.hex), among)[0]?.at;
-  return (beam && firstOf(candidates.filter(({ enemy }) => enemy.id === placed.focus))) ?? firstOf(candidates);
+  if (definitionOf(battle, placed.id).wisps) {
+    const next = nextWisp(battle, placed);
+    return next ? toPlane(next) : undefined;
+  }
+  const aim = aimOf(battle, placed, candidates);
+  const kept = aim?.dragon.beam && aimOf(battle, placed, candidates.filter(({ enemy }) => enemy.id === placed.focus));
+  return (kept || aim)?.targets[0]?.at;
 }
 
 export function shotsAhead(battle: Battle, horizon: number): Map<Fighter, Shot> {

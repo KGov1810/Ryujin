@@ -1,5 +1,8 @@
+import type { PowerDefinition } from './dragons.ts';
 import { dragonOf } from './fighters.ts';
 import type { Fighter, Roster } from './fighters.ts';
+import { formOf } from './forms.ts';
+import type { Grown } from './forms.ts';
 import { sameHex } from './hex.ts';
 import type { Hex } from './hex.ts';
 import type { Level } from './levels.ts';
@@ -10,6 +13,8 @@ import type { SoulId } from './souls.ts';
 export interface Field {
   level: Level;
   souls: Roster<SoulId>;
+  fusions?: Roster<number>;
+  dragons?: readonly Grown[];
 }
 
 export function isHighland(level: Level, hex: Hex): boolean {
@@ -25,13 +30,17 @@ function reachFrom(level: Level, hex: Hex, range: number): number {
 }
 
 export function rangeOf(field: Field, dragon: Fighter, hex: Hex): number {
-  return reachFrom(field.level, hex, dragonOf(dragon).range + (soulOf(field, dragon).range ?? 0));
+  const { range, molts } = dragonOf(dragon);
+  const placed = molts && field.dragons?.find(({ id }) => id === dragon);
+  const form = placed && formOf(field, placed);
+  return reachFrom(field.level, hex, (form?.range ?? range) + (soulOf(field, dragon).range ?? 0));
 }
 
-export function powerRangeOf(level: Level, dragon: Fighter, hex: Hex): number {
-  const { range } = dragonOf(dragon).power;
+export function castRangeOf(level: Level, { range }: Pick<PowerDefinition, 'range'>, hex: Hex): number {
   return range === undefined ? Infinity : reachFrom(level, hex, range);
 }
+
+export const powerRangeOf = (level: Level, dragon: Fighter, hex: Hex): number => castRangeOf(level, dragonOf(dragon).power, hex);
 
 export function powerCostOf(field: Field, dragon: Fighter): number {
   return Math.trunc((dragonOf(dragon).power.cost * ruleOf(field.level.rule).powerCost * (100 - (soulOf(field, dragon).discount ?? 0))) / 10_000);

@@ -26,7 +26,7 @@ describe.each(dragonIds)('%s', (id) => {
     const targets = Math.max(2, dragons[id].heads ?? 0, dragons[id].barrage?.strikes ?? 0, (dragons[id].jumps ?? 0) + 1);
     const [first, ...others] = crowdOf(targets);
     for (const special of [false, true]) expectWithin(attackOf(id, shotAt([first!, ...others], { special, heat: 1 })), dragons[id].beam ? beamBudget : attackBudget);
-    expectWithin(powerOf(id, castAt(crowdOf(dragons[id].power.bolts ?? 40))), powerBudget);
+    expectWithin(powerOf(id, castAt(crowdOf(dragons[id].power.bolts ?? dragons[id].power.wisps ?? 40))), powerBudget);
   });
 
   it('keeps its shape on the ground with reduced motion', async () => {

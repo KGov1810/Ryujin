@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
-import { dragonIds, dragons, fusionPrice } from '@ryujin/sim';
+import { dragons, fusionPrice, summonableIds } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
@@ -42,7 +42,7 @@ async function openCollection(page: Page, served: Player = player): Promise<void
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.getByRole('button', { name: 'Collection' }).click();
-  await expect(page.locator('#gallery-count')).toHaveText(`${served.dragons.length} sur ${dragonIds.length}`);
+  await expect(page.locator('#gallery-count')).toHaveText(`${served.dragons.length} sur ${summonableIds.length}`);
 }
 
 function measure(page: Page, dragon: string | null): Promise<string[]> {
@@ -230,6 +230,6 @@ test('the collection fits small and sideways screens', async ({ page }) => {
   for (const size of SIZES) {
     await page.setViewportSize(size);
     expect(await measure(page, null)).toEqual([]);
-    for (const id of dragonIds) expect(await measure(page, dragons[id].name)).toEqual([]);
+    for (const id of summonableIds) expect(await measure(page, dragons[id].name)).toEqual([]);
   }
 });

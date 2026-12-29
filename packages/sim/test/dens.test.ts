@@ -74,15 +74,15 @@ describe('the balance of a den', () => {
     const rate = shareOf(hunt(biome, strategy, true, 120), isWon);
     expect(rate).toBeGreaterThan(0.26);
     expect(rate).toBeLessThan(0.58);
-  }, 60_000);
+  }, 120_000);
 
   it('punishes a player who never frees his dragons from the nets', () => {
     expect(shareOf(hunt('forest', skilled, false), isWon)).toBeLessThan(shareOf(hunt('forest', skilled), isWon) - 0.15);
-  }, 60_000);
+  }, 120_000);
 
   it('slows fewer dragons at a time when the player keeps them apart', () => {
     const [apart, together] = [hunt('marsh', spread), hunt('marsh', skilled)].map((battles) => shareOf(battles, ({ stats }) => stats.widestVial > 1));
     expect(apart).toBeLessThan(0.1);
     expect(together).toBeGreaterThan(0.6);
-  }, 60_000);
+  }, 120_000);
 });

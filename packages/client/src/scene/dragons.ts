@@ -1,7 +1,9 @@
 import { VIAL } from '@ryujin/sim';
 import type { DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
+import { fabledModels } from '../models/fabled.ts';
 import { dragonModels } from '../models/roster.ts';
+import { youngModels } from '../models/young.ts';
 import { bake, glowMaterial, litMaterial } from './bake.ts';
 import type { BakedModel } from './bake.ts';
 import { celestial } from './celestial.ts';
@@ -26,20 +28,28 @@ const mouths: Record<DragonId, THREE.Vector3> = {
   ishigaki: new THREE.Vector3(0, 0.9, 1.6),
   wakaba: new THREE.Vector3(0, 1.75, 1.25),
   hayate: new THREE.Vector3(0, 2.1, 1.2),
+  tsubame: new THREE.Vector3(0, 1.62, 1.5),
   tsurara: new THREE.Vector3(0, 2.3, 1.95),
   dokunuma: new THREE.Vector3(0, 1, 1.4),
   kurogane: new THREE.Vector3(0, 1.2, 1.9),
   tsukikage: new THREE.Vector3(0, 2.15, 1.1),
   sango: new THREE.Vector3(0, 2.25, 1.2),
+  sabi: new THREE.Vector3(0, 0.75, 2.1),
+  hotaru: new THREE.Vector3(0, 1.4, 1.25),
   kazan: new THREE.Vector3(0, 2.25, 2),
   inazuma: new THREE.Vector3(0, 2.4, 1.55),
   shikkoku: new THREE.Vector3(0, 1.35, 2.15),
   kodama: new THREE.Vector3(0, 2.4, 1.95),
+  kitsunebi: new THREE.Vector3(0, 1.62, 1.6),
+  tatsuko: new THREE.Vector3(0, 2, 0.95),
+  ibuki: new THREE.Vector3(0, 1.75, 1.65),
   suigin: new THREE.Vector3(0, 2.9, 1.55),
   ryusei: new THREE.Vector3(-0.1, 3.05, 1.75),
   gaikotsu: new THREE.Vector3(0, 2.5, 2.1),
+  kagami: new THREE.Vector3(0, 2.4, 1.85),
   nichirin: new THREE.Vector3(0, 2.4, 2.05),
   kurayami: new THREE.Vector3(0, 2.4, 2),
+  enishi: new THREE.Vector3(-0.1, 3.3, 1.6),
 };
 
 interface Sculpture {
@@ -76,7 +86,7 @@ const cache = new Map<DragonId, BakedModel>();
 function bakedOf(id: DragonId): BakedModel {
   const known = cache.get(id);
   if (known) return known;
-  const baked = bake(dragonModels[id]());
+  const baked = bake({ ...dragonModels, ...youngModels, ...fabledModels }[id]());
   cache.set(id, baked);
   return baked;
 }
@@ -189,6 +199,10 @@ export class DragonView {
 
   standBack(isFar: boolean): void {
     if (this.statue) this.statue.mesh.geometry = this.statue.model[isFar ? 'far' : 'geometry'];
+  }
+
+  grow(size: number): void {
+    this.object.scale.setScalar(SCALE * size);
   }
 
   moveTo(hex: Hex): void {

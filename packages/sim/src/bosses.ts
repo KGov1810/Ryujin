@@ -1,4 +1,5 @@
 import type { Battle, BattleEvent, Enemy, PlacedDragon } from './battle.ts';
+import { cutWebs } from './bonds.ts';
 import { enemies } from './enemies.ts';
 import type { Beat, EnemyDefinition, Vial } from './enemies.ts';
 import { mix } from './fingerprint.ts';
@@ -6,6 +7,7 @@ import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
 import { enemyPosition } from './routes.ts';
 import { livingEnemies } from './targets.ts';
+import { blowOut } from './wisps.ts';
 
 export function beatOf({ net, vial, harpoon, forge }: EnemyDefinition): Beat | undefined {
   return net ?? vial ?? harpoon ?? forge;
@@ -77,6 +79,8 @@ export function hurlHarpoons(battle: Battle, events: BattleEvent[]): void {
     if (!caught) continue;
     const index = battle.dragons.indexOf(caught);
     battle.dragons.splice(index, 1);
+    blowOut(battle, caught.id);
+    cutWebs(battle, caught.id);
     battle.returned.push({ dragon: caught.id, since: battle.tick });
     battle.fingerprint = mix(battle.fingerprint, index);
     events.push({ type: 'harpoon', dragon: caught.id, from, hex: caught.hex });
@@ -90,7 +94,7 @@ export function forgeShells(battle: Battle, events: BattleEvent[]): void {
     const from = enemyPosition(battle.level, smith.progress, smith.route);
     const escort = livingEnemies(battle).filter(({ enemy, at }) => enemy !== smith && squaredDistance(from, at) <= squaredReach(forge.range)).map(({ enemy }) => enemy);
     const armed = escort.length > 0 ? escort : [smith];
-    for (const enemy of armed) enemy.shell = Math.max(enemy.shell, forge.hits);
+    for (const enemy of armed) if (enemy.bareTicks === 0) enemy.shell = Math.max(enemy.shell, forge.hits);
     battle.stats.widestForge = Math.max(battle.stats.widestForge, escort.length);
     battle.fingerprint = mix(battle.fingerprint, armed.length);
     events.push({ type: 'forge', enemies: armed.map(({ id }) => id), from });

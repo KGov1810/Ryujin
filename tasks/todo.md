@@ -44,8 +44,8 @@ Référence : [plan de l'étape 8](../docs/step-8.md)
 - [x] Tâche 1 : changement de pseudo et suppression des comptes de test
 - [x] Tâche 2 : chargement en 4G mesuré, 2,6 secondes sur un réseau moyen
 - [x] Tâche 3 : parcours d'un nouveau joueur
-- [ ] Tâche 4 : restauration des parties, à essayer sur une copie avec `npm run drill`
-- [ ] Tâche 5 : erreurs du serveur visibles dans les journaux, à confirmer par `npm run drill`
+- [x] Tâche 4 : restauration des parties, essayée sur une copie avec `npm run drill`
+- [x] Tâche 5 : erreurs du serveur visibles dans les journaux, confirmées par `npm run drill`
 
 **Vérification :** `npm test`, `npm run e2e -- account tenkaku buttons`, `npm run drill`
 
@@ -56,8 +56,8 @@ Référence : [plan de l'étape 8](../docs/step-8.md)
 
 Référence : [plan de l'étape 9](../docs/step-9.md)
 
-- [ ] Livraison 1 : Tsubame, Sabi, Hotaru et Kitsunebi à l'entraînement
-- [ ] Livraison 2 : Tatsuko, Ibuki, Kagami et Enishi à l'entraînement
+- [x] Livraison 1 : Tsubame, Sabi, Hotaru et Kitsunebi à l'entraînement
+- [x] Livraison 2 : Tatsuko, Ibuki, Kagami et Enishi à l'entraînement
 - [ ] Livraison 3 : les 8 dans les invocations
 
 **Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e`

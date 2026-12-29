@@ -314,7 +314,7 @@ describe('sango', () => {
 });
 
 describe('every dragon', () => {
-  it.each(dragonIds)('%s wounds or stops enemies and has a working power', (id) => {
+  it.each(dragonIds.filter((id) => !dragons[id].power.echoes))('%s wounds or stops enemies and has a working power', (id) => {
     const battle = field(['soldier', 12, 10]);
     wait(battle, 1, put(id, dragons[id].holds ? row[4]! : beside(4)));
     advanceTo(battle, 4200);

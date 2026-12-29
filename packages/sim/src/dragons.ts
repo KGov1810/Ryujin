@@ -1,4 +1,4 @@
-export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango' | 'kazan' | 'inazuma' | 'shikkoku' | 'kodama' | 'suigin' | 'ryusei' | 'gaikotsu' | 'nichirin' | 'kurayami';
+export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsubame' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango' | 'sabi' | 'hotaru' | 'kazan' | 'inazuma' | 'shikkoku' | 'kodama' | 'kitsunebi' | 'tatsuko' | 'ibuki' | 'suigin' | 'ryusei' | 'gaikotsu' | 'kagami' | 'nichirin' | 'kurayami' | 'enishi';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
@@ -18,8 +18,47 @@ export interface Poison {
   stacks: number;
 }
 
+export interface Rust {
+  armor: number;
+  shell: number;
+  ticks?: number;
+}
+
+export interface Mark {
+  percent: number;
+  ticks: number;
+}
+
+export interface Wisps {
+  most: number;
+  radius: number;
+}
+
+export interface Form {
+  kills: number;
+  range: number;
+  damage: number;
+}
+
+export interface Molts {
+  middle: Form;
+  last: Form;
+}
+
+export interface Mends {
+  kills: number;
+  most: number;
+}
+
+export interface Binds {
+  most: number;
+  share: number;
+  ticks: number;
+}
+
 export interface Touch {
   damage: number;
+  aloft?: number;
   burn?: Burn;
   slow?: Slow;
   poison?: Poison;
@@ -27,6 +66,9 @@ export interface Touch {
   push?: number;
   pierces?: true;
   executes?: number;
+  rust?: Rust;
+  mark?: Mark;
+  prolongs?: true;
 }
 
 export interface Growth {
@@ -74,6 +116,12 @@ export interface PowerDefinition extends Touch {
   raises?: number;
   gathers?: true;
   rocks?: Rockfall;
+  skyward?: number;
+  wisps?: number;
+  molt?: number;
+  ward?: number;
+  echoes?: number;
+  binds?: Pick<Binds, 'share' | 'ticks'>;
 }
 
 export interface FullyFused {
@@ -81,7 +129,15 @@ export interface FullyFused {
   aura?: number;
   harvest?: number;
   executes?: number;
+  aloft?: number;
   slow?: Partial<Slow>;
+  rust?: Partial<Rust>;
+  mark?: Partial<Mark>;
+  wisps?: Partial<Wisps>;
+  molts?: { middle: Partial<Form>; last: Partial<Form> };
+  mends?: Partial<Mends>;
+  mirrors?: number;
+  binds?: Partial<Binds>;
   rhythm?: Partial<Pick<Rhythm, 'push' | 'stun'>>;
   haunting?: Partial<Haunting>;
 }
@@ -109,6 +165,12 @@ export interface DragonDefinition extends Touch {
   holds?: number;
   aura?: number;
   thorns?: Growth;
+  wisps?: Wisps;
+  molts?: Molts;
+  mends?: Mends;
+  mirrors?: number;
+  least?: number;
+  binds?: Binds;
   rhythm?: Rhythm;
   fullyFused?: FullyFused;
   power: PowerDefinition;
@@ -187,6 +249,18 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { rhythm: { push: 2000 } },
     power: { name: 'Cyclone', cost: 10, recharge: 300, damage: 30, range: 5, push: 3000 },
   },
+  tsubame: {
+    id: 'tsubame',
+    name: 'Tsubame',
+    rarity: 'common',
+    cost: 4,
+    range: 4,
+    damage: 122,
+    cooldown: 18,
+    aloft: 60,
+    fullyFused: { aloft: 120 },
+    power: { name: 'Piqué', cost: 10, recharge: 300, damage: 120, stun: 40, skyward: 3 },
+  },
   tsurara: {
     id: 'tsurara',
     name: 'Tsurara',
@@ -247,6 +321,30 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     line: 900,
     power: { name: 'Tsunami', cost: 14, recharge: 420, damage: 110, grounded: true },
   },
+  sabi: {
+    id: 'sabi',
+    name: 'Sabi',
+    rarity: 'uncommon',
+    cost: 5,
+    range: 3,
+    damage: 78,
+    cooldown: 18,
+    rust: { armor: 10, shell: 3 },
+    fullyFused: { rust: { armor: 20, shell: 6 } },
+    power: { name: 'Rouille', cost: 12, recharge: 360, damage: 90, range: 4, rust: { armor: 100, shell: 100, ticks: 160 } },
+  },
+  hotaru: {
+    id: 'hotaru',
+    name: 'Hotaru',
+    rarity: 'uncommon',
+    cost: 5,
+    range: 3,
+    damage: 155,
+    cooldown: 18,
+    mark: { percent: 15, ticks: 60 },
+    fullyFused: { mark: { percent: 25 } },
+    power: { name: 'Lucioles', cost: 14, recharge: 420, damage: 0, mark: { percent: 30, ticks: 120 } },
+  },
   kazan: {
     id: 'kazan',
     name: 'Kazan',
@@ -297,6 +395,42 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { harvest: 2 },
     power: { name: 'Floraison', cost: 12, recharge: 480, damage: 0, bloom: 160 },
   },
+  kitsunebi: {
+    id: 'kitsunebi',
+    name: 'Kitsunebi',
+    rarity: 'rare',
+    cost: 7,
+    range: 3,
+    damage: 86,
+    cooldown: 80,
+    wisps: { most: 5, radius: 1800 },
+    fullyFused: { wisps: { most: 8 } },
+    power: { name: 'Procession', cost: 16, recharge: 480, damage: 0, wisps: 10 },
+  },
+  tatsuko: {
+    id: 'tatsuko',
+    name: 'Tatsuko',
+    rarity: 'rare',
+    cost: 6,
+    range: 2,
+    damage: 66,
+    cooldown: 18,
+    molts: { middle: { kills: 10, range: 3, damage: 116 }, last: { kills: 30, range: 4, damage: 184 } },
+    fullyFused: { molts: { middle: { kills: 6 }, last: { kills: 18 } } },
+    power: { name: 'Mue', cost: 14, recharge: 480, damage: 0, molt: 200 },
+  },
+  ibuki: {
+    id: 'ibuki',
+    name: 'Ibuki',
+    rarity: 'rare',
+    cost: 8,
+    range: 3,
+    damage: 148,
+    cooldown: 20,
+    mends: { kills: 20, most: 5 },
+    fullyFused: { mends: { kills: 12 } },
+    power: { name: 'Barrière', cost: 16, recharge: 480, damage: 0, ward: 100 },
+  },
   suigin: {
     id: 'suigin',
     name: 'Suigin',
@@ -331,6 +465,18 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { haunting: { ticks: 200 } },
     power: { name: 'Légion', cost: 22, recharge: 480, damage: 0, raises: 200 },
   },
+  kagami: {
+    id: 'kagami',
+    name: 'Kagami',
+    rarity: 'epic',
+    cost: 12,
+    range: 4,
+    damage: 145,
+    cooldown: 20,
+    mirrors: 70,
+    fullyFused: { mirrors: 90 },
+    power: { name: 'Écho', cost: 22, recharge: 480, damage: 0, echoes: 60 },
+  },
   nichirin: {
     id: 'nichirin',
     name: 'Nichirin',
@@ -353,6 +499,18 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     rhythm: { every: 20, damage: 18, push: 3000, around: true },
     fullyFused: { rhythm: { push: 5000 } },
     power: { name: 'Néant', cost: 30, recharge: 600, damage: 140, gathers: true },
+  },
+  enishi: {
+    id: 'enishi',
+    name: 'Enishi',
+    rarity: 'legendary',
+    cost: 18,
+    range: 5,
+    damage: 104,
+    cooldown: 18,
+    binds: { most: 4, share: 35, ticks: 40 },
+    fullyFused: { binds: { most: 6 } },
+    power: { name: 'Destins', cost: 30, recharge: 600, damage: 0, binds: { share: 35, ticks: 120 } },
   },
 };
 

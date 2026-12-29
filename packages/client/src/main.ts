@@ -153,7 +153,7 @@ async function boot(): Promise<void> {
       if (event.type === 'net') hud.say(`${dragonOf(event.dragon).name} est pris au filet : touche-le !`, 2600);
       const warning = event.type === 'harpoon' && isForeign(event.dragon) ? '' : warnOf(event);
       if (warning) hud.say(warning, 2600);
-      if (event.type === 'power') hud.say(`${dragonOf(event.dragon).power.name} !`, 1100);
+      if (event.type === 'power') hud.say(`${dragonOf(event.dragon).power.name}${event.source === event.dragon ? '' : ` : ${dragonOf(event.source).power.name}`} !`, 1100);
       if (event.type === 'end') finish(event.status);
     },
     mark: (tick, fingerprint) => tenkaku.party.send({ type: 'mark', tick, fingerprint }),

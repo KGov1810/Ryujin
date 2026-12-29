@@ -20,7 +20,7 @@ const team: [DragonId, Hex][] = [['okibi', { q: 2, r: 3 }], ['shizuku', { q: 3, 
 
 function battleOf(dulled: number[] = []): Battle {
   const battle = createBattle(forestEdge, 1, sameRank(team.map(([id]) => id), 1));
-  battle.dragons = team.map(([id, hex], i) => ({ id, hex, cooldown: 0, held: 0, dulled: dulled[i] ?? 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 }));
+  battle.dragons = team.map(([id, hex], i) => ({ id, hex, cooldown: 0, held: 0, dulled: dulled[i] ?? 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 }));
   return battle;
 }
 

@@ -12,6 +12,7 @@ import type { Hex, Point } from './hex.ts';
 import { uptimeOf } from './hazards.ts';
 import { buildableCells } from './levels.ts';
 import type { Level, WaveGroup } from './levels.ts';
+import { castingOf } from './mirrors.ts';
 import { strengthen, teamSize } from './progression.ts';
 import { createRandom } from './random.ts';
 import { powerCostOf, rangeOf } from './reach.ts';
@@ -19,6 +20,7 @@ import type { Recording } from './replay.ts';
 import { CELL_LENGTH, enemyPosition, footingOf, progressAt, roadCells, routeLength } from './routes.ts';
 import type { Route } from './routes.ts';
 import type { SoulId } from './souls.ts';
+import { livingEnemies } from './targets.ts';
 import { HEALTH_UNIT } from './wounds.ts';
 
 export type Plan = { dragon: Fighter; hex: Hex }[];
@@ -28,6 +30,7 @@ export type Strategy = (level: Level, seed: number, team?: readonly Fighter[]) =
 const WORTHWHILE_TARGETS = 5;
 const WORTHWHILE_CROWD = 8;
 const SPARE_ENERGY = 12;
+const CLOSE = 1500;
 const GOOD_CELLS = 6;
 const CALM = 2;
 const REACTION = 20;
@@ -141,9 +144,10 @@ export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
 
 function isWorthwhile(battle: Battle, dragon: Fighter): boolean {
   const targets = powerTargets(battle, dragon);
-  const { damage, haste, fury, bloom, raises } = dragonOf(dragon).power;
+  const { damage, haste, fury, bloom, raises, wisps, molt, ward, binds } = castingOf(battle, dragon)!.power;
   if (raises) return battle.fallen.length >= WORTHWHILE_CROWD && battle.enemies.length >= WORTHWHILE_TARGETS;
-  if (haste || fury || bloom) return battle.enemies.length >= WORTHWHILE_CROWD;
+  if (ward) return livingEnemies(battle).filter(({ remaining }) => remaining <= CLOSE).length > 0;
+  if (haste || fury || bloom || wisps || molt || binds) return battle.enemies.length >= WORTHWHILE_CROWD;
   const strength = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1), fusionsOf(battle, dragon));
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
   return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && energyOf(battle, dragon) >= powerCostOf(battle, dragon) + SPARE_ENERGY);

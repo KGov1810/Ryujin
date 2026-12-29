@@ -1,6 +1,7 @@
-import { breedOf, CALLS_FOR_CHALLENGE, canCall, canUnleash, CELL_LENGTH, challengeState, costOf, dragonOf, dragons, enemies, energyOf, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, rechargeOf, refundOf, seatOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
-import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Fighter, Hex, PlacementCheck, PowerCheck, Roster, Seat, SoulId } from '@ryujin/sim';
+import { breedOf, CALLS_FOR_CHALLENGE, canCall, canUnleash, castingOf, CELL_LENGTH, challengeState, costOf, dragonOf, dragons, enemies, energyOf, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, rechargeOf, refundOf, seatOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
+import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Fighter, Hex, PlacedDragon, PlacementCheck, PowerCheck, Roster, Seat, SoulId } from '@ryujin/sim';
 import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
+import { conditionOf } from './condition.ts';
 import { challengeTexts, circleText, edgeText, enemyTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
 import { effectOf } from './soul-texts.ts';
@@ -13,13 +14,19 @@ const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
 
 type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
 
-const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome) => string)> = {
+const idleTexts: Partial<Record<DragonId, string>> = {
+  kitsunebi: 'Le chemin est déjà couvert de feux follets.',
+  enishi: 'Il faut au moins 2 ennemis à relier.',
+};
+
+const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome, source: DragonId) => string)> = {
   blocked: (dragon, biome) => `Pose ${dragons[dragon].name} sur ${groundOf(dragon, biome)} libre.`,
   energy: 'Pas assez d’énergie : bats des ennemis pour en gagner.',
   placed: 'Ce dragon est déjà posé.',
   absent: 'Pose d’abord ce dragon sur le terrain.',
   recharging: 'Ce pouvoir se recharge.',
-  empty: 'Aucun ennemi à portée de ce pouvoir.',
+  empty: (_dragon, _biome, source) => idleTexts[source] ?? 'Aucun ennemi à portée de ce pouvoir.',
+  useless: (dragon) => (dragons[dragon].power.echoes ? 'Rien à rejouer : lance le pouvoir d’un autre dragon.' : `${dragons[dragon].name} a déjà sa dernière forme.`),
   held: 'Ce dragon est pris au filet : touche-le pour le libérer.',
 };
 
@@ -141,7 +148,10 @@ export class Hud {
       const worn = soul ? `, âme ${souls[soul].name}` : '';
       setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}${halt ? `, ${halts[halt]}` : ''}` : returned ? `Reposer ${name}, gratuit${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
     }
-    if (this.inspected && !battle.dragons.some((d) => d.id === this.inspected)) this.inspect(null);
+    if (!this.inspected) return;
+    const inspected = battle.dragons.find((d) => d.id === this.inspected);
+    if (inspected) this.describe(battle, inspected);
+    else this.inspect(null);
   }
 
   select(dragon: Fighter | null): void {
@@ -157,12 +167,11 @@ export class Hud {
     this.details.dataset['element'] = elements[breed];
     const { level, ranks, fusions } = this.battle;
     const { name, power } = dragonOf(dragon);
-    const place = this.bonusAt(placed.hex);
     const fused = fusions[dragon] ?? 0;
     const soul = this.battle.souls[dragon];
     const owner = seatOf(dragon) === this.seat ? '' : ` de ${this.names[seatOf(dragon)] ?? ''}`;
     setText(element('details-name'), `${name}${owner}, niveau ${ranks[dragon] ?? 1}${fused > 0 ? `, ${counted(fused, 'fusion')}` : ''}`);
-    setText(element('details-text'), `${abilityOf(breed, fusionsOf(this.battle, dragon))} Portée : ${cellsText(rangeOf(this.battle, dragon, placed.hex))}. ${place}`.trim());
+    this.describe(this.battle, placed);
     element('details-soul').hidden = !soul;
     showSoul(element('details-badge'), soul);
     setText(element('details-effect'), soul ? `Âme ${souls[soul].name}\u00a0: ${effectOf(soul)}` : '');
@@ -170,6 +179,11 @@ export class Hud {
     for (const order of ['unleash', 'retreat']) element(order).hidden = seatOf(dragon) !== this.seat;
     setText(element('unleash'), `${power.name} (${powerCostOf(this.battle, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
+  }
+
+  private describe(battle: Battle, placed: PlacedDragon): void {
+    const { id, hex } = placed;
+    setText(element('details-text'), `${abilityOf(breedOf(id), fusionsOf(battle, id))} Portée : ${cellsText(rangeOf(battle, id, hex))}. ${conditionOf(battle, placed)} ${this.bonusAt(hex)}`.trim());
   }
 
   showSpeed(speed: number, paused: boolean): void {
@@ -181,7 +195,8 @@ export class Hud {
 
   refuse(check: Refusal, dragon: Fighter): void {
     const text = refusals[check];
-    this.say(typeof text === 'string' ? text : text(breedOf(dragon), this.battle!.level.biome));
+    const battle = this.battle!;
+    this.say(typeof text === 'string' ? text : text(breedOf(dragon), battle.level.biome, breedOf(castingOf(battle, dragon)?.source ?? dragon)));
   }
 
   say(message: string, duration = 2200): void {

@@ -9,10 +9,10 @@ vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null }));
 
 const gestures: Record<Gesture, DragonId[]> = {
   slam: ['ishigaki', 'kurogane'],
-  spit: ['okibi', 'hibana', 'wakaba', 'tsurara', 'dokunuma', 'kazan', 'kodama', 'suigin', 'gaikotsu'],
-  flap: ['hayate', 'tsukikage', 'inazuma', 'kurayami'],
-  claw: ['shikkoku'],
-  whip: ['shizuku', 'sango', 'ryusei'],
+  spit: ['okibi', 'hibana', 'wakaba', 'tsurara', 'dokunuma', 'kazan', 'kodama', 'suigin', 'gaikotsu', 'hotaru', 'ibuki', 'kagami'],
+  flap: ['hayate', 'tsukikage', 'inazuma', 'kurayami', 'tsubame'],
+  claw: ['shikkoku', 'sabi'],
+  whip: ['shizuku', 'sango', 'ryusei', 'kitsunebi', 'tatsuko', 'enishi'],
   hold: ['nichirin'],
 };
 
@@ -164,7 +164,7 @@ function battleOf(id: DragonId, soul?: SoulId, level = forestEdge): Battle {
 
 const wet = { ...forestEdge, mud: forestEdge.path.slice(1, -1) };
 
-it.each([['okibi', 400, forestEdge], ['hayate', 400, forestEdge], ['nichirin', 400, forestEdge], ['suigin', 400, forestEdge], ['kazan', 400, forestEdge], ['okibi', 20, wet], ['hibana', 20, wet]] as const)('foresees the shots of %s to less than %i, without touching the battle', (id, closeness, level) => {
+it.each([['okibi', 400, forestEdge], ['hayate', 400, forestEdge], ['nichirin', 400, forestEdge], ['suigin', 400, forestEdge], ['kazan', 400, forestEdge], ['okibi', 20, wet], ['hibana', 20, wet], ['kitsunebi', 20, forestEdge]] as const)('foresees the shots of %s to less than %i, without touching the battle', (id, closeness, level) => {
   const battle = battleOf(id, undefined, level);
   const ahead = 3;
   const forecasts: (Shot | undefined)[] = [];

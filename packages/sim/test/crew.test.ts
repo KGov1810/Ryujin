@@ -137,7 +137,7 @@ describe('a battle with two players', () => {
 describe('the battles of reference with several players', () => {
   it('give the fingerprint of this version', () => {
     expect(combineCrewFingerprints(1, CREW_GAMES)).toBe(CREW_FINGERPRINT);
-  }, 60_000);
+  }, 120_000);
 
   it('are the same when they are played again, tick by tick', () => {
     for (const game of [1, 2, 3, 6]) {

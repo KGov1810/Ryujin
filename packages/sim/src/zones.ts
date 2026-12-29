@@ -3,7 +3,7 @@ import type { Growth, PowerDefinition } from './dragons.ts';
 import type { Fighter } from './fighters.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
-import { powerRangeOf } from './reach.ts';
+import { castRangeOf } from './reach.ts';
 import { roadCells } from './routes.ts';
 import { isWalking, livingEnemies } from './targets.ts';
 import type { Candidate } from './targets.ts';
@@ -30,14 +30,15 @@ export function grow(battle: Battle, placed: PlacedDragon, at: Point, { kind = '
   battle.zones.push({ ...zoneOf(battle, placed, at), kind, radius, left: ticks, every, damage: damageOf(battle, placed, damage) });
 }
 
-export function coverRoad(battle: Battle, placed: PlacedDragon, { cells, inReach, growth }: NonNullable<PowerDefinition['thorns']>): void {
-  const reach = inReach ? squaredReach(powerRangeOf(battle.level, placed.id, placed.hex)) : Infinity;
+export function coverRoad(battle: Battle, placed: PlacedDragon, power: PowerDefinition): void {
+  const { cells, inReach, growth } = power.thorns!;
+  const reach = inReach ? squaredReach(castRangeOf(battle.level, power, placed.hex)) : Infinity;
   for (const cell of nearestRoad(battle, placed, cells, reach)) grow(battle, placed, cell, growth);
 }
 
-export function raiseWall(battle: Battle, placed: PlacedDragon, ticks: number): void {
-  const reach = squaredReach(powerRangeOf(battle.level, placed.id, placed.hex));
-  battle.zones.push({ ...zoneOf(battle, placed, toPlane(placed.hex)), kind: 'wall', radius: Math.trunc(Math.sqrt(reach)), left: ticks });
+export function raiseWall(battle: Battle, placed: PlacedDragon, power: PowerDefinition): void {
+  const reach = squaredReach(castRangeOf(battle.level, power, placed.hex));
+  battle.zones.push({ ...zoneOf(battle, placed, toPlane(placed.hex)), kind: 'wall', radius: Math.trunc(Math.sqrt(reach)), left: power.wall! });
 }
 
 function nearestRoad(battle: Battle, { hex }: PlacedDragon, count: number, reach = Infinity): Point[] {

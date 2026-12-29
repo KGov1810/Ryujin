@@ -1,5 +1,5 @@
-import { breedOf, buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, dragonOf, enemies, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
-import type { Battle, BattleEvent, Command, DragonId, Fighter, Hex, Level, PlacementCheck, PowerCheck, Recording, Roster, Seat, SoulId } from '@ryujin/sim';
+import { attackOf, attackRangeOf, breedOf, buildableCells, canCall, canPlace, canUnleash, CELL_LENGTH, createBattle, definitionOf, dragonOf, enemies, enemyPosition, hexKey, powerRangeOf, progressAt, rangeOf, roadCells, routeLength, squaredDistance, squaredReach, step, TICKS_PER_SECOND, toPlane } from '@ryujin/sim';
+import type { Battle, BattleEvent, Command, DragonId, Fighter, Hex, Level, PlacedDragon, PlacementCheck, PowerCheck, Recording, Roster, Seat, SoulId } from '@ryujin/sim';
 import * as THREE from 'three';
 import { Board } from './board.ts';
 import { Score } from './live/score.ts';
@@ -7,17 +7,21 @@ import { biomeOf } from './scene/biomes.ts';
 import type { Weather } from './scene/biomes.ts';
 import { breakCage } from './scene/cager.ts';
 import type { Insets } from './scene/camera.ts';
+import { mendShrine, parry } from './scene/casts/ibuki.ts';
+import { burstFire } from './scene/casts/kitsunebi.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
 import { EnemyCrowd } from './scene/enemies.ts';
+import { Foxfires } from './scene/foxfires.ts';
 import { Glows } from './scene/glows.ts';
+import { Growths, sizeOf } from './scene/growths.ts';
 import { HexHighlight, looks } from './scene/highlight.ts';
 import { modelOf, releaseDragonModels } from './scene/models.ts';
 import { isCalm } from './scene/motion.ts';
 import { Nets } from './scene/nets.ts';
 import { reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
-import type { Road } from './scene/casts/spell.ts';
+import type { Cast, Road } from './scene/casts/spell.ts';
 import { SeatRings } from './scene/seat-rings.ts';
 import { attacks, powers } from './scene/spells.ts';
 import { Stage } from './scene/stage.ts';
@@ -29,6 +33,7 @@ import type { Terrain } from './scene/terrain.ts';
 import { hexToWorld, toWorld, worldToHex } from './scene/units.ts';
 import { Vials } from './scene/vials.ts';
 import { walkOf } from './scene/walk.ts';
+import { Ward } from './scene/ward.ts';
 import { WorldMap } from './scene/worldmap.ts';
 import { Zones } from './scene/zones.ts';
 
@@ -64,6 +69,9 @@ export class Game extends Board {
   private readonly nets = new Nets();
   private readonly vials = new Vials(this.effects);
   private readonly zones = new Zones();
+  private readonly foxfires = new Foxfires();
+  private readonly growths = new Growths();
+  private readonly ward = new Ward();
   private readonly views = new Map<Fighter, DragonView>();
   private readonly glows = new Glows();
   private readonly rings = new SeatRings();
@@ -74,6 +82,7 @@ export class Game extends Board {
   private readonly ghosts = new Map<DragonId, DragonView>();
   private ghost: DragonView | null = null;
   private inspected: Fighter | null = null;
+  private shownRange = 0;
   private unprepared: DragonId[] = [];
   private unuploaded: DragonId[] = [];
   private isBusy = false;
@@ -99,7 +108,7 @@ export class Game extends Board {
     this.effects.onDim = (level, seconds) => this.stage.dim(level, seconds);
     void this.effects.load();
     this.terrain = this.build(level);
-    this.arena.add(this.glows.object, this.rings.object, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object);
+    this.arena.add(this.glows.object, this.rings.object, this.free.object, this.reach.object, this.cursor.object, this.crowd.object, this.effects.object, this.nets.object, this.vials.object, this.zones.object, this.foxfires.object, this.ward.object);
     this.stage.scene.add(this.arena, this.map.object);
     this.stage.refreshShadows();
     this.stage.renderer.compile(this.stage.scene, this.rig.camera);
@@ -191,6 +200,7 @@ export class Game extends Board {
     if (known && !known.isOutdated) return known;
     known?.dispose();
     const ghost = new DragonView(dragon);
+    if (dragonOf(dragon).molts) ghost.grow(sizeOf(0));
     this.ghosts.set(dragon, ghost);
     this.arena.add(ghost.object);
     return ghost;
@@ -209,7 +219,12 @@ export class Game extends Board {
     this.clearAim();
     if (!placed) return;
     this.inspected = placed.id;
-    this.reach.show(this.cellsInReach(placed.id, placed.hex), this.rise);
+    this.showReach(placed);
+  }
+
+  private showReach({ id, hex }: PlacedDragon): void {
+    this.shownRange = rangeOf(this.battle, id, hex);
+    this.reach.show(this.cellsInReach(id, hex), this.rise);
   }
 
   follow(orders: Recording, until: number, speed: number): void {
@@ -308,6 +323,9 @@ export class Game extends Board {
     for (const [id, view] of this.views) if (view.isBusy || !this.nets.has(id)) view.update(visible, this.time);
     this.nets.update(this.paused ? 0 : visible, this.time);
     this.zones.update(this.battle, alpha, this.time);
+    this.foxfires.update(this.battle, this.time, this.rise);
+    this.growths.update(this.battle, this.views, this.paused ? 0 : visible, this.effects);
+    this.ward.update(this.battle, this.paused ? 0 : visible, this.time, this.rise);
     this.ghost?.update(visible, this.time);
     if (!this.paused || this.battle.tick === 0) this.effects.update(visible);
     this.stage.render(this.rig.camera, elapsed, this.isBusy);
@@ -401,20 +419,28 @@ export class Game extends Board {
       this.nets.remove(id);
     }
     for (const id of this.views.keys()) if (!this.isHeld(id) && this.nets.remove(id)) this.effects.puff(this.views.get(id)!.object.position, 0);
+    const inspected = this.battle.dragons.find(({ id }) => id === this.inspected);
+    if (inspected && rangeOf(this.battle, inspected.id, inspected.hex) !== this.shownRange) this.showReach(inspected);
   }
 
   private show(event: BattleEvent): void {
     this.weather?.play?.(event, this.battle);
     if (event.type === 'attack') this.playAttack(event);
     if (event.type === 'power') this.playPower(event);
-    if (event.type === 'impact') this.playImpact(event.targets, event.at.map((point, i) => toWorld(point, this.crowd.heightOf(event.targets[i]!))));
+    if (event.type === 'impact') this.playImpact(event);
     if (event.type === 'death') this.playDeath(event);
     if (event.type === 'net') this.nets.cast(event.dragon, toWorld(event.from, HUNTER_HAND), this.views.get(event.dragon)!.object.position);
     if (event.type === 'vial') this.playVial(event);
-    if (event.type === 'leak') {
-      this.effects.alarm(hexToWorld(this.level.path[this.level.path.length - 1]!));
+    if (event.type === 'mend' && this.views.has(event.dragon)) mendShrine(this.effects, this.views.get(event.dragon)!.mouth(), this.shrine);
+    if (event.type === 'leak' && event.isWarded) parry(this.effects, this.shrine);
+    if (event.type === 'leak' && !event.isWarded) {
+      this.effects.alarm(this.shrine);
       this.rig.jolt();
     }
+  }
+
+  private get shrine(): THREE.Vector3 {
+    return hexToWorld(this.level.path[this.level.path.length - 1]!);
   }
 
   private playDeath({ enemy, kind, at, energy }: Extract<BattleEvent, { type: 'death' }>): void {
@@ -429,7 +455,7 @@ export class Game extends Board {
     this.vials.cast(splashed, (thrower && this.crowd.originOf(thrower.id)) ?? toWorld(from, HUNTER_HAND), hexToWorld(center, this.rise(center)));
   }
 
-  private playAttack({ dragon, targets, at, fierce }: Extract<BattleEvent, { type: 'attack' }>): void {
+  private playAttack({ dragon, targets, at, fierce, model }: Extract<BattleEvent, { type: 'attack' }>): void {
     const view = this.views.get(dragon);
     const points = at.map((point, i) => toWorld(point, 0.4 + this.crowd.heightOf(targets[i]!)));
     const first = points[0];
@@ -437,34 +463,38 @@ export class Game extends Board {
     view.attack(first);
     for (const id of targets) this.crowd.hurt(id);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
-    const breed = breedOf(dragon);
-    const { rhythm, beam } = dragonOf(dragon);
+    const breed = breedOf(model ?? dragon);
+    const definition = model ? attackOf(this.battle, placed) : definitionOf(this.battle, dragon);
+    const { rhythm, beam } = definition;
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
     this.react(targets, reactions[breed]?.attack, view.object.position);
-    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(rangeOf(this.battle, dragon, placed.hex)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
+    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(attackRangeOf(this.battle, placed, special ? rhythm : definition)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road() });
     if (fierce) this.effects.rage(view.mouth(), points);
   }
 
-  private playImpact(targets: number[], points: THREE.Vector3[]): void {
+  private playImpact({ kind, targets, at }: Extract<BattleEvent, { type: 'impact' }>): void {
     for (const id of targets) this.crowd.hurt(id);
-    for (const point of points) this.effects.debris('stone', point.setY(point.y + STRUCK_HEIGHT), 3, 1.2, 0.08);
+    const points = at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!)));
+    if (kind === 'wisp') for (const point of points) burstFire(this.effects, point);
+    else for (const point of points) this.effects.debris('stone', point.setY(point.y + STRUCK_HEIGHT), 3, 1.2, 0.08);
   }
 
-  private playPower({ dragon, targets, at, rocks, strays }: Extract<BattleEvent, { type: 'power' }>): void {
+  private playPower({ dragon, source, targets, at, rocks, strays }: Extract<BattleEvent, { type: 'power' }>): void {
     const view = this.views.get(dragon);
     if (!view) return;
     if (at[0]) view.face(toWorld(at[0]));
     view.unleash();
     for (const id of targets) this.crowd.hurt(id);
-    const breed = breedOf(dragon);
-    const { rhythm, power } = dragonOf(dragon);
+    const breed = breedOf(source);
+    const { rhythm, power } = dragonOf(source);
     if (rhythm?.stun) for (const id of targets) this.crowd.ice(id);
     this.react(targets, reactions[breed]?.power, this.meetingOf(targets) ?? view.object.position);
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
-    const range = power.range === undefined ? 0 : powerRangeOf(this.level, dragon, placed.hex);
-    powers[breed](this.effects, {
-      center: view.object.position.clone(),
+    const range = power.range === undefined ? 0 : powerRangeOf(this.level, source, placed.hex);
+    const stage = power.fury || power.molt ? (this.views.get(source) ?? view) : view;
+    const cast: Cast = {
+      center: stage.object.position.clone(),
       radius: radiusOf(range),
       points: at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!))),
       walks: at.map((point, i) => walkOf(this.battle, targets[i]!, toWorld(point, this.crowd.heightOf(targets[i]!)), this.speed)),
@@ -474,7 +504,9 @@ export class Game extends Board {
       place: this.meetingOf(targets) ?? view.object.position.clone(),
       dragons: [...this.views.values()].map(({ object }) => object.position.clone()),
       road: this.road(),
-    });
+    };
+    if (source !== dragon) powers[breedOf(dragon)](this.effects, { ...cast, center: view.object.position.clone() });
+    powers[breed](this.effects, cast);
     this.rig.jolt();
   }
 

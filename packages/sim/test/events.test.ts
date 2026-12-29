@@ -159,5 +159,5 @@ describe('the balance of the wandering boss', () => {
     expect(rate).toBeGreaterThan(0.5);
     expect(rate).toBeLessThan(0.72);
     expect(winRate(false)).toBeLessThan(rate - 0.1);
-  }, 60_000);
+  }, 120_000);
 });

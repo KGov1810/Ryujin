@@ -75,7 +75,7 @@ describe('the light around the dark dragons', () => {
     const level = trainingLevel('siege', 8, 1, biome);
     const battle = createBattle(level, 1, sameRank(dragonIds, 1));
     const cells = new Map(dragonIds.map((id, i) => [id, buildableCells(level)[i % buildableCells(level).length]!]));
-    battle.dragons = dragonIds.map((id) => ({ id, hex: cells.get(id)!, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 }));
+    battle.dragons = dragonIds.map((id) => ({ id, hex: cells.get(id)!, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 }));
     const layer = new Glows();
     layer.show(battle, rise);
     return { layer, battle, cells };

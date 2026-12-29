@@ -97,7 +97,7 @@ test('nine dragons fit a small phone and fight at the player level', async ({ pa
   }
 });
 
-test('the name and the power of the twenty dragons fit their card', async ({ page }) => {
+test('the name and the power of every dragon fit their card', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   await openTraining(page);
   for (let first = 0; first < dragonIds.length; first += 9) {
@@ -128,6 +128,77 @@ test('Ishigaki stands on the road, the others beside it', async ({ page }) => {
   await dragTo(page, 'ishigaki', middle);
   await expect(page.locator('[data-dragon=ishigaki]')).toHaveClass(/is-placed/);
   await expect(page.locator('[data-dragon=ishigaki]')).toContainText('Rempart');
+});
+
+test('the dragons to come are tried in training only', async ({ page }) => {
+  await openTraining(page);
+  await recruit(page, 'Kitsunebi').click();
+  await expect(page.locator('#drill-note')).toContainText('Bientôt dans les invocations.');
+  await recruit(page, 'Tsurara').click();
+  await expect(page.locator('#drill-note')).not.toContainText('Bientôt');
+  const level = await begin(page);
+  const road = roadCells(level);
+  const beside = buildableCells(level).toSorted((a, b) => Math.min(...road.map((hex) => hexDistance(a, hex))) - Math.min(...road.map((hex) => hexDistance(b, hex))))[0]!;
+  await dragTo(page, 'okibi', beside);
+  await expect(page.locator('[data-dragon=okibi]')).toHaveClass(/is-placed/);
+  await page.evaluate(() => window.ryujin!.game.battle.energy.fill(200));
+  const next = buildableCells(level).find((hex) => hexDistance(hex, beside) > 0 && road.some((cell) => hexDistance(hex, cell) === 1))!;
+  await dragTo(page, 'kitsunebi', next);
+  await expect(page.locator('[data-dragon=kitsunebi]')).toHaveClass(/is-placed/);
+  await page.waitForFunction(() => window.ryujin!.game.battle.wisps.length > 0);
+  await page.locator('[data-dragon=kitsunebi]').click();
+  await expect(page.locator('#toast')).toHaveText('Procession !');
+  await page.waitForFunction(() => window.ryujin!.game.battle.wisps.length > 9);
+});
+
+test('a mirror copies its neighbour and repeats the last power, in training', async ({ page }) => {
+  await openTraining(page);
+  await recruit(page, 'Kagami').click();
+  const level = await begin(page);
+  const cells = buildableCells(level);
+  const road = roadCells(level);
+  const [first, second] = cells
+    .flatMap((hex) => cells.filter((other) => hexDistance(hex, other) === 1).map((other) => [hex, other] as const))
+    .toSorted((a, b) => Math.min(...road.map((hex) => hexDistance(a[0], hex))) - Math.min(...road.map((hex) => hexDistance(b[0], hex))))[0]!;
+  await dragTo(page, 'okibi', first);
+  await expect(page.locator('[data-dragon=okibi]')).toHaveClass(/is-placed/);
+  await page.evaluate(() => window.ryujin!.game.battle.energy.fill(200));
+  await dragTo(page, 'kagami', second);
+  await expect(page.locator('[data-dragon=kagami]')).toHaveClass(/is-placed/);
+  await page.waitForFunction(() => window.ryujin!.game.battle.enemies.length > 0);
+  await page.locator('[data-dragon=kagami]').click();
+  await expect(page.locator('#toast')).not.toHaveText(/Écho/);
+  await page.locator('[data-dragon=okibi]').click();
+  await expect(page.locator('#toast')).toHaveText('Brasier !');
+  await page.locator('[data-dragon=kagami]').click();
+  await expect(page.locator('#toast')).toHaveText('Écho : Brasier !');
+});
+
+test('the panel of Tatsuko follows her while she grows', async ({ page }) => {
+  await openTraining(page);
+  await recruit(page, 'Tatsuko').click();
+  const level = await begin(page);
+  const road = roadCells(level);
+  const seat = buildableCells(level).find((hex) => road.some((cell) => hexDistance(hex, cell) === 1) && !level.highlands?.some((cell) => hexDistance(hex, cell) === 0))!;
+  await page.evaluate(() => window.ryujin!.game.battle.energy.fill(200));
+  await dragTo(page, 'tatsuko', seat);
+  await expect(page.locator('[data-dragon=tatsuko]')).toHaveClass(/is-placed/);
+  const grow = (felled: number): Promise<void> => page.evaluate((count) => {
+    window.ryujin!.game.battle.dragons[0]!.felled = count;
+  }, felled);
+  await page.locator('#scene').click({ position: await page.evaluate((hex) => window.ryujin!.game.screenOf(hex), seat) });
+  await expect(page.locator('#details-text')).toContainText('sur 10 ennemis.');
+  await expect(page.locator('#details-text')).toContainText('Portée\u00a0: 2 cases');
+  await grow(10);
+  await expect(page.locator('#details-text')).toContainText('sur 30 ennemis.');
+  await expect(page.locator('#details-text')).toContainText('Portée\u00a0: 3 cases');
+  await expect(page.locator('[data-dragon=tatsuko]')).toHaveClass(/is-ready/);
+  await grow(30);
+  await expect(page.locator('#details-text')).toContainText('Dernière forme atteinte.');
+  await expect(page.locator('#details-text')).toContainText('Portée\u00a0: 4 cases');
+  await expect(page.locator('[data-dragon=tatsuko]')).not.toHaveClass(/is-ready/);
+  await page.locator('[data-dragon=tatsuko]').click();
+  await expect(page.locator('#toast')).toHaveText('Tatsuko a déjà sa dernière forme.');
 });
 
 test('training can be left before placing a dragon, and remembers the choices', async ({ page }) => {

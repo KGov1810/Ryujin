@@ -5,7 +5,7 @@ import type { ChallengeId } from './modifiers.ts';
 export type ChallengeState = 'open' | 'met' | 'failed';
 
 const checks: Record<ChallengeId, { met(battle: Battle): boolean; failed(battle: Battle): boolean }> = {
-  untouched: { met: ({ status }) => status === 'won', failed: ({ lives, level }) => lives < level.lives },
+  untouched: { met: ({ status }) => status === 'won', failed: ({ lives, level, mended }) => lives < level.lives || Object.keys(mended).length > 0 },
   steadfast: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.retreats > 0 },
   duo: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.placed.length > DRAGONS_FOR_CHALLENGE },
   grounded: { met: ({ status }) => status === 'won', failed: ({ stats }) => stats.leaks.glider > 0 },

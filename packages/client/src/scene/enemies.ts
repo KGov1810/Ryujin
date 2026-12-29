@@ -9,7 +9,8 @@ import { berserker } from './berserker.ts';
 import { CAGE, cager } from './cager.ts';
 import { commodore } from './commodore.ts';
 import { Defiance } from './defiance.ts';
-import { depthOf, diver, HELMET, SUNK } from './diver.ts';
+import { diver, Dives, HELMET, SUNK } from './diver.ts';
+import { Fireflies } from './fireflies.ts';
 import { glider } from './glider.ts';
 import { approach } from './ground.ts';
 import { harpooner, MUZZLE } from './harpooner.ts';
@@ -26,6 +27,7 @@ import { plated } from './plated.ts';
 import type { Reaction } from './reactions.ts';
 import { Shells } from './shells.ts';
 import { HAMMER, smith } from './smith.ts';
+import { Threads } from './threads.ts';
 import { toWorld } from './units.ts';
 
 const CAPACITY = 200;
@@ -170,6 +172,7 @@ const BLAZE = new THREE.Color('#ff4a12');
 const GHOST = new THREE.Color(0.35, 2.1, 1.25);
 const FROZEN = new THREE.Color(1.1, 1.9, 2.8);
 const STUNNED = new THREE.Color(1.9, 1.7, 0.7);
+const RUSTED = new THREE.Color(1.1, 0.68, 0.42);
 const JERK = 0.25;
 const JERK_REST = 0.45;
 const DAZE = 0.25;
@@ -238,6 +241,9 @@ export class EnemyCrowd {
   private readonly shadows: THREE.InstancedMesh;
   private readonly auras: THREE.InstancedMesh;
   private readonly defiance = new Defiance(CAPACITY);
+  private readonly fireflies = new Fireflies(CAPACITY);
+  private readonly dives = new Dives();
+  private readonly threads = new Threads(CAPACITY);
   private readonly barBack: THREE.InstancedMesh;
   private readonly barFill: THREE.InstancedMesh;
   private readonly previous = new Map<number, number>();
@@ -274,14 +280,14 @@ export class EnemyCrowd {
     this.auras = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1fc97a', transparent: true, opacity: 0.75, depthWrite: false }), CAPACITY);
     this.barBack.renderOrder = 5;
     this.barFill.renderOrder = 6;
-    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.shadows, this.auras, this.barBack, this.barFill];
+    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.fireflies.object, this.threads.object, this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) Object.assign(instances, { frustumCulled: false, count: 0 });
     for (const tinted of [...Object.values(this.bodies), this.shadows, this.barFill]) tinted.setColorAt(0, new THREE.Color());
     this.object.add(...all);
   }
 
   clear(): void {
-    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places, this.origins, this.leaps, this.shells, this.defiance]) kept.clear();
+    for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places, this.origins, this.leaps, this.shells, this.defiance, this.dives]) kept.clear();
   }
 
   remember(battle: Battle): void {
@@ -507,7 +513,7 @@ export class EnemyCrowd {
       if (altitude === 0) this.places.set(enemy.id, at.clone());
       if (moving?.reaction === 'toss' && altitude === 0) lift = Math.max(lift, wave * TOSS);
       if (widths[enemy.kind]) lift /= 2;
-      const sunk = depthOf(enemy, battle.tick + alpha);
+      const sunk = this.dives.depthOf(enemy, battle.tick + alpha, elapsed);
       lift -= sunk * SUNK;
       const leap = this.leapOf(enemy.id, elapsed);
       if (leap) {
@@ -565,6 +571,7 @@ export class EnemyCrowd {
       else if (enemy.burnTicks > 0) color.setRGB(2.3, 1.4 + pulse * 0.55, 0.45);
       else if (enemy.poisonTicks > 0) color.setRGB(0.75, 1.7 + pulse * 0.3, 0.45);
       else if (enemy.slowTicks > 0) color.setRGB(0.5, 1.25, 2.1);
+      else if (enemy.rust > 0) color.copy(RUSTED);
       else color.setRGB(1, 1, 1);
       if (tint && flash <= 0 && enemy.stunTicks === 0) {
         if (tint.reaction === 'freeze') color.copy(FROZEN);
@@ -583,6 +590,8 @@ export class EnemyCrowd {
       const height = barHeights[enemy.kind];
       const top = V(at.x, at.y + altitude + lift + height * Math.cos(LEAN), at.z - height * Math.sin(LEAN));
       this.defiance.hold(enemy.id, top, camera.quaternion, elapsed);
+      this.fireflies.hold(enemy, top, width, time);
+      if (battle.webs.length > 0) this.threads.hold(enemy.id, top);
       if (sunk > 0 || enemy.health >= enemy.maxHealth || enemies[enemy.kind].steady) return;
       const ratio = Math.max(0.04, enemy.health / enemy.maxHealth);
       this.barBack.setMatrixAt(bars, matrix.compose(top, camera.quaternion, V(0.6 * width, 0.12, 1)));
@@ -617,6 +626,9 @@ export class EnemyCrowd {
     this.commit(this.shadows, battle.enemies.length);
     this.commit(this.auras, auras);
     this.commit(this.defiance.object, this.defiance.count());
+    this.commit(this.fireflies.object, this.fireflies.count());
+    this.threads.weave(battle, time);
+    this.commit(this.threads.object, this.threads.count());
     this.commit(this.barBack, bars);
     this.commit(this.barFill, bars);
   }

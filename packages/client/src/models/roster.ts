@@ -6,7 +6,7 @@ import type { Horn, LegOptions, Palette, SkinOptions } from './anatomy.ts';
 
 type Part = THREE.Object3D | Part[];
 
-const group = (...items: Part[]): THREE.Group => {
+export const group = (...items: Part[]): THREE.Group => {
   const g = new THREE.Group();
   g.add(...(items.flat(3) as THREE.Object3D[]));
   return g;
@@ -18,9 +18,9 @@ interface BodyOptions extends SkinOptions {
   color?: Paint;
 }
 
-const body = (keys: Key[], p: Palette, opts: BodyOptions = {}): THREE.Mesh => loft(keys, { rings: opts.rings || 30, segs: opts.segs || 10, color: opts.color || skin(p, opts), material: matte({ ...(p.metal || {}) }) });
+export const body = (keys: Key[], p: Palette, opts: BodyOptions = {}): THREE.Mesh => loft(keys, { rings: opts.rings || 30, segs: opts.segs || 10, color: opts.color || skin(p, opts), material: matte({ ...(p.metal || {}) }) });
 
-const tailEnd = (keys: Key[]) => {
+export const tailEnd = (keys: Key[]) => {
   const a = sampleKeys(keys, 0);
   const b = sampleKeys(keys, 0.05);
   const p = V(a[0], a[1], a[2]);
@@ -36,7 +36,7 @@ interface StanceOptions extends Omit<LegOptions, 'hip' | 'foot'> {
   spread?: number;
 }
 
-const legs4 = (p: Palette, { x = 0.36, y = 0.8, zb = -0.5, zf = 0.5, r = 0.2, spread = 1.15, ...rest }: StanceOptions): THREE.Group[] =>
+export const legs4 = (p: Palette, { x = 0.36, y = 0.8, zb = -0.5, zf = 0.5, r = 0.2, spread = 1.15, ...rest }: StanceOptions): THREE.Group[] =>
   [1, -1].flatMap((s) => [
     leg(p, { hip: [s * x, y, zb], foot: [s * x * spread, 0, zb + 0.02], r: r * 1.12, ...rest }),
     leg(p, { hip: [s * x, y, zf], foot: [s * x * spread, 0, zf + 0.12], r, front: true, ...rest }),
@@ -45,7 +45,7 @@ const legs4 = (p: Palette, { x = 0.36, y = 0.8, zb = -0.5, zf = 0.5, r = 0.2, sp
 const legs2 = (p: Palette, { x = 0.32, y = 0.85, z = -0.1, r = 0.2, ...rest }: StanceOptions): THREE.Group[] =>
   [1, -1].map((s) => leg(p, { hip: [s * x, y, z], foot: [s * x * 1.2, 0, z + 0.15], r, ...rest }));
 
-const horn = (at: Horn['at'], dir: Horn['dir'], bend: Horn['bend'], len: number, r: number, extra: Partial<Horn> = {}): Horn => ({ at, dir, bend, len, r, ...extra });
+export const horn = (at: Horn['at'], dir: Horn['dir'], bend: Horn['bend'], len: number, r: number, extra: Partial<Horn> = {}): Horn => ({ at, dir, bend, len, r, ...extra });
 
 const babySpine: Key[] = [
   [0.75, 0.62, -1.25, 0.03, 0.03],

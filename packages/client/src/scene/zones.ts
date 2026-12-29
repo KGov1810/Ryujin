@@ -290,7 +290,7 @@ export class Zones {
   private plant(battle: Battle, zone: Zone): Sprig[] {
     const center = toWorld(zone.at);
     center.setY(this.land(center.x, center.z));
-    const isJungle = zone.age + zone.left > dragonOf(zone.dragon).thorns!.ticks;
+    const isJungle = zone.age + zone.left > dragons.wakaba.thorns!.ticks;
     const root = battle.dragons.find(({ id }) => id === zone.dragon);
     const start = isJungle && root ? JUNGLE.wait + center.distanceTo(hexToWorld(root.hex)) / JUNGLE.pace : SPROUTING;
     const hedge = hedgeOf(center, zone.radius / UNIT, headingAt(battle.level, center), zone.id, start, isJungle);

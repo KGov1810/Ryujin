@@ -46,9 +46,9 @@ describe('a fused dragon', () => {
     for (const id of dragonIds) expect(fusedDragon(id, 0)).toEqual(dragons[id]);
   });
 
-  it('has a stronger ability for nine dragons only', () => {
+  it('has a stronger ability for seventeen dragons only', () => {
     const stronger = dragonIds.filter((id) => JSON.stringify(fusedDragon(id, MAX_FUSIONS)) !== JSON.stringify(dragons[id]));
-    expect(stronger).toEqual(['shizuku', 'ishigaki', 'hayate', 'tsurara', 'tsukikage', 'shikkoku', 'kodama', 'gaikotsu', 'kurayami']);
+    expect(stronger).toEqual(['shizuku', 'ishigaki', 'hayate', 'tsubame', 'tsurara', 'tsukikage', 'sabi', 'hotaru', 'shikkoku', 'kodama', 'kitsunebi', 'tatsuko', 'ibuki', 'gaikotsu', 'kagami', 'kurayami', 'enishi']);
   });
 });
 

@@ -1,4 +1,4 @@
-import { dragonIds, dragons, levelOf, MAX_RANK, rarities, teamSize } from '@ryujin/sim';
+import { dragons, levelOf, MAX_RANK, rarities, summonableIds, teamSize } from '@ryujin/sim';
 import type { Card, DragonId, SoulId } from '@ryujin/sim';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { recall, retain } from '../session.ts';
@@ -14,7 +14,7 @@ const CHOICE_KEY = 'ryujin.team';
 const INVITATION = 'Touche un dragon pour le prendre ou le retirer. Ton choix compte dès maintenant.';
 const FULL = 'Ton équipe est pleine\u00a0: retire d’abord un dragon.';
 
-const inOrder = (team: readonly DragonId[]): DragonId[] => dragonIds.filter((id) => team.includes(id));
+const inOrder = (team: readonly DragonId[]): DragonId[] => summonableIds.filter((id) => team.includes(id));
 
 export function isAllowed(team: readonly DragonId[], { rank, dragons: owned }: Player): boolean {
   return team.length > 0 && team.length <= teamSize(rank) && new Set(team).size === team.length && team.every((id) => owned.some((dragon) => dragon.id === id));
@@ -82,8 +82,8 @@ export class Squad {
   private readonly opener = element('open-squad');
   private readonly note = element('squad-note');
   private readonly slot = element('squad-soul');
-  private readonly tiles = new Map(dragonIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
-  private readonly portraits = new Map(dragonIds.map((id) => [id, createPlace(id)]));
+  private readonly tiles = new Map(summonableIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
+  private readonly portraits = new Map(summonableIds.map((id) => [id, createPlace(id)]));
   private readonly freePlaces = Array.from({ length: teamSize(MAX_RANK) }, () => createPlace());
   private player: Player | null = null;
   private choice = readChoice();

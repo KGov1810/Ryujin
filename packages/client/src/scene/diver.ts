@@ -22,14 +22,16 @@ const STEEL = '#e6edf3';
 
 const SINKING = 6;
 const SETTLING = 1;
+const CALLED_UP = 0.35;
 const SURFACING = { from: -4, to: 5 };
 
 export const HELMET = [0, 1.1, 0.02] as const;
 export const SUNK = 1.32;
 
-export function depthOf({ kind, born }: Pick<Enemy, 'kind' | 'born'>, moment: number): number {
+export function depthOf({ kind, born, markTicks = 0 }: Pick<Enemy, 'kind' | 'born'> & Partial<Pick<Enemy, 'markTicks'>>, moment: number): number {
   const { dive } = enemies[kind];
   if (!dive) return 0;
+  if (markTicks > 0) return depthOf({ kind, born }, moment) * (1 - smooth(0, SINKING, markTicks));
   const age = moment - born;
   const phase = age % dive.every;
   const start = dive.every - dive.ticks;
@@ -39,6 +41,23 @@ export function depthOf({ kind, born }: Pick<Enemy, 'kind' | 'born'>, moment: nu
   const left = 1 - smooth(SURFACING.from, SURFACING.to, isUnder ? phase - dive.every : phase);
   if (isUnder) return Math.min(sunk, left);
   return age < dive.every ? sunk : Math.max(sunk, left);
+}
+
+export class Dives {
+  private readonly depths = new Map<number, number>();
+
+  clear(): void {
+    this.depths.clear();
+  }
+
+  depthOf(enemy: Enemy, moment: number, elapsed: number): number {
+    const natural = depthOf(enemy, moment);
+    const before = this.depths.get(enemy.id) ?? 0;
+    const depth = enemy.markTicks > 0 && !isCalm() ? Math.max(natural, before - elapsed / CALLED_UP) : natural;
+    if (depth > 0) this.depths.set(enemy.id, depth);
+    else this.depths.delete(enemy.id);
+    return depth;
+  }
 }
 
 function porthole(turn: number, rise: number, size: number): THREE.Group {

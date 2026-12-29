@@ -22,7 +22,7 @@ const TEAM_SIZES = 7;
 const SOULS_EVERY = 4;
 const FAR_EVERY = 10;
 const MOVES_EVERY = 3;
-const VISITS_EVERY = 10;
+const VISITS_EVERY = 9;
 const FIRST_FAR_RING = 19;
 const FAR_RINGS = MAX_RANK - FIRST_FAR_RING + 1;
 

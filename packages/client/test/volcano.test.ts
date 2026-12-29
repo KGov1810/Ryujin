@@ -50,7 +50,7 @@ async function openVolcano(on: Level = level, crowd = nobody) {
 }
 
 function enemyOf(id: number, kind: EnemyKind, change: Partial<Enemy> = {}): Enemy {
-  return { id, kind, progress: 3000, health: 1000, maxHealth: 1000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
+  return { id, kind, progress: 3000, health: 1000, maxHealth: 1000, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change };
 }
 
 describe.each(levels)('the lava of $id', (on) => {
@@ -160,7 +160,7 @@ it('licks with flames the dragons that the lava stops, and them only', async () 
   const free = buildableCells(level);
   const [hot, safe] = [free.find((hex) => isScorched(level, hex, tick))!, free.find((hex) => !isShoreOfLava(level, hex))!];
   const flamesNear = (hex: Hex): number => {
-    battle.dragons = [{ id: 'okibi', hex, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 }];
+    battle.dragons = [{ id: 'okibi', hex, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 }];
     emit.mockClear();
     show(tick, 1);
     const at = toPlane(hex);
@@ -402,7 +402,7 @@ describe('the hammer of the smith', () => {
 
   it('is raised before the blow and comes down after it', async () => {
     const { crowd, battle, advance } = await openForge();
-    battle.dragons = [{ id: 'okibi', hex: buildableCells(level)[0]!, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0 }];
+    battle.dragons = [{ id: 'okibi', hex: buildableCells(level)[0]!, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 }];
     const body = crowd.object.children[Object.keys(enemies).indexOf('smith')] as THREE.InstancedMesh;
     const raised = [FORGE.first - 20, FORGE.first - 1, FORGE.first + 6].map((age) => (advance(age), -body.geometry.getAttribute('jolt').getX(0)));
     expect(raised[1]).toBeGreaterThan(0.9);

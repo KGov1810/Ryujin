@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import type { Chronicle, Draw, ErrorCode, Player, SummonRequest } from '@ryujin/server/protocol';
-import { dragonIds, dragons, rarities, recycledShards } from '@ryujin/sim';
+import { dragons, rarities, recycledShards, summonableIds } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
@@ -317,7 +317,7 @@ test('every rate is displayed and they add up to 100 %', async ({ page }) => {
   const sumOf = async (selector: string): Promise<number> => (await page.locator(selector).allTextContents()).reduce((sum, text) => sum + Number(text.replace(/[^\d,]/g, '').replace(',', '.')), 0);
   await expect(page.locator('.odds-rate')).toHaveCount(rarities.length);
   expect(await sumOf('.odds-rate')).toBe(100);
-  await expect(page.locator('#odds .summon-tile')).toHaveCount(dragonIds.length);
+  await expect(page.locator('#odds .summon-tile')).toHaveCount(summonableIds.length);
   expect(Math.abs((await sumOf('#odds .summon-tile span')) - 100)).toBeLessThan(0.1);
   await expect(page.locator('.odds-group[data-rarity=epic]')).toContainText(/5,5\s%/);
   await expect(page.locator('.odds-group[data-rarity=legendary]')).toContainText('+100 éclats');
@@ -352,7 +352,7 @@ test('reduced motion reveals the dragon at once', async ({ page }) => {
 for (const size of [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }]) {
   test(`the screen, the reveal and the summary fit ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
-    const last = Array.from({ length: 100 }, (_, i) => drawOf(dragonIds[i % dragonIds.length]!, i % 2 ? 'shards' : 'spare', Date.now() - Math.trunc(i / 9) * day));
+    const last = Array.from({ length: 100 }, (_, i) => drawOf(summonableIds[i % summonableIds.length]!, i % 2 ? 'shards' : 'spare', Date.now() - Math.trunc(i / 9) * day));
     await openSummon(page, serve({ shards: 1240, draws: ten, chronicle: { total: 1234, byRarity: { ...nobody, common: 1234 }, last } }));
     await expect(page.locator('#history-days li')).toHaveCount(100);
     expect(await page.locator('#summon').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);

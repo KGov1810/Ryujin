@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ErrorCode, OwnedSoul, Player, StartRequest, Ticket, WearRequest } from '@ryujin/server/protocol';
-import { buildableCells, dragonIds, levelOf, soulIds, souls, suits } from '@ryujin/sim';
+import { buildableCells, levelOf, soulIds, souls, suits, summonableIds } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { noQuests } from '../packages/client/test/players.ts';
@@ -278,7 +278,7 @@ test('only a counted victory speaks of souls, and a sealed one is a joy', async 
 test('twenty dragons and fifteen kinds of souls fit every screen', async ({ page }) => {
   const stock = soulIds.flatMap((soul, kind) => Array.from({ length: kind % 2 ? 1 : 128 }, (_, index) => own(kind * 1000 + index + 1, soul)));
   const worn = stock.map((soul) => (soul.id === soulIds.indexOf('slayer') * 1000 + 1 ? { ...soul, dragon: 'tsukikage' as const } : soul));
-  await openAs(page, playerOf({ rank: 60, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 5, spares: 0 })), souls: worn }));
+  await openAs(page, playerOf({ rank: 60, dragons: summonableIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 5, spares: 0 })), souls: worn }));
   await page.locator('#open-collection').click();
   for (const viewport of SIZES) {
     await page.setViewportSize(viewport);
