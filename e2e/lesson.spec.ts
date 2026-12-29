@@ -213,6 +213,7 @@ test('Ryujin keeps clear of the title on every phone', async ({ page }) => {
       const picture = new Image();
       picture.src = backgroundImage.slice(5, -2);
       await picture.decode();
+      await Promise.all(stand.getAnimations().map(({ finished }) => finished));
       const [box, words, panel] = [stand, ...['#lesson-title', '#lesson'].map((part) => document.querySelector(part)!)].map((part) => part!.getBoundingClientRect());
       const tall = 0.64 * box!.height;
       return { size: backgroundSize, isClear: box!.bottom <= words!.top || box!.right <= panel!.left, isWhole: (tall * picture.naturalWidth) / picture.naturalHeight <= box!.width };
