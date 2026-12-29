@@ -33,6 +33,7 @@ body:has(#tenkaku:not([hidden])) { background: #9c7248; }
 .tower-floor:disabled :is(b, small) { text-shadow: 0 1px 2px #1a0803, 0 0 3px #1a0803; }
 .tower-floor:disabled small { color: #ffc3a4; }
 .tower-floor[aria-pressed='true'] { z-index: 1; outline: 3px solid var(--gold); outline-offset: 1px; }
+.tower-floor:focus-visible { z-index: 1; }
 .tower-floor:not(:disabled):active { filter: brightness(1.6); }
 #sheet:not([data-place='home']) .for-home { display: none; }
 #sheet .for-home { margin-top: 12px; }

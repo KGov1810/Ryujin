@@ -27,10 +27,10 @@ async function openTenkaku(page: Page): Promise<void> {
   await expect(page.getByRole('heading', { name: 'Tenkaku' })).toBeVisible();
 }
 
-async function pretend(page: Page, rooms: RoomListing[], first = roomOf(2)): Promise<{ say(news: RoomNews): void; cut(): Promise<void>; heard: RoomOrder[] }> {
+async function pretend(page: Page, rooms: RoomListing[], first = roomOf(2), me = player): Promise<{ say(news: RoomNews): void; cut(): Promise<void>; heard: RoomOrder[] }> {
   const heard: RoomOrder[] = [];
   let line: WebSocketRoute | null = null;
-  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: me }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/rooms', (route) => route.fulfill({ json: rooms }));
   await page.routeWebSocket('**/api/rooms/*', (route) => {
@@ -115,15 +115,14 @@ test('only the host changes the floor of the room', async ({ page }) => {
 
 test('a beginner sees the first floor on a small phone', async ({ page }) => {
   await page.setViewportSize(PHONES[0]!);
-  await page.route('**/api/me', (route) => route.fulfill({ json: { ...player, quests: noQuests } }));
-  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
-  await page.route('**/api/rooms', (route) => route.fulfill({ json: [] }));
-  await page.goto('/?debug&drawing=page');
-  await waitForGame(page);
-  await expect(page.locator('#player-name')).toHaveText(player.name);
-  await openTenkaku(page);
+  await pretend(page, [listing(NAMES.slice(0, 1))], roomOf(2), { ...player, quests: noQuests });
   const first = page.getByRole('button', { name: 'Étage 1', exact: true });
   await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await expect(first).toBeInViewport({ ratio: 0.99 });
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  await expect(code(page)).toBeInViewport({ ratio: 0.99 });
+  await page.locator('#tenkaku-back').click();
   await expect(first).toBeInViewport({ ratio: 0.99 });
 });
 
