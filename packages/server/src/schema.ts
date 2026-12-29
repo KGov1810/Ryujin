@@ -133,8 +133,6 @@ const ADDED_COLUMNS = [
 const FIRST_WIN = "FROM expeditions AS won WHERE won.player = victories.player AND won.q = victories.q AND won.r = victories.r AND won.outcome ->> 'experience' > 0";
 const RECALL_VICTORIES = `UPDATE victories SET won_event = (SELECT won.event ${FIRST_WIN}), won_challenge = coalesce((SELECT won.outcome ->> 'challenge' ${FIRST_WIN}), 0) WHERE won_challenge IS NULL`;
 
-const TRIAL_ACCOUNTS = ['test', 'fred', 'testtuto'];
-
 export function prepareSchema(sql: SqlStorage): void {
   sql.exec(TABLES);
   for (const { table, column, definition } of ADDED_COLUMNS) {
@@ -145,7 +143,3 @@ export function prepareSchema(sql: SqlStorage): void {
 }
 
 export const claimChore = (sql: SqlStorage, name: string): boolean => sql.exec('INSERT OR IGNORE INTO chores (name) VALUES (?) RETURNING name', name).toArray().length > 0;
-
-export function eraseTrialAccounts(sql: SqlStorage): void {
-  if (claimChore(sql, 'trial-accounts')) sql.exec('DELETE FROM players WHERE name_key IN (?, ?, ?)', ...TRIAL_ACCOUNTS);
-}
