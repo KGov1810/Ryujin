@@ -22,7 +22,7 @@ const doubleOf = ({ dragons: owned }: Player): string => dragons[owned.find(canF
 
 export const tips: readonly Tip[] = [
   { id: 'play', place: 'home', target: 'play', isDue: ({ won }) => won.length === 0, text: () => 'Ton équipe est prête : touche « Jouer » pour ouvrir la carte du monde.' },
-  { id: 'souls', place: 'home', target: 'open-hoard', isDue: ({ sealed }) => sealed > 0, text: () => 'Tu as une âme scellée : ouvre-la dans « Mes âmes », puis équipe-la sur un dragon.' },
+  { id: 'souls', place: 'home', target: 'open-hoard', isDue: ({ sealed }) => sealed > 0, text: () => 'Tu as une âme scellée. Va l’ouvrir dans « Mes âmes », puis donne son pouvoir à un dragon.' },
   { id: 'fusions', place: 'home', target: 'open-collection', isDue: ({ dragons: owned }) => owned.some(canFuse), text: (player) => `Tu as ${doubleOf(player)} en double : ouvre ta « Collection » pour le fusionner et le renforcer.` },
   { id: 'quests', place: 'home', target: 'open-quests', isDue: ({ won }) => won.length > 0, text: () => 'Tes victoires font avancer les quêtes du jour : touche-les pour voir tes gains.' },
   { id: 'squad', place: 'map', target: 'open-squad', isDue: ({ rank, dragons: owned }) => owned.length > teamSize(rank), text: ({ rank }) => `Touche une tour, puis « Équipe » pour choisir tes ${teamSize(rank)} dragons.` },

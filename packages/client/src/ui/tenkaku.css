@@ -1,6 +1,5 @@
 #map-tenkaku { position: absolute; top: 106px; right: 0; height: 44px; color: var(--gold); font-size: 19px; }
 #friends:not([hidden]) ~ #map-top #map-tenkaku { visibility: hidden; }
-body:has(#map-tenkaku.is-pointed) #toast { top: calc(var(--safe-top) + 172px); }
 
 #tenkaku, #edge:not([hidden]) ~ #tenkaku { gap: 0; padding: 0; background: var(--board); color: var(--burn); text-align: left; text-shadow: var(--scorch); overflow: hidden; }
 body:has(#tenkaku:not([hidden])) { background: #9c7248; }

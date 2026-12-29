@@ -144,6 +144,8 @@ test('a tip points at the tower once, without covering its button', async ({ pag
       const [first, second] = ['map-tenkaku', 'toast'].map((id) => document.getElementById(id)!.getBoundingClientRect()) as [DOMRect, DOMRect];
       return first.left < second.right && second.left < first.right && first.top < second.bottom && second.top < first.bottom;
     }), `at ${phone.width}`).toBe(false);
+    await expect(page.locator('#map-rank')).toHaveText('niveau 60');
+    expect(await page.locator('#map-rank').evaluate((rank) => rank.parentElement!.getBoundingClientRect().right - rank.getBoundingClientRect().right), `level at ${phone.width}`).toBeGreaterThan(5);
   }
   await page.locator('#map-home').click();
   await openMap(page);

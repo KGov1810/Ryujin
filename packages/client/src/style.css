@@ -201,7 +201,8 @@ button.chip { transition: transform 120ms var(--press), filter 120ms var(--press
   margin-inline: auto;
 }
 
-#map-name { overflow: hidden; text-overflow: ellipsis; }
+#map-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#map-rank { flex: none; color: var(--gold); font-size: 17px; }
 
 #goals {
   position: absolute;
@@ -373,7 +374,7 @@ dd .shard, .gains-line .shard { vertical-align: -0.2em; }
 }
 
 #toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
-[data-screen='map'] #toast { top: calc(var(--safe-top) + 120px); }
+[data-screen='map'] #toast { top: calc(var(--safe-top) + 172px); }
 body:not([data-screen='play'], [data-screen='squad']) #toast { z-index: 1; }
 
 #bottom {

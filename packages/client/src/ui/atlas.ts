@@ -55,7 +55,8 @@ export class Atlas {
     this.player = player;
     this.rank = player.rank;
     this.team = Math.min(player.dragons.length, teamSize(player.rank));
-    setText(element('map-name'), `${player.name}, niveau ${player.rank}`);
+    setText(element('map-name'), player.name);
+    setText(element('map-rank'), `niveau ${player.rank}`);
     setText(element('map-shards'), formatCount(player.shards));
     setText(element('map-tenkaku'), `Tenkaku ${climbedBy(player).length}/${FLOORS}`);
     setLabel(element('map-tenkaku'), `Tenkaku, étages gagnés : ${climbedBy(player).length} sur ${FLOORS}`);
