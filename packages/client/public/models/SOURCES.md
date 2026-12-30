@@ -25,6 +25,9 @@ All models except Kodama, the dragons listed as sculpted in Blender and the five
 | Sabi | none: sculpted in Blender by code for this project |
 | Hotaru | none: sculpted in Blender by code for this project |
 | Kitsunebi | none: sculpted in Blender by code for this project |
+| Ibuki | none: sculpted in Blender by code for this project |
+| Kagami | none: sculpted in Blender by code for this project |
+| Enishi | none: sculpted in Blender by code for this project |
 | Ryūsei | `Meshy_AI_comet_dragon_3d_20261223_image-to-3d-texture.glb` |
 | Gaikotsu | `Meshy_AI_Chunky_Bone_Dragon_20261223_image-to-3d-texture.glb` |
 | Nichirin | `Meshy_AI_Golden_Sun_Dragon_3D_20261223_image-to-3d-texture.glb` |

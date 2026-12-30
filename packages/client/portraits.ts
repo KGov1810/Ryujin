@@ -35,14 +35,14 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   kodama: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.35, 0.22, 0], span: 1.65 },
   kitsunebi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.48, 0.04, 0], span: 1.42 },
   tatsuko: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.3, 0.04, 0], span: 1.4 },
-  ibuki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.35, 0], span: 2 },
+  ibuki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.42, 0.07, 0], span: 1.62 },
   suigin: { look: [-1, 0.95], from: [0.1, 0.2, 1], aim: [0.3, 0.02, 0], span: 1.8 },
   ryusei: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.3, 0.15, 0], span: 1.6 },
   gaikotsu: { look: [-0.8, -0.6], from: [0.1, 0.2, 1], aim: [0.3, 0.05, 0], span: 1.4 },
-  kagami: { look: [-1, 0.6], from: [0.1, 0.2, 1], aim: [0.4, 0.15, 0], span: 1.7 },
+  kagami: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.31, 0.09, 0], span: 1.3 },
   nichirin: { look: [-1, 0.5], from: [0.1, 0.2, 1], aim: [0.3, 0.2, 0], span: 1.6 },
   kurayami: { look: [-1, 0.35], from: [0.1, 0.2, 1], aim: [0.3, 0.18, 0], span: 1.45 },
-  enishi: { look: [-1, 0.6], from: [0.1, 0.2, 1], aim: [0.4, 0.15, 0], span: 1.9 },
+  enishi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.31, 0.07, 0], span: 1.35 },
 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
