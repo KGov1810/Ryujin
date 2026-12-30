@@ -35,7 +35,7 @@
 
 ## Reste de l'étape 6
 
-- [ ] Image nette et fluide sur le Galaxy A54 en économie d'énergie
+- [x] Image nette et fluide sur le Galaxy A54 en économie d'énergie
 
 # Étape 8 : ouvrir le jeu aux proches
 

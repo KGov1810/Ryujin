@@ -87,7 +87,7 @@ describe('the attack of Kagami', () => {
   it('poisons no more often than Dokunuma', () => {
     const { rhythm, poison, cooldown } = attackOf(reflecting('dokunuma'), mirrorIn(reflecting('dokunuma')));
     expect(poison).toBeUndefined();
-    expect(rhythm?.poison).toMatchObject({ stacks: 1, damage: 0.49 });
+    expect(rhythm?.poison).toMatchObject({ stacks: 1, damage: 0.42 });
     expect(rhythm!.every * (cooldown + 1)).toBeGreaterThanOrEqual(dragons.dokunuma.cooldown + 1);
   });
 

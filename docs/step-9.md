@@ -86,6 +86,33 @@ Si les 4 joueurs ont chacun leur Kagami ou leur Enishi, l’équipe gagne enviro
 - **À l’entraînement d’abord :** personne ne pouvait les invoquer avant la livraison 3, lancée le 29 décembre 2026 sans attendre la semaine de jeu de l’[étape 8](step-8.md).
 - **Images :** le côté code livre des formes simples, tirées des maquettes. Le design les remplace quand il veut.
 
+## Rééquilibrage du 30 décembre 2026
+
+Avec les menaces, les biomes et les boss ajoutés depuis l’étape 3, les 20 premiers dragons s’étaient écartés de leur cible. Un dragon se juge sur deux mesures : en équipe de 3, au début, et en équipe de 4 à 9, plus tard. Les deux chiffres sont l’écart de victoires sur 100.
+
+| Dragon | Changement | Équipe de 3 | Grande équipe |
+| --- | --- | --- | --- |
+| Gaikotsu | Ennemi relevé 27 → 20, attaque 66 → 72 | +27,7 → +17,6 | 0 → 0 |
+| Dokunuma | Poison 0,7 → 0,6, celui de Peste 1 → 0,8 | +21,6 → +13,4 | 0 → −2 |
+| Wakaba | Ronces 8 → 6 | +15,6 → +7,7 | +4 → −1 |
+| Kazan | Brûlure 1 → 0,9 | +13,7 → +11,2 | +4 → +3 |
+| Sango | Attaque 44 → 43 | +10,4 → +9,7 | Déjà dans l’équipe mesurée |
+| Kodama | Attaque 108 → 125, Floraison 8 s → 6 s | −11,3 → −6,8 | +24 → +27 |
+| Shikkoku | Attaque 104 → 140 | −8,0 → +3,0 | +4 → +15 |
+| Hayate | Attaque 86 → 110 | −7,0 → −0,5 | +1 → +11 |
+| Kurogane | Attaque 32 → 36 | −6,1 → −1,3 | −5 → −4 |
+| Ishigaki | Attaque 30 → 34 | −4,3 → +1,0 | −3 → −1 |
+| Tsurara | Attaque 91 → 110 | −4,0 → +2,3 | +4 → +8 |
+| Suigin | Attaque 37 → 43 | −1,5 → +9,1 | +6 → +15 |
+| Inazuma | Attaque 40 → 42 | −0,4 → +2,5 | −1 → 0 |
+| Ryūsei | Attaque 50 → 52 | +7,7 → +10,3 | +2 → +6 |
+
+- **Dokunuma et Gaikotsu** restent au-dessus de leur cible en équipe de 3, car ils n’aident presque pas une grande équipe.
+- **Kodama** reste faible au début et fort ensuite : son énergie sert surtout quand il y a beaucoup de dragons à poser.
+- **Tsukikage** ne change pas : −6 en équipe de 3, mais +17 en grande équipe.
+- **Les légendaires** ne changent pas.
+- **Difficulté :** les cartes sont aussi dures qu’avant jusqu’à la difficulté 16. Au-delà, une équipe habituelle au même niveau gagne 41 cartes sur 100 au lieu de 36. Les ennemis de 16 étages de Tenkaku ont été ajustés de quelques pour cent, pour garder 1 victoire sur 2.
+
 ## Taux d’invocation
 
 Le taux de chaque rareté ne change pas. Il se partage entre plus de dragons.

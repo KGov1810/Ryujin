@@ -5,7 +5,7 @@ export interface FloorGround {
 
 export const floors: readonly FloorGround[] = [
   {
-    toughness: [106, 106, 106],
+    toughness: [106, 108, 106],
     rows: [
       's..S...',
       '+^#o...',
@@ -53,7 +53,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [83, 80, 77],
+    toughness: [82, 80, 77],
     rows: [
       'S.os.o.',
       '#.+.##*',
@@ -69,7 +69,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [85, 81, 78],
+    toughness: [84, 81, 78],
     rows: [
       'Sw*.^.s',
       '##~~~w+',
@@ -85,7 +85,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [63, 60, 59],
+    toughness: [63, 60, 60],
     rows: [
       'wws.^Sw',
       'wo++#o.',
@@ -101,7 +101,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [65, 63, 61],
+    toughness: [65, 63, 62],
     rows: [
       'ww.S*ws',
       'wo#wwo+',
@@ -117,7 +117,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [58, 53, 52],
+    toughness: [59, 53, 52],
     rows: [
       'swo..S.',
       '++++#.*',
@@ -149,7 +149,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [54, 50, 43],
+    toughness: [55, 51, 43],
     rows: [
       's.*S_..',
       '+._#___',
@@ -165,7 +165,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [58, 56, 48],
+    toughness: [59, 56, 48],
     rows: [
       's..o..S',
       '+..*__#',
@@ -181,7 +181,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [54, 52, 43],
+    toughness: [55, 53, 45],
     rows: [
       '^__So.s',
       '##_#_+.',
@@ -197,7 +197,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [78, 75, 64],
+    toughness: [78, 77, 64],
     rows: [
       'S.o.^.s',
       '#.###.+',
@@ -213,7 +213,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [61, 54, 48],
+    toughness: [62, 55, 50],
     rows: [
       's.o*S..',
       '+++#...',
@@ -229,7 +229,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [70, 61, 53],
+    toughness: [70, 62, 54],
     rows: [
       '..So.s.',
       '..#.+..',
@@ -245,7 +245,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [64, 55, 47],
+    toughness: [66, 55, 47],
     rows: [
       's.....S',
       '+.####o',
@@ -261,7 +261,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [68, 50, 43],
+    toughness: [68, 51, 43],
     rows: [
       '.^So.os',
       '..###o+',
@@ -277,7 +277,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [53, 41, 36],
+    toughness: [53, 42, 36],
     rows: [
       '!.oSo.s',
       '.##...+',
@@ -293,7 +293,7 @@ export const floors: readonly FloorGround[] = [
     ],
   },
   {
-    toughness: [67, 52, 45],
+    toughness: [67, 52, 46],
     rows: [
       '.s.!*S^',
       '!+++.#.',

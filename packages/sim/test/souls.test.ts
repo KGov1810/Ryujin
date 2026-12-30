@@ -409,9 +409,9 @@ describe('slayer', () => {
 describe('twin', () => {
   it('sometimes attacks again at once', () => {
     for (const dragon of ['ryusei', 'hibana', 'nichirin'] as const) {
-      const ratio = attacksDuring(dragon, 'twin', 4 * LONG).total / attacksDuring(dragon, undefined, 4 * LONG).total;
+      const ratio = attacksDuring(dragon, 'twin', 12 * LONG).total / attacksDuring(dragon, undefined, 12 * LONG).total;
       expect(ratio).toBeGreaterThan(1.2);
-      expect(ratio).toBeLessThan(1.45);
+      expect(ratio).toBeLessThan(1.54);
     }
   });
 

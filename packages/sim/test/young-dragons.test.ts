@@ -107,7 +107,7 @@ describe('sabi', () => {
       return lostBy(enemy);
     };
     expect(lossWith(50)).toBe(2 * lossWith(0));
-    expect(lossWith(20)).toBe(Math.trunc(1.4 * lossWith(0)));
+    expect(lossWith(20)).toBe(Math.trunc((140 * lossWith(0)) / 100));
     expect(lossWith(500)).toBe(lossWith(50));
   });
 

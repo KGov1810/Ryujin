@@ -115,7 +115,7 @@ Les pouvoirs des 28 dragons sont jouables à l’entraînement. Ceux des 8 drago
 | Kazan | Magma | 18 | La lave recouvre le chemin à portée pendant 8 s |
 | Inazuma | Foudre | 18 | 20 éclairs frappent au hasard sur la carte |
 | Shikkoku | Fauche | 18 | Achève tous les ennemis sous 30 % de vie, hors boss |
-| Kodama | Floraison | 12 | Les ennemis vaincus donnent 2 fois plus d’énergie à son joueur pendant 8 s |
+| Kodama | Floraison | 12 | Les ennemis vaincus donnent 2 fois plus d’énergie à son joueur pendant 6 s |
 | Suigin | Fureur | 22 | Les 3 têtes attaquent 3 fois plus vite pendant 6 s |
 | Ryūsei | Comète | 24 | Une comète écrase la zone la plus remplie |
 | Gaikotsu | Légion | 22 | Relève les 10 derniers ennemis vaincus pendant 10 s |

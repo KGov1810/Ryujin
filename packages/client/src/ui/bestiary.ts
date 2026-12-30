@@ -108,7 +108,7 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   kazan: (range) => `Recouvre de lave le chemin à ${cellsText(range)} ou moins pendant 8 secondes.`,
   inazuma: () => '20 éclairs frappent des ennemis au hasard sur toute la carte.',
   shikkoku: () => 'Achève tous les ennemis de la carte qui ont moins de 30 % de vie, sauf le boss.',
-  kodama: () => 'Les ennemis vaincus donnent 2 fois plus d’énergie pendant 8 secondes.',
+  kodama: () => 'Les ennemis vaincus donnent 2 fois plus d’énergie pendant 6 secondes.',
   kitsunebi: () => 'Pose 10 feux follets de plus tout le long du chemin. Ils attendent les ennemis, même entre deux vagues.',
   tatsuko: () => 'Prend sa dernière forme pendant 10 secondes.',
   ibuki: () => 'Le sanctuaire ne perd aucune vie pendant 5 secondes. Un boss passe quand même.',
