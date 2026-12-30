@@ -28,7 +28,7 @@ On garde l'identité des formes provisoires : couleurs, attributs, posture. Le s
 | **Tatsuko**, dragon du lac | Dressée sur une queue enroulée, éventail de nageoires dorées | Écailles jade, ventre nacré, longues moustaches, crinière d'algues dorées |
 | **Ibuki**, gardien du sanctuaire | Large poitrail de lion gardien, crinière en grosses boucles | Cornes rouges en forme de torii, corde sacrée au cou avec ses papiers blancs |
 | **Kagami**, miroir | Long cou droit, grand miroir rond fixé au dos, ailes en éclats de verre | Porcelaine blanche recollée à l'or, éclats bleus, cadre doré |
-| **Enishi**, lien du destin | Long corps en boucles, la plus haute des huit, rubans rouges serrés autour d'elle | Écailles blanches, crinière prune, bois dorés, nœuds à perle dorée |
+| **Enishi**, lien du destin | Serpent sans pattes, le corps en huit au sol, la plus haute des huit, rubans rouges enroulés autour d'elle | Écailles blanches, crinière prune, bois dorés, nœuds à perle dorée |
 
 **Contraintes communes**
 
@@ -92,7 +92,7 @@ Ils sont photographiés depuis les modèles par l'outil actuel, avec un cadrage 
 3. **Les portraits**, une fois la forme validée.
 4. **Les effets.** Un film Blender par dragon, attaque et pouvoir, validé avant d'être codé. Puis une validation dans le jeu.
 
-**Une seule pull request à la fin**, avec les 8 dragons, leurs attaques et leurs pouvoirs (décision du 2026-12-29, à la place des quatre branches prévues). Le travail avance en quatre étapes :
+**Deux pull requests** (décision du 2026-12-30) : les formes et les portraits d'abord, car les 8 dragons sont déjà dans les invocations avec leurs formes provisoires. Les attaques et les pouvoirs suivent. Le travail avance en quatre étapes :
 
 | Étape | Contenu |
 | --- | --- |
@@ -101,7 +101,9 @@ Ils sont photographiés depuis les modèles par l'outil actuel, avec un cadrage 
 | 3 | Effets des quatre premiers |
 | 4 | Effets des quatre derniers |
 
-La branche dépasse donc les 2 jours conseillés : `main` y est repris chaque jour. La pull request attend l'accord de Kévin avant la mise en ligne.
+La première pull request couvre les étapes 1 et 2, la seconde les étapes 3 et 4. `main` est repris chaque jour. Chaque pull request attend l'accord de Kévin avant la mise en ligne.
+
+**Style (2026-12-30) :** les premières formes faisaient trop jouet à côté des 20 autres. Les 8 ont été refaites : petite tête, gueule fermée, petits yeux sombres, une couleur sourde et un seul accent. Chaque dragon se juge à côté des anciens, à la même échelle.
 
 ## Pour la construction
 
@@ -117,7 +119,7 @@ La branche dépasse donc les 2 jours conseillés : `main` y est repris chaque jo
 - Les 8 formes, les 8 portraits et les 8 films sont validés, puis les effets dans le jeu.
 - Une planche des 28 dragons en gris montre qu'on reconnaît chacun à sa silhouette.
 - Les tests des fichiers touchés passent, avec les limites de poids et d'effets existantes. La pull request dit ce qui n'a pas été lancé.
-- Un combat avec les 8 reste fluide sur un vrai iPhone. (Essai du 2026-12-29 avec Tatsuko, Tsubame, Sabi et Hotaru : 60 images par seconde, netteté stable.)
+- Un combat avec les 8 reste fluide sur un vrai iPhone. (Essai du 2026-12-30 avec les 8 formes finales et les effets provisoires : 60 images par seconde, netteté stable.)
 
 ## Hors de ce travail
 
