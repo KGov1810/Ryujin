@@ -131,6 +131,22 @@ describe('the road in reach', () => {
   });
 });
 
+it('shows a cord and a curl of breath, then frees their places', async () => {
+  const { Ribbons } = await import('../src/scene/ribbons.ts');
+  const { Pool } = await import('../src/scene/pool.ts');
+  const add = vi.spyOn(Pool.prototype, 'add');
+  const ribbons = new Ribbons();
+  for (let i = 0; i < 2; i++) ribbons.update(0.01);
+  ribbons.cord(spot(0, 0, 2), spot(0, 0, 2), 0.05, 0.3, 0.6);
+  ribbons.curl(spot(0, 0, 2), 0.8, 1, -0.2, 0.6);
+  expect(add).toHaveBeenCalledTimes(2);
+  expect(add.mock.calls.flatMap(([, values]) => Object.values(values).flat()).every(Number.isFinite)).toBe(true);
+  ribbons.update(0.5);
+  expect(ribbons.object.visible).toBe(true);
+  ribbons.update(0.2);
+  expect(ribbons.object.visible).toBe(false);
+});
+
 it('gives the whip its two strands, then frees their places', async () => {
   const { Ribbons } = await import('../src/scene/ribbons.ts');
   const { Pool } = await import('../src/scene/pool.ts');

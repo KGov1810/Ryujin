@@ -1100,7 +1100,76 @@ def firefly():
     return piece, 'width'
 
 
-MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip, swallow, plate, slab, peel, feather, firefly)
+def lick(piece, foot, way, long, wide, paint, bow=0.0, lift=0.0):
+    foot, way = Vector(foot), Vector(way).normalized()
+    side = Vector((way.y, -way.x, 0))
+    points, shades = [], []
+    for i in range(5):
+        q = i / 4
+        half = wide * (math.sin(math.pi * min(1, 0.3 + q * 0.72)) ** 0.9 if q < 1 else 0.02)
+        middle = foot + way * long * q + side * bow * math.sin(q * 4.2) + Vector((0, 0, lift * q))
+        for s in (-1, 0, 1):
+            points.append(middle + side * s * half + Vector((0, 0, 0.02 * (s == 0))))
+            shades.append(ramp(q * 0.55 + abs(s) * 0.4, *paint))
+    piece.add((points, rows(5, 3)), shades, glow=1, open_=True)
+
+
+FIRE = ((0.04, '#eef8fc'), (0.2, '#dcecf5'), (0.38, '#8fb9df'), (0.58, '#6f9fd0'), (0.85, '#2c4f86'))
+
+
+def foxfire():
+    piece = Piece(37, ground=False)
+    head = [(0.7, 0), (0.64, 0.085), (0.48, 0.11), (0.3, 0.15), (0.2, 0.21), (0.1, 0.31), (-0.12, 0.36), (-0.2, 0.28), (-0.34, 0.2), (-0.45, 0)]
+    outline = head + [(f, -g) for f, g in head[-2:0:-1]]
+    count = len(outline)
+    points, shades = [Vector((0, -0.05, 0.3))], [tone('#eef8fc')]
+    for q in (0.5, 0.82, 1):
+        for f, g in outline:
+            points.append(Vector((g * q, -(0.05 + (f - 0.05) * q), 0.3 - 0.12 * q * q)))
+            shades.append(ramp(q * lerp(0.62, 0.3, smooth(0.1, 0.5, f)), *FIRE))
+    faces = [(0, 1 + i, 1 + (i + 1) % count) for i in range(count)]
+    faces += [(1 + r * count + i, 1 + (r + 1) * count + i, 1 + (r + 1) * count + (i + 1) % count, 1 + r * count + (i + 1) % count) for r in (0, 1) for i in range(count)]
+    piece.add((points, faces), shades, glow=1, open_=True)
+    for side in (-1, 1):
+        for k, height, shade in ((1.16, 0.2, '#6f9fd0'), (0.72, 0.23, '#2c4f86'), (0.36, 0.25, '#0e1a36')):
+            corners = [Vector((side * 0.1, -0.04, height)), Vector((side * 0.47, 0.56, height + 0.04)), Vector((side * 0.06, 0.3, height))]
+            middle = sum(corners, Vector()) / 3
+            piece.add(([middle + (corner - middle) * k for corner in corners], [(0, 1, 2)]), shade, glow=1, open_=True)
+        piece.add(([Vector((side * g, -f, 0.31)) for f, g in ((0.32, 0.06), (0.26, 0.17), (0.03, 0.27), (0.14, 0.11))], [(0, 1, 2, 3)]), '#0e1a36', glow=1, open_=True)
+        for foot, way, long, wide in (((0.2, 0.0, 0.16), (0.75, 1, 0), 0.42, 0.075), ((0.17, 0.2, 0.14), (0.42, 1, 0), 0.55, 0.085), ((0.08, 0.3, 0.12), (0.14, 1, 0), 0.7, 0.1)):
+            lick(piece, (foot[0] * side, foot[1], foot[2]), (way[0] * side, way[1], way[2]), long, wide, FIRE, 0.03 * side, 0.12)
+    lick(piece, (0, 0.2, 0.1), (0.05, 1, 0), 1.0, 0.17, FIRE, 0.07, 0.2)
+    piece.add(([Vector((g, -f, 0.31)) for f, g in ((0.72, 0), (0.65, 0.07), (0.57, 0), (0.65, -0.07))], [(0, 1, 2, 3)]), '#0e1a36', glow=1, open_=True)
+    return piece, 'width'
+
+
+def needle():
+    piece = Piece(38, ground=False)
+    tilt = Matrix.Rotation(0.35, 4, 'X')
+    gold = lambda point, _: mix('#a8781f', '#e6c264', 0.5 + 0.9 * noise.noise(point * 7))
+    piece.add(tube([(0, 0.34, 0), (0, 0.22, 0), (0, -0.2, 0), (0, -0.5, 0)], (0.028, 0.042, 0.03, 0.002), 6), gold, glow=0.3, crease=50, place=tilt)
+    ring = [(0.045 * math.sin(i / 9 * TAU), 0.42 - 0.085 * math.cos(i / 9 * TAU), 0) for i in range(10)]
+    piece.add(tube(ring, (0.018,) * 10, 4), gold, glow=0.3, crease=50, place=tilt)
+    return piece, 'width'
+
+
+def pane():
+    piece = Piece(39, ground=False)
+    outer = [Vector(point) for point in ((-0.27, -0.5, 0.05), (0.25, -0.47, 0.05), (0.5, 0.46, 0.05), (0.06, 0.52, 0.05), (-0.48, 0.44, 0.05))]
+    middle = sum(outer, Vector()) / 5
+    inner = [middle + (point - middle) * 0.87 + Vector((0, 0, 0.012)) for point in outer]
+    under = [point - Vector((0, 0, 0.05)) for point in outer]
+    ring = lambda first, second: (first + second, [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)])
+    crease = [inner[4].lerp(inner[0], 0.35), inner[1].lerp(inner[2], 0.6)]
+    piece.add(([crease[0], inner[0], inner[1], crease[1]], [(0, 1, 2, 3)]), ['#8fa0b8', '#5f6f8c', '#76879f', '#b4c0cf'], glow=0.75, open_=True)
+    piece.add(([crease[0], crease[1], inner[2], inner[3], inner[4]], [(0, 1, 2, 3, 4)]), ['#eef2f5', '#dfe6ec', '#b9c4d1', '#f4f6f7', '#cdd6df'], glow=0.75, open_=True)
+    piece.add(ring(inner, outer), '#c9973c', glow=0.35, open_=True)
+    piece.add(ring(outer, under), '#8d6424', glow=0.2)
+    piece.add((under, [(4, 3, 2, 1, 0)]), '#7d8aa0', glow=0.4, open_=True)
+    return piece, 'width'
+
+
+MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip, swallow, plate, slab, peel, feather, firefly, foxfire, needle, pane)
 
 pieces = {}
 for make in MAKERS:

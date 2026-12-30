@@ -142,7 +142,7 @@ it('grows a piece from nothing to its full size, then back', async () => {
 it('tumbles the torn plates in flight and flaps the wings of the birds', async () => {
   const { pieces, valuesOf } = await openPieces();
   const from = new THREE.Vector3(4, 3, 0);
-  for (const shape of ['plate', 'slab', 'peel', 'feather'] as const) {
+  for (const shape of ['plate', 'slab', 'peel', 'feather', 'pane'] as const) {
     pieces.show(shape, here, { size: 1, span: 1, from });
     expect(valuesOf(shape, 'aSway')[3], shape).toBeGreaterThan(0);
   }

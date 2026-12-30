@@ -72,6 +72,9 @@ it('gives each dragon of the spec its reactions, and leaves the quake of Kurogan
     tatsuko: { attack: 'soak', power: 'soak' },
     sabi: { attack: 'corrode', power: 'corrode' },
     tsubame: { power: 'toss' },
+    ibuki: { attack: 'toss' },
+    kagami: { attack: 'shake' },
+    enishi: { attack: 'shake' },
   });
   expect(Object.keys(reactions).every((id) => (dragonIds as string[]).includes(id))).toBe(true);
 });

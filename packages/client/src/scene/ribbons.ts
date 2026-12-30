@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import { Pool, noise, tone } from './pool.ts';
 
 const CAPACITY = 320;
-const STEPS = 20;
-const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4, cut: 5 };
+const STEPS = 32;
+const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4, cut: 5, cord: 6, curl: 7 };
 const STRANDS = [-1, 1] as const;
 export const WHIP_HIT = 0.2;
+const THROWN = 0.16;
+const TWIST = 2.4;
 const palettes = {
   water: ['#1f7fc4', '#a9ecff'],
   fire: ['#d42a10', '#ffc23a'],
@@ -23,6 +25,9 @@ const palettes = {
   jade: ['#0b3527', '#bfe3c8'],
   swallow: ['#2a4178', '#a3bde6'],
   rust: ['#4b2e22', '#c79a72'],
+  foxfire: ['#2c4f86', '#8fb9df'],
+  silk: ['#5e1020', '#b83344'],
+  breath: ['#6fa394', '#e6eedd'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;
@@ -91,11 +96,26 @@ const vertexShader = `
     return aFrom + reach * s + side * aShape.z * sin(3.1416 * s);
   }
 
+  vec3 cord(float u, float t) {
+    float s = u * clamp(t * aLife.y / ${THROWN.toFixed(2)}, 0.0, 1.0);
+    float slack = aShape.w * 4.0 * s * (1.0 - s);
+    return mix(aFrom, aTo, s) - vec3(0.0, slack, 0.0);
+  }
+
+  vec3 curl(float u, float t) {
+    float s = u * (1.0 - pow(1.0 - min(1.0, t * 2.6), 2.0));
+    float angle = aShape.z + sign(aShape.y) * s * 8.2;
+    float radius = aTo.x * (1.0 - 0.8 * pow(s, 0.85)) * (0.8 + 0.3 * sqrt(t));
+    return aFrom + vec3(cos(angle), 0.25 - 0.4 * sin(angle), sin(angle)) * radius;
+  }
+
   float girth(float u) {
     return (0.35 + 0.65 * pow(max(0.0, sin(3.1416 * clamp(u * 0.82 + 0.16, 0.0, 1.0))), 0.7)) * (1.0 - 0.55 * u * u * u) * min(1.0, (1.0 - u) * 14.0 + 0.1);
   }
 
   vec3 pathAt(float u, float t) {
+    if (aShape.x > 6.5) return curl(u, t);
+    if (aShape.x > 5.5) return cord(u, t);
     if (aShape.x > 4.5) return cut(u, t);
     if (aShape.x > 3.5) return whip(u, t);
     if (aShape.x > 2.5) return blade(u, t);
@@ -117,7 +137,7 @@ const vertexShader = `
     vec3 next = (viewMatrix * vec4(pathAt(u + 0.02, t), 1.0)).xyz;
     vec3 before = (viewMatrix * vec4(pathAt(u - 0.02, t), 1.0)).xyz;
     vec3 across = normalize(cross(next - before + vec3(0.00001), here));
-    float taper = aShape.x > 4.5 ? pow(max(0.0, sin(3.1416 * pow(u, 1.4))), 0.8) : aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
+    float taper = aShape.x > 6.5 ? pow(max(0.0, sin(3.1416 * clamp(u * 0.9 + 0.06, 0.0, 1.0))), 0.6) : aShape.x > 5.5 ? 1.0 : aShape.x > 4.5 ? pow(max(0.0, sin(3.1416 * pow(u, 1.4))), 0.8) : aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
     gl_Position = projectionMatrix * vec4(here + across * position.x * 2.0 * aShape.y * taper, 1.0);
   }
 `;
@@ -131,6 +151,26 @@ const fragmentShader = `
   void main() {
     float t = vState.x;
     float edge = abs(vSpot.x);
+    if (vState.y > 6.5) {
+      float combed = noise(vec2(vSpot.y * 2.2 + vState.z, vSpot.x * 4.5));
+      float strands = 0.5 + 0.5 * cos(vSpot.x * 15.7 + combed * 3.0);
+      vec3 breath = mix(vDeep, vBright, smoothstep(0.3, 0.95, strands * 0.75 + combed * 0.35));
+      float worn = noise(vec2(vSpot.y * 9.0 + vState.z * 3.0, vSpot.x * 3.0));
+      float solid = smoothstep(1.0, 0.7, edge + (worn - 0.5) * 0.5) * mix(0.16, 0.85, smoothstep(0.35, 0.8, strands - edge * 0.15));
+      solid *= smoothstep(0.0, 0.25, worn + 0.9 - smoothstep(0.45, 1.0, t) * 2.0) * smoothstep(0.0, 0.18, vSpot.y) * smoothstep(1.0, 0.94, vSpot.y);
+      if (solid < 0.01) discard;
+      gl_FragColor = vec4(breath * solid, solid);
+      return;
+    }
+    if (vState.y > 5.5) {
+      float lay = fract(vSpot.y * vState.z - vSpot.x * 0.7);
+      float strand = sin(3.1416 * lay);
+      vec3 silk = mix(vDeep, vBright, smoothstep(0.0, 0.7, strand) * (0.5 + 0.5 * sqrt(max(0.0, 1.0 - edge * edge))));
+      float solid = smoothstep(1.0, 0.8, edge + 0.16 * (1.0 - strand)) * smoothstep(0.0, 0.012, min(vSpot.y, 1.0 - vSpot.y)) * smoothstep(0.0, 0.15, noise(vec2(vSpot.y * 14.0, 3.0)) + 1.0 - smoothstep(0.75, 1.0, t) * 2.0);
+      if (solid < 0.01) discard;
+      gl_FragColor = vec4(silk * solid, solid);
+      return;
+    }
     if (vState.y > 4.5) {
       float brushed = noise(vec2(vSpot.x * 5.0, vSpot.y * 2.0 + vState.z));
       vec3 steel = vDeep * (0.8 + 0.45 * brushed);
@@ -211,6 +251,14 @@ export class Ribbons extends Pool {
 
   cut(element: RibbonElement, from: THREE.Vector3, to: THREE.Vector3, width: number, bow: number, span: number): void {
     this.lay(element, 'cut', from, to.toArray(), [width, bow, 0], span);
+  }
+
+  cord(from: THREE.Vector3, to: THREE.Vector3, width: number, sag: number, span: number): void {
+    this.lay('silk', 'cord', from, to.toArray(), [width, Math.max(1, from.distanceTo(to) / (width * TWIST)), sag], span);
+  }
+
+  curl(at: THREE.Vector3, radius: number, turn: number, width: number, span: number): void {
+    this.lay('breath', 'curl', at, [radius, 0, 0], [width, turn, 0], span);
   }
 
   private lay(element: RibbonElement, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {

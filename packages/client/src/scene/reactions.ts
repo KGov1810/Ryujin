@@ -21,4 +21,7 @@ export const reactions: Readonly<Partial<Record<DragonId, { attack?: Reaction; p
   tatsuko: both('soak'),
   sabi: both('corrode'),
   tsubame: { power: 'toss' },
+  ibuki: { attack: 'toss' },
+  kagami: { attack: 'shake' },
+  enishi: { attack: 'shake' },
 };
