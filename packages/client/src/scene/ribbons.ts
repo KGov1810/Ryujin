@@ -27,7 +27,8 @@ const palettes = {
   rust: ['#4b2e22', '#c79a72'],
   foxfire: ['#2c4f86', '#8fb9df'],
   silk: ['#5e1020', '#b83344'],
-  breath: ['#6fa394', '#e6eedd'],
+  breath: ['#5c9685', '#dfead9'],
+  glint: ['#c39a48', '#fbf4dd'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;
@@ -156,7 +157,7 @@ const fragmentShader = `
       float strands = 0.5 + 0.5 * cos(vSpot.x * 15.7 + combed * 3.0);
       vec3 breath = mix(vDeep, vBright, smoothstep(0.3, 0.95, strands * 0.75 + combed * 0.35));
       float worn = noise(vec2(vSpot.y * 9.0 + vState.z * 3.0, vSpot.x * 3.0));
-      float solid = smoothstep(1.0, 0.7, edge + (worn - 0.5) * 0.5) * mix(0.16, 0.85, smoothstep(0.35, 0.8, strands - edge * 0.15));
+      float solid = smoothstep(1.0, 0.7, edge + (worn - 0.5) * 0.5) * mix(0.3, 0.88, smoothstep(0.2, 0.75, strands - edge * 0.15));
       solid *= smoothstep(0.0, 0.25, worn + 0.9 - smoothstep(0.45, 1.0, t) * 2.0) * smoothstep(0.0, 0.18, vSpot.y) * smoothstep(1.0, 0.94, vSpot.y);
       if (solid < 0.01) discard;
       gl_FragColor = vec4(breath * solid, solid);
