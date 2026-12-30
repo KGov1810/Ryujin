@@ -1,430 +1,355 @@
 import numpy as np
 
-from kit import TAU, Frame, Sculpt, Tube, ball, blend, carve, clouded, ease, fuzz, limb, locks, mixed, pair, shaped, sheet, shingles, skin, spline, strands, tint, together, twin, unit, voxels
-from painting import hashed
+from kit import TAU, Frame, Sculpt, Tube, ball, blend, carve, clouded, cracks, ease, fibres, fuzz, limb, locks, mixed, pair, shaped, sheet, shingles, skin, spline, strands, tint, together, unit, voxels
 
-LAMP = unit(np.array((-0.3, -0.42, 0.85)))
-HEAD = Frame((0, -0.7, 0.98), pitch=0.06, size=0.98)
-EYE, GAZE = np.array((0.236, -0.21, 0.15)), unit(np.array((0.66, -0.74, 0.08)))
-GREEN, PATINA = '#3f6765', '#80b3b1'
-TONES = [('#6e2f16', '#b35d2b', '#dd9250'), ('#74441d', '#b57a36', '#dcab66'), ('#5e2619', '#9c4526', '#c97a4e'), ('#48423f', '#807770', '#b8afa3')]
+SOOT, HIDE, WORN = '#221f1e', '#4f463f', '#7d6f63'
+IRON, STEEL, EDGE = '#343231', '#716d69', '#a19a92'
+CRUST, RUST, OCHRE = '#3d2a23', '#6f4a38', '#b46c39'
+PATINA = '#5f7a6d'
+BARK, HORN, IVORY = '#2a211d', '#6a5847', '#b3a283'
+HEAD = Frame((0, -1.4, 1.36), pitch=0.24, size=0.86)
 
 BODY = Tube([
-    (0, -0.66, 0.88, 0.26), (0, -0.4, 0.84, 0.37), (0, -0.05, 0.79, 0.475), (0, 0.3, 0.76, 0.485), (0, 0.62, 0.67, 0.41), (0.03, 0.93, 0.52, 0.31),
-    (0.19, 1.14, 0.36, 0.24), (0.47, 1.25, 0.235, 0.185), (0.77, 1.17, 0.165, 0.145), (0.98, 0.94, 0.13, 0.1), (1.0, 0.7, 0.15, 0.05),
-], 200, flat=0.84)
-SPAN = 10
-ROWS = shingles(BODY, 0.24, 1.1)
-FEET = [(1, -0.62, 'front'), (-1, -0.42, 'front'), (1, 0.52, 'back'), (-1, 0.7, 'back')]
+    (0, -1.35, 1.37, 0.12), (0, -1.2, 1.42, 0.145), (0, -1.02, 1.36, 0.155), (0, -0.86, 1.2, 0.175), (0, -0.7, 1.02, 0.225), (0, -0.48, 0.88, 0.29), (0, -0.22, 0.82, 0.325),
+    (0, 0.08, 0.83, 0.285), (0, 0.36, 0.83, 0.265), (0, 0.62, 0.78, 0.275), (0.02, 0.88, 0.66, 0.22), (0.13, 1.13, 0.5, 0.17), (0.31, 1.33, 0.36, 0.138),
+    (0.44, 1.55, 0.26, 0.11), (0.41, 1.8, 0.21, 0.086), (0.22, 1.98, 0.21, 0.062), (-0.04, 2.03, 0.25, 0.042), (-0.26, 1.95, 0.33, 0.02),
+], 260)
+RING = 0.125
+BODY.radius *= 1 - 0.13 * np.exp(-(((np.linspace(0, 1, 260) - RING) / 0.011) ** 2))
+SCALES = shingles(BODY, 0.1, 1.35)
+BAND = 0.11
+BACK = -np.pi / 2
+FORE = ((1, -0.62), (-1, -0.36))
+HIND = ((1, 0.56), (-1, 0.82))
+OUT = 0.47
 
 
-def leg(P, side, y, kind):
-    Q = np.stack([P[0] * side, P[1], P[2]])
-    if kind == 'front':
-        knee = (0.72, y + 0.34, 0.5)
-        shape = blend(0.07, ball(Q, (0.4, -0.2, 0.76), (0.22, 0.25, 0.27)), limb(Q, (0.44, -0.2, 0.74), knee, 0.2, 0.155), limb(Q, knee, (0.68, y + 0.08, 0.17), 0.15, 0.125), ball(Q, (0.69, y, 0.09), (0.15, 0.17, 0.1)))
-    else:
-        knee = (0.76, y - 0.14, 0.5)
-        shape = blend(0.07, ball(Q, (0.38, 0.52, 0.66), (0.25, 0.3, 0.28)), limb(Q, (0.42, 0.5, 0.64), knee, 0.23, 0.17), limb(Q, knee, (0.68, y + 0.16, 0.2), 0.155, 0.11), limb(Q, (0.68, y + 0.16, 0.18), (0.72, y, 0.09), 0.115, 0.12))
-    return blend(0.03, shape, *(limb(Q, (0.7, y, 0.08), end, 0.08, 0.062) for end in toes(y)))
+def toes(side, y):
+    return [np.array((side * (OUT + 0.03 + shift), y - reach, 0.04)) for shift, reach in ((-0.12, 0.17), (-0.01, 0.235), (0.115, 0.19))]
 
 
-def toes(y):
-    return [(0.7 + 0.24 * np.sin(a), y - 0.24 * np.cos(a), 0.068) for a in (-0.62, -0.08, 0.42, 0.95)]
+def paw(P, side, y):
+    base = (side * (OUT + 0.01), y, 0.09)
+    knuckles = [(side * (OUT + 0.02 + shift), y - reach, 0.078) for shift, reach in ((-0.078, 0.08), (0.0, 0.11), (0.078, 0.085))]
+    return blend(0.024, ball(P, base, (0.115, 0.13, 0.085)), *(limb(P, base, knob, 0.062, 0.054) for knob in knuckles), *(limb(P, knob, tip, 0.054, 0.036) for knob, tip in zip(knuckles, toes(side, y))), limb(P, base, (side * OUT, y + 0.16, 0.045), 0.05, 0.028))
+
+
+def joints(kind, side, y):
+    if kind == 'fore':
+        return (side * 0.25, -0.34, 0.84), (side * 0.47, y + 0.36, 0.54), (side * OUT, y + 0.08, 0.2)
+    return (side * 0.22, 0.6, 0.76), (side * 0.48, y - 0.18, 0.5), (side * OUT, y + 0.17, 0.26)
+
+
+def legs(P):
+    parts = []
+    for side, y in FORE:
+        hip, elbow, wrist = joints('fore', side, y)
+        parts.append(blend(0.05, ball(P, hip, (0.17, 0.23, 0.26)), limb(P, hip, elbow, 0.18, 0.135), limb(P, elbow, wrist, 0.145, 0.1), ball(P, (side * 0.48, y + 0.25, 0.42), (0.1, 0.115, 0.14)), limb(P, wrist, (side * OUT, y, 0.1), 0.1, 0.1), paw(P, side, y)))
+    for side, y in HIND:
+        hip, knee, hock = joints('hind', side, y)
+        parts.append(blend(0.05, ball(P, hip, (0.19, 0.27, 0.24)), limb(P, hip, knee, 0.2, 0.14), limb(P, knee, hock, 0.145, 0.095), limb(P, hock, (side * OUT, y + 0.02, 0.1), 0.095, 0.095), paw(P, side, y)))
+    return blend(0.035, *parts)
 
 
 def flesh(P):
-    Q = twin(P)
-    trunk = blend(0.1, BODY.field(P), ball(Q, (0, -0.52, 0.66), (0.25, 0.2, 0.22)), limb(Q, (0.17, -0.62, 0.72), (0.12, -0.3, 0.5), 0.09, 0.12))
-    return blend(0.08, trunk, *(leg(P, *foot) for foot in FEET))
+    return blend(0.06, BODY.field(P), legs(P))
 
 
-def cells(spot, seed=0.0):
-    base = np.floor(spot)
-    first, second, name, lit = np.full(len(spot), 9.0), np.full(len(spot), 9.0), np.zeros(len(spot)), np.zeros(len(spot))
-    for step in np.ndindex(3, 3, 3):
-        cell = base + np.array(step) - 1
-        offset = spot - cell - 0.15 - 0.7 * np.stack([hashed(cell, seed + k) for k in range(3)], 1)
-        away = np.linalg.norm(offset, axis=1)
-        nearer = away < first
-        second = np.where(nearer, first, np.minimum(second, away))
-        name[nearer] = hashed(cell[nearer], seed + 9)
-        lit[nearer] = offset[nearer] @ LAMP / np.maximum(away[nearer], 1e-6)
-        first = np.minimum(first, away)
-    return second - first, name, lit
-
-
-def trunkof(place):
+def bellyof(place):
     along, turn, away = BODY.where(place)
-    limbs = ease(0.05, 0.13, away - BODY._read(BODY.radius, along) * np.sqrt(np.cos(turn) ** 2 + (np.sin(turn) * 0.84) ** 2))
-    low = np.abs((turn - np.pi / 2 + np.pi) % TAU - np.pi)
-    belly = ease(1.05, 0.85, low) * (1 - limbs)
-    row = along * BODY.length / 0.125
-    return along, belly, limbs, row - np.floor(row), hashed(np.floor(row)[:, None])
+    limbs = ease(0.03, 0.1, away - BODY._read(BODY.radius, along))
+    front = np.abs((turn - np.pi / 2 + np.pi) % TAU - np.pi)
+    return along, front, ease(0.98, 0.93, front) * (1 - limbs), limbs
 
 
-def hidden(place, normal):
-    _, belly, limbs, row, _ = trunkof(place)
-    height, _, share = armoured(place, limbs, belly)
-    return 0.014 * height * share + 0.02 * ease(0, 0.6, row) * ease(1, 0.9, row) * belly
+def bands(along, front):
+    row = along * BODY.length / BAND + 0.45 * front
+    return np.floor(row), row - np.floor(row)
+
+
+def relief(place, normal):
+    along, front, belly, limbs = bellyof(place)
+    height, _ = SCALES(place)
+    step = bands(along, front)[1]
+    near, rim = cracks(place * (13, 13, 9), 2)
+    return 0.018 * height * (1 - belly) * (1 - limbs) + belly * 0.024 * ease(0, 0.85, step) * ease(1, 0.95, step) + limbs * 0.01 * ease(0.02, 0.2, rim) * ease(0.1, 0.25, place[:, 2])
 
 
 def hide(place, normal):
-    along, belly, limbs, row, name = trunkof(place)
-    height, own, share = armoured(place, limbs, belly)
-    color = moulded(place, normal, tint('#1f191c'), tint('#3f312c'), tint('#66534a'))
-    gap, one, _ = cells(place * 11, 3)
-    color = color * (0.86 + 0.16 * one + 0.12 * ease(0.0, 0.25, gap))[:, None]
-    plate = color * (0.85 + 0.4 * own)[:, None] * (0.5 + 0.64 * ease(0.38, 0.8, height))[:, None]
-    plate = mixed(plate, tint('#94796a'), ease(0.82, 0.94, height) * 0.6)
-    color = mixed(color, plate, share)
-    folded = np.sin(place[:, 2] * 62 + 3 * fuzz(place * 6, 4)) * limbs * ease(0.12, 0.2, place[:, 2]) * ease(0.36, 0.26, place[:, 2])
-    color = color * (1 - 0.16 * ease(0.3, 0.9, folded))[:, None]
-    under = mixed('#a87c4c', '#dcbd88', ease(0.1, 0.8, row) * (0.7 + 0.3 * name))
-    under = mixed(under, tint('#6e4327'), ease(0.16, 0.02, row) * 0.75)
-    under = mixed(under, tint('#96582e'), ease(0.52, 0.7, clouded(place * (8, 8, 3), 41)) * 0.5)
-    color = mixed(color, under, belly)
-    return color * (0.68 + 0.32 * ease(0.0, 0.55, place[:, 2]))[:, None]
+    along, front, belly, limbs = bellyof(place)
+    height, seed = SCALES(place)
+    spots = clouded(place * 2.4, 3)
+    color = mixed(SOOT, HIDE, ease(0.0, 0.8, 0.45 + 0.35 * normal[:, 2] + (spots - 0.5) * 0.8))
+    color = mixed(color, tint(CRUST), ease(0.5, 0.75, clouded(place * 3.1, 13)) * 0.5)
+    color = color * (1 + 0.25 * (seed - 0.5) * (1 - limbs))[:, None]
+    color = mixed(color, color * 0.5, ease(0.66, 0.42, height) * (1 - limbs) * 0.8)
+    color = mixed(color, tint(WORN), ease(0.8, 0.98, height) * (1 - limbs) * 0.4)
+    near, rim = cracks(place * (13, 13, 9), 2)
+    color = mixed(color, color * 0.55, ease(0.12, 0.02, rim) * limbs * 0.7)
+    color = mixed(color, tint(WORN), ease(0.25, 0.5, rim) * limbs * 0.3)
+    color = mixed(color, tint(SOOT), ease(0.34, 0.08, place[:, 2]) * limbs * 0.5)
+    row, step = bands(along, front)
+    under = mixed('#53382b', '#946a4e', 0.2 + 0.5 * step + 0.7 * (spots - 0.5))
+    under = mixed(under, under * 0.4, ease(0.14, 0.02, step) * 0.85)
+    return mixed(color, under, belly)
 
 
-def bent(dice, wide, long, lift, tone, count=23):
-    a = np.linspace(-1, 1, count)
-    p, q = np.meshgrid(a, a, indexing='ij')
-    far, turn = np.maximum(np.abs(p), np.abs(q)), np.arctan2(q, p)
-    sides = np.arange(6) * TAU / 6 + dice.uniform(-0.14, 0.14, 6) + 0.52
-    reach = np.full(p.shape, 9.0)
-    for side, away in zip(sides, dice.uniform(0.86, 1.04, 6)):
-        lean = np.cos(turn - side)
-        reach = np.where(lean > 0.05, np.minimum(reach, away / np.maximum(lean, 0.05)), reach)
-    for _ in range(dice.integers(1, 3)):
-        at, broad, deep = dice.uniform(0.25, np.pi - 0.25), dice.uniform(0.16, 0.28), dice.uniform(0.2, 0.36)
-        reach *= 1 - deep * np.clip(1 - np.abs((turn - at + np.pi) % TAU - np.pi) / broad, 0, 1)
-    x, y = far * reach * np.cos(turn), far * reach * np.sin(turn)
-    back = (y + 1) / 2
-    fold = unit(np.array((dice.choice((-1, 1)) * dice.uniform(0.5, 1), dice.uniform(0.3, 1))))
-    over = np.clip(x * fold[0] + y * fold[1] - dice.uniform(0.35, 0.6), 0, 1)
-    high = -0.34 * wide * x**2 + dice.uniform(-0.1, 0.14) * long * back**2 + dice.uniform(-0.18, 0.18) * wide * x * back + dice.uniform(-0.9, 0.9) * wide * over
-    mesh = sheet(np.stack([x * wide, (y + 1) * long / 2, high], -1), 0.045)
-    same = np.ones(count * count * 2)
-    return mesh, np.tile(far.ravel(), 2), np.tile(x.ravel(), 2), np.tile(y.ravel(), 2), wide * same, long * same, tone * same, np.repeat([1.0, 0.0], count * count), dice.random() * same
-
-
-def armour(dice):
+def slabs(dice, roots, ways, tops, lengths, widths, point=0.45, bend=0.0, sweep=0.0, chips=2, thick=0.045, high=9, wide=9):
+    roots, ways, tops = (np.asarray(v, float) for v in (roots, ways, tops))
+    count = len(roots)
+    lengths, widths, bend, sweep, point = (np.broadcast_to(np.asarray(v, float), (count,)) for v in (lengths, widths, bend, sweep, point))
+    t, x = np.linspace(0, 1, high)[:, None], np.linspace(-1, 1, wide)
     made = []
-    rows = [(1.2, 0.56, 0.5), (1.8, 0.78, 0.66), (2.45, 0.94, 0.68), (3.15, 0.8, 0.6), (3.85, 0.74, 0.62), (4.55, 0.6, 0.55), (5.25, 0.5, 0.5), (6.0, 0.43, 0.45), (6.7, 0.37, 0.4), (7.35, 0.31, 0.4), (7.95, 0.26, 0.35), (8.5, 0.2, 0.35)]
-    for index, (at, long, rise) in enumerate(rows):
-        for angle in (-0.78, 0.78, 0) if index < 6 else (0,):
-            turn = angle + dice.uniform(-0.06, 0.06) - np.pi / 2
-            u = (at + (0.36 if angle else 0) + dice.uniform(-0.06, 0.06)) / SPAN
-            out, way = BODY.out(u, turn)[0], BODY.ahead(u)[0]
-            size = long * ((1.12 if index < 2 else 0.86) if angle else 1) * dice.uniform(0.92, 1.1)
-            lift = (0.3 if angle else rise) * dice.uniform(0.85, 1.2)
-            tone = (0, 1, 0, 2, 0, 1)[index % 6] if angle == 0 else (3, 0, 1, 3, 2, 1)[(index + (angle > 0) * 2) % 6]
-            mesh, *rest = bent(dice, size * (0.44 if angle else 0.4), size, lift, tone)
-            up = unit(out * np.cos(lift) - way * np.sin(lift))
-            along = unit(way * np.cos(lift) + out * np.sin(lift))
-            spin = np.stack([np.cross(along, up), along, up])
-            yaw = dice.uniform(-0.12, 0.12)
-            spin = np.array([(np.cos(yaw), np.sin(yaw), 0), (-np.sin(yaw), np.cos(yaw), 0), (0, 0, 1)]) @ spin
-            frame = Frame(BODY.at(u, turn, -0.045)[0])
-            frame.turn = spin.T
-            made.append((frame.moved(mesh), *rest))
-    meshes, *rest = zip(*made)
-    print(len(meshes), 'plates', flush=True)
-    return together(*meshes), *(np.concatenate(some) for some in rest)
+    for root, way, top, long, half, arch, hook, sharp in zip(roots, unit(ways), tops, lengths, widths, bend, sweep, point):
+        side = unit(np.cross(way, top))
+        up = np.cross(side, way)
+        reach = 1 - sharp * np.abs(x) ** 1.15
+        for _ in range(chips):
+            reach = reach - dice.uniform(0.05, 0.16) * np.clip(1 - np.abs(x - dice.uniform(-0.95, 0.95)) / 0.24, 0, 1)
+        broad = (0.72 + 0.28 * ease(0, 0.35, t)) * (1 - 0.35 * sharp * ease(0.4, 1, t)) * (1 + 0.05 * dice.uniform(-1, 1, (high, 1)) * (t > 0.2))
+        far = t * reach
+        ridge = 0.12 * half * (1 - np.abs(x)) * (1 - 0.5 * t) - arch * half * x**2
+        made.append(sheet(root + way * (far * long)[..., None] + side * (broad * x * half + hook * long * far**2)[..., None] + up * ridge[..., None], thick))
+    one = high * wide
+    which = np.arange(count).repeat(one * 2)
+    return together(*made), (np.tile(t.ravel().repeat(wide), count * 2), np.tile(x, count * 2 * high), dice.random(count)[which], lengths[which], np.tile(np.repeat([0.0, 1.0], one), count))
 
 
-def plates(dice):
-    mesh, *traits = armour(dice)
-    _, x, y, wide, long, _, top, _ = traits
-    near = bolted(x, y, wide, long)[0]
-    return mesh, iron, lambda place, normal: 0.014 * ease(0.036, 0.022, near) * top, traits, 0.2
-
-
-def skull(P):
-    Q = twin(P)
-    F = Q * np.array([1, 1, 1.3], P.dtype)[:, None]
-    top = blend(0.07,
-        ball(Q, (0, 0.08, 0.03), (0.32, 0.32, 0.23)),
-        limb(F, (0, -0.15, 0.03), (0, -0.82, -0.01), 0.24, 0.16),
-        ball(Q, (0, -0.9, -0.005), (0.19, 0.13, 0.1)),
-        ball(Q, (0.27, 0.08, -0.09), (0.13, 0.22, 0.17)))
-    top = blend(0.04, top,
-        ball(Q, (0.078, -0.92, 0.09), (0.068, 0.085, 0.066)),
-        ball(Q, (0.155, -0.8, -0.065), (0.055, 0.12, 0.06)),
-        ball(Q, (0.212, -0.42, -0.08), (0.055, 0.17, 0.065)),
-        ball(Q, (0.19, -0.1, 0.15), (0.125, 0.17, 0.08)),
-        limb(Q, (0.035, -0.32, 0.175), (0.045, -0.78, 0.105), 0.03, 0.022))
-    top = carve(0.03, top, ball(Q, (0.27, -0.24, 0.15), (0.1, 0.13, 0.085)))
-    top = blend(0.025, top, limb(Q, (0.09, -0.44, 0.155), (0.32, -0.09, 0.275), 0.045, 0.04), limb(Q, (0.32, -0.09, 0.275), (0.27, 0.12, 0.16), 0.04, 0.06), limb(Q, (0.17, -0.35, 0.06), (0.31, -0.1, 0.075), 0.03, 0.035))
-    look = Q - EYE.astype(P.dtype)[:, None]
-    lid = np.maximum(ball(look, (0, 0, 0), 0.091), np.minimum(0.046 - (look[2] - 0.35 * look[1]) / 1.06, 0.056 + look[2] + 0.15 * look[1]))
-    top = blend(0.012, top, lid)
-    top = carve(0.015, top, ball(Q, (0.115, -0.985, 0.095), (0.03, 0.045, 0.02)))
-    return carve(0.03, top, ball(Q, (0, -0.52, -0.2), (0.14, 0.42, 0.13)))
-
-
-def jaw(P):
-    Q = twin(P)
-    low = blend(0.06,
-        limb(Q, (0.2, 0.12, -0.2), (0.11, -0.74, -0.4), 0.12, 0.075),
-        limb(Q, (0, 0.08, -0.27), (0, -0.74, -0.44), 0.14, 0.09),
-        ball(Q, (0, -0.8, -0.41), (0.165, 0.13, 0.095)),
-        ball(Q, (0.11, -0.8, -0.37), (0.06, 0.08, 0.06)),
-        ball(Q, (0.25, 0.02, -0.22), (0.1, 0.18, 0.13)))
-    return carve(0.03, low, ball(Q, (0, -0.42, -0.24), (0.115, 0.4, 0.12)))
-
-
-def visor(place):
-    x, y, z = np.abs(place[:, 0]), place[:, 1], place[:, 2]
-    rough = 0.014 * (fuzz(np.stack([place[:, 0] * 14, y * 14], 1), 7) - 0.5)
-    cap = np.minimum.reduce([0.25 + 0.2 * (y + 0.1) - x, y + 0.44 - 0.5 * x, 0.36 - y, z - 0.05]) + rough
-    band = np.minimum.reduce([0.1 - np.abs(y + 0.64 + 0.05 * np.sin(place[:, 0] * 9)), z + 0.05]) + rough
-    near, lit = nearest(np.stack([x, y], 1), [(0.09, -0.27), (0.2, 0.16)])
-    side, shine = nearest(np.stack([y, z], 1), [(-0.645, 0.03)])
-    front = (y < -0.5) & (x > 0.06)
-    return np.maximum(cap, band), np.where(front, side, near + (y < -0.5)), np.where(front, shine, lit)
-
-
-def strap(place):
-    x, y, z = np.abs(place[:, 0]), place[:, 1], place[:, 2]
-    rough = 0.012 * (fuzz(place * 16, 7) - 0.5)
-    near, lit = nearest(np.stack([y, z], 1), [(-0.36, -0.3)])
-    return np.minimum(0.085 - np.abs(y + 0.36), -0.2 - z) + rough, near + 9 * (x < 0.08), lit
-
-
-def cranial(metal):
-    def height(place, normal):
-        place = HEAD.local(place)
-        rim, bolt, _ = metal(place)
-        on = ease(-0.004, 0.006, rim)
-        scute, _, share = muzzle(place)
-        return 0.01 * scute * share * (metal is visor) * (1 - on) + on * (0.022 + 0.014 * ease(0.034, 0.02, bolt))
-    return height
-
-
-def headed(metal):
-    def paint(place, normal):
-        place, normal = HEAD.local(place), normal @ HEAD.turn
-        x, y, z = np.abs(place[:, 0]), place[:, 1], place[:, 2]
-        color = moulded(place, normal, tint('#40291f'), tint('#79573a'), tint('#b08a5c'), 2)
-        if metal is visor:
-            scute, own, share = muzzle(place)
-            pale = ease(-0.02, -0.12, z + 0.08 * (clouded(place * 6, 3) - 0.5))
-        else:
-            gap, own, _ = cells(place * 9, 5)
-            scute, share = ease(0.0, 0.28, gap), np.full(len(place), 0.5)
-            pale = ease(0.25, -0.5, normal[:, 2] + 0.4 * (clouded(place * 5, 3) - 0.5))
-        color = mixed(color, mixed('#a47a48', '#dfc18c', clouded(place * 6, 6)), pale * 0.65)
-        color = mixed(color, color * (0.56 + 0.26 * own + 0.4 * scute)[:, None], share)
-        color = mixed(color, tint('#7a4022'), ease(0.54, 0.7, clouded(place * (7, 7, 4), 44)) * 0.45)
-        rim, bolt, shine = metal(place)
-        brushed = fuzz(place * (50, 9, 50), 45)
-        plate = moulded(place, normal, tint('#5a5552'), tint('#8f8881'), tint('#c9c1b5'), 5) * (0.88 + 0.24 * brushed)[:, None]
-        worn = 0.75 * clouded(place * 6, 71) + 0.25 * clouded(place * 17, 74)
-        plate = mixed(plate, mixed('#7a3418', '#c0713a', brushed), ease(0.51, 0.55, worn + 0.05 * (y < -0.3)) * 0.85)
-        plate = mixed(plate, tint('#e6ddcf'), ease(0.012, 0.006, rim) * 0.75)
-        plate = mixed(plate, tint('#3a150c'), ease(0.045, 0.032, bolt) * 0.7)
-        plate = mixed(plate, mixed('#54453d', '#d8ccbb', ease(-0.6, 0.8, shine)), ease(0.03, 0.025, bolt))
-        color = mixed(color, tint('#22120e'), ease(-0.024, -0.004, rim) * 0.75)
-        color = mixed(color, plate, ease(-0.002, 0.003, rim))
-        if metal is visor:
-            socket = np.sqrt((((np.stack([x, y, z], 1) - EYE) / (0.1, 0.13, 0.09)) ** 2).sum(1))
-            color = mixed(color, tint('#1d0c0a'), ease(1.0, 0.84, socket) * 0.9)
-            nostril = np.sqrt((((np.stack([x, y, z], 1) - (0.115, -0.975, 0.095)) / (0.032, 0.05, 0.022)) ** 2).sum(1))
-            color = mixed(color, tint('#1d0c0a'), ease(1.25, 0.8, nostril) * 0.9)
-            inside = ease(-0.3, -0.7, normal[:, 2]) * ease(0.17, 0.13, x) * ease(-0.06, -0.1, z)
-        else:
-            inside = ease(0.2, 0.6, normal[:, 2]) * ease(0.15, 0.115, x) * ease(-0.74, -0.68, y)
-        return mixed(color, mixed('#5a1a16', '#a8483b', fuzz(place * (6, 20, 6), 5)), inside)
+def iron(bright=0.0, rusty=0.0):
+    def paint(place, normal, along, across, shade, long, above):
+        side = np.abs(across)
+        spots, fine = clouded(place * 4.2, 3), clouded(place * 15, 9)
+        grain = fuzz(np.stack([across * 7 + shade * 31, along * 1.6, shade * 40], 1), 8)
+        color = mixed(IRON, STEEL, bright + 0.1 + 0.5 * along + 0.7 * (spots - 0.5) + 0.4 * (shade - 0.5) + 0.35 * (grain - 0.5))
+        hollow = 0.62 * (1 - along) + 0.75 * (spots - 0.5) + 0.3 * (fine - 0.5) + 0.35 * (shade - 0.5) + rusty
+        color = mixed(color, mixed(CRUST, RUST, 0.2 + 0.9 * fine), ease(0.22, 0.42, hollow) * 0.9)
+        flake = 0.55 * (1 - along) + 0.3 * side + 0.5 * (clouded(place * 6, 21) - 0.5) + 0.5 * (grain - 0.5) + 0.7 * (shade - 0.5) + rusty
+        color = mixed(color, mixed(RUST, OCHRE, 0.2 + 1.0 * fine), ease(0.46, 0.88, flake) * 0.9)
+        scratch = np.abs(clouded(np.stack([across * 3 + shade * 31, along * 1.3 + shade * 17, shade * 40], 1), 14) - 0.5)
+        color = mixed(color, tint(EDGE), ease(0.014, 0.004, scratch) * ease(0.25, 0.45, along) * 0.45)
+        color = mixed(color, tint(PATINA), ease(0.64, 0.74, clouded(place * 5, 33)) * ease(0.75, 0.4, along) * 0.45)
+        color = mixed(color, color * 0.45, ease(0.32, 0.04, along) * 0.75)
+        rim = np.maximum(side, along * 0.94)
+        color = mixed(color, tint(EDGE), ease(0.86, 0.97, rim) * ease(0.15, 0.4, along) * (0.4 + 0.55 * ease(0.4, 0.6, fuzz(place * 9, 29))))
+        below = mixed(CRUST, RUST, 0.6 * fine)
+        return mixed(below, color, above)
     return paint
 
 
-def ring(middle, way, up, long=0.135, wide=0.085, wire=0.036):
-    t = np.linspace(0, TAU, 29)[:-1]
-    stretch = np.sign(np.cos(t)) * np.maximum(np.abs(np.cos(t)) - 0.0, 0) ** 0.75 * long
-    line = np.asarray(middle) + way * stretch[:, None] + up * (np.sin(t) * wide)[:, None]
-    line = np.concatenate([line, line[:2]])
-    ahead = unit(np.gradient(line, axis=0))
-    flank = np.cross(way, up)
-    turn = np.arange(12) * TAU / 12
-    rings = line[:, None] + wire * (flank * np.cos(turn)[None, :, None] + np.cross(ahead, flank)[:, None] * np.sin(turn)[None, :, None])
-    count, sides = len(line) - 2, 12
-    k = np.arange(sides)
-    faces = np.concatenate([np.stack([r * sides + k, r * sides + (k + 1) % sides, (r + 1) % count * sides + (k + 1) % sides, (r + 1) % count * sides + k], 1) for r in range(count)])
-    return shaped('ring', rings[:count].reshape(-1, 3), faces)
+def armour(dice):
+    roots, ways, tops, longs, wides, bends = [], [], [], [], [], []
+    u, row = 0.018, 0
+    while u < 0.95:
+        r = BODY._read(BODY.radius, np.array([u]))[0]
+        gap = max(0.62 * r, 0.062)
+        if u < 0.09 or u > RING + 0.012:
+            turns = (0,) if r < 0.07 and row % 2 else (-0.5, 0.5) if r < 0.09 else (-1.12, -0.36, 0.36, 1.12) if row % 2 else (-0.75, 0, 0.75)
+            for turn in turns:
+                at = u + dice.uniform(-0.08, 0.08) * gap / BODY.length
+                angle = BACK + turn + dice.uniform(-0.05, 0.05)
+                out = BODY.out(at, angle)[0]
+                roots.append(BODY.at(at, angle, 0.0)[0] + out * (0.0 if row % 2 else 0.012))
+                ways.append(BODY.ahead(np.array([at]))[0] + out * dice.uniform(0.24, 0.36))
+                tops.append(out)
+                longs.append(gap * 1.95 * dice.uniform(0.92, 1.12))
+                wides.append(r * (0.47 if len(turns) > 2 else 0.6))
+                bends.append(0.3)
+        u += gap / BODY.length
+        row += 1
+    return slabs(dice, roots, ways, tops, longs, wides, 0.38, bends)
 
 
-def chain():
-    line = spline([(0.21, -1.13, 0.63), (0.3, -1.09, 0.42), (0.36, -0.92, 0.27), (0.35, -0.7, 0.3), (0.26, -0.52, 0.48)], 200)
-    gone = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(line, axis=0), axis=1))])
-    links = []
-    for i, at in enumerate(np.linspace(0.08, gone[-1] - 0.08, 5)):
-        middle, ahead, before = (np.array([np.interp(at + d, gone, line[:, k]) for k in range(3)]) for d in (0, 0.05, -0.05))
-        way = unit(ahead - before)
-        across = unit(np.cross(way, (0.8, -0.5, 0.3)))
-        links.append(ring(middle, way, across if i % 2 else np.cross(way, across)))
-    print('chain', round(gone[-1], 2), flush=True)
-    return together(*links)
+def crest(dice):
+    roots, ways, tops, longs, wides, hooks = [], [], [], [], [], []
+    for side, first in ((1, 0.15), (-1, 0.172)):
+        u = first
+        while u < 0.93:
+            size = np.interp(u, (0.15, 0.24, 0.33, 0.45, 0.6, 0.8, 0.93), (0.28, 0.52, 0.72, 0.62, 0.42, 0.26, 0.15)) * dice.uniform(0.85, 1.12)
+            angle = BACK + side * 0.42
+            out, ahead = BODY.out(u, BACK + side * 0.78)[0], BODY.ahead(np.array([u]))[0]
+            way = unit(out * 0.85 + ahead * 0.62)
+            roots.append(BODY.at(u, angle, -0.04)[0])
+            ways.append(way)
+            tops.append(np.cross(ahead, out) * -1)
+            longs.append(size)
+            wides.append(size * 0.34)
+            hooks.append(0.2)
+            u += 0.5 * size / BODY.length + 0.009
+    for u, turn, size in ((0.93, 0.9, 0.27), (0.93, -0.9, 0.24), (0.955, 0.0, 0.42), (0.95, 2.1, 0.22), (0.95, -2.1, 0.25)):
+        out, ahead = BODY.out(u, BACK + turn)[0], BODY.ahead(np.array([u]))[0]
+        roots.append(BODY.at(u, BACK + turn, -0.02)[0])
+        ways.append(ahead + out * 0.42)
+        tops.append(out)
+        longs.append(size)
+        wides.append(0.06)
+        hooks.append(0.05)
+    return slabs(dice, roots, ways, tops, longs, wides, 0.68, 0.0, hooks, 3, 0.055, 11, 9)
 
 
-def bolted(x, y, wide, long):
-    near, lit, drip = np.full(len(x), 9.0), np.zeros(len(x)), np.zeros(len(x))
-    for number, spot in enumerate(((0.5, 0.3), (-0.5, 0.36))):
-        across, down = (x - spot[0]) * wide, (spot[1] - y) * long / 2
-        away = np.hypot(across, down)
-        lit = np.where(away < near, (-0.6 * across - 0.8 * down) / np.maximum(away, 1e-6), lit)
-        near = np.minimum(near, away)
-        slim = np.interp(down, (0, 0.24), (0.018, 0.006))
-        drip = np.maximum(drip, ease(slim, slim * 0.3, np.abs(across + 0.008 * np.sin(down * 22 + number * 2))) * ease(0.0, 0.02, down) * ease(0.26, 0.08, down))
-    return near, lit, drip
+def greaves(dice):
+    roots, ways, tops, longs, wides = [], [], [], [], []
+    for kind, feet in (('fore', FORE), ('hind', HIND)):
+        for side, y in feet:
+            hip, elbow, wrist = (np.array(v) for v in joints(kind, side, y))
+            face = unit(np.array((side, -0.45 if kind == 'fore' else -0.2, 0.25)))
+            for a, b, shares, thick, half in ((hip + (0, 0.02, 0.1), elbow, (-0.1, 0.28, 0.62), (0.17, 0.165), 0.15), (elbow, wrist, (0.05, 0.42), (0.145, 0.12), 0.11)):
+                way = unit(b - a)
+                out = unit(face - way * (face @ way))
+                for share in shares:
+                    roots.append(a + (b - a) * share + out * np.interp(share, (0, 1), thick))
+                    ways.append(way + out * (0.08 if share < 0 else 0.22))
+                    tops.append(out)
+                    longs.append(np.linalg.norm(b - a) * (0.62 if half > 0.1 else 0.66))
+                    wides.append(half * (1.12 - 0.3 * share))
+    return slabs(dice, roots, ways, tops, longs, wides, 0.42, 0.42)
 
 
-def iron(place, normal, far, x, y, wide, long, tone, top, own):
-    dark, middle, light = (np.array([tint(some[k]) for some in TONES])[np.round(tone).astype(int)] for k in range(3))
-    slope = ease(-0.8, 0.95, y + 0.5 * (clouded(place * 3, 39) - 0.5))
-    color = mixed(mixed(dark, middle, ease(0, 0.5, slope)), light, ease(0.5, 1, slope))
-    run = fuzz(np.stack([x * wide * 34, y * long * 2.6, own * 40], 1), 8)
-    color = color * (0.9 + 0.12 * own + 0.34 * (run - 0.5) + 0.25 * (clouded(place * 13, 9) - 0.5))[:, None]
-    share, crisp = patch(place, x, y, own, 1)
-    pitted = ease(0.3, 0.2, fuzz(place * 40, 6))
-    color = mixed(color, mixed(mixed('#57210f', '#8a3b1b', ease(0, 0.6, share)), tint('#35130c'), pitted * 0.7), share * 0.85)
-    color = mixed(color, tint('#f3b06a'), ease(0.0, 0.03, crisp) * ease(0.11, 0.05, crisp) * 0.6)
-    share, crisp = patch(place, x, y, own, 5)
-    color = mixed(color, mixed('#6b6562', '#aaa299', ease(0.2, 0.9, 0.5 * slope + 0.5 * run)), share * 0.85 * (own > 0.3))
-    near, lit, drip = bolted(x, y, wide, long)
-    color = mixed(color, tint('#5f2310'), drip * 0.75)
-    color = tarnish(color, place, (own > 0.62) * ease(-0.05, -0.7, y) * 0.75)
-    ragged = far + 0.09 * (clouded(place * 15, 23) - 0.5)
-    color = mixed(color, tint('#45190e'), ease(0.7, 0.88, ragged) * ease(0.955, 0.91, ragged) * 0.6)
-    color = mixed(color, mixed('#a59b90', '#ddd3c4', fuzz(place * 20, 28)), ease(0.93, 0.95, ragged) * ease(-0.7, 0.0, y) * (0.3 + 0.7 * ease(0.32, 0.48, fuzz(place * 8, 29))) * 0.9)
-    color = mixed(color, tint('#3a150c'), ease(0.05, 0.034, near) * 0.65)
-    color = mixed(color, mixed('#54453d', '#cbbfae', ease(-0.6, 0.8, lit)), ease(0.032, 0.027, near))
-    below = mixed('#58321f', '#9c6440', ease(-0.7, 0.7, y) * 0.8 + 0.8 * (clouded(place * 6, 2) - 0.4))
-    below = mixed(below, tint('#b9a58c'), ease(0.95, 0.97, far) * 0.6)
-    return mixed(below, color, top)
+def mask(dice):
+    rows = [((0, -0.555, 0.008), (0, 1, 0.52), (0, -0.4, 1), 0.15, 0.046), ((0, -0.42, 0.032), (0, 1, 0.3), (0, -0.2, 1), 0.13, 0.046), ((0, -0.32, 0.05), (0, 1, 0.42), (0, -0.2, 1), 0.15, 0.056), ((0, -0.21, 0.078), (0, 1, 0.42), (0, -0.2, 1), 0.17, 0.068), ((0, -0.08, 0.105), (0, 1, 0.34), (0, -0.2, 1), 0.2, 0.085), ((0, 0.07, 0.115), (0, 1, 0.24), (0, 0, 1), 0.22, 0.09)]
+    for side in (1, -1):
+        rows += [((side * x, y, z), (side * a, b, c), (side * d, e, f), long, half) for (x, y, z), (a, b, c), (d, e, f), long, half in (
+            ((0.115, -0.13, 0.125), (0.4, 1, 0.5), (0.4, -0.3, 1), 0.2, 0.052), ((0.14, -0.02, -0.02), (0.5, 1, 0.05), (1, -0.2, 0.3), 0.19, 0.06), ((0.155, 0.08, -0.085), (0.42, 1, -0.25), (1, -0.2, -0.1), 0.2, 0.06), ((0.09, 0.03, 0.105), (0.3, 1, 0.25), (0.5, 0, 1), 0.2, 0.065))]
+    return slabs(dice, *zip(*rows), 0.5, 0.35, 0.0, 1, 0.032)
 
 
-def nearest(flat, spots):
-    near, lit = np.full(len(flat), 9.0), np.zeros(len(flat))
-    for spot in spots:
-        offset = flat - np.array(spot)
-        away = np.linalg.norm(offset, axis=1)
-        lit = np.where(away < near, (offset @ np.array((-0.4, 0.9))) / np.maximum(away, 1e-6), lit)
-        near = np.minimum(near, away)
-    return near, lit
+def lips(y):
+    return -0.05 + 0.01 * np.sin((y + 0.16) * 17) - 0.05 * ease(-0.3, 0.05, y)
 
 
-def look(place, normal):
-    place = HEAD.local(place) * np.array((1, 1, 1))
-    q = unit(np.stack([np.abs(place[:, 0]), place[:, 1], place[:, 2]], 1) - EYE)
-    side = unit(np.cross((0, 0, 1), GAZE))
-    u, v, front = q @ side, q @ np.cross(GAZE, side), q @ GAZE
-    ring = np.where(front > 0, np.hypot(u, v), 2)
-    rays = fuzz(np.stack([np.arctan2(v, u) * 7, ring * 1.5], 1), 3)
-    color = mixed('#c2ffdd', '#a6ffce', ease(0.25, 0.75, ring) * (0.4 + 0.6 * rays))
-    color = mixed(color, tint('#17483a'), ease(0.84, 0.92, ring))
-    color = mixed(color, tint('#071511'), ease(1.08, 0.92, np.sqrt((u * 7.5) ** 2 + (v * 1.45) ** 2)) * (front > 0))
-    return mixed(color, tint('#ffffff'), ease(0.17, 0.14, np.hypot(np.abs(u) - 0.3, v - 0.36)) * (front > 0) * (u * place[:, 0] < 0))
+def skull(P):
+    Q = np.stack([np.abs(P[0]), P[1], P[2]])
+    F = Q * np.array([1, 1, 1.45], P.dtype)[:, None]
+    head = blend(0.05,
+        ball(Q, (0, 0.06, 0.02), (0.165, 0.25, 0.115)),
+        limb(F, (0, -0.06, 0.0), (0, -0.48, -0.03), 0.135, 0.082),
+        ball(Q, (0, -0.52, -0.016), (0.084, 0.085, 0.046)),
+        ball(Q, (0.115, 0.08, -0.06), (0.078, 0.17, 0.085)))
+    jaw = blend(0.03, limb(Q, (0.115, 0.1, -0.12), (0.05, -0.45, -0.112), 0.062, 0.04), limb(Q, (0, 0.06, -0.13), (0, -0.47, -0.112), 0.08, 0.044))
+    head = blend(0.012, head, jaw)
+    head = blend(0.02, head,
+        limb(Q, (0.045, -0.42, 0.03), (0.075, -0.27, 0.06), 0.016, 0.022), limb(Q, (0.075, -0.27, 0.06), (0.17, -0.09, 0.115), 0.028, 0.044), limb(Q, (0.165, -0.08, 0.115), (0.215, 0.13, 0.15), 0.036, 0.008),
+        limb(Q, (0.075, -0.38, -0.035), (0.165, 0.0, -0.035), 0.018, 0.034), limb(Q, (0.165, 0.0, -0.035), (0.235, 0.22, -0.02), 0.036, 0.008),
+        limb(Q, (0.12, 0.12, -0.12), (0.17, 0.3, -0.16), 0.042, 0.008),
+        ball(Q, (0.046, -0.545, 0.018), (0.028, 0.05, 0.022)),
+        limb(Q, (0.03, -0.45, -0.13), (0.045, -0.36, -0.215), 0.024, 0.006), limb(Q, (0.065, -0.27, -0.145), (0.09, -0.16, -0.225), 0.026, 0.006), limb(Q, (0.1, -0.08, -0.15), (0.135, 0.06, -0.235), 0.03, 0.006))
+    head = carve(0.014, head, ball(Q, (0.165, -0.165, 0.045), (0.05, 0.08, 0.03)))
+    head = carve(0.008, head, ball(Q, (0.066, -0.575, 0.012), (0.012, 0.03, 0.008)))
+    return carve(0.007, head, np.maximum(np.abs(Q[2] - lips(Q[1])) - 0.004, np.maximum(Q[1] - 0.0, 0.052 - np.hypot(Q[0], np.minimum(Q[1] + 0.5, 0)))))
 
 
-def ivory(place, normal, share, own):
-    color = mixed(mixed('#9a6a3e', '#e3cfa8', ease(0.02, 0.3, share)), '#fff6e2', ease(0.3, 0.7, share))
-    color = mixed(color, tint('#8a5a32'), ease(0.6, 0.8, fuzz(place * (45, 45, 8), 7)) * ease(0.9, 0.3, share) * 0.5)
-    return color * (0.84 + 0.14 * own)[:, None]
+def face(place, normal):
+    x, y, z = np.abs(place[:, 0]), place[:, 1], place[:, 2]
+    spots, fine = clouded(place * 6, 9), clouded(place * 18, 5)
+    near, rim = cracks(place * (17, 12, 17), 4)
+    color = mixed(SOOT, HIDE, 0.45 + 0.4 * normal[:, 2] + 0.8 * (spots - 0.5))
+    metal = mixed(IRON, STEEL, 0.35 + 0.9 * (spots - 0.4) + 0.3 * normal[:, 2])
+    color = mixed(color, metal, ease(-0.045, 0.02, z + 0.05 * (spots - 0.5)))
+    color = mixed(color, mixed(CRUST, RUST, 0.2 + 0.9 * fine), ease(0.52, 0.66, clouded(place * 5, 41)) * 0.7)
+    color = mixed(color, mixed(RUST, OCHRE, fine), ease(0.58, 0.72, clouded(place * 4, 47) + 0.2 * (fine - 0.5)) * 0.55)
+    color = mixed(color, tint('#8a674e'), ease(-0.1, -0.15, z + 0.03 * (spots - 0.5)) * 0.6)
+    color = mixed(color, color * 0.55, ease(0.1, 0.02, rim) * 0.6)
+    color = mixed(color, tint(WORN), ease(0.3, 0.55, rim) * 0.25)
+    socket = ease(1.8, 1.05, np.sqrt(((x - 0.165) / 0.06) ** 2 + ((y + 0.165) / 0.1) ** 2 + ((z - 0.045) / 0.04) ** 2))
+    color = mixed(color, tint('#0b0808'), socket * 0.88)
+    color = mixed(color, tint('#0d0908'), ease(0.014, 0.006, np.abs(z - lips(y))) * ease(0.04, -0.02, y) * 0.9)
+    return mixed(color, tint('#0b0808'), ease(1.4, 0.9, np.sqrt(((x - 0.066) / 0.012) ** 2 + ((y + 0.575) / 0.03) ** 2 + ((z - 0.012) / 0.008) ** 2)))
 
 
-def hooked(place, normal, share, own):
-    color = mixed(mixed('#4b4745', '#837b75', ease(0.0, 0.45, share)), '#d5cdc2', ease(0.5, 0.95, share))
-    return color * (0.9 + 0.12 * normal[:, 2])[:, None]
+def gaze(place, normal):
+    y, z = (place[:, 1] + 0.165) / 0.055, (place[:, 2] - 0.045) / 0.024
+    color = mixed('#c99a4e', '#6b3f1f', ease(0.2, 0.95, np.hypot(y, z)))
+    return mixed(color, tint('#0a0706'), np.maximum(ease(1.0, 0.8, np.hypot(y * 4.4, z * 0.9)), ease(0.8, 1.0, np.hypot(y, z))))
 
 
 def prong(place, normal):
-    spot = HEAD.local(place)
-    ring = np.sin(spot[:, 1] * 50 + 1.5 * fuzz(spot * 6, 3))
-    color = mixed(mixed('#8a6f58', '#c9b08c', ease(0.1, 0.4, spot[:, 1])), '#f0e4cb', ease(0.4, 0.75, spot[:, 1]))
-    color = color * (0.86 + 0.14 * normal[:, 2])[:, None]
-    return mixed(color, tint('#6a4c3a'), ease(0.75, 0.98, ring) * ease(0.65, 0.4, spot[:, 1]) * 0.45)
+    y = place[:, 1]
+    ring = np.abs((y * 19 + 0.6 * fuzz(place * 14, 2)) % 1 - 0.5) * 2
+    line = fuzz(place * (60, 9, 60), 5)
+    color = mixed(mixed(BARK, HORN, ease(0.1, 0.42, y + 0.1 * (line - 0.5))), tint(IVORY), ease(0.45, 0.85, y + 0.1 * (line - 0.5)) * 0.7)
+    color = mixed(color, color * 0.65, ease(0.45, 0.25, line) * 0.5)
+    return mixed(color, color * 0.5, ease(0.65, 0.95, ring) * ease(0.7, 0.4, y) * 0.7)
 
 
-def moulded(place, normal, dark, middle, light, seed=0):
-    up = 0.5 + 0.5 * normal[:, 2] + 0.3 * (clouded(place * 2.2, 60 + seed) - 0.5)
-    color = mixed(mixed(dark, middle, ease(0.05, 0.5, up)), light, ease(0.55, 1.05, up))
-    grain = clouded(place * (15, 15, 9), 63 + seed) - 0.5
-    return color * (1 + 0.22 * grain)[:, None]
+def claw(place, normal, share, turn):
+    line = fuzz(np.stack([turn * 6, share * 3, share * 0], 1), 4)
+    return mixed(mixed(BARK, HORN, ease(0.1, 0.7, share + 0.3 * (line - 0.5))), tint(IVORY), ease(0.6, 1.0, share) * 0.4)
 
 
-def tarnish(color, place, where):
-    share = ease(0.42, 0.6, where + 0.5 * (clouded(place * 7, 35) - 0.5))
-    return mixed(color, mixed(GREEN, PATINA, ease(0.3, 0.7, clouded(place * 12, 5))), share * 0.75)
+def forged(place, normal):
+    spots, fine = clouded(place * 6, 72), clouded(place * 20, 75)
+    color = mixed(IRON, STEEL, 0.5 + 0.35 * normal[:, 2] + 0.7 * (spots - 0.5))
+    color = mixed(color, mixed(RUST, OCHRE, fine), ease(0.48, 0.58, 0.8 * spots + 0.2 * fine) * 0.85)
+    return mixed(color, tint(PATINA), ease(0.62, 0.72, clouded(place * 7, 33)) * 0.5)
 
 
-def armoured(place, limbs, belly):
-    height, name = ROWS(place)
-    share = (1 - belly) * (1 - 0.35 * limbs) * ease(0.36, 0.56, place[:, 2] + 0.35 * ease(0.6, 1.2, place[:, 1]))
-    return height, name, share
+def swept(rings, closed):
+    count, sides = rings.shape[:2]
+    k, r = np.arange(sides), np.arange(count if closed else count - 1)
+    after = (k + 1) % sides
+    faces = np.concatenate([np.stack([i * sides + k, i * sides + after, (i + 1) % count * sides + after, (i + 1) % count * sides + k], 1) for i in r])
+    if not closed:
+        low, high = np.arange(1, sides - 1), (count - 1) * sides
+        faces = np.concatenate([faces, np.stack([low * 0, low + 1, low, low], 1), np.stack([low * 0, low, low + 1, low + 1], 1) + high])
+    return shaped('swept', rings.reshape(-1, 3), faces)
 
 
-def patch(place, x, y, own, seed):
-    at = np.stack([own * 91.7 + seed, own * 47.3 + seed], 1)
-    middle = np.stack([1.3 * hashed(at, 1) - 0.65, 1.1 * hashed(at, 2) - 0.4], 1)
-    size = 0.5 + 0.35 * hashed(at, 3)
-    offset = np.stack([x, y], 1) - middle
-    rough = 1.5 * (clouded(place * 9, 70 + seed) - 0.5)
-    inner = 1 - np.linalg.norm(offset, axis=1) / size + rough
-    hard = ease(-0.25, 0.25, offset @ np.array((-0.5, 0.85)))
-    return np.clip(inner / (0.06 + 0.45 * (1 - hard)), 0, 1), inner * hard
+def link(middle, way, up, long=0.08, wide=0.05, wire=0.0195, open=0.0):
+    t = np.linspace(open, TAU - open, 25)[:-1] if not open else np.linspace(open, TAU - open, 24)
+    line = np.asarray(middle) + way * (np.sign(np.cos(t)) * np.abs(np.cos(t)) ** 0.8 * long)[:, None] + up * (np.sin(t) * wide)[:, None]
+    ahead = unit(np.roll(line, -1, 0) - np.roll(line, 1, 0)) if not open else unit(np.gradient(line, axis=0))
+    flank = np.cross(way, up)
+    turn = np.arange(10) * TAU / 10
+    return swept(line[:, None] + wire * (flank * np.cos(turn)[None, :, None] + np.cross(ahead, flank)[:, None] * np.sin(turn)[None, :, None]), not open)
 
 
-def muzzle(place):
-    gap, name, _ = cells(place * (7, 6, 7.5), 5)
-    return ease(0.0, 0.28, gap), name, ease(-0.2, -0.08, place[:, 2]) * (0.55 + 0.45 * ease(-0.02, 0.1, place[:, 2]))
-
-
-def linkage(place, normal):
-    color = moulded(place, normal, tint('#3d3b3d'), tint('#77736f'), tint('#b5afa6'), 7)
-    color = mixed(color, tint('#b0602c'), ease(0.5, 0.56, 0.75 * clouded(place * 7, 72) + 0.25 * clouded(place * 20, 75)) * 0.8)
-    return tarnish(color, place, ease(0.5, 0.75, clouded(place * 4, 73)) * 0.7)
+def shackle():
+    turn = np.linspace(0, TAU, 49)[:-1]
+    section = [(-0.0095, -0.03), (-0.011, 0.03), (-0.008, 0.045), (0.008, 0.045), (0.011, 0.03), (0.0095, -0.03)]
+    rings = np.stack([BODY.at(np.full(48, RING + 0.0014 * np.sin(turn * 3) + du), turn, lift + 0.02) for du, lift in section], 1)
+    parts = [swept(rings, True)]
+    at, out = BODY.at(RING, np.pi / 2 + 0.3, 0.075)[0], BODY.out(RING, np.pi / 2 + 0.3)[0]
+    across = unit(np.cross(out, BODY.ahead(np.array([RING]))[0]))
+    spot, way = at.copy(), unit(out * 0.6 + np.array((0, 0, -0.6)))
+    for k in range(5):
+        lean = unit(way + np.array((0.05 * (-1) ** k, 0.04 * k, 0)))
+        flat = unit(np.cross(lean, across))
+        parts.append(link(spot, lean, across if k % 2 else flat, open=0.55 if k == 4 else 0.0))
+        way = unit(way * 0.4 + np.array((0, 0, -1)))
+        spot = spot + way * 0.119
+    return together(*parts)
 
 
 def build():
-    dice = np.random.default_rng(11)
+    dice = np.random.default_rng(23)
     dragon = Sculpt()
-    dragon.add('body', voxels(flesh, (-1.15, -1.0, -0.06), (1.2, 1.65, 1.35), 0.0155), hide, hidden, wear=0.3)
-    mesh, paint, relief, traits, wear = plates(dice)
-    dragon.add('plates', mesh, paint, relief, traits, wear)
-    for name, shape, low, high, metal in (('head', skull, (-0.45, -1.1, -0.35), (0.45, 0.5, 0.42), visor), ('jaw', jaw, (-0.42, -1.0, -0.62), (0.42, 0.4, 0.02), strap)):
-        dragon.add(name, HEAD.moved(voxels(shape, low, high, 0.0115)), headed(metal), cranial(metal), wear=0.3)
-    dragon.add('eyes', HEAD.moved(pair(voxels(lambda P: ball(P, EYE, 0.078), EYE - 0.1, EYE + 0.1, 0.007))), look, wear=0)
+    local = lambda paint: lambda place, normal: paint(HEAD.local(place), normal @ HEAD.turn)
+    dragon.add('body', voxels(flesh, (-0.75, -1.45, -0.02), (0.75, 2.25, 1.55), 0.0125), hide, relief, wear=0.45)
+    dragon.add('head', HEAD.moved(voxels(skull, (-0.3, -0.68, -0.26), (0.3, 0.4, 0.26), 0.0085)), local(face), wear=0.5)
+    eye = pair(voxels(lambda P: ball(P, (0.136, -0.165, 0.045), (0.044, 0.06, 0.024)), (0.06, -0.27, -0.03), (0.22, -0.05, 0.11), 0.005))
+    dragon.add('eyes', HEAD.moved(eye), local(gaze), wear=0)
 
-    horns = together(
-        skin(Tube([(0.15, 0.05, 0.12, 0.085), (0.3, 0.25, 0.27, 0.07), (0.4, 0.52, 0.38, 0.05), (0.44, 0.8, 0.6, 0.012)], 60), 24),
-        skin(Tube([(-0.15, 0.05, 0.12, 0.085), (-0.3, 0.25, 0.27, 0.07), (-0.38, 0.45, 0.35, 0.057), (-0.383, 0.462, 0.355, 0.03)], 45), 24))
-    dragon.add('horns', HEAD.moved(horns), prong, lambda place, normal: 0.004 * np.sin(HEAD.local(place)[:, 1] * 50), wear=0.2)
+    spots = [(0.064, -0.49, -0.04, -1, 0.078), (0.056, -0.42, -0.085, 1, 0.055), (0.08, -0.33, -0.045, -1, 0.045)]
+    roots = [(side * x, y, z) for side in (1, -1) for x, y, z, _, _ in spots]
+    ways = [(side * 0.12, 0.05, up) for side in (1, -1) for *_, up, _ in spots]
+    fangs = locks(roots, ways, [s[4] for s in spots] * 2, 0.0135, 0, flat=1)
+    dragon.add('fangs', HEAD.moved(fangs), lambda place, normal, share: mixed(HORN, '#ad9d80', ease(0.1, 0.6, share)), None, (strands(6)[1],), 0.3)
 
-    upper = spline([(0.05, -1.0, -0.06), (0.12, -0.95, -0.075), (0.175, -0.8, -0.1), (0.185, -0.64, -0.07), (0.225, -0.46, -0.115), (0.235, -0.26, -0.1)], 8)
-    lower = spline([(0.05, -0.9, -0.34), (0.115, -0.84, -0.33), (0.135, -0.66, -0.31), (0.155, -0.46, -0.27), (0.18, -0.26, -0.22)], 6)
-    longs, shorts = np.array([0.08, 0.1, 0.17, 0.08, 0.07, 0.15, 0.11, 0.07]), np.array([0.08, 0.17, 0.08, 0.13, 0.07, 0.1])
-    teeth = []
-    for side in (1, -1):
-        for line, sizes, up in ((upper, longs, -1), (lower, shorts, 1)):
-            sizes = sizes * dice.uniform(0.8, 1.2, len(sizes))
-            if side > 0 and up < 0:
-                sizes[4] = 0.045
-            ways = np.stack([dice.uniform(-0.12, 0.3, len(line)), dice.uniform(-0.3, 0.12, len(line)), np.full(len(line), up)], 1)
-            teeth.append(locks(line * (side, 1, 1), ways * (side, 1, 1), sizes + 0.02, sizes * 0.18 + 0.014, 0, 0, 0.9, 12))
-    which, share = strands(28, 12)
-    dragon.add('teeth', HEAD.moved(together(*teeth)), ivory, traits=(share, dice.random(28)[which]), wear=0.2)
-    dragon.add('tongue', HEAD.moved(skin(Tube([(0, 0.0, -0.24, 0.09), (0, -0.3, -0.27, 0.1), (0, -0.56, -0.33, 0.08), (0, -0.7, -0.35, 0.03)], 24, flat=0.4), 16)), lambda place, normal: mixed('#7c2a26', '#c0604f', clouded(place * 8, 2)), wear=0.2)
-    dragon.add('chain', chain(), linkage, wear=0.3)
+    whole = [(0.1, 0.1, 0.085, 0.05), (0.165, 0.28, 0.15, 0.047), (0.225, 0.47, 0.155, 0.036), (0.25, 0.67, 0.165, 0.022), (0.235, 0.84, 0.215, 0.005)]
+    low = [(0.15, 0.12, 0.0, 0.034), (0.225, 0.28, 0.0, 0.028), (0.275, 0.42, 0.03, 0.017), (0.29, 0.53, 0.085, 0.004)]
+    snapped = [(-0.1, 0.1, 0.085, 0.05), (-0.165, 0.28, 0.15, 0.047), (-0.205, 0.41, 0.163, 0.041), (-0.212, 0.43, 0.17, 0.02)]
+    dragon.add('horns', HEAD.moved(together(skin(Tube(whole, 40), 12), skin(Tube(snapped, 30), 12), pair(skin(Tube(low, 30), 10)))), local(prong))
 
-    roots, ways, sizes = [], [], []
-    for side, y, _ in FEET:
-        for a, end in zip((-0.62, -0.08, 0.42, 0.95), toes(y)):
-            way = np.array((np.sin(a), -np.cos(a), 0))
-            roots.append((np.array(end) + way * 0.015 + (0, 0, 0.015)) * (side, 1, 1))
-            ways.append((way + (0, 0, 0.12)) * (side, 1, 1))
-            sizes.append(dice.uniform(0.19, 0.25))
-    which, share = strands(len(roots), 14)
-    dragon.add('claws', locks(roots, ways, np.array(sizes), 0.052, 0.45, 0, 1.15, 14), hooked, traits=(share, dice.random(len(roots))[which]), wear=0.2)
+    mesh, traits = mask(dice)
+    dragon.add('mask', HEAD.moved(mesh), iron(0.15, 0.04), None, traits, 0.45)
+    mesh, traits = armour(dice)
+    dragon.add('armour', mesh, iron(), None, traits, 0.45)
+    mesh, traits = crest(dice)
+    traits = (*traits[:4], np.ones_like(traits[4]))
+    dragon.add('crest', mesh, iron(0.05, 0.08), None, traits, 0.45)
+    mesh, traits = greaves(dice)
+    dragon.add('greaves', mesh, iron(-0.05), None, traits, 0.45)
+    dragon.add('chain', shackle(), forged, wear=0.4)
+
+    tips = np.array([tip for side, y in FORE + HIND for tip in toes(side, y)])
+    dragon.add('claws', locks(tips + (0, 0.015, 0.008), np.tile((0, -1, 0.12), (12, 1)), 0.155, 0.031, 0.35, 0, 0.95), claw, None, (strands(12)[1], fibres(12)), 0.4)
     return dragon
