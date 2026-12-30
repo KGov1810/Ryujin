@@ -184,7 +184,9 @@ const ROTTEN = new THREE.Color(1.5, 0.6, 2);
 const EMBER = new THREE.Color(1.5, 0.5, 0.22);
 const COAL = new THREE.Color(0.62, 0.3, 0.2);
 const CRYSTAL = new THREE.Color(0.45, 2.5, 2.35);
-const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9, smoulder: 0.9 };
+const SOAKED = new THREE.Color(0.5, 1.05, 0.78);
+const CORRODED = new THREE.Color(0.62, 0.36, 0.24);
+const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9, smoulder: 0.9, soak: 0.9, corrode: 0.9 };
 const TOSS = 0.5;
 const HOP = 0.35;
 const HOP_HEIGHT = 0.35;
@@ -577,6 +579,8 @@ export class EnemyCrowd {
         if (tint.reaction === 'freeze') color.copy(FROZEN);
         if (tint.reaction === 'char' || tint.reaction === 'smoulder') color.lerp(CHARRED, envelopeOf(tint));
         if (tint.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(tint));
+        if (tint.reaction === 'soak') color.lerp(SOAKED, envelopeOf(tint));
+        if (tint.reaction === 'corrode') color.lerp(CORRODED, envelopeOf(tint));
         if (tint.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(tint));
       }
       body.setColorAt(slot, color);

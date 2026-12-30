@@ -77,7 +77,7 @@ describe('the streams', () => {
     streams.update(0.1);
     streams.update(0.1);
     expect(streams.object.visible).toBe(false);
-    for (const look of ['mud', 'void', 'wind'] as const) streams.run(look, bend, style);
+    for (const look of ['mud', 'void', 'wind', 'rust'] as const) streams.run(look, bend, style);
     streams.update(1);
     expect(streams.object.visible).toBe(true);
     expect(streams.object.children).toHaveLength(0);
@@ -129,4 +129,19 @@ describe('the road in reach', () => {
     const twin = [0, 1].flatMap((row) => [0, 1, 2, 3].map((q) => ({ at: cell(q, row), order: 9 - q })));
     expect(flat(roadPath(twin, spot(3, 1), 99))).toEqual([0, 1].map((row) => places([0, 1, 2, 3].map((q) => cell(q, row)))));
   });
+});
+
+it('gives the whip its two strands, then frees their places', async () => {
+  const { Ribbons } = await import('../src/scene/ribbons.ts');
+  const { Pool } = await import('../src/scene/pool.ts');
+  const add = vi.spyOn(Pool.prototype, 'add');
+  const ribbons = new Ribbons();
+  for (let i = 0; i < 2; i++) ribbons.update(0.01);
+  ribbons.whip(spot(0, 0, 2), spot(0, 0, 2), 0.1, 1, 0.6);
+  expect(add).toHaveBeenCalledTimes(3);
+  expect(add.mock.calls.flatMap(([, values]) => Object.values(values).flat()).every(Number.isFinite)).toBe(true);
+  ribbons.update(0.5);
+  expect(ribbons.object.visible).toBe(true);
+  ribbons.update(0.2);
+  expect(ribbons.object.visible).toBe(false);
 });
