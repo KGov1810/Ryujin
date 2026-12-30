@@ -22,7 +22,7 @@ export class Growths {
       if (!view || !dragonOf(placed.id).molts) continue;
       const stage = stageOf(battle, placed);
       const before = this.stages.get(placed.id);
-      if (before !== undefined && stage > before) hatch(effects, view.object.position, sizeOf(stage));
+      if (before !== undefined && stage > before && placed.molting === 0) hatch(effects, view.object.position, sizeOf(stage));
       const size = isCalm() ? sizeOf(stage) : approach(this.sizes.get(placed.id) ?? sizeOf(stage), sizeOf(stage), elapsed * GROWING);
       this.stages.set(placed.id, stage);
       this.sizes.set(placed.id, size);

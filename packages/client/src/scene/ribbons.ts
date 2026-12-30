@@ -22,6 +22,7 @@ const palettes = {
   void: ['#4a1590', '#f0c4ff'],
   jade: ['#0b3527', '#bfe3c8'],
   swallow: ['#2a4178', '#a3bde6'],
+  rust: ['#4b2e22', '#c79a72'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;

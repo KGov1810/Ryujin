@@ -83,6 +83,15 @@ describe('the size of Tatsuko', () => {
     expect(sizes.at(-1)).toBeCloseTo(sizeOf(1));
   });
 
+  it('leaves the shedding to her power when it brings her last form', () => {
+    const { battle, sizes, sparks, show } = growing();
+    show();
+    battle.dragons[0]!.molting = 100;
+    show();
+    expect(sizes.at(-1)).toBeGreaterThan(sizeOf(0));
+    expect(sparks).not.toHaveBeenCalled();
+  });
+
   it('changes at once with reduced motion, and starts small again when she comes back', () => {
     const { battle, sizes, views, show } = growing();
     tellCalm(true);
