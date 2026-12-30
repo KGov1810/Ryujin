@@ -282,7 +282,7 @@ export class EnemyCrowd {
     this.auras = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1fc97a', transparent: true, opacity: 0.75, depthWrite: false }), CAPACITY);
     this.barBack.renderOrder = 5;
     this.barFill.renderOrder = 6;
-    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.fireflies.object, this.threads.object, this.shadows, this.auras, this.barBack, this.barFill];
+    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.fireflies.object, this.threads.object, this.threads.knots, this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) Object.assign(instances, { frustumCulled: false, count: 0 });
     for (const tinted of [...Object.values(this.bodies), this.shadows, this.barFill]) tinted.setColorAt(0, new THREE.Color());
     this.object.add(...all);
@@ -638,6 +638,7 @@ export class EnemyCrowd {
     this.commit(this.fireflies.object, this.fireflies.count());
     this.threads.weave(battle, time);
     this.commit(this.threads.object, this.threads.count());
+    this.commit(this.threads.knots, this.threads.tied());
     this.commit(this.barBack, bars);
     this.commit(this.barFill, bars);
   }

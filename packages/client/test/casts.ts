@@ -64,6 +64,7 @@ export async function openStage() {
       cut: vi.spyOn(Ribbons.prototype, 'cut'),
       cord: vi.spyOn(Ribbons.prototype, 'cord'),
       curl: vi.spyOn(Ribbons.prototype, 'curl'),
+      flame: vi.spyOn(Ribbons.prototype, 'flame'),
       link: vi.spyOn(Crystals.prototype, 'link'),
       sprout: vi.spyOn(Crystals.prototype, 'sprout'),
       toss: vi.spyOn(Crystals.prototype, 'toss'),
@@ -76,7 +77,7 @@ export async function openStage() {
     const result: Trace = {
       rings: [...burst.mock.calls.map(([element]) => element), ...mark.mock.calls.map(([kind]) => `mark:${kind}`)],
       sparks: emit.mock.calls.map(([{ look }]) => look),
-      ribbons: (['trail', 'orbit', 'beam', 'blade', 'whip', 'cut', 'cord', 'curl'] as const).flatMap((path) => spies[path].mock.calls.map(() => path)),
+      ribbons: (['trail', 'orbit', 'beam', 'blade', 'whip', 'cut', 'cord', 'curl', 'flame'] as const).flatMap((path) => spies[path].mock.calls.map(() => path)),
       crystals: [...[...link.mock.calls, ...sprout.mock.calls].map(([element]) => element), ...toss.mock.calls.map(([element]) => `toss:${element}`)],
       streams: spies.run.mock.calls.map(([look]) => look),
       pieces: spies.show.mock.calls.map(([shape]) => shape),
