@@ -184,7 +184,9 @@ const ROTTEN = new THREE.Color(1.5, 0.6, 2);
 const EMBER = new THREE.Color(1.5, 0.5, 0.22);
 const COAL = new THREE.Color(0.62, 0.3, 0.2);
 const CRYSTAL = new THREE.Color(0.45, 2.5, 2.35);
-const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9, smoulder: 0.9 };
+const SOAKED = new THREE.Color(0.5, 1.05, 0.78);
+const CORRODED = new THREE.Color(0.62, 0.36, 0.24);
+const LASTS: Record<Reaction, number> = { freeze: 0.9, sicken: 0.9, char: 0.9, toss: 0.45, shake: 0.5, pull: 0.6, crystal: 0.9, smoulder: 0.9, soak: 0.9, corrode: 0.9 };
 const TOSS = 0.5;
 const HOP = 0.35;
 const HOP_HEIGHT = 0.35;
@@ -280,10 +282,15 @@ export class EnemyCrowd {
     this.auras = new THREE.InstancedMesh(new THREE.RingGeometry(0.93, 1, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#1fc97a', transparent: true, opacity: 0.75, depthWrite: false }), CAPACITY);
     this.barBack.renderOrder = 5;
     this.barFill.renderOrder = 6;
-    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.fireflies.object, this.threads.object, this.shadows, this.auras, this.barBack, this.barFill];
+    const all = [...Object.values(this.bodies), this.shells.object, this.defiance.object, this.fireflies.object, this.threads.object, this.threads.knots, this.shadows, this.auras, this.barBack, this.barFill];
     for (const instances of all) Object.assign(instances, { frustumCulled: false, count: 0 });
     for (const tinted of [...Object.values(this.bodies), this.shadows, this.barFill]) tinted.setColorAt(0, new THREE.Color());
     this.object.add(...all);
+  }
+
+  dress(geometries: ReadonlyMap<string, THREE.BufferGeometry>): void {
+    const shape = geometries.get('firefly');
+    if (shape) this.fireflies.dress(shape);
   }
 
   clear(): void {
@@ -577,6 +584,8 @@ export class EnemyCrowd {
         if (tint.reaction === 'freeze') color.copy(FROZEN);
         if (tint.reaction === 'char' || tint.reaction === 'smoulder') color.lerp(CHARRED, envelopeOf(tint));
         if (tint.reaction === 'crystal') color.lerp(CRYSTAL, envelopeOf(tint));
+        if (tint.reaction === 'soak') color.lerp(SOAKED, envelopeOf(tint));
+        if (tint.reaction === 'corrode') color.lerp(CORRODED, envelopeOf(tint));
         if (tint.reaction === 'sicken') color.lerp(SICKLY.clone().lerp(ROTTEN, 0.5 + pulse * 0.5), envelopeOf(tint));
       }
       body.setColorAt(slot, color);
@@ -629,6 +638,7 @@ export class EnemyCrowd {
     this.commit(this.fireflies.object, this.fireflies.count());
     this.threads.weave(battle, time);
     this.commit(this.threads.object, this.threads.count());
+    this.commit(this.threads.knots, this.threads.tied());
     this.commit(this.barBack, bars);
     this.commit(this.barFill, bars);
   }

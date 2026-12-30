@@ -5,6 +5,8 @@ import type { Road } from './spell.ts';
 
 export const footOf = (at: THREE.Vector3): THREE.Vector3 => at.clone().setY(0);
 
+export const lying = (effects: Effects, at: THREE.Vector3, height: number): THREE.Vector3 => at.setY(Math.max(0, effects.streams.land(at.x, at.z)) + height);
+
 export const sideOf = (from: THREE.Vector3, to: THREE.Vector3): THREE.Vector3 => new THREE.Vector3(from.z - to.z, 0, to.x - from.x).normalize();
 
 export function toss(effects: Effects, color: string, size: number, from: THREE.Vector3, to: THREE.Vector3, flight: number): void {

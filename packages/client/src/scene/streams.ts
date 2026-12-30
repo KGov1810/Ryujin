@@ -25,6 +25,8 @@ const looks = {
   mercury: { rim: '#2f4a4a', deep: '#6f9691', bright: '#f2fffb' },
   molten: { rim: '#4a1606', deep: '#c8420c', bright: '#ffd25a' },
   sand: { rim: '#8a6a3e', deep: '#c9a972', bright: '#fffaf0' },
+  rust: { rim: '#2c1911', deep: '#573222', bright: '#8c5636' },
+  jade: { rim: '#c4e8d2', deep: '#2c8562', bright: '#74c6a0' },
 } as const;
 
 export type StreamLook = keyof typeof looks;
@@ -68,7 +70,7 @@ const vertexShader = `
     float start = clamp(seconds / aPace.y, 0.0, 1.0);
     float grown = mix(start * (2.0 - start), 1.0, calm);
     float leaving = clamp(1.0 - left / aPace.z, 0.0, 1.0);
-    float head = aPace.x * grown * (1.0 - leaving * leaving * (1.0 - calm));
+    float head = aPace.x * grown * (1.0 - leaving * leaving * (1.0 - calm) * step(aShape.x, 10.5));
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     if (isOver() || aFrom.w > head) return;
 
@@ -380,6 +382,29 @@ const fragmentShader = `
       color = mix(vRim, color, smoothstep(0.02, 0.09, edge));
       float glow = mix(smoothstep(0.0, 0.14, seconds), 1.0, vCalm) * (1.0 - smoothstep(0.6, 1.0, late));
       alpha = smoothstep(0.0, 0.06, edge) * mix(0.72, 0.94, heat) * glow;
+      shade = 0.0;
+    } else if (look > 11.5) {
+      vec2 spot = vec2(s, vSpot.y) + seed * 30.0;
+      edge += (noise(spot * vec2(2.6, 5.0)) - 0.44) * w * 1.9 + (noise(spot * vec2(5.0, 12.0)) - 0.5) * w * 0.4 - s * 0.1 - leaving * w * 1.3;
+      float still = noise(spot * vec2(2.4, 3.2) - vec2(seconds * 0.5, 0.0));
+      color = mix(vDeep, vBright, smoothstep(0.3, 0.62, still));
+      color = mix(color, vRim, smoothstep(0.7, 0.8, noise(spot * vec2(3.0, 5.0) + 9.0)) * 0.7);
+      color = mix(vRim, color, smoothstep(0.02, 0.07 + pixel, edge));
+      alpha = solid = smoothstep(0.0, pixel * 1.5, edge) * 0.86;
+      shade = smoothstep(-0.08, 0.02, edge) * 0.14 * (1.0 - leaving);
+    } else if (look > 10.5) {
+      vec2 spot = vec2(s, vSpot.y) + seed * 30.0;
+      float big = noise(spot * 1.6);
+      float grit = noise(spot * 4.3) * 0.6 + noise(spot * 9.1) * 0.4;
+      float fine = noise(spot * 15.0);
+      edge = min(edge, w * 1.1) + (grit - 0.62) * min(0.42, w * 1.2) + (big - 0.42) * w * 0.5 + (fine - 0.5) * 0.09;
+      color = mix(vRim, vDeep, smoothstep(0.24, 0.5, grit));
+      color = mix(color, vBright, smoothstep(0.55, 0.82, grit * 0.7 + fine * 0.3));
+      color = mix(color, vec3(0.44, 0.58, 0.51), smoothstep(0.72, 0.84, big) * smoothstep(0.5, 0.7, fine) * 0.6);
+      color *= 0.72 + 0.5 * noise(spot * 22.0);
+      color = mix(color, vBright, smoothstep(0.08, 0.0, edge) * 0.55);
+      color = mix(color, vec3(0.66, 0.42, 0.25), smoothstep(0.45, 0.0, behind) * 0.5 * (1.0 - vCalm));
+      alpha = solid = smoothstep(0.0, 0.03 + pixel, edge) * smoothstep(0.0, 0.08, fine * 0.5 + grit * 0.5 - leaving * 1.1 + 0.1) * 0.94;
       shade = 0.0;
     } else {
       float still = max(step(w, 0.8), vCalm);

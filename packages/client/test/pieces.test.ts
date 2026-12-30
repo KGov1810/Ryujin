@@ -139,6 +139,19 @@ it('grows a piece from nothing to its full size, then back', async () => {
   [0, 1, 0].forEach((size, i) => expect(sizeAt([0, 0.99, 1][i]!, 0, 0)).toBeCloseTo(size));
 });
 
+it('tumbles the torn plates in flight and flaps the wings of the birds', async () => {
+  const { pieces, valuesOf } = await openPieces();
+  const from = new THREE.Vector3(4, 3, 0);
+  for (const shape of ['plate', 'slab', 'peel', 'feather', 'pane'] as const) {
+    pieces.show(shape, here, { size: 1, span: 1, from });
+    expect(valuesOf(shape, 'aSway')[3], shape).toBeGreaterThan(0);
+  }
+  for (const shape of ['crow', 'swallow', 'firefly'] as const) {
+    pieces.show(shape, here, { size: 1, span: 1, from, sway: 0.4 });
+    expect(valuesOf(shape, 'aSway')[1], shape).toBeCloseTo(0.4);
+  }
+});
+
 it('stays finite with strange values', async () => {
   const { pieces, meshOf, valuesOf } = await openPieces();
   pieces.show('block', here, { size: new THREE.Vector3(1, 0, 1), span: 1, turn: Number.NaN, from: here.clone() });

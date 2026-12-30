@@ -117,6 +117,7 @@ it.each(['ryusei', 'kurayami'] as const)('%s strikes where its victims fell, not
 it.each([
   [['sango', 'inazuma', 'nichirin', 'tsurara', 'dokunuma', 'kodama', 'ryusei', 'kurayami', 'ishigaki']],
   [['okibi', 'shizuku', 'hibana', 'sango', 'inazuma', 'nichirin', 'tsurara', 'kodama', 'ryusei']],
+  [['tatsuko', 'tsubame', 'sabi', 'hotaru', 'kitsunebi', 'ibuki', 'kagami', 'enishi', 'sango']],
 ] as const)('never cuts a power short when nine dragons cast together: %s', async (team) => {
   const { effects, powers } = await openStage();
   const { Pool } = await import('../src/scene/pool.ts');

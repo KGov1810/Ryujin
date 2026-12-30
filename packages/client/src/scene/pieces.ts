@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 import { castFrom, shadeMaterial } from './shade.ts';
 
-export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip'] as const;
+export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip', 'swallow', 'plate', 'slab', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'pane'] as const;
 
 export type PieceShape = (typeof pieceShapes)[number];
 
@@ -32,8 +32,9 @@ const STEEP = 0.5;
 const LEVEL = 0;
 const fields = { aLife: 4, aPath: 4, aSway: 4 } as const;
 const glassy: ReadonlySet<PieceShape> = new Set(['bubble', 'icecube']);
-const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube']);
-const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star']);
+const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube', 'peel', 'feather', 'firefly', 'foxfire', 'needle']);
+const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star', 'plate', 'slab', 'peel', 'feather', 'pane']);
+const flapping: ReadonlySet<PieceShape> = new Set(['crow', 'swallow', 'firefly']);
 const warmUps = ['column', 'bubble'] as const satisfies readonly PieceShape[];
 
 export const growth = `
@@ -169,7 +170,7 @@ export class Pieces {
     const move = isStill ? 0 : sway;
     this.write(mesh.geometry.getAttribute('aLife'), index, [now, span, rise, fall]);
     this.write(mesh.geometry.getAttribute('aPath'), index, [...path.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -angle).divide(scale).toArray(), lift / scale.y]);
-    this.write(mesh.geometry.getAttribute('aSway'), index, [...(shape === 'crow' ? [0, move, 0] : shape === 'scythe' ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) ? 5 : 0]);
+    this.write(mesh.geometry.getAttribute('aSway'), index, [...(flapping.has(shape) ? [0, move, 0] : shape === 'scythe' ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) ? 5 : 0]);
     for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) this.send(attribute, index);
     mesh.count = Math.max(mesh.count, index + 1);
     mesh.visible = true;

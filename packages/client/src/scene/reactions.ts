@@ -1,6 +1,6 @@
 import type { DragonId } from '@ryujin/sim';
 
-export type Reaction = 'freeze' | 'sicken' | 'char' | 'toss' | 'shake' | 'pull' | 'crystal' | 'smoulder';
+export type Reaction = 'freeze' | 'sicken' | 'char' | 'toss' | 'shake' | 'pull' | 'crystal' | 'smoulder' | 'soak' | 'corrode';
 
 const both = (reaction: Reaction): { attack: Reaction; power: Reaction } => ({ attack: reaction, power: reaction });
 
@@ -18,4 +18,10 @@ export const reactions: Readonly<Partial<Record<DragonId, { attack?: Reaction; p
   kodama: both('shake'),
   wakaba: both('shake'),
   kurayami: both('pull'),
+  tatsuko: both('soak'),
+  sabi: both('corrode'),
+  tsubame: { power: 'toss' },
+  ibuki: { attack: 'toss' },
+  kagami: { attack: 'shake' },
+  enishi: { attack: 'shake' },
 };

@@ -1,60 +1,107 @@
 import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
-import { above, footOf } from './ground.ts';
+import { above, footOf, sideOf } from './ground.ts';
 import type { Spell } from './spell.ts';
 
-const BLUES = ['#2f8cff', '#5fb6ff', '#c9f4ff'];
-const PALE = '#d8f6ff';
 export const FLIGHT = 0.4;
-const ARC = 1.6;
-const TRAIL = 7;
 export const STEP = 0.11;
-const DARK = 0.28;
-const HOVER = 0.5;
-const GLOWING = 0.35;
-const HEART = [['#2f8cff', 0.6], [PALE, 0.32]] as const;
+export const HOVER = 0.3;
+export const SIZE = 1.5;
+export const TINT = '#bdd5ee';
 
-function flames(effects: Effects, at: THREE.Vector3, count: number, pace: number, size: number): void {
-  effects.several(count, (share) => effects.sparks.emit({ look: share < GLOWING ? 'sun' : 'petal', at, velocity: around(share * FULL_TURN * 3, pace * between(0.3, 0.9), between(0.9, 2.2)), color: pick(BLUES), size: size * between(0.7, 1.2), span: between(0.4, 0.65), gravity: -1.5 }));
+const BLUES = ['#6f9fd0', '#7fabd8', '#8fb9df'];
+const REST = 0.1;
+const FADE = 0.1;
+const STRANDS = [-1, 0, 1] as const;
+const TAILS = [[-1.32, 0.66, -0.78], [0.27, 1.87, -1.51], [1.32, 1.18, -1.4]] as const;
+const CREST = 0.64;
+const HIGH = 1.1;
+const TRAILING = 0.25;
+const LINGER = 0.2;
+
+const DARK = 0.33;
+const NIGHT = 2.35;
+
+const SKYWARD = new THREE.Vector3(0, 0.6, -0.8);
+const SLIM = 0.125;
+const WAVES = [[0, 0.42, 1], [0.35, 0.34, 1.2], [0.8, 0.2, 0.9]] as const;
+const RISE = 0.08;
+const TONGUES = 5;
+const POUNCE = { at: 0.9, flight: 0.12, span: 0.24 };
+
+function lick(effects: Effects, base: THREE.Vector3, height: number, lean: number, span: number): void {
+  effects.ribbons.flame(base, SKYWARD.clone().setX(lean).multiplyScalar(height), height * SLIM, between(0, FULL_TURN), span);
 }
 
-function throwFire(effects: Effects, from: THREE.Vector3, to: THREE.Vector3): void {
-  const along = (share: number): THREE.Vector3 => from.clone().lerp(to, share).add(new THREE.Vector3(0, Math.sin(share * Math.PI) * ARC, 0));
-  const gravity = (8 * ARC) / FLIGHT ** 2;
-  const velocity = to.clone().sub(from).divideScalar(FLIGHT);
-  velocity.y += (gravity * FLIGHT) / 2;
-  for (const [color, size] of HEART) effects.sparks.emit({ look: 'sun', at: from, velocity, color, size, span: FLIGHT, gravity });
-  effects.several(TRAIL, (share) => effects.later(share * FLIGHT, () => effects.sparks.emit({ look: 'petal', at: along(share), velocity: new THREE.Vector3(spread(0.2), 0.7, spread(0.2)), color: pick(BLUES), size: between(0.16, 0.26), span: 0.4 })));
+function embers(effects: Effects, at: THREE.Vector3, count: number, reach: number): void {
+  effects.several(count, (share) => effects.sparks.emit({ look: 'petal', at: at.clone().add(around(share * FULL_TURN, reach * 0.5, between(0, 0.4))), velocity: around(share * FULL_TURN + spread(0.5), reach, between(0.7, 1.5)), color: pick(BLUES), size: between(0.07, 0.12), span: between(0.3, 0.5) }));
+}
+
+function land(effects: Effects, at: THREE.Vector3, tongues: number, size: number): void {
+  embers(effects, at, 4, 0.6);
+  for (let i = 0; i < tongues; i++) {
+    const lean = (i / (tongues - 1)) * 1.2 - 0.6;
+    lick(effects, at.clone().add(new THREE.Vector3(lean * 0.6, 0, -0.1)), size * between(0.8, 1.2), lean, between(0.3, 0.4));
+  }
+}
+
+function trail(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, start: number, end: number): void {
+  const across = sideOf(from, to);
+  effects.later(start, () => {
+    for (const side of STRANDS) effects.ribbons.trail('foxfire', from.clone().addScaledVector(across, side * 0.12), to.clone().addScaledVector(across, side * 0.2), 0.1 - 0.03 * Math.abs(side), side * 2, Math.max(LINGER, (end - start) * 1.5));
+  });
+}
+
+function leap(effects: Effects, from: THREE.Vector3, to: THREE.Vector3, flight: number): void {
+  const span = flight + REST + FADE;
+  effects.pieces.show('foxfire', to, { size: SIZE, span, from, tint: TINT, rise: flight / span, fall: FADE / span, turn: Math.atan2(to.x - from.x, to.z - from.z) });
+  const lift = 0.3 * Math.hypot(to.x - from.x, to.z - from.z) - 0.5 * Math.abs(to.y - from.y);
+  if (lift < HIGH) return trail(effects, from, to, flight * TRAILING, flight);
+  const crest = above(from.clone().lerp(to, 0.5), lift);
+  trail(effects, from, crest, flight * TRAILING, flight * CREST);
+  trail(effects, crest, to, flight * CREST, flight);
+}
+
+function tailsOf(center: THREE.Vector3, target: THREE.Vector3): THREE.Vector3[] {
+  const ahead = footOf(target).sub(footOf(center));
+  if (ahead.lengthSq() === 0) ahead.z = 1;
+  ahead.normalize();
+  const side = new THREE.Vector3(ahead.z, 0, -ahead.x);
+  return TAILS.map(([x, y, z]) => above(center, y).addScaledVector(side, x).addScaledVector(ahead, z));
 }
 
 export function burstFire(effects: Effects, at: THREE.Vector3): void {
-  const heart = above(at, HOVER);
-  effects.sparks.emit({ look: 'sun', at: heart, color: PALE, size: 1.3, span: 0.35 });
-  flames(effects, heart, 14, 2.6, 0.34);
-  effects.several(8, (share) => effects.sparks.emit({ look: 'shard', at: heart, velocity: around(share * FULL_TURN, between(2.2, 3.4), between(1.2, 2.6)), color: pick(BLUES), size: between(0.1, 0.16), span: 0.45, gravity: 5 }));
+  const foot = above(at, 0.1);
+  effects.pieces.show('foxfire', above(at, POUNCE.at), { size: SIZE, span: POUNCE.span, from: above(at, HOVER), tint: TINT, rise: POUNCE.flight / POUNCE.span, fall: 0.5 });
+  WAVES.forEach(([height, radius, size], wave) => effects.later(wave * RISE, () => {
+    for (let i = 0; i < TONGUES; i++) {
+      const angle = (i / TONGUES) * FULL_TURN + wave;
+      lick(effects, above(foot, height).add(around(angle, radius, 0)), size * between(0.75, 1.15), Math.cos(angle) * 0.2 + spread(0.3), between(0.45, 0.6));
+    }
+  }));
+  effects.later(0.35, () => embers(effects, above(foot, 0.6), 9, 0.6));
 }
 
 export const kitsunebi: Spell = {
-  attack: (effects, { from, points }) => {
+  attack: (effects, { center, points }) => {
     for (const target of points) {
-      throwFire(effects, from, target);
-      effects.later(FLIGHT, () => flames(effects, target, 7, 1, 0.24));
+      const cell = footOf(target).setY(HOVER);
+      leap(effects, tailsOf(center, target)[0]!, cell, FLIGHT);
+      effects.later(FLIGHT, () => land(effects, cell, 3, 0.65));
     }
   },
   power: (effects, { center, points }) => {
-    const lantern = above(center, 2);
-    effects.dim(DARK, 1.8);
-    flames(effects, above(center, 1), 16, 1.8, 0.4);
-    effects.ribbons.orbit('ice', footOf(center), { radius: 1.1, height: 1.2, spin: 1.5 }, 0.14, 0, 4.5, 0.9);
-    points.forEach((stop, i) => effects.later(i * STEP, () => {
-      const fire = above(stop, HOVER);
-      effects.ribbons.trail('ice', lantern, fire, 0.09, i, 0.55);
-      for (const [color, size] of HEART) effects.sparks.emit({ look: 'sun', at: lantern, velocity: fire.clone().sub(lantern).divideScalar(FLIGHT), color, size, span: FLIGHT });
-      effects.later(FLIGHT, () => {
-        effects.sparks.emit({ look: 'sun', at: fire, color: PALE, size: 0.9, span: 0.35 });
-        flames(effects, fire, 9, 1.2, 0.28);
-      });
-    }));
+    const [first] = points;
+    if (!first) return;
+    effects.dim(DARK, NIGHT);
+    const tail = tailsOf(center, first)[1]!;
+    lick(effects, tail, 0.55, 0.15, 0.3);
+    const stops = points.map((point) => footOf(point).setY(HOVER));
+    stops.forEach((stop, i) => {
+      const start = i === 0 ? 0 : FLIGHT + (i - 1) * STEP;
+      effects.later(start, () => leap(effects, stops[i - 1] ?? tail, stop, i === 0 ? FLIGHT : STEP));
+      effects.later(FLIGHT + i * STEP, () => land(effects, stop, 2, 0.5));
+    });
   },
 };

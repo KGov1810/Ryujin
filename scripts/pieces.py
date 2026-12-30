@@ -969,7 +969,207 @@ def tuft():
     return piece, 'height'
 
 
-MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip)
+def swallow():
+    piece = Piece(31, ground=False)
+    back = lambda point, normal: '#d8cbb4' if normal.z < -0.25 else mix('#27345f', '#4b64a0', max(0, normal.z) ** 2 * 0.55)
+    piece.add(tube([(0, 0.3, 0.04), (0, 0.16, 0.05), (0, -0.02, 0.06), (0, -0.16, 0.075), (0, -0.24, 0.085), (0, -0.31, 0.08)], (0.016, 0.05, 0.066, 0.056, 0.046, 0.02), 8), back, crease=SMOOTH)
+    piece.add(tube([(0, -0.3, 0.08), (0, -0.35, 0.07)], (0.018, 0.002), 4), '#1c2038', crease=60)
+    piece.add(globe(6, 4, (0.036, 0.04, 0.026)), '#9a4631', crease=SMOOTH, place=Matrix.Translation((0, -0.25, 0.062)))
+    for side in (-1, 1):
+        bone = bend([(0.02, -0.08, 0.075), (0.15, -0.2, 0.11), (0.28, -0.22, 0.13), (0.4, -0.15, 0.13), (0.5, -0.03, 0.115)], 11)
+        for long, lift, first, second in ((0.31, 0.0, '#27345f', '#1d2749'), (0.17, 0.012, '#4b64a0', '#34467c'), (0.075, 0.022, '#27345f', '#5a73ae')):
+            for i in range(10):
+                q = i / 9
+                angle = lerp(1.62, 0.74, q ** 1.3)
+                size = long * (0.62 + 0.7 * q**1.6 if lift == 0 else 0.85 + 0.35 * q)
+                way = Vector((math.cos(angle), math.sin(angle), -0.05))
+                foot, near = bone[i], bone[i + 1]
+                points = [foot, near, near + way * size * 0.72, foot.lerp(near, 0.35) + way * size, foot + way * size * 0.7]
+                shades = [tone(second)] * 2 + [tone(first)] * 3
+                piece.add(([Vector((p.x * side, p.y, p.z + lift + 0.001 * i)) for p in points], [(0, 1, 2, 3, 4)]), [shade * (1.12 if i % 2 else 0.92) for shade in shades], open_=True)
+        fork = [(0.0, 0.2, 0.05), (0.05, 0.22, 0.05), (0.1, 0.42, 0.055), (0.16, 0.72, 0.07), (0.055, 0.46, 0.055)]
+        piece.add(([Vector((x * side, y, z)) for x, y, z in fork], [(0, 1, 2, 4), (2, 3, 4)]), ['#4b64a0', '#34467c', '#27345f', '#1d2749', '#27345f'], open_=True)
+    return piece, 'width'
+
+
+CRUST = ((0.3, '#2b1b15'), (0.42, '#4b2e22'), (0.52, '#70442e'), (0.6, '#94603f'), (0.7, '#b98f68'))
+
+
+def crust(point, scale=6.0):
+    return ramp(0.5 + 0.34 * noise.noise(point * scale) + 0.2 * noise.noise(point * scale * 2.7), *CRUST)
+
+
+def sheet(piece, net, thick, color, back):
+    count, wide = len(net), len(net[0])
+    normal = [[(net[min(i + 1, count - 1)][j] - net[max(i - 1, 0)][j]).cross(net[i][max(j - 1, 0)] - net[i][min(j + 1, wide - 1)]).normalized() for j in range(wide)] for i in range(count)]
+    over = [point for row in net for point in row]
+    under = [net[i][j] - normal[i][j] * thick for i in range(count) for j in range(wide)]
+    border = [j for j in range(wide)] + [i * wide + wide - 1 for i in range(1, count)] + [(count - 1) * wide + j for j in range(wide - 2, -1, -1)] + [i * wide for i in range(count - 2, 0, -1)]
+    size = len(border)
+    piece.add((over, rows(count, wide)), color, crease=30, open_=True)
+    piece.add((under, [face[::-1] for face in rows(count, wide)]), back, crease=30, open_=True)
+    piece.add(([over[k] for k in border] + [under[k] for k in border], [(k, (k + 1) % size, size + (k + 1) % size, size + k) for k in range(size)]), '#8d6a4c', open_=True)
+
+
+def plate():
+    piece = Piece(32, ground=False)
+    count, wide = 7, 6
+    net = []
+    for i in range(count):
+        q = i / (count - 1)
+        angle = 1.5 * q**1.6
+        row = []
+        for j in range(wide):
+            across = j / (wide - 1) * 2 - 1
+            rag = piece.rng.uniform(-0.07, 0.04) if i in (0, count - 1) else 0
+            half = 0.36 * (1 - 0.18 * q) * (1 + (piece.rng.uniform(-0.16, 0.08) if j in (0, wide - 1) else 0))
+            row.append(Vector((across * half, math.sin(angle) / 1.5 + rag - 0.4, (1 - math.cos(angle)) / 1.5 + 0.03 * (i % 2) - 0.15 * across * across)))
+        net.append(row)
+    steel = lambda point, _: mix('#85888b', crust(point), smooth(-0.12, 0.12, noise.noise(point * 3.1 + Vector((5, 2, 0))) + 0.05))
+    sheet(piece, net, 0.035, steel, lambda point, _: mix('#5a4a40', crust(point, 4), 0.6))
+    for i in (1, 4):
+        for j in (1, 4):
+            piece.add(globe(6, 3, (0.036, 0.036, 0.026)), '#b39a7c', crease=60, place=Matrix.Translation(net[i][j] + Vector((0, 0, 0.012))))
+    return piece, 'width'
+
+
+def slab():
+    piece = Piece(33, ground=False)
+    count, wide = 7, 7
+    net = []
+    for i in range(count):
+        row = []
+        for j in range(wide):
+            x, y = j / (wide - 1) * 2 - 1, i / (count - 1) * 2 - 1
+            away = max(abs(x), abs(y))
+            round_ = away / max(0.001, math.hypot(x, y)) if away else 1
+            angle = math.atan2(y, x)
+            rag = 1 + (0.1 * math.sin(angle * 3 + 1) + 0.09 * math.sin(angle * 7 + 2) + piece.rng.uniform(-0.05, 0.05)) * (away > 0.9)
+            row.append(Vector((x * lerp(1, round_, 0.7) * 0.5 * rag, y * lerp(1, round_, 0.7) * 0.36 * rag, 0.1 + 0.05 * noise.noise(Vector((x * 1.6, y * 1.6, 4))) + 0.07 * x * x)))
+        net.append(row)
+    sheet(piece, net, 0.075, lambda point, _: crust(point, 7), lambda point, _: mix('#2b1b15', crust(point, 5), 0.5))
+    return piece, 'width'
+
+
+def peel():
+    piece = Piece(34, ground=False)
+    count, across = 13, 5
+    points, paint = [], []
+    y = z = 0.0
+    angle = -0.2
+    for i in range(count):
+        q = i / (count - 1)
+        half = 0.17 * min(1, 0.45 + q * 4) * (1 - q**2.2) ** 0.7 * (1 + 0.2 * math.sin(q * 11 + 1) + 0.14 * math.sin(q * 27)) + 0.01
+        for j in range(across):
+            s = j / (across - 1) * 2 - 1
+            points.append(Vector((math.sin(s * 0.9) * half / 0.9 + 0.12 * q * math.sin(q * 5), y, z + (1 - math.cos(s * 0.9)) * half * 1.1)))
+            shade = tone('#fffef6') if abs(s) == 1 else mix('#cfd3ad', '#f4f3dc', 0.5 + 0.6 * noise.noise(points[-1] * 6))
+            paint.append(mix(shade, '#6f9a80', 0.55) if (i + j) % 2 and abs(s) < 1 else shade)
+        angle += (1.7 * (0.2 + 1.5 * q * q) + 0.9 * math.sin(q * 9 + 2)) / count * 2
+        y += math.cos(angle) / count
+        z += math.sin(angle) / count
+    piece.add((points, rows(count, across)), paint, glow=0.25, crease=40, open_=True)
+    return piece, 'width'
+
+
+def feather():
+    piece = Piece(35, ground=False)
+    count = 8
+    points, paint = [], []
+    for i in range(count):
+        q = i / (count - 1)
+        half = 0.13 * max(0, math.sin(math.pi * (0.06 + 0.86 * q))) ** 0.7
+        for s in (-1, 0, 1):
+            points.append(Vector((s * half, q, 0.1 * q * q + (0.025 if s == 0 else 0))))
+            paint.append(ramp(q, (0, '#d8cbb4'), (0.45, '#8d97bd'), (1, '#3b4d84')) if s == 0 else ramp(q, (0, '#a8a2ac'), (0.25, '#4b64a0'), (1, '#1d2749')) * (1.1 if i % 2 else 0.9))
+    piece.add((points, rows(count, 3)), paint, glow=0.2, crease=30, open_=True)
+    return piece, 'width'
+
+
+def firefly():
+    piece = Piece(36, ground=False)
+    piece.add(globe(8, 5, (0.17, 0.3, 0.14)), lambda point, _: ramp(point.y, (-0.12, '#d8b832'), (0.1, '#f2e25a'), (0.4, '#fbf6b4')), glow=1, crease=SMOOTH, place=Matrix.Translation((0, 0.16, 0.16)))
+    piece.add(globe(7, 4, (0.17, 0.17, 0.13)), '#8a4a3c', crease=SMOOTH, place=Matrix.Translation((0, -0.18, 0.2)))
+    piece.add(globe(6, 4, (0.1, 0.1, 0.085)), '#2f2230', crease=SMOOTH, place=Matrix.Translation((0, -0.38, 0.18)))
+    for side in (-1, 1):
+        wing = [(0.03, -0.18, 0.3), (0.2, -0.26, 0.36), (0.44, -0.14, 0.42), (0.5, 0.1, 0.43), (0.36, 0.24, 0.4), (0.12, 0.1, 0.32)]
+        piece.add(([Vector((x * side, y, z)) for x, y, z in wing], [tuple(range(6))]), ['#8d8468', '#a9a07e', '#cfc9a6', '#e2dcbc', '#cfc9a6', '#a9a07e'], glow=0.35, open_=True)
+        case = [(0.03, -0.2, 0.31), (0.17, -0.24, 0.36), (0.3, 0.0, 0.38), (0.24, 0.2, 0.36), (0.09, 0.14, 0.32)]
+        piece.add(([Vector((x * side, y, z + 0.03)) for x, y, z in case], [tuple(range(5))]), ['#2f2230', '#3d2c3c', '#4b3646', '#3d2c3c', '#2f2230'], open_=True)
+        piece.add(([Vector((side * 0.03, -0.45, 0.22)), Vector((side * 0.06, -0.45, 0.22)), Vector((side * 0.17, -0.62, 0.3))], [(0, 1, 2)]), '#2f2230', open_=True)
+    return piece, 'width'
+
+
+def lick(piece, foot, way, long, wide, paint, bow=0.0, lift=0.0):
+    foot, way = Vector(foot), Vector(way).normalized()
+    side = Vector((way.y, -way.x, 0))
+    points, shades = [], []
+    for i in range(5):
+        q = i / 4
+        half = wide * (math.sin(math.pi * min(1, 0.3 + q * 0.72)) ** 0.9 if q < 1 else 0.02)
+        middle = foot + way * long * q + side * bow * math.sin(q * 4.2) + Vector((0, 0, lift * q))
+        for s in (-1, 0, 1):
+            points.append(middle + side * s * half + Vector((0, 0, 0.02 * (s == 0))))
+            shades.append(ramp(q * 0.55 + abs(s) * 0.4, *paint))
+    piece.add((points, rows(5, 3)), shades, glow=1, open_=True)
+
+
+FIRE = ((0.04, '#eef8fc'), (0.2, '#dcecf5'), (0.38, '#8fb9df'), (0.58, '#6f9fd0'), (0.85, '#2c4f86'))
+
+
+def foxfire():
+    piece = Piece(37, ground=False)
+    head = [(0.7, 0), (0.64, 0.085), (0.48, 0.11), (0.3, 0.15), (0.2, 0.21), (0.1, 0.31), (-0.12, 0.36), (-0.2, 0.28), (-0.34, 0.2), (-0.45, 0)]
+    outline = head + [(f, -g) for f, g in head[-2:0:-1]]
+    count = len(outline)
+    points, shades = [Vector((0, -0.05, 0.3))], [tone('#eef8fc')]
+    for q in (0.5, 0.82, 1):
+        for f, g in outline:
+            points.append(Vector((g * q, -(0.05 + (f - 0.05) * q), 0.3 - 0.12 * q * q)))
+            shades.append(ramp(q * lerp(0.62, 0.3, smooth(0.1, 0.5, f)), *FIRE))
+    faces = [(0, 1 + i, 1 + (i + 1) % count) for i in range(count)]
+    faces += [(1 + r * count + i, 1 + (r + 1) * count + i, 1 + (r + 1) * count + (i + 1) % count, 1 + r * count + (i + 1) % count) for r in (0, 1) for i in range(count)]
+    piece.add((points, faces), shades, glow=1, open_=True)
+    for side in (-1, 1):
+        for k, height, shade in ((1.16, 0.2, '#6f9fd0'), (0.72, 0.23, '#2c4f86'), (0.36, 0.25, '#0e1a36')):
+            corners = [Vector((side * 0.1, -0.04, height)), Vector((side * 0.47, 0.56, height + 0.04)), Vector((side * 0.06, 0.3, height))]
+            middle = sum(corners, Vector()) / 3
+            piece.add(([middle + (corner - middle) * k for corner in corners], [(0, 1, 2)]), shade, glow=1, open_=True)
+        piece.add(([Vector((side * g, -f, 0.31)) for f, g in ((0.32, 0.06), (0.26, 0.17), (0.03, 0.27), (0.14, 0.11))], [(0, 1, 2, 3)]), '#0e1a36', glow=1, open_=True)
+        for foot, way, long, wide in (((0.2, 0.0, 0.16), (0.75, 1, 0), 0.42, 0.075), ((0.17, 0.2, 0.14), (0.42, 1, 0), 0.55, 0.085), ((0.08, 0.3, 0.12), (0.14, 1, 0), 0.7, 0.1)):
+            lick(piece, (foot[0] * side, foot[1], foot[2]), (way[0] * side, way[1], way[2]), long, wide, FIRE, 0.03 * side, 0.12)
+    lick(piece, (0, 0.2, 0.1), (0.05, 1, 0), 1.0, 0.17, FIRE, 0.07, 0.2)
+    piece.add(([Vector((g, -f, 0.31)) for f, g in ((0.72, 0), (0.65, 0.07), (0.57, 0), (0.65, -0.07))], [(0, 1, 2, 3)]), '#0e1a36', glow=1, open_=True)
+    return piece, 'width'
+
+
+def needle():
+    piece = Piece(38, ground=False)
+    tilt = Matrix.Rotation(0.35, 4, 'X')
+    gold = lambda point, _: mix('#a8781f', '#e6c264', 0.5 + 0.9 * noise.noise(point * 7))
+    piece.add(tube([(0, 0.34, 0), (0, 0.22, 0), (0, -0.2, 0), (0, -0.5, 0)], (0.028, 0.042, 0.03, 0.002), 6), gold, glow=0.3, crease=50, place=tilt)
+    ring = [(0.045 * math.sin(i / 9 * TAU), 0.42 - 0.085 * math.cos(i / 9 * TAU), 0) for i in range(10)]
+    piece.add(tube(ring, (0.018,) * 10, 4), gold, glow=0.3, crease=50, place=tilt)
+    return piece, 'width'
+
+
+def pane():
+    piece = Piece(39, ground=False)
+    outer = [Vector(point) for point in ((-0.27, -0.5, 0.05), (0.25, -0.47, 0.05), (0.5, 0.46, 0.05), (0.06, 0.52, 0.05), (-0.48, 0.44, 0.05))]
+    middle = sum(outer, Vector()) / 5
+    inner = [middle + (point - middle) * 0.87 + Vector((0, 0, 0.012)) for point in outer]
+    under = [point - Vector((0, 0, 0.05)) for point in outer]
+    ring = lambda first, second: (first + second, [(i, (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)])
+    crease = [inner[4].lerp(inner[0], 0.35), inner[1].lerp(inner[2], 0.6)]
+    piece.add(([crease[0], inner[0], inner[1], crease[1]], [(0, 1, 2, 3)]), ['#8fa0b8', '#5f6f8c', '#76879f', '#b4c0cf'], glow=0.75, open_=True)
+    piece.add(([crease[0], crease[1], inner[2], inner[3], inner[4]], [(0, 1, 2, 3, 4)]), ['#eef2f5', '#dfe6ec', '#b9c4d1', '#f4f6f7', '#cdd6df'], glow=0.75, open_=True)
+    piece.add(ring(inner, outer), '#c9973c', glow=0.35, open_=True)
+    piece.add(ring(outer, under), '#8d6424', glow=0.2)
+    piece.add((under, [(4, 3, 2, 1, 0)]), '#7d8aa0', glow=0.4, open_=True)
+    return piece, 'width'
+
+
+MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip, swallow, plate, slab, peel, feather, firefly, foxfire, needle, pane)
 
 pieces = {}
 for make in MAKERS:
