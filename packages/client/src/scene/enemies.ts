@@ -288,6 +288,11 @@ export class EnemyCrowd {
     this.object.add(...all);
   }
 
+  dress(geometries: ReadonlyMap<string, THREE.BufferGeometry>): void {
+    const shape = geometries.get('firefly');
+    if (shape) this.fireflies.dress(shape);
+  }
+
   clear(): void {
     for (const kept of [this.flashes, this.iced, this.singed, this.slides, this.poses, this.moves, this.tints, this.hops, this.places, this.origins, this.leaps, this.shells, this.defiance, this.dives]) kept.clear();
   }

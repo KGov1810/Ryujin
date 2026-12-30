@@ -99,7 +99,10 @@ export class Game extends Board {
     this.listener = listener;
     this.stage = new Stage(canvas, density);
     this.map = new WorldMap(biomeOf(level));
-    this.effects.onPieces = (geometries) => this.zones.fill(geometries);
+    this.effects.onPieces = (geometries) => {
+      this.zones.fill(geometries);
+      this.crowd.dress(geometries);
+    };
     this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
     this.effects.onQuake = (at, reach, seconds) => {
       this.rig.jolt(seconds);
