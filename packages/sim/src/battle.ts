@@ -187,7 +187,7 @@ export interface Battle {
   fallen: Fallen[];
   grown: number;
   haste: { percent: number; ticks: number };
-  bloom: number;
+  bloom: number[];
   recharge: Roster<number>;
   kills: Record<EnemyKind, number>;
   spawns: Spawn[];
@@ -262,7 +262,7 @@ export function createBattle(level: Level, seed: number, ranks: Roster<number> =
     fallen: [],
     grown: 0,
     haste: { percent: 0, ticks: 0 },
-    bloom: 0,
+    bloom: seats.slice(0, players).map(() => 0),
     recharge: Object.fromEntries(fighters.map((id) => [id, 0])),
     kills: countEnemies(),
     spawns: scheduleSpawns(level, seed, players),
@@ -411,7 +411,7 @@ function unleash(battle: Battle, dragon: Fighter, events: BattleEvent[]): void {
   if (power.haste && power.haste.ticks > battle.haste.ticks) battle.haste = { ...power.haste };
   if (power.fury && caster) caster.fury = Math.max(caster.fury, power.fury.ticks);
   if (power.molt && caster) caster.molting = Math.max(caster.molting, power.molt);
-  if (power.bloom) battle.bloom = Math.max(battle.bloom, power.bloom);
+  if (power.bloom) battle.bloom[seatOf(dragon)] = Math.max(battle.bloom[seatOf(dragon)]!, power.bloom);
   if (power.ward) battle.ward = Math.max(battle.ward, power.ward);
   if (power.binds) weave(battle, dragon, targets.map(({ enemy }) => enemy), power.binds, true);
   if (power.raises) raiseFallen(battle, placed, power.raises, definitionOf(battle, source).haunting!);
@@ -745,19 +745,20 @@ function attack(battle: Battle, events: BattleEvent[]): void {
 function harvest(battle: Battle, { kind }: Enemy, at: Point): number[] {
   const { energy, killsPerEnergy } = enemies[kind];
   if (battle.kills[kind] % killsPerEnergy !== 0) return battle.energy.map(() => 0);
-  const worth = battle.bloom > 0 ? 2 : 1;
+  const worths = battle.bloom.map((ticks) => (ticks > 0 ? 2 : 1));
+  const harvested = battle.energy.map(() => 0);
   const gleaned = battle.energy.map(() => 0);
-  let harvested = 0;
   for (const { id, hex, held } of battle.dragons) {
     const { harvest: grown = 0 } = definitionOf(battle, id);
     const { gleaning } = soulOf(battle, id);
     if ((!grown && !gleaning) || held > 0 || squaredDistance(toPlane(hex), at) > squaredReach(rangeOf(battle, id, hex))) continue;
-    harvested = Math.max(harvested, grown);
+    const seat = seatOf(id);
+    harvested[seat] = Math.max(harvested[seat]!, grown);
     if (!isLucky(battle, gleaning)) continue;
-    gleaned[seatOf(id)]! += 1;
-    spare(battle, id, worth);
+    gleaned[seat]! += 1;
+    spare(battle, id, worths[seat]!);
   }
-  return gleaned.map((extra) => (energy + harvested + extra) * worth);
+  return worths.map((worth, seat) => (energy + harvested[seat]! + gleaned[seat]!) * worth);
 }
 
 function release(battle: Battle, { kind, route, maxHealth, progress }: Enemy): Enemy[] {
@@ -784,7 +785,7 @@ function collectDefeated(battle: Battle, events: BattleEvent[]): void {
     events.push({ type: 'death', enemy: enemy.id, kind: enemy.kind, at, energy });
   }
   battle.enemies = [...battle.enemies.filter((e) => e.health > 0), ...released];
-  if (battle.bloom > 0) battle.bloom -= 1;
+  battle.bloom.forEach((ticks, seat) => (battle.bloom[seat] = Math.max(0, ticks - 1)));
 }
 
 function updateStatus(battle: Battle, events: BattleEvent[]): void {

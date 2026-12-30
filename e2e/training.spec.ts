@@ -130,12 +130,9 @@ test('Ishigaki stands on the road, the others beside it', async ({ page }) => {
   await expect(page.locator('[data-dragon=ishigaki]')).toContainText('Rempart');
 });
 
-test('the dragons to come are tried in training only', async ({ page }) => {
+test('the fires of Kitsunebi cover the road, in training', async ({ page }) => {
   await openTraining(page);
   await recruit(page, 'Kitsunebi').click();
-  await expect(page.locator('#drill-note')).toContainText('Bientôt dans les invocations.');
-  await recruit(page, 'Tsurara').click();
-  await expect(page.locator('#drill-note')).not.toContainText('Bientôt');
   const level = await begin(page);
   const road = roadCells(level);
   const beside = buildableCells(level).toSorted((a, b) => Math.min(...road.map((hex) => hexDistance(a, hex))) - Math.min(...road.map((hex) => hexDistance(b, hex))))[0]!;

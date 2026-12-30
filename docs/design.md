@@ -10,7 +10,7 @@ Ryujin est un tower defense 3D pour mobile : tu défends ton sanctuaire avec des
 flowchart TD
   choose[Choisir une carte et son équipe] --> win[Gagner le combat]
   win --> exp["Exp<br>à chaque victoire"] --> level["Monter de niveau<br>équipe de 3 à 9 dragons"] --> stronger[Une équipe plus forte]
-  win --> shards["Éclats draconiques<br>victoires et quêtes"] --> summon["Invoquer et fusionner<br>20 dragons, 5 fusions chacun"] --> stronger
+  win --> shards["Éclats draconiques<br>victoires et quêtes"] --> summon["Invoquer et fusionner<br>28 dragons, 5 fusions chacun"] --> stronger
   win --> soul["Âme scellée<br>12 % des victoires"] --> equip["Ouvrir et équiper<br>15 âmes, 1 par dragon"] --> stronger
   stronger --> choose
 ```
@@ -22,7 +22,7 @@ Les points cochés sont validés.
 - [x] **Fusion :** 5 fusions au maximum par dragon. Les doublons en trop se recyclent en éclats draconiques.
 - [x] **Événement sur les âmes :** 20 % de chances au lieu de 12 % sur les niveaux concernés, affiché avant de jouer.
 - [x] **Tours :** 20 dragons au maximum pour toute l’équipe : 9 par joueur à 2, 6 à 3 joueurs, 5 à 4 joueurs.
-- [ ] **Contenu de la V1 :** une carte infinie avec 5 biomes, 20 étages de tour, 20 dragons et 15 âmes.
+- [ ] **Contenu de la V1 :** une carte infinie avec 5 biomes, 20 étages de tour, 28 dragons et 15 âmes.
 
 ## Combat
 
@@ -54,7 +54,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
 
-## Les 20 dragons
+## Les 28 dragons
 
 Chaque dragon a une portée et une capacité uniques. Une fusion renforce la capacité, jusqu’à 5 fois. Elle demande 1 doublon, puis 2, 4, 8 et 16, donc 31 en tout ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
 
@@ -76,12 +76,20 @@ Chaque dragon a une portée et une capacité uniques. Une fusion renforce la cap
 | Kazan | Rare | 2 | 8 | Éruption sous tous les ennemis, toutes les 12 s | +50 % de dégâts |
 | Inazuma | Rare | 5 | 9 | Éclair sur 5 ennemis, −15 % à chaque saut | +50 % de dégâts |
 | Shikkoku | Rare | 3 | 8 | Achève sous 12 % de vie, hors boss | 18 % |
-| Kodama | Rare | 3 | 7 | +1 énergie par ennemi vaincu à portée | +2 énergie |
+| Kodama | Rare | 3 | 7 | +1 énergie par ennemi vaincu à portée, pour son joueur | +2 énergie |
 | Suigin | Épique | 4 | 12 | Attaque 3 cibles à la fois | +50 % de dégâts |
 | Ryūsei | Épique | 6 | 13 | 5 météores sur le plus gros groupe | +50 % de dégâts |
 | Gaikotsu | Épique | 2 | 12 | Relève un ennemi vaincu pendant 6 s | 10 s |
 | Nichirin | Légendaire | 5 | 18 | Rayon : +10 % de dégâts par seconde sur la même cible | +50 % de dégâts |
 | Kurayami | Légendaire | Toute la carte | 20 | Ramène tous les ennemis de 3 cases toutes les 25 s | 5 cases |
+| Tsubame | Commun | 4 | 4 | Vise d’abord les ennemis volants, +60 % de dégâts sur eux | +120 % |
+| Sabi | Peu commun | 3 | 5 | Chaque attaque ronge l’armure | 2 fois plus vite |
+| Hotaru | Peu commun | 3 | 5 | Marque sa cible : tous les dragons lui font +10 % de dégâts | +25 % |
+| Kitsunebi | Rare | 3 | 7 | Pose des feux follets sur le chemin, 5 au maximum | 8 au maximum |
+| Tatsuko | Rare | 2, 3 puis 4 | 6 | Grandit après 10 puis 30 ennemis vaincus à sa portée | Après 6 puis 18 |
+| Ibuki | Rare | 3 | 8 | Rend 1 vie au sanctuaire tous les 20 ennemis vaincus à sa portée, 5 au maximum | Tous les 12 |
+| Kagami | Épique | 4 | 12 | Copie l’attaque du dragon le plus rare posé à côté, à 70 % de ses dégâts | 90 % |
+| Enishi | Légendaire | 5 | 18 | Relie 4 ennemis : les autres reçoivent 35 % des dégâts de celui qui est frappé | 6 ennemis |
 
 Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent aux reculs de Hayate et de Kurayami.
 
@@ -89,7 +97,7 @@ Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent 
 
 Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
 
-Les pouvoirs des 20 dragons sont jouables à l’entraînement. Les 8 nouveaux dragons s’y essaient aussi, avant leur arrivée dans les invocations ([étape 9](step-9.md)).
+Les pouvoirs des 28 dragons sont jouables à l’entraînement. Ceux des 8 dragons arrivés en dernier, de Tsubame à Enishi, sont dans l’[étape 9](step-9.md).
 
 | Dragon | Pouvoir | Coût (énergie) | Effet |
 | --- | --- | --- | --- |
@@ -107,7 +115,7 @@ Les pouvoirs des 20 dragons sont jouables à l’entraînement. Les 8 nouveaux d
 | Kazan | Magma | 18 | La lave recouvre le chemin à portée pendant 8 s |
 | Inazuma | Foudre | 18 | 20 éclairs frappent au hasard sur la carte |
 | Shikkoku | Fauche | 18 | Achève tous les ennemis sous 30 % de vie, hors boss |
-| Kodama | Floraison | 12 | Les ennemis vaincus donnent 2 fois plus d’énergie pendant 8 s |
+| Kodama | Floraison | 12 | Les ennemis vaincus donnent 2 fois plus d’énergie à son joueur pendant 8 s |
 | Suigin | Fureur | 22 | Les 3 têtes attaquent 3 fois plus vite pendant 6 s |
 | Ryūsei | Comète | 24 | Une comète écrase la zone la plus remplie |
 | Gaikotsu | Légion | 22 | Relève les 10 derniers ennemis vaincus pendant 10 s |
@@ -122,11 +130,11 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 
 | Rareté | Chance par invocation | Dragons | Chance par dragon | Doublon en trop recyclé |
 | --- | --- | --- | --- | --- |
-| Commun | 50 % | 6 | 8,33 % | 10 éclats |
-| Peu commun | 28 % | 5 | 5,60 % | 15 éclats |
-| Rare | 15 % | 4 | 3,75 % | 25 éclats |
-| Épique | 5,5 % | 3 | 1,83 % | 50 éclats |
-| Légendaire | 1,5 % | 2 | 0,75 % | 100 éclats |
+| Commun | 50 % | 7 | 7,14 % | 10 éclats |
+| Peu commun | 28 % | 7 | 4,00 % | 15 éclats |
+| Rare | 15 % | 7 | 2,14 % | 25 éclats |
+| Épique | 5,5 % | 4 | 1,38 % | 50 éclats |
+| Légendaire | 1,5 % | 3 | 0,50 % | 100 éclats |
 
 ### Gagner des éclats
 
@@ -135,7 +143,7 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 | Carte gagnée | 12 |
 | Tanière de boss gagnée | 60 |
 | Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
-| Quête unique | 20 à 300 selon la quête, 4 180 en tout |
+| Quête unique | 20 à 300 selon la quête, 4 730 en tout |
 | Étage de tour, première victoire | 60 |
 
 En jouant 6 cartes par jour, un joueur fait environ 77 invocations le premier mois. Le premier légendaire arrive vers le 17e jour (médiane sur 1 500 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
@@ -294,7 +302,7 @@ Le jeu tourne dans le navigateur du téléphone et s’ajoute à l’écran d’
 | Partie | Choix | Pourquoi |
 | --- | --- | --- |
 | Langage | TypeScript partout | Les règles de combat servent au téléphone et au serveur |
-| 3D | Three.js | Les 20 dragons sont déjà modélisés avec |
+| 3D | Three.js | Les 28 dragons sont déjà modélisés avec |
 | Construction | Vite | Application web installable |
 | Serveur | Cloudflare Workers et Durable Objects | Gratuit, avec temps réel et base de données |
 | Tests | Vitest et Playwright | Règles de jeu, puis parcours complets sur écran mobile |

@@ -34,8 +34,8 @@ it('climbs through every colour up to the rarity obtained', () => {
 
 it('writes the rates the French way', () => {
   expect(rarities.map((rarity) => plain(formatShare(rarityOdds[rarity] / 10_000)))).toEqual(['50 %', '28 %', '15 %', '5,5 %', '1,5 %']);
-  expect(plain(formatShare(oddsOf('okibi')))).toBe('8,33 %');
-  expect(plain(formatShare(oddsOf('kurayami')))).toBe('0,75 %');
+  expect(plain(formatShare(oddsOf('okibi')))).toBe('7,14 %');
+  expect(plain(formatShare(oddsOf('kurayami')))).toBe('0,5 %');
   expect(dragonIds.reduce((sum, id) => sum + oddsOf(id), 0)).toBeCloseTo(1);
 });
 

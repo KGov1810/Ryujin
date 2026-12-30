@@ -12,7 +12,7 @@ Les chiffres sont un point de départ. Ils seront réglés en parties simulées.
 | --- | --- | --- | --- | --- | --- |
 | Tsubame 燕 | Commun | 4 | 4 | Vise d’abord les ennemis volants, +60 % de dégâts sur eux | +120 % |
 | Sabi 錆 | Peu commun | 3 | 5 | Chaque attaque ronge l’armure : 5 coups pour un porte-bouclier, 2 pour un cuirassier | 2 fois plus vite |
-| Hotaru 蛍 | Peu commun | 3 | 5 | Marque sa cible 3 s : tous les dragons lui font +15 % de dégâts | +25 % |
+| Hotaru 蛍 | Peu commun | 3 | 5 | Marque sa cible 3 s : tous les dragons lui font +10 % de dégâts | +25 % |
 | Kitsunebi 狐火 | Rare | 3 | 7 | Pose un feu follet sur le chemin toutes les 4 s, 5 au maximum. Il explose au premier ennemi à pied | 8 au maximum |
 | Tatsuko 辰子 | Rare | 2, 3, 4 | 6 | Grandit après 10 puis 30 ennemis vaincus à sa portée | Après 6 puis 18 |
 | Ibuki 息吹 | Rare | 3 | 8 | Rend 1 vie au sanctuaire tous les 20 ennemis vaincus à sa portée, 5 au maximum | Tous les 12 |
@@ -52,7 +52,7 @@ La cible est l’écart de victoires avec les 3 dragons de départ, quand le dra
 | --- | --- | --- |
 | Tsubame | +1 | +1,9 |
 | Sabi | +5 | +5,0 |
-| Hotaru | +5 | +5,4 |
+| Hotaru | +5 | +4,1 |
 | Kitsunebi | +9 | +9,5 |
 | Tatsuko | +9 | +8,3 |
 | Ibuki | +9 | +8,0 |
@@ -61,7 +61,19 @@ La cible est l’écart de victoires avec les 3 dragons de départ, quand le dra
 
 Seul, Kagami est à +3,7. Dans une grande équipe et bien placé, il aide autant qu’Enishi : 60 victoires sur 100 au lieu de 30.
 
-Dans une grande équipe, Hotaru aide presque autant que Tsukikage. À 4 joueurs, une équipe habituelle gagne 49 % des étages de Tenkaku. Avec Hotaru elle en gagne 82 %, avec Tsukikage 87 %, avec Kodama 99,7 %.
+À 4 joueurs dans Tenkaku, avec un seul de ces dragons dans l’équipe, à 6 points près environ :
+
+| Dragon | Étages gagnés sur 100 |
+| --- | --- |
+| Équipe habituelle | 46 |
+| Kodama, dont l’énergie ne profite plus qu’à son joueur | 69 (100 avant) |
+| Hotaru, dont la marque est passée de 15 % à 10 % | 72 (85 avant) |
+| Enishi | 75 |
+| Kagami | 77 |
+| Kurayami | 82 |
+| Tsukikage | 87 |
+
+Si les 4 joueurs ont chacun leur Kagami ou leur Enishi, l’équipe gagne environ 95 étages sur 100. C’est très rare, donc rien n’est changé pour l’instant.
 
 ## Livraisons
 
@@ -71,10 +83,10 @@ Dans une grande équipe, Hotaru aide presque autant que Tsukikage. À 4 joueurs,
 | 2 | Tatsuko, Ibuki, Kagami et Enishi à l’entraînement | Même contrôle |
 | 3 | Les 8 dans les invocations, la collection, l’équipe, Tenkaku et le Guide | 1 million de tirages tombent à 0,2 point ou moins des taux affichés |
 
-- **À l’entraînement d’abord :** personne ne peut les invoquer avant la livraison 3. La semaine de jeu de l’[étape 8](step-8.md) garde donc ses taux.
+- **À l’entraînement d’abord :** personne ne pouvait les invoquer avant la livraison 3, lancée le 29 décembre 2026 sans attendre la semaine de jeu de l’[étape 8](step-8.md).
 - **Images :** le côté code livre des formes simples, tirées des maquettes. Le design les remplace quand il veut.
 
-## Taux d’invocation après la livraison 3
+## Taux d’invocation
 
 Le taux de chaque rareté ne change pas. Il se partage entre plus de dragons.
 
@@ -86,7 +98,7 @@ Le taux de chaque rareté ne change pas. Il se partage entre plus de dragons.
 | Épique | 3 → 4 | 1,83 % → 1,38 % |
 | Légendaire | 2 → 3 | 0,75 % → 0,50 % |
 
-Les fusions demanderont donc plus de temps. À décider avant la livraison 3 : garder ces taux, ou baisser le nombre de doublons par fusion.
+Les fusions demandent donc plus de temps. Leur prix ne change pas : 1, 2, 4, 8 puis 16 doublons.
 
 ## Risques
 

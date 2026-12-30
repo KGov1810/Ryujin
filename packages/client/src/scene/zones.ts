@@ -1,4 +1,4 @@
-import { dragonOf, dragons, PACE, paceOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import { dragonOf, dragons, PACE, paceOf, seatOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, Level, Zone } from '@ryujin/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -344,7 +344,7 @@ export class Zones {
       const { fury } = dragonOf(placed.id).power;
       if (fury && placed.fury > 0) this.addSpikes(center, fury.ticks / TICKS_PER_SECOND, secondsLeft(placed.fury));
       if (battle.haste.ticks > 0) this.addMoon(center, ECLIPSE, secondsLeft(battle.haste.ticks));
-      const isBlooming = battle.bloom > 0 && dragonOf(placed.id).power.bloom !== undefined;
+      const isBlooming = battle.bloom[seatOf(placed.id)]! > 0 && dragonOf(placed.id).power.bloom !== undefined;
       if (!isBlooming && (placed.fury > 0 || battle.haste.ticks > 0 || paceOf(battle, placed) <= PACE)) continue;
       const radius = SONG_RADIUS + (isCalm() ? 0 : Math.sin(time * 3 + center.x) * 0.08);
       this.put(this.songs, center.setY(center.y + 0.07), new THREE.Quaternion(), new THREE.Vector3(radius, 1, radius), isBlooming ? BLOOM : SONG);

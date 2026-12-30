@@ -27,17 +27,10 @@ export type Below = (bound: number) => number;
 
 export const soulsOfRarity = (rarity: Rarity): SoulId[] => soulIds.filter((id) => souls[id].rarity === rarity);
 
-const inTraining: ReadonlySet<DragonId> = new Set(['tsubame', 'sabi', 'hotaru', 'kitsunebi', 'tatsuko', 'ibuki', 'kagami', 'enishi']);
-
-export const isSummonable = (dragon: DragonId): boolean => !inTraining.has(dragon);
-
-export const summonableIds: readonly DragonId[] = dragonIds.filter(isSummonable);
-
-export const dragonsOfRarity = (rarity: Rarity): DragonId[] => summonableIds.filter((id) => dragons[id].rarity === rarity);
+export const dragonsOfRarity = (rarity: Rarity): DragonId[] => dragonIds.filter((id) => dragons[id].rarity === rarity);
 
 export function oddsOf(dragon: DragonId): number {
   const { rarity } = dragons[dragon];
-  if (!isSummonable(dragon)) return 0;
   return rarityOdds[rarity] / dragonsOfRarity(rarity).length / ODDS_UNIT;
 }
 

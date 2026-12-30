@@ -1,4 +1,4 @@
-import { canPlace, canUnleash, createBattle, enlist, floorLevel, FLOORS, MAX_RANK, MOST_PLAYERS, sameRank, seatOf, shareOf, skilled, summonableIds } from '@ryujin/sim';
+import { canPlace, canUnleash, createBattle, dragonIds, enlist, floorLevel, FLOORS, MAX_RANK, MOST_PLAYERS, sameRank, seatOf, shareOf, skilled } from '@ryujin/sim';
 import type { Crew, Level, Plan } from '@ryujin/sim';
 import type { Play } from '../theatre/play.ts';
 
@@ -16,7 +16,8 @@ export interface Rehearsal {
 
 export function rehearseCrew(): Rehearsal {
   const share = shareOf(MOST_PLAYERS);
-  const crew = enlist(Array.from({ length: MOST_PLAYERS }, (_, seat) => ({ ranks: sameRank(summonableIds.filter((_dragon, i) => i % MOST_PLAYERS === seat).slice(0, share), MAX_RANK), fusions: {}, souls: {} })));
+  const rarest = dragonIds.slice(-share * MOST_PLAYERS);
+  const crew = enlist(Array.from({ length: MOST_PLAYERS }, (_, seat) => ({ ranks: sameRank(rarest.filter((_dragon, i) => i % MOST_PLAYERS === seat), MAX_RANK), fusions: {}, souls: {} })));
   const level = { ...floorLevel(FLOORS, MOST_PLAYERS), id: 'tower:rehearsal', startEnergy: PLENTY };
   return { level, crew, plan: skilled(level, SEED, createBattle(level, SEED, crew.ranks).fighters) };
 }

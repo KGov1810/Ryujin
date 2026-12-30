@@ -341,7 +341,7 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     range: 3,
     damage: 155,
     cooldown: 18,
-    mark: { percent: 15, ticks: 60 },
+    mark: { percent: 10, ticks: 60 },
     fullyFused: { mark: { percent: 25 } },
     power: { name: 'Lucioles', cost: 14, recharge: 420, damage: 0, mark: { percent: 30, ticks: 120 } },
   },

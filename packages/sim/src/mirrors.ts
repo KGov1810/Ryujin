@@ -1,6 +1,6 @@
 import type { Battle, PlacedDragon } from './battle.ts';
 import type { DragonDefinition, PowerDefinition } from './dragons.ts';
-import { dragonOf } from './fighters.ts';
+import { dragonOf, seatOf } from './fighters.ts';
 import type { Fighter } from './fighters.ts';
 import { formOf } from './forms.ts';
 import { definitionOf } from './fusions.ts';
@@ -76,7 +76,7 @@ function weaken<T extends object>(effect: T, share: number): T {
   return Object.fromEntries(Object.entries(effect).map(shrink)) as T;
 }
 
-function prolonged({ dragons, haste, bloom, ward, webs, zones }: Battle, { hex }: PlacedDragon, power: PowerDefinition, source: Fighter): PowerDefinition {
+function prolonged({ dragons, haste, bloom, ward, webs, zones }: Battle, { id: mirror, hex }: PlacedDragon, power: PowerDefinition, source: Fighter): PowerDefinition {
   const { fury = 0, molting = 0 } = dragons.find(({ id }) => id === source) ?? {};
   const at = toPlane(hex);
   const wall = zones.filter((zone) => zone.kind === 'wall' && squaredDistance(zone.at, at) <= zone.radius * zone.radius);
@@ -87,7 +87,7 @@ function prolonged({ dragons, haste, bloom, ward, webs, zones }: Battle, { hex }
     ...(power.haste && { haste: { ...power.haste, ticks: power.haste.ticks + haste.ticks } }),
     ...(power.fury && { fury: { ...power.fury, ticks: power.fury.ticks + fury } }),
     ...(power.molt && { molt: power.molt + molting }),
-    ...(power.bloom && { bloom: power.bloom + bloom }),
+    ...(power.bloom && { bloom: power.bloom + bloom[seatOf(mirror)]! }),
     ...(power.ward && { ward: power.ward + ward }),
     ...(power.wall && { wall: power.wall + longest(wall) }),
     ...(power.binds && { binds: { ...power.binds, ticks: power.binds.ticks + longest(webs.filter(({ isWide }) => isWide)) } }),

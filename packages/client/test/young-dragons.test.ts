@@ -1,4 +1,4 @@
-import { breedOf, createBattle, dragonIds, enemies, forestEdge, isSummonable, roadCells, sameRank } from '@ryujin/sim';
+import { breedOf, createBattle, dragonIds, enemies, forestEdge, roadCells, sameRank } from '@ryujin/sim';
 import type { Battle, Enemy, EnemyKind, Fighter, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,6 @@ import { EnemyCrowd } from '../src/scene/enemies.ts';
 import { Fireflies } from '../src/scene/fireflies.ts';
 import { Foxfires } from '../src/scene/foxfires.ts';
 import { tellCalm } from '../src/scene/motion.ts';
-import { shelves } from '../src/ui/collection-texts.ts';
 import { rehearseCrew } from '../src/live/extras.ts';
 
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
@@ -15,7 +14,6 @@ vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () =
 const FRAME = 1 / 30;
 const road = roadCells(forestEdge);
 const flat = (): number => 0;
-const waiting = dragonIds.filter((id) => !isSummonable(id));
 const placed = new THREE.Matrix4();
 const { dive } = enemies.diver;
 
@@ -119,8 +117,7 @@ it('gives a rusty colour to an enemy that Sabi has bitten', () => {
   expect(red! > green! && green! > blue!).toBe(true);
 });
 
-it('keeps the dragons still in training out of the collection and of the trial of Tenkaku', () => {
-  expect(waiting.length).toBeGreaterThan(0);
-  const shown = [...shelves.flatMap(({ ids }) => ids), ...Object.keys(rehearseCrew().crew.ranks).map((fighter) => breedOf(fighter as Fighter))];
-  expect(shown.filter((id) => (waiting as string[]).includes(id!))).toEqual([]);
+it('tries Tenkaku with the twenty rarest dragons', () => {
+  const crew = Object.keys(rehearseCrew().crew.ranks).map((fighter) => breedOf(fighter as Fighter));
+  expect(crew.toSorted()).toEqual(dragonIds.slice(-20).toSorted());
 });
