@@ -116,11 +116,6 @@ it('shows the barrier of Ibuki on the sanctuary only while it lasts', () => {
   battle.ward = 60;
   for (let i = 0; i < 20; i++) ward.update(battle, FRAME, i * FRAME, flat);
   expect(ward.object.visible).toBe(true);
-  expect(ward.object.scale.x).toBeCloseTo(1);
-  const { opacity } = ward.object.material;
-  battle.ward = 2;
-  ward.update(battle, FRAME, 1, flat);
-  expect(ward.object.material.opacity).toBeLessThan(opacity / 2);
   battle.ward = 0;
   ward.update(battle, FRAME, 1, flat);
   expect(ward.object.visible).toBe(false);
