@@ -11,15 +11,15 @@ body:has(#toast.is-visible) #home::before { scale: 0.72; }
 #home .notice { background: var(--char); color: #ffffff; text-shadow: none; }
 #home #check-report { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); text-shadow: none; }
 #check-report { color: #ffffff; }
-#home :is(.profile, .quest-strip) { padding: 0 4px; border-image-source: none; background: none; box-shadow: none; }
-#home .quest-strip { min-height: 44px; }
+#home .profile { padding: 0 4px; border-image-source: none; background: none; box-shadow: none; }
+#home .quest-strip { min-height: 48px; padding: 0 16px 2px; }
 #home .quest-strip::after { position: static; }
 #home #quest-count { white-space: nowrap; }
 #home .quest-strip.is-pointed:not(:focus-visible) { outline: 0; animation: none; }
 #home .link, body[data-account='guest'] #play { color: var(--burn); }
 
 @media (max-width: 350px) {
-  #home .quest-strip { gap: 4px; }
+  #home .quest-strip { gap: 4px; padding-inline: 11px; }
   #home #quest-pips { gap: 1px; }
   #home #quest-pips i { width: 16px; }
 }
@@ -28,6 +28,7 @@ body:has(#toast.is-visible) #home::before { scale: 0.72; }
   #board { gap: 6px; padding: 14px 22px 6px; }
   #home h1 { font-size: 46px; }
   #home .button { min-height: 48px; }
+  #home .quest-strip { min-height: 44px; }
   #home #play { min-height: 52px; }
   #home .profile-line { font-size: 22px; }
   #home .profile-line.small { margin-top: 2px; font-size: 16px; }

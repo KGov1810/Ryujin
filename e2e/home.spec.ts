@@ -91,11 +91,22 @@ test('the news of the quests stay in their row', async ({ page }) => {
   await openHome(page, 'member', [], busy);
   const strip = page.locator('#open-quests');
   await expect(strip).toHaveAttribute('data-news', '12');
-  for (const part of ['.profile', '.quest-strip']) await expect(page.locator(`#home ${part}`)).toHaveCSS('border-image-source', 'none');
+  await expect(page.locator('#home .profile')).toHaveCSS('border-image-source', 'none');
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
     const look = await strip.evaluate((row) => ({ position: getComputedStyle(row, '::after').position, spill: row.scrollWidth - row.clientWidth, lines: Math.round(row.querySelector('#quest-count')!.clientHeight / Number.parseFloat(getComputedStyle(row).fontSize) / 1.2) }));
     expect(look, `at ${phone.width}`).toEqual({ position: 'static', spill: 0, lines: 1 });
+  }
+});
+
+test('the quests keep the frame of a button', async ({ page }) => {
+  await openHome(page, 'member');
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    const look = await page.locator('#open-quests').evaluate((row) => ({ frame: getComputedStyle(row).borderImageSource, shadow: getComputedStyle(row).boxShadow, inset: row.querySelector('b')!.getBoundingClientRect().left - row.getBoundingClientRect().left }));
+    expect(look.frame, `at ${phone.width}`).toContain('burnt-frame');
+    expect(look.shadow, `at ${phone.width}`).not.toBe('none');
+    expect(look.inset, `at ${phone.width}`).toBeGreaterThan(8);
   }
 });
 
