@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { Effects } from '../effects.ts';
 import { isCalm } from '../motion.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
-import { above, footOf } from './ground.ts';
+import { above, footOf, lying } from './ground.ts';
 import type { Road, Spell } from './spell.ts';
 
 const GLINTS = ['#fffdf6', '#dfe6ec', '#e8bd58'];
@@ -64,11 +64,11 @@ function ray(effects: Effects, from: THREE.Vector3, target: THREE.Vector3): void
   });
 }
 
-function offRoad(road: Road, center: THREE.Vector3, at: THREE.Vector3): THREE.Vector3 {
+function offRoad(effects: Effects, road: Road, center: THREE.Vector3, at: THREE.Vector3): THREE.Vector3 {
   const home = footOf(center);
   const spot = footOf(at);
   for (let share = 0; share < 1 && road.some((cell) => Math.hypot(cell.at.x - spot.x, cell.at.z - spot.z) < CLEAR); share += 0.2) spot.lerpVectors(footOf(at), home, share + 0.2);
-  return spot.setY(LYING);
+  return lying(effects, spot, LYING);
 }
 
 function shard(effects: Effects, road: Road, center: THREE.Vector3, heart: THREE.Vector3, at: THREE.Vector3, size: THREE.Vector3, turn: number, order: number): void {
@@ -80,7 +80,7 @@ function shard(effects: Effects, road: Road, center: THREE.Vector3, heart: THREE
   if (isStill) return;
   effects.later(BREAK, () => {
     const out = at.clone().sub(heart).multiplyScalar(between(1.5, 2.1));
-    const land = offRoad(road, center, at.clone().add(out).add(new THREE.Vector3(spread(0.3), 0, spread(0.3))));
+    const land = offRoad(effects, road, center, at.clone().add(out).add(new THREE.Vector3(spread(0.3), 0, spread(0.3))));
     effects.pieces.show('pane', land, { size: size.clone().multiplyScalar(0.85), span: between(0.65, FALL), from: at, turn: turn + spread(2), rise: 0.6, fall: 0.35 });
   });
 }

@@ -79,6 +79,14 @@ describe('the echo', () => {
     }
   });
 
+  it('drops its shards on top of a hill', async () => {
+    const { panes } = await watch(({ powers, effects }) => {
+      effects.streams.land = () => 0.34;
+      powers.kagami(effects, castAt([], { center: new THREE.Vector3(0, 0.34, 0) }));
+    });
+    for (const { at } of panes.filter(({ time }) => time > 1)) expect(at.y).toBeGreaterThan(0.34);
+  });
+
   it.each([[2], [1.73], [-1.73]])('drops its shards off the road at z = %f, and is over by 2.5 s', async (z) => {
     const road = roadAt(z);
     const { panes, ends } = await power(castAt([], { road }));

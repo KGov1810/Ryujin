@@ -60,6 +60,18 @@ it('sheds twenty strips around her without any enemy, and whips nobody', async (
   for (const { style, time } of strips) expect(time + style.span).toBeLessThanOrEqual(2.5);
 });
 
+it('sheds onto the hill she stands on', async () => {
+  const { powers, effects, strips, wait } = await watch();
+  effects.streams.land = () => 0.34;
+  powers.tatsuko(effects, castAt([], { center: new THREE.Vector3(3, 0.34, -2) }));
+  wait(3);
+  for (const { at, style } of strips) {
+    expect(at.y).toBeGreaterThan(0.34);
+    expect(style.from!.y).toBeGreaterThan(0.34);
+  }
+  expect(strips.filter(({ at }) => at.y < 0.54)).toHaveLength(20);
+});
+
 it('splits her skin from the head down', async () => {
   const { powers, effects, fallen, wait } = await watch();
   powers.tatsuko(effects, castAt([]));

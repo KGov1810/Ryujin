@@ -134,10 +134,15 @@ describe('the threads', () => {
   it.each([false, true])('hang at rest and pull straight when a blow passes (reduced motion: %s)', async (isCalm) => {
     calm = isCalm;
     const rest = (await hang([{}])).seen(0).z;
-    const shock = await Promise.all([0, 0.02, 0.04, 0.06].map(async (later) => (await hang([{ rest: 10 }], REST + later)).seen(0).z));
+    const shock = await Promise.all([10, 9, 8, 7].map(async (left) => (await hang([{ rest: left }])).seen(0).z));
     expect(rest).toBeGreaterThan(0.2);
     for (const sag of shock) expect(sag).toBeLessThan(rest / 1.5);
     expect(new Set(shock.map((sag) => sag.toFixed(4))).size > 1).toBe(!isCalm);
+  });
+
+  it('stand still while the game is paused in a blow', async () => {
+    const seen = await Promise.all([0, 0.02, 0.04].map(async (later) => (await hang([{ rest: 9 }], REST + later)).seen(0).z));
+    expect(new Set(seen).size).toBe(1);
   });
 
   it('wait for the needles, then tighten all at once', async () => {

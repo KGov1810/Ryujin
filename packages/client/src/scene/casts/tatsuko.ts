@@ -3,7 +3,7 @@ import type { Effects } from '../effects.ts';
 import { isCalm } from '../motion.ts';
 import { WHIP_HIT } from '../ribbons.ts';
 import { around, between, FULL_TURN, pick, spread } from './chance.ts';
-import { footOf, QUARTER } from './ground.ts';
+import { footOf, lying, QUARTER } from './ground.ts';
 import type { Spell } from './spell.ts';
 
 const DROPS = ['#3b8c66', '#2c8059', '#68b48b', '#d9b566'];
@@ -38,7 +38,6 @@ const MOLT: Shed = { strips: 20, born: 0.08, split: 0.28, torn: 0.3, flight: 0.5
 const GROWTH: Shed = { strips: 10, born: 0.03, split: 0.12, torn: 0.16, flight: 0.36, gone: 1, swell: 0, leap: 0 };
 
 function peelOff(effects: Effects, center: THREE.Vector3, size: number, { strips, born, split, torn, flight, gone, swell, leap }: Shed): void {
-  const foot = footOf(center);
   for (let i = 0; i < strips; i++) {
     const share = i / (strips - 1);
     const bearing = i * GOLDEN + spread(0.2);
@@ -50,7 +49,7 @@ function peelOff(effects: Effects, center: THREE.Vector3, size: number, { strips
       const rage = Math.sin(Math.min(1, seconds / LEAP) * Math.PI);
       const wide = 1 + swell * rage;
       const place = around(side, isCoil ? 0.36 : 0.12, isCoil ? 0.72 - share * 0.5 : 1.55 - share * 2).multiplyScalar(size * wide);
-      return place.add(around(side - QUARTER, big * 0.4, leap * rage)).add(foot);
+      return place.add(around(side - QUARTER, big * 0.4, leap * rage)).add(center);
     };
     const shape = new THREE.Vector3(big * between(0.7, 1), big * 0.55, big);
     if (!isCalm()) for (const side of LAYERS) effects.later(start, () => {
@@ -60,16 +59,15 @@ function peelOff(effects: Effects, center: THREE.Vector3, size: number, { strips
     });
     effects.later(loose, () => {
       const span = gone - loose - 0.06 * (i % 3);
-      const at = foot.clone().add(around(bearing + spread(0.4), REACH * size * (i % 4 ? between(0.85, 1) : 0.6), 0.04 + 0.012 * (i % 5)));
+      const at = lying(effects, center.clone().add(around(bearing + spread(0.4), REACH * size * (i % 4 ? between(0.85, 1) : 0.6), 0)), 0.04 + 0.012 * (i % 5));
       effects.pieces.show('peel', at, { size: shape, span, turn: QUARTER - bearing + spread(1.3), rise: flight / span, fall: 0.3 / span, from: worn(loose, bearing) });
     });
   }
 }
 
 function shake(effects: Effects, center: THREE.Vector3, size: number, wait: number, count: number): void {
-  const foot = footOf(center);
-  effects.several(count / 2, (share) => effects.sparks.emit({ look: 'dust', at: foot.clone().add(around(share * FULL_TURN, 0.5 * size, between(0.2, 1.2) * size)), velocity: around(share * FULL_TURN, 0.5 * size, 0.3), color: PALE, size: between(0.25, 0.4) * size, span: between(0.6, 0.9) }));
-  effects.later(wait, () => effects.several(count, (share) => effects.sparks.emit({ look: 'drop', at: foot.clone().add(around(share * FULL_TURN, 0.4 * size, between(0.8, 1.9) * size)), velocity: around(share * FULL_TURN, between(1.2, 2.8) * size, between(1, 3)), color: pick(DROPS), size: between(0.05, 0.09), span: between(0.45, 0.7), gravity: 9 })));
+  effects.several(count / 2, (share) => effects.sparks.emit({ look: 'dust', at: center.clone().add(around(share * FULL_TURN, 0.5 * size, between(0.2, 1.2) * size)), velocity: around(share * FULL_TURN, 0.5 * size, 0.3), color: PALE, size: between(0.25, 0.4) * size, span: between(0.6, 0.9) }));
+  effects.later(wait, () => effects.several(count, (share) => effects.sparks.emit({ look: 'drop', at: center.clone().add(around(share * FULL_TURN, 0.4 * size, between(0.8, 1.9) * size)), velocity: around(share * FULL_TURN, between(1.2, 2.8) * size, between(1, 3)), color: pick(DROPS), size: between(0.05, 0.09), span: between(0.45, 0.7), gravity: 9 })));
 }
 
 function lash(effects: Effects, from: THREE.Vector3, target: THREE.Vector3, size: number): void {

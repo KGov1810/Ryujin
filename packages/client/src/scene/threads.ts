@@ -15,6 +15,7 @@ const HANG = new THREE.Vector3(0, -0.6, 0.6);
 const SLACK = 0.24;
 const DEEPEST = 0.5;
 const SHIVER = 60;
+const JOLT = 2.2;
 const QUAVER = 0.05;
 const WIDEST = 0.12;
 const SHOCK = 10;
@@ -138,7 +139,7 @@ export class Threads {
         const sewn = isWide ? sewnAt(i, enemies.length) : STITCH;
         const grip = smoothstep(age, sewn, sewn + TYING) * Math.min(1, left / FADING);
         const heave = isWide ? smoothstep(age, HEAVE - 0.05, HEAVE + 0.02) * (1 - smoothstep(age, EASED, EASED + EASING)) : 0;
-        if (last) this.stretch(last, heart, Math.min(before, grip), Math.max(heave, Math.min(1, (rest / SHOCK) * 1.6)), time);
+        if (last) this.stretch(last, heart, Math.min(before, grip), Math.max(heave, Math.min(1, (rest / SHOCK) * 1.6)), rest ? rest * JOLT : time * SHIVER);
         this.grips.set(id, Math.max(grip, this.grips.get(id) ?? 0));
         last = heart;
         before = grip;
@@ -152,10 +153,10 @@ export class Threads {
     this.hearts.clear();
   }
 
-  private stretch(from: THREE.Vector3, to: THREE.Vector3, grip: number, pull: number, time: number): void {
+  private stretch(from: THREE.Vector3, to: THREE.Vector3, grip: number, pull: number, phase: number): void {
     const length = along.subVectors(to, from).length();
     if (length < 0.01 || this.shown >= this.room) return;
-    const shiver = isCalm() ? 0 : Math.sin(time * SHIVER) * pull * Math.min(WIDEST, length * QUAVER);
+    const shiver = isCalm() ? 0 : Math.sin(phase) * pull * Math.min(WIDEST, length * QUAVER);
     bow.copy(HANG).multiplyScalar(Math.min(DEEPEST, length * SLACK) * (1 - 0.92 * pull) + shiver);
     placed.makeBasis(breadth.set(WIDTH * grip, 0, 0), along, bow).setPosition(from.x + along.x / 2, from.y + along.y / 2, from.z + along.z / 2);
     this.object.setMatrixAt(this.shown++, placed);
