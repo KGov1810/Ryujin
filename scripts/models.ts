@@ -82,6 +82,7 @@ const shapes: Record<string, Shape> = {
   tsubame: { height: 2.6, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.95, 1.2], radius: 0.4 }, marks: { stars: [], glow: [] } },
   sabi: { height: 1.8, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.42, 1.72], radius: 0.5 }, tone: [1.25, 1.2, 1.15], marks: { stars: [], glow: [] } },
   hotaru: { height: 2.3, turn: 0, depth: 1, detail: statue, head: { at: [0, 1.81, 1.24], radius: 0.42 }, tone: [1.25, 1.2, 1.2], marks: { stars: [], glow: [{ hue: [66, 85], saturation: [0.4, 0.6], value: [0.5, 0.8], strength: 1 }] } },
+  kitsunebi: { height: 2.5, turn: 0, depth: 1, detail: statue, head: { at: [0, 2, 1.58], radius: 0.42 }, marks: { stars: [], glow: [{ hue: [200, 220], saturation: [0.4, 0.85], value: [0.85, 1], strength: 1 }] } },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
   swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },

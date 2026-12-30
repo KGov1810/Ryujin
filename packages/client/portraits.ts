@@ -33,7 +33,7 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   inazuma: { look: [-1, 0.55], from: [0.1, 0.2, 1], aim: [0.3, 0.15, 0], span: 1.4 },
   shikkoku: { look: [-1, 0.55], from: [0.1, 0.1, 1], aim: [0.35, 0.25, 0], span: 1.4 },
   kodama: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.35, 0.22, 0], span: 1.65 },
-  kitsunebi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.2, 0], span: 1.6 },
+  kitsunebi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.48, 0.04, 0], span: 1.42 },
   tatsuko: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.3, 0.04, 0], span: 1.4 },
   ibuki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.35, 0], span: 2 },
   suigin: { look: [-1, 0.95], from: [0.1, 0.2, 1], aim: [0.3, 0.02, 0], span: 1.8 },
