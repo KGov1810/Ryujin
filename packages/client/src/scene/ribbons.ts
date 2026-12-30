@@ -3,7 +3,7 @@ import { Pool, noise, tone } from './pool.ts';
 
 const CAPACITY = 320;
 const STEPS = 20;
-const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4 };
+const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4, cut: 5 };
 const STRANDS = [-1, 1] as const;
 export const WHIP_HIT = 0.2;
 const palettes = {
@@ -21,6 +21,7 @@ const palettes = {
   sun: ['#ff9a10', '#fffbe0'],
   void: ['#4a1590', '#f0c4ff'],
   jade: ['#0b3527', '#bfe3c8'],
+  swallow: ['#2a4178', '#a3bde6'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;
@@ -80,11 +81,21 @@ const vertexShader = `
     return mix(reared, thrown, bent) + side * wave * u * (1.0 - smoothstep(0.0, 0.05, after)) * size * 0.4 + strand - vec3(0.0, 5.0 * after * after * (0.4 + u), 0.0);
   }
 
+  vec3 cut(float u, float t) {
+    float head = 1.0 - pow(1.0 - min(1.0, t * 3.5), 2.0);
+    float tail = smoothstep(0.3, 1.0, t) * 0.85;
+    float s = mix(tail, head, u);
+    vec3 reach = aTo - aFrom;
+    vec3 side = normalize(vec3(-reach.z, 0.0, reach.x) + vec3(0.0001, 0.0, 0.0));
+    return aFrom + reach * s + side * aShape.z * sin(3.1416 * s);
+  }
+
   float girth(float u) {
     return (0.35 + 0.65 * pow(max(0.0, sin(3.1416 * clamp(u * 0.82 + 0.16, 0.0, 1.0))), 0.7)) * (1.0 - 0.55 * u * u * u) * min(1.0, (1.0 - u) * 14.0 + 0.1);
   }
 
   vec3 pathAt(float u, float t) {
+    if (aShape.x > 4.5) return cut(u, t);
     if (aShape.x > 3.5) return whip(u, t);
     if (aShape.x > 2.5) return blade(u, t);
     if (aShape.x < 0.5) return trail(u, t);
@@ -98,14 +109,14 @@ const vertexShader = `
     vSpot = vec2(position.x * 2.0, u);
     vDeep = aDeep;
     vBright = aBright;
-    vState = vec3(aShape.x > 3.5 ? t * aLife.y : t, aShape.x, aShape.z);
+    vState = vec3(aShape.x > 3.5 && aShape.x < 4.5 ? t * aLife.y : t, aShape.x, aShape.z);
     gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
     if (isOver()) return;
     vec3 here = (viewMatrix * vec4(pathAt(u, t), 1.0)).xyz;
     vec3 next = (viewMatrix * vec4(pathAt(u + 0.02, t), 1.0)).xyz;
     vec3 before = (viewMatrix * vec4(pathAt(u - 0.02, t), 1.0)).xyz;
     vec3 across = normalize(cross(next - before + vec3(0.00001), here));
-    float taper = aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
+    float taper = aShape.x > 4.5 ? pow(max(0.0, sin(3.1416 * pow(u, 1.4))), 0.8) : aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
     gl_Position = projectionMatrix * vec4(here + across * position.x * 2.0 * aShape.y * taper, 1.0);
   }
 `;
@@ -119,6 +130,16 @@ const fragmentShader = `
   void main() {
     float t = vState.x;
     float edge = abs(vSpot.x);
+    if (vState.y > 4.5) {
+      float brushed = noise(vec2(vSpot.x * 5.0, vSpot.y * 2.0 + vState.z));
+      vec3 steel = vDeep * (0.8 + 0.45 * brushed);
+      steel = mix(steel, vBright, smoothstep(0.35, 0.6, vSpot.x));
+      steel = mix(steel, vec3(0.94, 0.96, 1.0), smoothstep(0.72, 0.86, vSpot.x) * 0.8);
+      float solid = smoothstep(1.0, 0.9, edge) * smoothstep(1.0, 0.65, t) * 0.96;
+      if (solid < 0.01) discard;
+      gl_FragColor = vec4(steel * solid, solid);
+      return;
+    }
     if (vState.y > 3.5) {
       float around = asin(clamp(vSpot.x, -1.0, 1.0));
       vec2 skin = vec2(vSpot.y * 5.0 - t * 7.0, around * 1.3 + vSpot.y * 6.0 + vState.z);
@@ -185,6 +206,10 @@ export class Ribbons extends Pool {
   whip(from: THREE.Vector3, to: THREE.Vector3, width: number, turn: number, span: number): void {
     this.lay('jade', 'whip', from, to.toArray(), [width, turn, 0], span);
     for (const strand of STRANDS) this.lay('jade', 'whip', from, to.toArray(), [width * 0.24, turn + strand * 2, width * 1.7], span);
+  }
+
+  cut(element: RibbonElement, from: THREE.Vector3, to: THREE.Vector3, width: number, bow: number, span: number): void {
+    this.lay(element, 'cut', from, to.toArray(), [width, bow, 0], span);
   }
 
   private lay(element: RibbonElement, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {
