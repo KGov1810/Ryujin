@@ -102,6 +102,7 @@ export class Game extends Board {
     this.effects.onPieces = (geometries) => {
       this.zones.fill(geometries);
       this.crowd.dress(geometries);
+      this.foxfires.dress(geometries);
     };
     this.zones.onCrumble = (at) => this.effects.dust(at, 1, 3, '#d8ccb4');
     this.effects.onQuake = (at, reach, seconds) => {
@@ -435,7 +436,10 @@ export class Game extends Board {
     if (event.type === 'net') this.nets.cast(event.dragon, toWorld(event.from, HUNTER_HAND), this.views.get(event.dragon)!.object.position);
     if (event.type === 'vial') this.playVial(event);
     if (event.type === 'mend' && this.views.has(event.dragon)) mendShrine(this.effects, this.views.get(event.dragon)!.mouth(), this.shrine);
-    if (event.type === 'leak' && event.isWarded) parry(this.effects, this.shrine);
+    if (event.type === 'leak' && event.isWarded) {
+      parry(this.effects, this.shrine);
+      this.ward.stir();
+    }
     if (event.type === 'leak' && !event.isWarded) {
       this.effects.alarm(this.shrine);
       this.rig.jolt();
@@ -479,7 +483,10 @@ export class Game extends Board {
   private playImpact({ kind, targets, at }: Extract<BattleEvent, { type: 'impact' }>): void {
     for (const id of targets) this.crowd.hurt(id);
     const points = at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!)));
-    if (kind === 'wisp') for (const point of points) burstFire(this.effects, point);
+    if (kind === 'wisp') for (const point of points) {
+      burstFire(this.effects, point);
+      this.react(targets, 'char', point);
+    }
     else for (const point of points) this.effects.debris('stone', point.setY(point.y + STRUCK_HEIGHT), 3, 1.2, 0.08);
   }
 

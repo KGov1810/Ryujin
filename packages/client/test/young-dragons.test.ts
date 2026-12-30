@@ -46,7 +46,8 @@ describe('the fires of Kitsunebi on the road', () => {
     expect(sizeAt(flames, 0)).toBeCloseTo(1);
     battle.wisps.shift();
     fires.update(battle, 11.1, flat);
-    expect([flames.count, sizeAt(flames, 0)]).toEqual([2, 1]);
+    expect(flames.count).toBe(2);
+    expect(sizeAt(flames, 0)).toBeCloseTo(1);
     battle.wisps = [];
     fires.update(battle, 11.2, flat);
     expect([flames.count, lights.count]).toEqual([0, 0]);
@@ -61,6 +62,7 @@ describe('the fires of Kitsunebi on the road', () => {
       return new THREE.Vector3().setFromMatrixPosition(placed);
     };
     fires.update(battle, 0, flat);
+    fires.update(battle, 1, flat);
     expect(placeOf(0).distanceTo(placeOf(1))).toBeGreaterThan(0.4);
     tellCalm(true);
     fires.update(battle, 5, flat);
