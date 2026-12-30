@@ -68,17 +68,6 @@ it('splits her skin from the head down', async () => {
   expect(heights.slice(0, 5).reduce((sum, height) => sum + height)).toBeGreaterThan(heights.slice(-5).reduce((sum, height) => sum + height) + 2);
 });
 
-it('whips only the first enemy, where it will be', async () => {
-  const { powers, effects, whip, wait } = await watch();
-  const points = [new THREE.Vector3(1, 1.4, 2), new THREE.Vector3(-3, 0, 2)];
-  powers.tatsuko(effects, castAt(points, { walks: points.map((at) => (seconds) => at.clone().setX(at.x + seconds)) }));
-  wait(3);
-  expect(whip).toHaveBeenCalledOnce();
-  const [, to] = whip.mock.calls[0]!;
-  expect(to.x).toBeGreaterThan(2);
-  expect(to.y).toBeGreaterThan(1.4);
-});
-
 it.each(SIZES)('sheds ten strips in one second when she grows to %s', async (size) => {
   const { effects, hatch, strips, fallen, whip, wait } = await watch();
   const center = new THREE.Vector3(1, 0, 1);

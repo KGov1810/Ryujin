@@ -151,12 +151,13 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
   const aimed = Array.from({ length: Math.min(count, 5) }, (_, i) => high[barrage ? i % 3 : i]!.clone());
   const [first, ...others] = act === 'special' && id !== 'hayate' && id !== 'tsurara' ? high : aimed;
   if (act === 'power') {
+    if (!power.molt) view.face(soldiers[0]!);
     view.unleash();
     const bolts = Array.from({ length: power.bolts ?? soldiers.length }, (_, i) => soldiers[i % soldiers.length]!.clone());
     powers[id](effects, {
       center: center.clone(),
       radius: ((power.range ?? 0) + 0.5) * CELL,
-      points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ? [] : bolts,
+      points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ?? power.molt ? [] : bolts,
       walks: bolts.map((at) => () => at.clone()),
       rocks: power.rocks ? soldiers.slice(0, 4).flatMap((at) => [at.clone(), at.clone()]).slice(0, 6) : [],
       strays: power.rocks ? 2 : 0,

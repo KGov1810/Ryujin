@@ -9,7 +9,7 @@ import type { Spell } from './spell.ts';
 const DROPS = ['#3b8c66', '#2c8059', '#68b48b', '#d9b566'];
 const PALE = '#e4e8cb';
 
-const MOUTH = { still: 1.49, firing: 0.94, reach: 0.78 };
+const MOUTH = { still: 1.49, firing: 0.94 };
 const SMALLEST = 0.5;
 const LAST = 1.08;
 const GIRTH = 0.13;
@@ -36,7 +36,6 @@ interface Shed {
 
 const MOLT: Shed = { strips: 20, born: 0.08, split: 0.28, torn: 0.3, flight: 0.5, gone: 2.42, swell: 0.35, leap: 1 };
 const GROWTH: Shed = { strips: 10, born: 0.03, split: 0.12, torn: 0.16, flight: 0.36, gone: 1, swell: 0, leap: 0 };
-const STRIKE = 1.2;
 
 function peelOff(effects: Effects, center: THREE.Vector3, size: number, { strips, born, split, torn, flight, gone, swell, leap }: Shed): void {
   const foot = footOf(center);
@@ -99,14 +98,8 @@ export const tatsuko: Spell = {
     const size = THREE.MathUtils.clamp((from.y - center.y) / MOUTH[isCalm() ? 'still' : 'firing'], SMALLEST, LAST);
     for (const target of points) lash(effects, from, target, size);
   },
-  power: (effects, { center, walks: [walk], points }) => {
+  power: (effects, { center }) => {
     peelOff(effects, center, LAST, MOLT);
     shake(effects, center, LAST, MOLT.split, 26);
-    if (points.length > 0 && walk) effects.later(STRIKE, () => {
-      const target = walk(STRIKE + WHIP_HIT);
-      target.setY(target.y + 0.4);
-      const ahead = footOf(target).sub(footOf(center)).setLength(MOUTH.reach * LAST);
-      lash(effects, footOf(center).add(ahead).setY(center.y + MOUTH.still * LAST), target, LAST);
-    });
   },
 };
