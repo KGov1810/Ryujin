@@ -499,11 +499,11 @@ test('nothing is drawn again behind the rates nor behind the ten dragons', async
   await page.setViewportSize(iphone);
   await visit(page, ten);
   await openSanctuary(page);
-  expect(await isStill(page)).toBe(false);
+  await expect.poll(() => isStill(page)).toBe(false);
   await page.locator('#summon').evaluate((panel) => (panel.scrollTop = panel.scrollHeight));
   expect(await isStill(page)).toBe(true);
   await page.locator('#summon').evaluate((panel) => (panel.scrollTop = 0));
-  expect(await isStill(page)).toBe(false);
+  await expect.poll(() => isStill(page)).toBe(false);
 
   await page.locator('#summon-ten').click();
   await expect(ceremony(page)).toBeVisible();
@@ -515,7 +515,7 @@ test('nothing is drawn again behind the rates nor behind the ten dragons', async
   await expect.poll(() => pictures(page)).toBeGreaterThan(drawn);
   await expect.poll(() => isStill(page)).toBe(true);
   await next(page, 'C’est bon');
-  expect(await isStill(page)).toBe(false);
+  await expect.poll(() => isStill(page)).toBe(false);
 });
 
 test('reduced motion draws the sanctuary again only when its picture changes', async ({ page }) => {
@@ -535,7 +535,7 @@ test('reduced motion draws the sanctuary again only when its picture changes', a
   await redrawsOnce(page, () => next(page, 'C’est bon'));
 
   await page.emulateMedia({ reducedMotion: 'no-preference' });
-  expect(await isStill(page)).toBe(false);
+  await expect.poll(() => isStill(page)).toBe(false);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => isStill(page)).toBe(true);
 });
