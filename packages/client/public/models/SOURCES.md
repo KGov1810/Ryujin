@@ -1,6 +1,6 @@
 # Model sources and licences
 
-All models except Kodama and the five bosses were generated with Meshy (meshy.ai) on 2026-12-22 and 2026-12-23, and converted with `scripts/models.ts`.
+All models except Kodama, the dragons listed as sculpted in Blender and the five bosses were generated with Meshy (meshy.ai) on 2026-12-22 and 2026-12-23, and converted with `scripts/models.ts`.
 
 | Model | Meshy download |
 |---|---|
@@ -20,6 +20,14 @@ All models except Kodama and the five bosses were generated with Meshy (meshy.ai
 | Shikkoku | `Meshy_AI_shadow_dragon_model_20261223_image-to-3d-texture.glb` |
 | Suigin | `Meshy_AI_Three_Headed_Silver_Hydra_20261223_image-to-3d-texture.glb` |
 | Kodama | none: sculpted by code for this project |
+| Tatsuko | none: sculpted in Blender by code for this project |
+| Tsubame | none: sculpted in Blender by code for this project |
+| Sabi | none: sculpted in Blender by code for this project |
+| Hotaru | none: sculpted in Blender by code for this project |
+| Kitsunebi | none: sculpted in Blender by code for this project |
+| Ibuki | none: sculpted in Blender by code for this project |
+| Kagami | none: sculpted in Blender by code for this project |
+| Enishi | none: sculpted in Blender by code for this project |
 | Ryūsei | `Meshy_AI_comet_dragon_3d_20261223_image-to-3d-texture.glb` |
 | Gaikotsu | `Meshy_AI_Chunky_Bone_Dragon_20261223_image-to-3d-texture.glb` |
 | Nichirin | `Meshy_AI_Golden_Sun_Dragon_3D_20261223_image-to-3d-texture.glb` |
@@ -35,6 +43,11 @@ Shizuku's Meshy model was reworked in Blender, on a script written for this proj
 
 Kodama was sculpted by code for this project, without Meshy and without any third-party source, then converted with the same script.
 
+The dragons sculpted in Blender come from `scripts/dragons/`, without Meshy and without any third-party source. One script rebuilds one dragon, then the same script converts it:
+
+    blender -b --factory-startup -P scripts/dragons/make.py -- tatsuko <folder>
+    npm run models -- <folder>/tatsuko.glb tatsuko
+
 The five bosses (`huntsman`, `apothecary`, `harpooner`, `smith`, `commodore`) were sculpted and painted by code for this project, without Meshy and without any third-party source. `scripts/bosses.py` rebuilds them in Blender, with `scripts/thunder.py` for the ship of `commodore`:
 
     blender -b --factory-startup -P scripts/bosses.py
@@ -43,6 +56,6 @@ Add `-- smith` to rebuild only one. The shapes in `packages/client/src/scene/` a
 
 The flying hunter (`glider`) has no download: it is built in `packages/client/src/scene/glider.ts`.
 
-Licence of Kodama and of the five bosses: original work of this project. No credit required.
+Licence of Kodama, of the dragons sculpted in Blender and of the five bosses: original work of this project. No credit required.
 
 Licence of the others: made on a paid Meshy plan, as stated by the project member who generated them. Meshy's pricing page says paid users own the assets they create. No credit required.
