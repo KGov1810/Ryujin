@@ -29,12 +29,11 @@ async function expectMistAtTheTop(page: Page, panel: string): Promise<void> {
   expect(shade).toMatch(/^linear-gradient\(rgba\(30, 34, 51, 0\) 59px/);
 }
 
-test('the entry page leaves room for the dragon above the title', async ({ page }) => {
+test('the entry page leaves room for Ryujin above the plank', async ({ page }) => {
   for (const phone of [{ height: 852, top: 59 }, { height: 793, top: 0 }, { height: 734, top: 0 }]) {
     await openFromIcon(page, phone);
     await expect(page.locator('#player-name')).toHaveText(player.name);
-    const first = (await page.locator('#home .kanji').isVisible()) ? '#home .kanji' : '#home h1';
-    expect((await boxOf(page, first)).y - phone.top).toBeGreaterThan(135);
+    expect((await boxOf(page, '#board')).y - phone.top).toBeGreaterThan(135);
     const last = await boxOf(page, '#check');
     expect(last.y + last.height).toBeLessThanOrEqual(phone.height - 34);
   }

@@ -213,22 +213,13 @@ test('Ryujin keeps clear of the title on every phone', async ({ page }) => {
       const picture = new Image();
       picture.src = backgroundImage.slice(5, -2);
       await picture.decode();
+      await Promise.all(stand.getAnimations().map(({ finished }) => finished));
       const [box, words, panel] = [stand, ...['#lesson-title', '#lesson'].map((part) => document.querySelector(part)!)].map((part) => part!.getBoundingClientRect());
       const tall = 0.64 * box!.height;
       return { size: backgroundSize, isClear: box!.bottom <= words!.top || box!.right <= panel!.left, isWhole: (tall * picture.naturalWidth) / picture.naturalHeight <= box!.width };
     });
     expect({ size, isClear, isWhole }, `at ${phone.width}`).toEqual({ size: 'auto 64%', isClear: true, isWhole: true });
   }
-});
-
-test('a player past the lesson never downloads Ryujin', async ({ page }) => {
-  const pictures: string[] = [];
-  page.on('request', (request) => pictures.push(request.url()));
-  await openAs(page, { ...newcomer, lesson: null });
-  await page.locator('#open-summon').click();
-  await expect(page.locator('#summon-one')).toBeVisible();
-  await page.waitForLoadState('networkidle');
-  expect(pictures.filter((url) => url.includes('/ryujin-'))).toEqual([]);
 });
 
 test('the lesson stays in the night', async ({ page }) => {

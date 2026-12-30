@@ -110,15 +110,15 @@ it('releases from the graphics card and from memory a dragon outside the team', 
   for (const dispose of disposed) expect(dispose).toHaveBeenCalledOnce();
 });
 
-it('keeps the dragons of the team, the one of the home screen and the hunters, and fetches nothing', async () => {
+it('keeps the dragons of the team and the hunters, and fetches nothing', async () => {
   const download = serveFreshModels();
-  const models = await arrived('kazan', 'okibi', 'soldier');
+  const models = await arrived('kazan', 'soldier');
   const disposed = models.map(({ geometry }) => vi.spyOn(geometry, 'dispose'));
   download.mockClear();
   const { modelOf, releaseDragonModels } = await import('../src/scene/models.ts');
   releaseDragonModels(['kazan']);
   releaseDragonModels(['kazan']);
-  expect([modelOf('kazan'), modelOf('okibi'), modelOf('soldier')]).toEqual(models);
+  expect([modelOf('kazan'), modelOf('soldier')]).toEqual(models);
   for (const dispose of disposed) expect(dispose).not.toHaveBeenCalled();
   expect(download).not.toHaveBeenCalled();
 });
