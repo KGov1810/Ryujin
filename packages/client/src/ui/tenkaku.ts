@@ -1,5 +1,5 @@
 import type { Player, RoomListing, RoomState } from '@ryujin/server/protocol';
-import { bestFloor, canOpen, dragons, FLOORS, MOST_PLAYERS, summonableIds } from '@ryujin/sim';
+import { bestFloor, canOpen, dragonIds, dragons, FLOORS, MOST_PLAYERS } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { ServerError } from '../account.ts';
 import type { Account } from '../account.ts';
@@ -29,7 +29,7 @@ export class Tenkaku {
   private readonly account: Account;
   private readonly squad: Squad;
   private readonly actions: TenkakuActions;
-  private readonly tiles = new Map(summonableIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
+  private readonly tiles = new Map(dragonIds.map((id) => [id, createRecruit(id, () => this.toggle(id))]));
   private readonly code = element<HTMLInputElement>('tenkaku-code');
   private readonly error = element('tenkaku-error');
   private readonly tower = new TowerPicker((floor) => this.pickFloor(floor));
@@ -271,7 +271,7 @@ export class Tenkaku {
       setText(tile.querySelector('span')!, `Niveau ${rank}`);
       setLabel(tile, `${dragons[id].name}, niveau ${rank}`);
     }
-    fill(element('tenkaku-dragons'), summonableIds.filter((id) => this.player!.dragons.some((dragon) => dragon.id === id)).map((id) => this.tiles.get(id)!));
+    fill(element('tenkaku-dragons'), dragonIds.filter((id) => this.player!.dragons.some((dragon) => dragon.id === id)).map((id) => this.tiles.get(id)!));
     setText(element('tenkaku-note'), note || (isHost ? hostNote(room) : guestNote(room)));
     const button = element<HTMLButtonElement>('tenkaku-ready');
     setText(button, isHost ? 'Lancer le combat' : isReady ? 'Changer d’équipe' : 'Prêt');

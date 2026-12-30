@@ -83,20 +83,22 @@ describe('a battle with two players', () => {
     expect([0, 1].map((seat) => lineupOf(enlist(brought), seat as Seat))).toEqual(brought);
   });
 
-  it('counts once the harvest of two Kodama, and keeps for its owner what a soul gathers', () => {
-    const gainsOf = (lineups: Lineup[]): number[] => {
+  it('keeps for its owner the harvest and the bloom of a Kodama, and what a soul gathers', () => {
+    const gainsOf = (lineups: Lineup[], isBlooming = false): number[] => {
       const battle = together(lineups, ['soldier', 1]);
       battle.energy = lineups.map(() => 400);
       const enemy = advanceTo(battle, 3000);
       wait(battle, 1, ...battle.fighters.map((id, i) => put(id, beside(3 + i))));
+      if (isBlooming) wait(battle, 1, unleash('kodama'));
       const before = [...battle.energy];
       enemy.health = 0;
       wait(battle, 1);
       return battle.energy.map((energy, seat) => energy - before[seat]!);
     };
-    const alone = gainsOf([lineup(['kodama']), lineup(['okibi'])]);
-    expect(alone).toEqual([enemies.soldier.energy + 1, enemies.soldier.energy + 1]);
-    expect(gainsOf([lineup(['kodama']), lineup(['kodama'])])).toEqual(alone);
+    const { energy: worth } = enemies.soldier;
+    expect(gainsOf([lineup(['kodama']), lineup(['okibi'])])).toEqual([worth + 1, worth]);
+    expect(gainsOf([lineup(['kodama']), lineup(['kodama'])])).toEqual([worth + 1, worth + 1]);
+    expect(gainsOf([lineup(['kodama']), lineup(['okibi'])], true)).toEqual([2 * (worth + 1), worth]);
 
     const harvests = Array.from({ length: 40 }, (_, seed) => {
       const { ranks, fusions, souls } = enlist([lineup(['okibi'], { okibi: 'harvest' }), lineup(['okibi'])]);

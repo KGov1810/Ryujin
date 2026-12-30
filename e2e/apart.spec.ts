@@ -149,7 +149,6 @@ test('both ways of drawing give the same picture', SHARP, async ({ page }) => {
     ['marsh', () => page.evaluate((hex) => window.ryujin!.preview(hex), marsh)],
   ];
   await open(page, '?debug&drawing=page');
-  await page.waitForFunction(() => window.ryujin!.game.stage.scene.children.some(({ quaternion, visible }) => visible && quaternion.w < 0.99));
   const expected = new Map<string, Buffer>();
   for (const [screen, go] of steps) {
     await go();

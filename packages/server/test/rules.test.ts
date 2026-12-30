@@ -1,4 +1,4 @@
-import { careful, describeCard, dragons, dragonsOfRarity, drawDragon, drawSoul, isSoulFound, levelOf, oddsOf, ODDS_UNIT, rarities, rarityOdds, recordPlan, recycledShards, sameRank, SOUL_CHANCE, soulIds, soulOdds, soulOddsOf, souls as kinds, soulsOfRarity, starterIds, starterRanks, summonableIds } from '@ryujin/sim';
+import { careful, describeCard, dragonIds, dragons, dragonsOfRarity, drawDragon, drawSoul, isSoulFound, levelOf, ODDS_UNIT, oddsOf, rarities, rarityOdds, recordPlan, recycledShards, sameRank, SOUL_CHANCE, soulIds, soulOdds, soulOddsOf, souls as kinds, soulsOfRarity, starterIds, starterRanks } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
 import { drawDragons } from '../src/drawing.ts';
@@ -16,7 +16,7 @@ const always = (dragon: DragonId) => (bound: number): number => {
 describe('odds', () => {
   it('keeps every rate over a million real draws', () => {
     const DRAWS = 1_000_000;
-    const counts = new Map<DragonId, number>(summonableIds.map((id) => [id, 0]));
+    const counts = new Map<DragonId, number>(dragonIds.map((id) => [id, 0]));
     for (let i = 0; i < DRAWS; i++) {
       const dragon = drawDragon(randomBelow);
       counts.set(dragon, counts.get(dragon)! + 1);
@@ -25,7 +25,7 @@ describe('odds', () => {
       const share = dragonsOfRarity(rarity).reduce((sum, id) => sum + counts.get(id)!, 0) / DRAWS;
       expect(Math.abs(share - rarityOdds[rarity] / ODDS_UNIT), rarity).toBeLessThan(0.002);
     }
-    for (const id of summonableIds) {
+    for (const id of dragonIds) {
       const odds = oddsOf(id);
       expect(Math.abs(counts.get(id)! / DRAWS - odds), id).toBeLessThan(6 * Math.sqrt((odds * (1 - odds)) / DRAWS));
     }

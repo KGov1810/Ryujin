@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import type { DragonProgress, Player } from '@ryujin/server/protocol';
-import { dragons, fusionPrice, summonableIds } from '@ryujin/sim';
+import { dragonIds, dragons, fusionPrice } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { waitForGame } from './explorer.ts';
@@ -42,7 +42,7 @@ async function openCollection(page: Page, served: Player = player): Promise<void
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);
   await page.getByRole('button', { name: 'Collection' }).click();
-  await expect(page.locator('#gallery-count')).toHaveText(`${served.dragons.length} sur ${summonableIds.length}`);
+  await expect(page.locator('#gallery-count')).toHaveText(`${served.dragons.length} sur ${dragonIds.length}`);
 }
 
 function measure(page: Page, dragon: string | null): Promise<string[]> {
@@ -85,13 +85,13 @@ function measure(page: Page, dragon: string | null): Promise<string[]> {
   }, [dragon, MIN_TAP] as const);
 }
 
-test('the twenty dragons stand by rarity, the missing ones as silhouettes', async ({ page }) => {
+test('the dragons stand by rarity, the missing ones as silhouettes', async ({ page }) => {
   await openCollection(page);
   const names = await page.locator('.collectible-name').allTextContents();
-  expect(names).toHaveLength(20);
+  expect(names).toHaveLength(28);
   expect(names[0]).toBe('Okibi');
-  expect(names.slice(-2)).toEqual(['Nichirin', 'Kurayami']);
-  await expect(page.locator('.shelf p')).toHaveText(['4 sur 6', '0 sur 5', '0 sur 4', '0 sur 3', '1 sur 2']);
+  expect(names.slice(-3)).toEqual(['Nichirin', 'Kurayami', 'Enishi']);
+  await expect(page.locator('.shelf p')).toHaveText(['4 sur 7', '0 sur 7', '0 sur 7', '0 sur 4', '1 sur 3']);
 
   const okibi = tile(page, 'Okibi');
   await expect(okibi).toHaveAccessibleName('Okibi, commun, niveau 12, 2 sur 5 fusions, 1 fusion à faire');
@@ -144,7 +144,7 @@ test('the sheet of a missing dragon gives its odds and leads to the summons', as
   await openCollection(page);
   await tile(page, 'Nichirin').click();
   await expect(page.locator('#dossier-portrait')).toHaveCSS('filter', /brightness\(0\)/);
-  await expect(page.locator('#dossier-odds')).toHaveText('0,75\u00a0% de chances à chaque invocation.');
+  await expect(page.locator('#dossier-odds')).toHaveText('0,5\u00a0% de chances à chaque invocation.');
   await expect(page.locator('#dossier-ability')).toContainText('Son rayon gagne');
   await expect(page.locator('#dossier-level')).toBeHidden();
   await expect(page.locator('#dossier-fusion')).toBeHidden();
@@ -230,6 +230,6 @@ test('the collection fits small and sideways screens', async ({ page }) => {
   for (const size of SIZES) {
     await page.setViewportSize(size);
     expect(await measure(page, null)).toEqual([]);
-    for (const id of summonableIds) expect(await measure(page, dragons[id].name)).toEqual([]);
+    for (const id of dragonIds) expect(await measure(page, dragons[id].name)).toEqual([]);
   }
 });

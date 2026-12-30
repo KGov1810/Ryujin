@@ -1,6 +1,6 @@
 import type { Browser, Page, WebSocketRoute } from '@playwright/test';
 import type { FloorOutcome, LiveBattle, Mate, Player, RoomListing, RoomNews, RoomOrder, RoomState } from '@ryujin/server/protocol';
-import { createBattle, crewTeamSize, enlist, floorLevel, recordPlan, sameRank, skilled, summonableIds } from '@ryujin/sim';
+import { createBattle, crewTeamSize, dragonIds, enlist, floorLevel, recordPlan, sameRank, skilled } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { createGame, leaveGame, openMap, startCard, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
@@ -9,8 +9,8 @@ const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { widt
 const TINY = 0.2;
 const UNHURRIED = 500;
 const NAMES = ['Alexandre-Louis', 'Marie-Antoinette', 'Bartholomé 2000', 'Wwwwwwwwwwwwwwww'];
-const player: Player = { name: NAMES[1]!, rank: 60, experience: 0, shards: 1240, dragons: summonableIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 2, spares: 0 })), team: summonableIds.slice(0, 9), sealed: 0, events: [], quests: { ...noQuests, feats: { ...noQuests.feats, climbed: [1, 2, 3, 5] } }, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
-const mateNamed = (name: string, i: number): Mate => ({ name, rank: 60, best: i === 1 ? 4 : 0, team: summonableIds.slice(0, 5), isReady: i > 1, isHere: i !== 3 });
+const player: Player = { name: NAMES[1]!, rank: 60, experience: 0, shards: 1240, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 2, spares: 0 })), team: dragonIds.slice(0, 9), sealed: 0, events: [], quests: { ...noQuests, feats: { ...noQuests.feats, climbed: [1, 2, 3, 5] } }, lesson: null, tips: [], eventsEndIn: 3_600_000, souls: [], won: [] };
+const mateNamed = (name: string, i: number): Mate => ({ name, rank: 60, best: i === 1 ? 4 : 0, team: dragonIds.slice(0, 5), isReady: i > 1, isHere: i !== 3 });
 const roomOf = (count: number, you = 1): RoomState => ({ code: 'WMWM', floor: 1, mates: NAMES.slice(0, count).map(mateNamed), you, isFighting: false });
 
 const code = (page: Page) => page.locator('#tenkaku-value');
@@ -172,7 +172,7 @@ test('a player has to take fewer dragons when a third one comes', async ({ page 
   await expect(code(page)).toHaveText('WMWM');
   await expect(page.locator('#tenkaku-count')).toHaveText('9 sur 9');
   await act(page).click();
-  await expect.poll(() => heard).toEqual([{ type: 'team', team: summonableIds.slice(0, 9), isReady: true }]);
+  await expect.poll(() => heard).toEqual([{ type: 'team', team: dragonIds.slice(0, 9), isReady: true }]);
   say({ type: 'room', room: roomOf(4) });
   await expect(page.locator('#tenkaku-count')).toHaveText(`9 sur ${crewTeamSize(60, 4)}`);
   await expect(page.locator('#tenkaku-note')).toContainText('retires-en 4');
@@ -182,7 +182,7 @@ test('a player has to take fewer dragons when a third one comes', async ({ page 
     expect(await overflowOf(page, '#tenkaku-page'), `at ${phone.width}`).toBe(0);
     await expect(act(page)).toBeInViewport({ ratio: 0.99 });
   }
-  for (const id of summonableIds.slice(0, 4)) await page.locator('#tenkaku-dragons .recruit').nth(summonableIds.indexOf(id)).click();
+  for (const id of dragonIds.slice(0, 4)) await page.locator('#tenkaku-dragons .recruit').nth(dragonIds.indexOf(id)).click();
   await expect(act(page)).toBeEnabled();
 });
 

@@ -150,7 +150,7 @@ it('bristles Suigin with metal during his fury and rings Kodama during her bloom
   show(battle);
   expect([songs.count, spikes.count]).toEqual([0, 0]);
   battle.dragons[0]!.fury = 20;
-  battle.bloom = 20;
+  battle.bloom = [20];
   show(battle);
   expect(songs.count).toBe(1);
   expect(spikes.count).toBeGreaterThan(20);

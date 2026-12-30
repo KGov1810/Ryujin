@@ -1,0 +1,54 @@
+#home { gap: 0; padding: calc(var(--safe-top) + 12px) 12px calc(var(--safe-bottom) + 12px); background: none; }
+#home::before { content: ''; z-index: 1; flex: 0 1 250px; width: 100%; min-height: 0; margin: auto 0 -14px; background: url('../icons/ryujin.webp') center bottom / contain no-repeat; filter: drop-shadow(0 8px 9px rgb(6 8 18 / 0.55)); transform-origin: bottom; transition: scale 240ms var(--press); animation: home-breath 3200ms ease-in-out infinite alternate; pointer-events: none; }
+body:has(#toast.is-visible) #home::before { scale: 0.72; }
+
+@keyframes home-breath { to { transform: scaleY(1.018); } }
+
+#board { display: flex; flex: none; flex-direction: column; align-items: center; gap: 10px; width: min(100%, 370px); padding: 20px 26px 12px; border-image: var(--burnt-frame) 66 fill / 30px; border-radius: 14px; background: linear-gradient(rgb(255 200 130 / 0.12), rgb(20 12 24 / 0.2)), var(--cedar) center top / 100% auto; box-shadow: 0 5px 0 #2a1208, 0 9px 18px rgb(0 0 0 / 0.6); color: var(--burn); text-shadow: var(--scorch); }
+#home > #board { margin-top: 0; }
+#home h1 { margin: 0; font-size: 70px; }
+#home .lead { margin: 0; font-size: 20px; }
+#home .notice { background: var(--char); color: #ffffff; text-shadow: none; }
+#home #check-report { padding: 8px 14px 10px; border-radius: 10px; background: var(--char); text-shadow: none; }
+#check-report { color: #ffffff; }
+#home :is(.profile, .quest-strip) { padding: 0 4px; border-image-source: none; background: none; box-shadow: none; }
+#home .quest-strip { min-height: 44px; }
+#home .quest-strip::after { position: static; }
+#home #quest-count { white-space: nowrap; }
+#home .quest-strip.is-pointed:not(:focus-visible) { outline: 0; animation: none; }
+#home .link, body[data-account='guest'] #play { color: var(--burn); }
+
+@media (max-width: 350px) {
+  #home .quest-strip { gap: 4px; }
+  #home #quest-pips { gap: 1px; }
+  #home #quest-pips i { width: 16px; }
+}
+
+@media (max-height: 700px) {
+  #board { gap: 6px; padding: 14px 22px 6px; }
+  #home h1 { font-size: 46px; }
+  #home .button { min-height: 48px; }
+  #home #play { min-height: 52px; }
+  #home .profile-line { font-size: 22px; }
+  #home .profile-line.small { margin-top: 2px; font-size: 16px; }
+  #home .profile .bar { margin-top: 3px; }
+  #home .links { gap: 0; margin-inline: -8px; }
+  #home .link { padding: 0 5px; font-size: 16px; }
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  [data-screen='home'] #toast { max-width: calc(100vw - 24px); padding-inline: 12px; font-size: 17px; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #home { flex-direction: row; align-items: safe center; justify-content: center; padding: 6px max(12px, env(safe-area-inset-right)) calc(var(--safe-bottom) + 8px) max(12px, env(safe-area-inset-left)); }
+  #home::before { flex: 1 1 0; height: 74%; margin: auto 0 0; }
+  #board { flex: 0 0 min(50%, 400px); gap: 5px; padding: 11px 24px 3px; }
+  #home h1 { font-size: 32px; }
+  #home .button { min-height: 44px; }
+  #home #play { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #home::before { transition: none; animation: none; }
+}

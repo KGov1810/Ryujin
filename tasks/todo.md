@@ -58,6 +58,6 @@ Référence : [plan de l'étape 9](../docs/step-9.md)
 
 - [x] Livraison 1 : Tsubame, Sabi, Hotaru et Kitsunebi à l'entraînement
 - [x] Livraison 2 : Tatsuko, Ibuki, Kagami et Enishi à l'entraînement
-- [ ] Livraison 3 : les 8 dans les invocations
+- [x] Livraison 3 : les 8 dans les invocations
 
 **Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e`

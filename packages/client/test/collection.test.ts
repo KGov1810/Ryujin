@@ -1,4 +1,4 @@
-import { dragons, rarities, summonableIds } from '@ryujin/sim';
+import { dragonIds, dragons, rarities } from '@ryujin/sim';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { abilityOf } from '../src/ui/bestiary.ts';
 import { fusionsText, labelOf, marksOf, nextFusion, oddsText, readyFusions, shelves, sparesText } from '../src/ui/collection-texts.ts';
@@ -13,7 +13,7 @@ beforeEach(() => {
 
 it('puts every dragon once on its shelf, from common to legendary', () => {
   expect(shelves.map(({ rarity }) => rarity)).toEqual(rarities);
-  expect(shelves.flatMap(({ ids }) => ids).toSorted()).toEqual(summonableIds.toSorted());
+  expect(shelves.flatMap(({ ids }) => ids).toSorted()).toEqual(dragonIds.toSorted());
   for (const { rarity, ids } of shelves) expect(ids.every((id) => dragons[id].rarity === rarity)).toBe(true);
 });
 
@@ -63,7 +63,7 @@ it('announces the ability of the next fusion only when it changes', () => {
 });
 
 it('writes the odds of one dragon the French way', () => {
-  expect(oddsText('okibi')).toBe('8,33\u00a0% de chances à chaque invocation.');
-  expect(oddsText('tsurara')).toBe('5,6\u00a0% de chances à chaque invocation.');
-  expect(oddsText('kurayami')).toBe('0,75\u00a0% de chances à chaque invocation.');
+  expect(oddsText('okibi')).toBe('7,14\u00a0% de chances à chaque invocation.');
+  expect(oddsText('tsurara')).toBe('4\u00a0% de chances à chaque invocation.');
+  expect(oddsText('kurayami')).toBe('0,5\u00a0% de chances à chaque invocation.');
 });

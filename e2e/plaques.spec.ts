@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import type { Player } from '@ryujin/server/protocol';
-import { dragonIds, summonableIds } from '@ryujin/sim';
+import { dragonIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { noQuests } from '../packages/client/test/players.ts';
 import { drawingOf } from './drawings.ts';
@@ -217,7 +217,7 @@ test('neighbours do not share the same wood', async ({ page }) => {
 });
 
 async function openTeam(page: Page, count: number): Promise<void> {
-  const owned = summonableIds.slice(0, count);
+  const owned = dragonIds.slice(0, count);
   const player: Player = {
     name: 'Élève',
     rank: 60,

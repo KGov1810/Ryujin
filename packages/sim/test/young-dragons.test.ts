@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, dragonIds, dragons, dragonsOfRarity, enemies, HEALTH_UNIT, isDiving, isSummonable, MAX_FUSIONS, oddsOf, rarities, sameHex, SHELL, step, summonableIds, TICKS_PER_SECOND, toPlane } from '../src/index.ts';
+import { canUnleash, dragonIds, dragons, dragonsOfRarity, enemies, HEALTH_UNIT, isDiving, MAX_FUSIONS, oddsOf, rarities, sameHex, SHELL, step, TICKS_PER_SECOND, toPlane } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind } from '../src/index.ts';
 import { advanceTo, beside, field, fusedField, lostBy, put, unleash, wait } from './field.ts';
 
@@ -19,12 +19,10 @@ function face(battle: Battle, dragon: DragonId, at = LONE): Enemy {
 }
 
 describe('the young dragons', () => {
-  it('wait outside the summons, and leave the odds as they were', () => {
-    expect(YOUNG.some(isSummonable)).toBe(false);
-    expect(summonableIds).toHaveLength(20);
-    expect(rarities.map((rarity) => dragonsOfRarity(rarity).length)).toEqual([6, 5, 4, 3, 2]);
+  it('share the odds of their rarity with the others', () => {
     expect(dragonIds).toHaveLength(28);
-    expect(YOUNG.map(oddsOf)).toEqual(YOUNG.map(() => 0));
+    expect(rarities.map((rarity) => dragonsOfRarity(rarity).length)).toEqual([7, 7, 7, 4, 3]);
+    for (const id of YOUNG) expect(oddsOf(id), id).toBe(oddsOf(dragonsOfRarity(dragons[id].rarity)[0]!));
     expect(dragonIds.reduce((sum, id) => sum + oddsOf(id), 0)).toBeCloseTo(1);
   });
 });
@@ -144,16 +142,16 @@ describe('hotaru', () => {
     const lossOf = (isMarked: boolean): number => {
       const battle = field(['colossus', 1]);
       const enemy = face(battle, 'hayate');
-      if (isMarked) Object.assign(enemy, { markTicks: 20, markPercent: 15 });
+      if (isMarked) Object.assign(enemy, { markTicks: 20, markPercent: 10 });
       wait(battle, 1);
       return lostBy(enemy);
     };
-    expect(lossOf(true)).toBe(Math.trunc(lossOf(false) * 1.15));
+    expect(lossOf(true)).toBe(Math.trunc(lossOf(false) * 1.1));
     const battle = field(['colossus', 1]);
     const enemy = face(battle, 'hotaru');
     wait(battle, 1);
     expect(lostBy(enemy)).toBe(dragons.hotaru.damage * HEALTH_UNIT);
-    expect([enemy.markTicks, enemy.markPercent]).toEqual([3 * TICKS_PER_SECOND, 15]);
+    expect([enemy.markTicks, enemy.markPercent]).toEqual([3 * TICKS_PER_SECOND, 10]);
     battle.dragons = [];
     wait(battle, 3 * TICKS_PER_SECOND);
     expect(enemy.markTicks).toBe(0);
@@ -175,7 +173,7 @@ describe('hotaru', () => {
       return [enemy.markTicks, enemy.markPercent];
     };
     expect(markAfter(100, 30)).toEqual([99, 30]);
-    expect(markAfter(20, 30)).toEqual([3 * TICKS_PER_SECOND, 15]);
+    expect(markAfter(20, 30)).toEqual([3 * TICKS_PER_SECOND, 10]);
     const battle = field(['colossus', 1]);
     const enemy = face(battle, 'hotaru');
     Object.assign(enemy, { markTicks: 60, markPercent: 35 });

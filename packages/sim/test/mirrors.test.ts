@@ -138,7 +138,7 @@ describe('the echo of Kagami', () => {
     const battle = echoing(id);
     if (id === 'tatsuko') battle.dragons.find((placed) => placed.id === id)!.molting = 0;
     if (id === 'suigin') battle.dragons.find((placed) => placed.id === id)!.fury = 0;
-    Object.assign(battle, { haste: { percent: 0, ticks: 0 }, bloom: 0, ward: 0, webs: [], zones: [], wisps: [], ghosts: [], volleys: [] });
+    Object.assign(battle, { haste: { percent: 0, ticks: 0 }, bloom: [0], ward: 0, webs: [], zones: [], wisps: [], ghosts: [], volleys: [] });
     for (const enemy of battle.enemies) Object.assign(enemy, { health: enemy.maxHealth, slowTicks: 0, markTicks: 0, bareTicks: 0, burnTicks: 0, poisonTicks: 0 });
     if (id === 'shikkoku') battle.enemies[0]!.health = battle.enemies[0]!.maxHealth * 0.1;
     expect(canUnleash(battle, 'kagami')).toBe('ok');
@@ -147,7 +147,7 @@ describe('the echo of Kagami', () => {
     expect(events).toEqual([expect.objectContaining({ dragon: 'kagami', source: id })]);
     const { fury = 0, molting = 0 } = battle.dragons.find((placed) => placed.id === id) ?? {};
     const isFelt = JSON.stringify([battle.enemies.map(({ health, slowTicks, markTicks, burnTicks, poisonTicks }) => [health, slowTicks, markTicks, burnTicks, poisonTicks])]) !== before;
-    const isLasting = battle.haste.ticks + battle.bloom + battle.ward + battle.webs.length + battle.zones.length + battle.wisps.length + battle.ghosts.length + battle.volleys.length + fury + molting > 0;
+    const isLasting = battle.haste.ticks + battle.bloom[0]! + battle.ward + battle.webs.length + battle.zones.length + battle.wisps.length + battle.ghosts.length + battle.volleys.length + fury + molting > 0;
     expect(isFelt || isLasting).toBe(true);
     wait(battle, 260);
     expect(battle.enemies.every(({ health }) => Number.isInteger(health))).toBe(true);
@@ -187,7 +187,7 @@ describe('the echo of Kagami', () => {
     const cases: [DragonId, number, (battle: Battle) => number][] = [
       ['tsukikage', tsukikage.power.haste!.ticks, ({ haste }) => haste.ticks],
       ['hotaru', hotaru.power.mark!.ticks, ({ enemies: crowd }) => crowd[0]!.markTicks],
-      ['kodama', kodama.power.bloom!, ({ bloom }) => bloom],
+      ['kodama', kodama.power.bloom!, ({ bloom }) => bloom[0]!],
       ['tatsuko', tatsuko.power.molt!, (battle) => sourceOf(battle, 'tatsuko').molting],
       ['ibuki', ibuki.power.ward!, ({ ward }) => ward],
       ['suigin', suigin.power.fury!.ticks, (battle) => sourceOf(battle, 'suigin').fury],

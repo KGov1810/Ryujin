@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, soulIds, spiral, starterIds, summonableIds } from '../src/index.ts';
+import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, soulIds, spiral, starterIds } from '../src/index.ts';
 import type { Battle, Card, DailyId, DailyQuest, Feats, Quest } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
@@ -111,8 +111,8 @@ describe('the quests done once', () => {
     for (const { id, goal, shards, souls } of quests) expect(goal > 0 && shards + souls > 0, id).toBe(true);
   });
 
-  it('pay 4 180 shards and 11 sealed souls in all', () => {
-    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(4180);
+  it('pay 4 730 shards and 11 sealed souls in all', () => {
+    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(4730);
     expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(11);
   });
 
@@ -125,9 +125,9 @@ describe('the quests done once', () => {
   });
 
   it('never ask for more than the game holds', () => {
-    const most = (rarity: 'rare' | 'epic'): number => summonableIds.filter((id) => dragons[id].rarity === rarity).length * MAX_FUSIONS;
+    const most = (rarity: 'rare' | 'epic'): number => dragonIds.filter((id) => dragons[id].rarity === rarity).length * MAX_FUSIONS;
     for (const rarity of ['rare', 'epic'] as const) expect(Math.max(...goalsOf(rarity))).toBeLessThanOrEqual(most(rarity));
-    expect([goalsOf('dragons').at(-1), goalsOf('stars').at(-1), goalsOf('kinds').at(-1)]).toEqual([summonableIds.length, MAX_FUSIONS, soulIds.length]);
+    expect([goalsOf('dragons').at(-1), goalsOf('stars').at(-1), goalsOf('kinds').at(-1)]).toEqual([dragonIds.length, MAX_FUSIONS, soulIds.length]);
   });
 
   it('keep the name they were paid under when their goal goes down', () => {

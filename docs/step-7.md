@@ -55,7 +55,7 @@ Ta taille d’équipe habituelle compte aussi : 3 dragons au départ, 9 au nivea
 
 ## Le combat
 
-- **Énergie :** chacun a la sienne. Un ennemi vaincu en rapporte à tout le monde.
+- **Énergie :** chacun a la sienne. Un ennemi vaincu en rapporte à tout le monde. Le bonus de Kodama et Floraison ne profitent qu’à son joueur : sinon, un seul Kodama faisait gagner presque tous les étages à 4 joueurs.
 - **Ennemis :** leur vie est multipliée par le nombre de joueurs, puis réglée étage par étage pour 2, 3 et 4 joueurs. La simple multiplication était trop dure à 3 et 4 : chacun n’a alors que 6 ou 5 dragons, au lieu de 9.
 - **Tes dragons :** toi seul peux les poser, les retirer et lancer leurs pouvoirs. Un anneau à la couleur de chaque joueur les distingue.
 - **Doublons :** deux joueurs peuvent poser le même dragon. Les bonus identiques ne se cumulent pas.
