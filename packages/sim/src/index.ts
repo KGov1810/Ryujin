@@ -45,6 +45,7 @@ export * from './tower.ts';
 export * from './volcano.ts';
 export { nextWisp } from './wisps.ts';
 export type { Wisp } from './wisps.ts';
+export * from './wheel.ts';
 export * from './world.ts';
 export { HEALTH_UNIT, isBraced, SWAYS } from './wounds.ts';
 export type { Zone } from './zones.ts';

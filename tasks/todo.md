@@ -61,3 +61,14 @@ Référence : [plan de l'étape 9](../docs/step-9.md)
 - [x] Livraison 3 : les 8 dans les invocations
 
 **Vérification :** `npm test`, `npm run balance:dragons`, `npm run e2e`
+
+# Roue du jour et ouverture des âmes
+
+Référence : « La roue du jour » et « L’animation d’ouverture » dans [la conception](../docs/design.md)
+
+- [x] Ouverture d'une âme : entrée, enchaînement et retour en fondu
+- [x] Roue : un tour par jour, 8 lots, une âme offerte tous les 7 tours
+- [x] Roue : page, bouton sur l'accueil, ouverture à la première visite du jour
+- [ ] Habillage de la roue par le côté design, si besoin
+
+**Vérification :** `npm test`, `npm run e2e -- wheel hoard`

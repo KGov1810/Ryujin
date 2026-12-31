@@ -237,7 +237,7 @@ test('energy and shards have their own icons', async ({ page }) => {
   const [reserve, price, shard] = [await pictureOf('.energy .gem'), await pictureOf('.card-cost .gem'), await pictureOf('#map-top .shard')];
   for (const picture of [reserve, price, shard]) expect(picture).toMatch(/^url\(/);
   expect(new Set([reserve, price, shard]).size).toBe(3);
-  await expect(page.locator('.shard')).toHaveCount(7);
+  await expect(page.locator('.shard:not(#wheel-disc .shard)')).toHaveCount(7);
   const loads = await page.evaluate(
     (pictures) => Promise.all(pictures.map((picture) => {
       const image = new Image();

@@ -13,6 +13,7 @@ import './ui/squad.css';
 import './ui/summon.css';
 import './ui/tenkaku.css';
 import './ui/visit.css';
+import './ui/wheel.css';
 import './ui/wood.css';
 import './ui/home.css';
 import type { FloorOutcome, LiveBattle, Player, RoomNews, Ticket } from '@ryujin/server/protocol';
@@ -56,6 +57,7 @@ import { Tips } from './ui/tips.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 import { Visits } from './ui/visits.ts';
+import { FortuneWheel } from './ui/wheel.ts';
 import { endingText, WishBox } from './ui/wish.ts';
 
 declare global {
@@ -74,9 +76,9 @@ interface Setup {
   names?: readonly string[];
 }
 
-type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'quests' | 'collection' | 'squad' | 'tenkaku' | 'map' | 'play' | 'result';
+type Screen = AccountScreen | 'training' | 'summon' | 'hoard' | 'quests' | 'wheel' | 'collection' | 'squad' | 'tenkaku' | 'map' | 'play' | 'result';
 
-const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'hoard', 'quests', 'collection', 'squad', 'tenkaku', 'result'] as const;
+const PANELS = ['home', 'join', 'recover', 'code', 'account', 'training', 'summon', 'hoard', 'quests', 'wheel', 'collection', 'squad', 'tenkaku', 'result'] as const;
 const RELOAD_KEY = 'ryujin.reloaded';
 const HINT_HEIGHT = 46;
 const RESTORE_DELAY = 4000;
@@ -200,7 +202,8 @@ async function boot(): Promise<void> {
     quests.update();
     collection.update();
     visits.update();
-    if (isAt('home')) tips.show('home');
+    wheel.update();
+    if (isAt('home')) greet();
     if (isAt('tenkaku')) tenkaku.update();
     if (!isAt('map')) return;
     const { player } = account;
@@ -211,6 +214,18 @@ async function boot(): Promise<void> {
   const scenery = new Scenery(summon);
   const tips = new Tips(account, hud);
   const visits = new Visits(account, atlas, game.map, openCollection);
+  const wheel = new FortuneWheel(account, {
+    open: () => {
+      show('wheel');
+      wheel.open();
+    },
+    home: () => show('home'),
+    souls: openHoard,
+    dragon: (draws) => {
+      openSummon();
+      void summon.receive(draws);
+    },
+  });
   const lesson = new Lesson(account, summon, {
     fight: (dragon) => {
       ticket = null;
@@ -224,8 +239,13 @@ async function boot(): Promise<void> {
     },
   });
 
+  function greet(): void {
+    if (!tips.isShown && !tips.show('home')) wheel.greet();
+  }
+
   function show(screen: Screen): void {
     tips.leave();
+    if (isAt('wheel')) wheel.leave();
     visits.leave(screen);
     if (screen === 'home' && lesson.isUnderWay) return openLesson();
     document.body.dataset['screen'] = screen;
@@ -242,7 +262,7 @@ async function boot(): Promise<void> {
     element('guide').hidden = screen !== 'play' || !guide.isActive;
     game.showMap(screen === 'map');
     if (screen !== 'result') layout();
-    if (screen === 'home') tips.show('home');
+    if (screen === 'home') greet();
   }
 
   function setPaused(paused: boolean): void {
@@ -619,11 +639,11 @@ async function boot(): Promise<void> {
 
   function unveil(): void {
     document.body.classList.remove('is-loading');
-    if (isAt('home')) tips.show('home');
+    if (isAt('home')) greet();
   }
 
   function loop(now: number): void {
-    theatre.update(now, { summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene });
+    theatre.update(now, { summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene || isAt('wheel') });
     if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) unveil();
     account.watchMidnight();
     if (debug) measure(theatre);

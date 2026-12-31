@@ -8,6 +8,7 @@ import type { DragonProgress, Friend, OwnedSoul, Player, QuestLog, QuestStep } f
 import { QuestBook } from './quests.ts';
 import type { Row } from './schema.ts';
 import { randomBelow } from './secrets.ts';
+import { wheelOf } from './wheel.ts';
 
 interface PlayerRow extends Row {
   name: string;
@@ -77,6 +78,7 @@ export class Players {
       lesson,
       tips: tips ? (JSON.parse(tips) as TipId[]) : [],
       eventsEndIn: timeLeft(Date.now()),
+      ...(lesson === null ? { wheel: wheelOf(this.sql, id) } : {}),
     };
   }
 

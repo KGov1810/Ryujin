@@ -65,9 +65,13 @@ export class Summons {
     return this.sql.exec<DrawRow>('SELECT dragon, fate, shards, drawn_at AS at FROM draws WHERE player = ? AND summon = ? ORDER BY id', player, summon).toArray();
   }
 
-  private draw(player: string, summon: string, count: number): void {
+  offer(player: string, summon: string): Draw[] {
+    this.draw(player, summon, 1, 0);
+    return this.drawsOf(player, summon);
+  }
+
+  private draw(player: string, summon: string, count: number, price = SUMMON_PRICE * count): void {
     const { rank, shards, dragons: owned } = this.players.find(player);
-    const price = SUMMON_PRICE * count;
     if (shards < price) throw new Refusal(409, 'shards');
     const draws = drawDragons(count, owned, randomBelow);
     const recycled = draws.reduce((sum, draw) => sum + draw.shards, 0);

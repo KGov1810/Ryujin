@@ -1,4 +1,4 @@
-import { biomeRules, CHALLENGE_EXPERIENCE, DAILY_SHARDS, describeFloor, dragons, EVENTS_PER_DAY, eventIds, FLOOR_SHARDS, FLOORS, floorsOf, forestEdge, FULL_DAY_SHARDS, FUSION_DAMAGE, fusionPrice, GROWTH_PER_RANK, lands, LEAST_PLAYERS, lowestRank, MAX_FUSIONS, MAX_RANK, MOST_PLAYERS, QUESTS_PER_DAY, recycledShards, shardsFor, shareOf, souls, STARTING_TEAM, SUMMON_PRICE, teamSize, TICKS_PER_SECOND } from '@ryujin/sim';
+import { biomeRules, CHALLENGE_EXPERIENCE, DAILY_SHARDS, describeFloor, dragons, EVENTS_PER_DAY, eventIds, FLOOR_SHARDS, FLOORS, floorsOf, forestEdge, FULL_DAY_SHARDS, FUSION_DAMAGE, fusionPrice, GROWTH_PER_RANK, lands, LEAST_PLAYERS, lowestRank, MAX_FUSIONS, MAX_RANK, MOST_PLAYERS, QUESTS_PER_DAY, recycledShards, shardsFor, shareOf, souls, SPINS_PER_SOUL, STARTING_TEAM, SUMMON_PRICE, teamSize, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Biome, Effort, EnemyKind, RuleId } from '@ryujin/sim';
 import { listed } from './bestiary.ts';
 import { biomeTexts, circleText, edgeText, effortTexts, enemyTexts, eventTexts, highlandText, rodText, ruleTexts, shoalText } from './cards.ts';
@@ -116,6 +116,7 @@ export const chapters: readonly Chapter[] = [
     title: 'Quêtes et partie',
     topics: [
       { title: 'Quêtes du jour', text: `Tu en as ${QUESTS_PER_DAY} jusqu’à minuit. Chacune donne ${describeShards(DAILY_SHARDS)}, et les finir toutes en donne ${FULL_DAY_SHARDS} de plus. Seules comptent les cartes assez difficiles : la page des quêtes dit à partir de combien.` },
+      { title: 'Roue du jour', text: `Un tour gratuit par jour, depuis l’accueil : des éclats, de l’expérience, une âme ou un dragon. Chaque ${SPINS_PER_SOUL}e tour offre une âme en plus, même si tu sautes des jours.` },
       { title: 'Voyage et succès', text: 'Ces quêtes se font une seule fois. Elles sont payées dès que tu les finis, sans rien toucher.' },
       { title: 'Entraînement', text: `Essaie tous les dragons, toutes les âmes et les ${biomes.length} boss sur le terrain de ton choix. Tu n’y gagnes rien et tu n’y perds rien.` },
       { title: 'Changer de téléphone', text: 'Entre ton code de récupération dans « Retrouver ma partie ». Si tu l’as perdu, « Mon compte » t’en donne un nouveau, qui remplace l’ancien.' },

@@ -220,6 +220,10 @@ export class Account {
     if (player && this.player === known) this.welcome(player);
   }
 
+  async spinWheel(): Promise<void> {
+    this.welcome(await call<Player>('POST', 'wheel'));
+  }
+
   chronicle(): Promise<Chronicle> {
     return call<Chronicle>('GET', 'summons');
   }

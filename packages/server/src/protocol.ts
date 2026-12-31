@@ -1,4 +1,4 @@
-import type { Command, Crew, DailyEvent, DailyQuest, DragonId, EventId, Fate, Feats, Fusions, Hex, LessonStep, Progress, Ranks, Rarity, Recording, Seat, SoulId, Souls, TipId } from '@ryujin/sim';
+import type { Command, Crew, DailyEvent, DailyQuest, DragonId, EventId, Fate, Feats, Fusions, Hex, LessonStep, PrizeId, Progress, Ranks, Rarity, Recording, Seat, SoulId, Souls, TipId } from '@ryujin/sim';
 
 export interface DragonProgress extends Progress {
   id: DragonId;
@@ -31,6 +31,20 @@ export interface QuestStep {
   souls: number;
 }
 
+export interface Spin {
+  prize: PrizeId;
+  shards: number;
+  experience: number;
+  draws: Draw[];
+  isSoulGifted: boolean;
+}
+
+export interface Wheel {
+  day: number;
+  spins: number;
+  spin: Spin | null;
+}
+
 export interface Player extends Progress {
   name: string;
   shards: number;
@@ -44,6 +58,7 @@ export interface Player extends Progress {
   lesson: LessonStep | null;
   tips: TipId[];
   eventsEndIn: number;
+  wheel?: Wheel;
 }
 
 export interface Friend {

@@ -44,6 +44,10 @@ export class Tips {
     for (const tip of tips) element(tip.target).addEventListener('click', () => this.follow(tip));
   }
 
+  get isShown(): boolean {
+    return this.shown !== null;
+  }
+
   show(place: TipPlace): boolean {
     const { player } = this.account;
     if (!player || this.shown || document.body.classList.contains('is-loading')) return false;

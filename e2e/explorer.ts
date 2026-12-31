@@ -35,6 +35,8 @@ export async function createGame(page: Page, name: string): Promise<string> {
   await expect(page.locator('#lesson-title')).toHaveText('Bienvenue');
   for (const step of [0, 1, 2] as const) await ask<Summoning>(page, 'lesson', { step });
   for (const tip of tipIds) await ask<Player>(page, 'tips', { tip });
+  const { wheel } = await ask<Player>(page, 'me');
+  await page.evaluate((day) => localStorage.setItem('ryujin.wheel', String(day)), wheel!.day);
   await page.reload();
   await expect(page.locator('#player-name')).toHaveText(name);
   return code;

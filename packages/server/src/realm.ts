@@ -14,6 +14,7 @@ import { RoomBook } from './rooms.ts';
 import { claimChore, prepareSchema } from './schema.ts';
 import { offerFirstSouls, SoulVault } from './souls.ts';
 import { Summons } from './summons.ts';
+import { FortuneWheel } from './wheel.ts';
 
 export class Realm extends DurableObject<Env> {
   private readonly players = new Players(this.ctx.storage);
@@ -23,6 +24,7 @@ export class Realm extends DurableObject<Env> {
   private readonly climbs = new Climbs(this.ctx.storage, this.players);
   private readonly summons = new Summons(this.ctx.storage, this.players);
   private readonly lessons = new Lessons(this.ctx.storage, this.players, this.summons);
+  private readonly wheel = new FortuneWheel(this.ctx.storage, this.players, this.summons);
   private readonly rooms = new RoomBook(this.ctx.storage.sql, this.players, this.env.ROOMS);
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -112,6 +114,8 @@ export class Realm extends DurableObject<Env> {
         return reply(await this.receive(request, (player, body) => this.lessons.hideTip(player, body)));
       case 'POST /api/quests/seen':
         return reply(this.players.seeQuests(await this.signIn(request)));
+      case 'POST /api/wheel':
+        return reply(this.wheel.spin(await this.signIn(request)));
       case 'POST /api/souls/open':
         return reply(await this.receive(request, (player, body) => this.souls.open(player, body)));
       case 'POST /api/souls/wear':

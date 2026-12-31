@@ -128,6 +128,9 @@ const ADDED_COLUMNS = [
   { table: 'daily_quests', column: 'difficulty', definition: 'INTEGER NOT NULL DEFAULT 1' },
   { table: 'victories', column: 'won_event', definition: 'TEXT' },
   { table: 'victories', column: 'won_challenge', definition: 'INTEGER' },
+  { table: 'players', column: 'wheel_day', definition: 'INTEGER' },
+  { table: 'players', column: 'wheel_spins', definition: 'INTEGER NOT NULL DEFAULT 0' },
+  { table: 'players', column: 'wheel_spin', definition: 'TEXT' },
 ];
 
 const FIRST_WIN = "FROM expeditions AS won WHERE won.player = victories.player AND won.q = victories.q AND won.r = victories.r AND won.outcome ->> 'experience' > 0";

@@ -145,8 +145,9 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 | Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
 | Quête unique | 20 à 300 selon la quête, 4 730 en tout |
 | Étage de tour, première victoire | 60 |
+| Roue du jour | 10 à 200, environ 19 par jour en moyenne |
 
-En jouant 6 cartes par jour, un joueur fait environ 77 invocations le premier mois. Le premier légendaire arrive vers le 17e jour (médiane sur 1 500 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
+En jouant 6 cartes par jour, un joueur fait environ 77 invocations le premier mois, et 6 de plus avec la roue du jour. Le premier légendaire arrive vers le 17e jour (médiane sur 1 500 parties simulées, sans compter les tours). Comme il n’y a pas de garantie, 22 % des joueurs n’en auront aucun après 100 invocations.
 
 ### Tout est affiché
 
@@ -254,6 +255,26 @@ Chaque jour à minuit, 2 cartes que tu peux atteindre reçoivent un événement,
 | Pluie d’éclats | Éclats draconiques ×2 |
 | Nuit des âmes | 20 % de chances d’obtenir une âme |
 | Entraînement | Exp ×2 pour le personnage et les dragons |
+
+### La roue du jour
+
+Un tour gratuit par jour, jusqu’à minuit. La roue s’ouvre toute seule à la première visite du jour, sauf avant la première victoire. Un bouton sur l’accueil permet de la tourner plus tard.
+
+| Lot | Chances |
+| --- | --- |
+| 10 éclats | 34 % |
+| 15 éclats | 23 % |
+| 25 éclats | 16 % |
+| Expérience d’une carte de ton niveau, pour toi et ton équipe | 12 % |
+| 50 éclats | 6 % |
+| Âme scellée | 5 % |
+| Invocation gratuite | 3 % |
+| 200 éclats | 1 % |
+
+- **Fidélité :** chaque 7e tour offre une âme scellée en plus, même si le joueur saute des jours.
+- **Taux affichés :** chaque part de la roue a la taille de sa chance, et la liste des taux est sous la roue.
+- **Tirage :** le serveur choisit le lot et le paie tout de suite. Une coupure de réseau ne fait donc rien perdre et ne donne pas un second tour.
+- **Niveau maximum :** si toute l’équipe est au niveau 60, l’expérience devient 25 éclats.
 
 ## Quêtes et tutoriel
 

@@ -17,6 +17,11 @@ const CALLING = 'Le sanctuaire appelle les dragons…';
 const KEPT = 'Ton invocation est gardée.';
 const WAITING = `Pas de réseau. ${KEPT} Elle s’affichera dès que la connexion revient.`;
 const AWAY = 'Le serveur ne répond pas. Tes éclats t’attendent.';
+const GIFT_DELAY = 700;
+const PATIENCE = 4000;
+const GLANCE = 100;
+
+const pause = (duration: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, duration));
 
 function createOdds(rarity: Rarity): HTMLElement {
   const group = create('section', 'odds-group');
@@ -87,6 +92,16 @@ export class Summon extends Rite {
     this.busy = true;
     await this.ceremony.play(draws, shown);
     this.busy = false;
+  }
+
+  async receive(draws: Draw[]): Promise<void> {
+    this.busy = true;
+    this.show();
+    for (let waited = 0; waited < PATIENCE && !document.body.classList.contains('has-sanctuary'); waited += GLANCE) await pause(GLANCE);
+    await pause(GIFT_DELAY);
+    if (!this.panel.hidden) await this.ceremony.play(draws, () => undefined);
+    this.busy = false;
+    this.settle();
   }
 
   private prepare(button: HTMLButtonElement, count: number): void {
