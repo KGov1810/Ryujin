@@ -59,7 +59,7 @@ export class Profile {
       element<HTMLInputElement>('rename-name').value = name;
       setText(element('rename-note'), `C’est fait : tu t’appelles ${name}.`);
     });
-    element('renew').addEventListener('click', () => void this.attempt('account-error', async () => this.revealCode(await account.renewRecoveryCode()), explainRenewal));
+    element('renew').addEventListener('click', () => this.renewCode());
     element('copy').addEventListener('click', () => void this.copyCode());
     element('erase').addEventListener('click', () => this.confirmErase());
     window.addEventListener('hashchange', () => this.openInvitation());
@@ -201,6 +201,14 @@ export class Profile {
       void this.attempt(`${name}-error`, () => action(new FormData(form))).finally(() => {
         button.disabled = false;
       });
+    });
+  }
+
+  private renewCode(): void {
+    const button = element<HTMLButtonElement>('renew');
+    button.disabled = true;
+    void this.attempt('account-error', async () => this.revealCode(await this.account.renewRecoveryCode()), explainRenewal).finally(() => {
+      button.disabled = false;
     });
   }
 

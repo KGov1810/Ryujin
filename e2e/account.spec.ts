@@ -62,8 +62,20 @@ test('a new recovery code closes the game on the other phones', async ({ page, b
   await page.getByRole('button', { name: 'Nouveau code' }).click();
   await expect(page.locator('#account-error')).toContainText('Ton ancien code ne marche peut-être plus');
   await page.unroute('**/recovery-code');
-  await page.getByRole('button', { name: 'Nouveau code' }).click();
+  let asked = 0;
+  await page.route('**/recovery-code', async (route) => {
+    asked += 1;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: 'Nouveau code' }).evaluate((button: HTMLButtonElement) => {
+    button.click();
+    button.click();
+  });
+  await expect(page.locator('#code-value')).toHaveText(/\S/);
   await expect(page.locator('#code-value')).not.toHaveText(code);
+  await page.waitForTimeout(600);
+  expect(asked).toBe(1);
   expect(await readGame()).toBe(401);
   await thief.close();
   await leaveGame(page);

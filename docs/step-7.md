@@ -186,7 +186,7 @@ Aucune nouvelle dépendance.
 | L’iPhone coupe la connexion dès qu’on quitte le jeu | Le retour est automatique, et le combat continue pour les autres |
 | Une mise en ligne pendant un combat coupe tout le monde | Les actions sont sauvegardées au fur et à mesure. Si les règles ont changé, le combat est abandonné sans rien perdre |
 | Le réseau mobile est lent | Le combat ralentit pour ce joueur, puis rattrape son retard. Seul un essai sur vos téléphones dira si c’est agréable |
-| Les limites gratuites sont dépassées | Tout le jeu s’arrêterait jusqu’au lendemain. Un combat dure donc 15 minutes au plus, et un salon vide se ferme |
+| Les limites gratuites sont dépassées | Tout le jeu s’arrêterait jusqu’au lendemain. Un combat dure donc 15 minutes au plus, puis il est perdu, et un salon vide se ferme |
 | Ton ami et moi modifions les mêmes fichiers | Le salon et la tour ont leurs propres fichiers. Je n’ajoute que quelques lignes aux fichiers communs |
 
 ## Pas dans cette étape

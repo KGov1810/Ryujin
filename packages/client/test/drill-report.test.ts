@@ -1,7 +1,7 @@
 import { careful, dragonIds, recordPlan, replay, sameRank, soulIds, souls, suits, trainingLevel } from '@ryujin/sim';
 import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { bareText, effortsOf, gainText, giftText, hurtsMore, measureGain, sureGain } from '../src/ui/drill-report.ts';
+import { bareText, describeLoss, effortsOf, gainText, giftText, hurtsMore, measureGain, sureGain } from '../src/ui/drill-report.ts';
 import type { Effort } from '../src/ui/drill-report.ts';
 
 const SEED = 9;
@@ -38,6 +38,19 @@ describe('what a soul adds', () => {
       expect(Math.abs((await gainWith(dragon, 'force')) - souls.force.damage!)).toBeLessThanOrEqual(1);
       expect(Math.abs((await gainWith(dragon, 'ryujin')) - sureGain('ryujin', 0))).toBeLessThanOrEqual(1);
     }
+  });
+
+  it('counts the drawback of a double-edged soul', async () => {
+    for (const [dragon, soul] of [['okibi', 'reckless'], ['okibi', 'ponderous'], ['hibana', 'ponderous']] as const) expect(await gainWith(dragon, soul), `${dragon} ${soul}`).toBeLessThan(souls[soul].damage! - 4);
+  });
+
+  it('follows the souls that grow during the battle', async () => {
+    const { battle, recording } = drillWith({ okibi: 'growth' });
+    expect(battle.dragons.find(({ id }) => id === 'okibi')!.felled).toBeGreaterThan(10);
+    expect(await measureGain(battle, SEED, recording, { dragon: 'okibi', soul: 'growth' })).toBeGreaterThan(3);
+    const [grown, own] = [await gainWith('okibi', 'devourer'), battle.dragons.find(({ id }) => id === 'okibi')!.felled * souls.devourer.thriving!.damage];
+    expect(grown).toBeGreaterThan(own / 4);
+    expect(grown).toBeLessThanOrEqual(Math.ceil(own));
   });
 
   it('grows with the rarity', async () => {
@@ -77,7 +90,12 @@ describe('the texts of the report', () => {
     expect(giftText(effort('harvest'))).toBe('+7\u00a0énergie');
     expect(giftText(effort('mist'))).toBe('ralentit');
     expect(giftText(effort('wisdom'))).toBe('hors combat');
-    expect(gainText(80)).toBe('+80\u00a0%');
+    expect([80, 0, -7].map(gainText)).toEqual(['+80\u00a0%', '+0\u00a0%', '−7\u00a0%']);
+  });
+
+  it('tells a sanctuary that fell from a battle that lasted too long', () => {
+    expect(describeLoss({ lives: 0, wave: 7 })).toBe('Les chasseurs ont pris le sanctuaire à la vague 7.');
+    expect(describeLoss({ lives: 3, wave: 7 })).toBe('Le combat a atteint sa limite de 15 minutes, à la vague 7.');
   });
 
   it('tells how the same battle ends without souls', () => {

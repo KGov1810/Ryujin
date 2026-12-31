@@ -54,7 +54,7 @@ export const chapters: readonly Chapter[] = [
     title: 'Combat',
     topics: [
       { title: 'Le but', text: `Des chasseurs suivent le chemin jusqu’à ton sanctuaire. Il a ${forestEdge.lives} vies. À zéro, la carte est perdue, mais tu peux la retenter.` },
-      { title: 'Poser un dragon', text: `Glisse sa carte sur une case libre, à côté du chemin. ${dragons.ishigaki.name}, lui, se pose sur le chemin. Retirer un dragon te rend la moitié de son coût.` },
+      { title: 'Poser un dragon', text: `Glisse sa carte sur une case libre, à côté du chemin. ${dragons.ishigaki.name}, lui, se pose sur le chemin. Retirer un dragon te rend la moitié de ce qu’il a coûté.` },
       { title: 'L’énergie', text: 'Tu en gagnes en battant des ennemis. Elle sert à poser tes dragons, puis à lancer leurs pouvoirs.' },
       { title: 'Les pouvoirs', text: `Quand la carte d’un dragon posé brille, touche-la pour lancer son pouvoir. Il se recharge ensuite en ${Math.min(...recharges)} à ${Math.max(...recharges)} secondes.` },
       { title: 'Aller plus vite', text: 'Quand le bouton du haut devient doré, touche-le pour lancer la vague suivante en avance. « ×2 » double la vitesse du combat.' },
@@ -80,7 +80,7 @@ export const chapters: readonly Chapter[] = [
     id: 'tower',
     title: 'Tenkaku',
     topics: [
-      { title: 'La tour à plusieurs', text: `Défendez le même sanctuaire en direct, de ${LEAST_PLAYERS} à ${MOST_PLAYERS} joueurs, chacun sur son téléphone. Touche « Tenkaku », en haut de la carte du monde.` },
+      { title: 'La tour à plusieurs', text: `Défendez le même sanctuaire en direct, de ${LEAST_PLAYERS} à ${MOST_PLAYERS} joueurs, chacun sur son téléphone. Touche la tour ronde, à droite de la carte du monde.` },
       { title: 'Le salon', text: 'Choisis un étage et ouvre un salon, ou rejoins celui d’un ami. Chacun prend ses dragons et touche « Prêt ». Celui qui a ouvert le salon lance le combat.' },
       { title: 'Vos dragons', text: 'Plus vous êtes nombreux, moins chacun en prend. Un anneau de couleur montre à qui est chaque dragon.', list: crews.map((players) => [`${players} joueurs`, `${shareOf(players)} dragons chacun au plus.`]) },
       { title: 'Combattre ensemble', text: 'Chacun a son énergie, et un ennemi battu en donne à tout le monde. Seul le bonus de Kodama reste à son joueur. Tu ne commandes que tes dragons, mais tu peux libérer du filet celui d’un ami.' },

@@ -9,6 +9,7 @@ import { Refusal } from './http.ts';
 import { ABSENCE, canStart, climb, describeLobby, enter, fitFloor, forgetAbsent, isFighting, leave, limitOf, listingOf, nextAbsence, seatsHere, speedOf, stepOut } from './lobby.ts';
 import type { Guest, Lobby, Seated } from './lobby.ts';
 import type { ErrorCode, FloorOutcome, LiveBattle, LiveOrder, RoomNews } from './protocol.ts';
+import { Patience, Presence } from './presence.ts';
 import type { Realm } from './realm.ts';
 import { randomSeed } from './secrets.ts';
 import { agree, ANSWER_TIME, describeWish, isGranted, isWishKind, lapseOf } from './wishes.ts';
@@ -22,11 +23,11 @@ const BEAT = 100;
 const TICK = 50;
 const LONGEST_LEAP = 20;
 const RESERVE = 100;
-const SILENCE = 15_000;
 const ROUND = 10 * 60 * 1000;
 const PAY_AGAIN = 10_000;
 const GAINS = 'gains:';
 const LONGEST_ORDER = 2000;
+const ORDERS: ReadonlySet<unknown> = new Set(['leave', 'slow', 'team', 'floor', 'start']);
 const TABLES = `
   CREATE TABLE IF NOT EXISTS kept (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE IF NOT EXISTS orders (place INTEGER PRIMARY KEY, entry TEXT NOT NULL);
@@ -35,7 +36,8 @@ const TABLES = `
 export class Room extends DurableObject<Env> {
   private readonly sql = this.ctx.storage.sql;
   private readonly tempo = Number((this.env as { TEMPO?: string }).TEMPO ?? 1);
-  private readonly heard = new Map<string, number>();
+  private readonly presence = new Presence();
+  private readonly patience = new Patience();
   private lobby: Lobby | null;
   private fight: Fight | null;
   private arena: Arena | null = null;
@@ -77,7 +79,7 @@ export class Room extends DurableObject<Env> {
     for (const old of this.ctx.getWebSockets(guest.id)) this.close(old, REPLACED, 'elsewhere');
     const { 0: visitor, 1: line } = new WebSocketPair();
     this.ctx.acceptWebSocket(line, [guest.id]);
-    this.heard.set(guest.id, Date.now());
+    this.presence.hear(guest.id, Date.now());
     if (this.fight) {
       this.resume(this.fight);
       this.tell(line, { type: 'battle', battle: this.describeBattle(this.lobby, this.fight, guest.id) });
@@ -91,7 +93,7 @@ export class Room extends DurableObject<Env> {
   override async webSocketMessage(line: WebSocket, message: string | ArrayBuffer): Promise<void> {
     const player = this.ctx.getTags(line)[0]!;
     if (!this.lobby || typeof message !== 'string' || message.length > LONGEST_ORDER) return;
-    this.heard.set(player, Date.now());
+    this.presence.hear(player, Date.now());
     let order: Record<string, unknown>;
     try {
       order = JSON.parse(message) as Record<string, unknown>;
@@ -101,6 +103,7 @@ export class Room extends DurableObject<Env> {
     }
     if (order['type'] === 'heard') return this.forgetGains(player, order['battle']);
     if (this.fight && this.arena && ['act', 'mark', 'ask', 'answer'].includes(order['type'] as string)) return this.follow(this.lobby, this.fight, this.arena, player, line, order);
+    if (!ORDERS.has(order['type']) || !this.patience.allows(player, Date.now())) return;
     try {
       await this.obey(this.lobby, player, order);
     } catch (error) {
@@ -219,6 +222,7 @@ export class Room extends DurableObject<Env> {
     lobby.crew = mates.map(({ id }) => id);
     lobby.isFast = false;
     this.fight = { id: crypto.randomUUID(), floor, seed: randomSeed(), crew: enlist(mates.map(({ lineup }) => lineup!)), names: mates.map(({ name }) => name), rules: LIVE_RULES };
+    this.presence.callOver(lobby.crew, Date.now());
     this.sql.exec('DELETE FROM orders');
     this.keep('fight', this.fight);
     this.reserve(0);
@@ -269,9 +273,9 @@ export class Room extends DurableObject<Env> {
   }
 
   private async noticeSilence(lobby: Lobby, now: number): Promise<boolean> {
-    const silent = lobby.mates.filter(({ id, awaySince }) => awaySince === null && now - (this.heard.get(id) ?? now) > SILENCE);
+    const silent = this.presence.missing(lobby.mates.filter(({ awaySince }) => awaySince === null).map(({ id }) => id), now);
     if (silent.length === 0) return false;
-    for (const { id } of silent) {
+    for (const id of silent) {
       stepOut(lobby, id, now);
       for (const line of this.linesOf(id)) this.close(line, 1001, 'silent');
     }

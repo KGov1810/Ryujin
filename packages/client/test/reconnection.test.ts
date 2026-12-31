@@ -8,7 +8,9 @@ import { Hoard } from '../src/ui/hoard.ts';
 import { explain, explainOutcome } from '../src/ui/messages.ts';
 import { CONFIRMATION_DELAY } from '../src/ui/profile.ts';
 import type { SoulPicker } from '../src/ui/soul-picker.ts';
+import { Ceremony } from '../src/ui/summon-ceremony.ts';
 import { Summon } from '../src/ui/summon.ts';
+import { Part } from './parts.ts';
 import { noQuests } from './players.ts';
 
 vi.mock('../src/ui/summon-ceremony.ts', () => ({
@@ -32,53 +34,6 @@ vi.mock('../src/ui/soul-ceremony.ts', () => ({
     }
   },
 }));
-
-class Part extends EventTarget {
-  hidden = false;
-  disabled = false;
-  textContent = '';
-  readonly dataset: Record<string, string> = {};
-  readonly children: Part[] = [];
-  readonly style = { getPropertyValue: () => '', setProperty: () => {} };
-  readonly names = new Set<string>();
-  readonly classList = {
-    add: (name: string) => this.names.add(name),
-    remove: (name: string) => this.names.delete(name),
-    contains: (name: string) => this.names.has(name),
-    toggle: (name: string, on: boolean) => (on ? this.names.add(name) : this.names.delete(name)),
-  };
-  private readonly attributes = new Map<string, string>();
-  private readonly parts = new Map<string, Part>();
-
-  get childElementCount(): number {
-    return this.children.length;
-  }
-
-  append(...parts: Part[]): void {
-    this.children.push(...parts);
-  }
-
-  replaceChildren(...parts: Part[]): void {
-    this.children.splice(0, Infinity, ...parts);
-  }
-
-  after(): void {}
-
-  focus(): void {}
-
-  getAttribute(name: string): string | null {
-    return this.attributes.get(name) ?? null;
-  }
-
-  setAttribute(name: string, value: string): void {
-    this.attributes.set(name, value);
-  }
-
-  querySelector(selector: string): Part {
-    if (!this.parts.has(selector)) this.parts.set(selector, new Part());
-    return this.parts.get(selector)!;
-  }
-}
 
 interface Server {
   player: Player;
@@ -113,7 +68,7 @@ function answer(url: string, method: string, body: string): Response {
 beforeEach(() => {
   vi.useFakeTimers();
   page = new Part();
-  view = Object.assign(new EventTarget(), { hidden: false, baseURI: 'http://localhost/', getElementById: part, createElement: () => new Part() });
+  view = Object.assign(new EventTarget(), { hidden: false, baseURI: 'http://localhost/', body: new Part(), getElementById: part, createElement: () => new Part() });
   server = { player: playerOf(), isCut: false, refusal: null, summons: [], openings: [], recycled: [], finished: [] };
   storage = new Map();
   vi.stubGlobal('document', view);
@@ -191,6 +146,27 @@ it('sends a kept summon again by itself until the network is back', async () => 
   expect(new Set(server.summons.map(({ id }) => id)).size).toBe(1);
   expect(account.pendingSummon).toBeNull();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it('plays a summon won on the wheel after the one that was waiting, not over it', async () => {
+  storage.set('ryujin.summon', JSON.stringify({ id: 'kept', count: 1, owner: 'Kévin' }));
+  let playing = 0;
+  let most = 0;
+  const play = vi.spyOn(Ceremony.prototype, 'play').mockImplementation(async (_draws, shown) => {
+    playing += 1;
+    most = Math.max(most, playing);
+    shown();
+    await new Promise((resolve) => setTimeout(resolve, 9000));
+    playing -= 1;
+  });
+  const { summon } = await openSummon();
+  expect(play).toHaveBeenCalledTimes(1);
+  const received = summon.receive([]);
+  await wait(60_000);
+  await received;
+  expect([play.mock.calls.length, most, server.summons.length]).toEqual([2, 1, 1]);
+  expect(part('summon-one').disabled).toBe(false);
+  play.mockRestore();
 });
 
 it('stops asking when the screen is closed, and starts again with it', async () => {

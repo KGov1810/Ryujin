@@ -11,7 +11,7 @@ import { roadCells } from './routes.ts';
 import { soulOf } from './souls.ts';
 import { byAdvance, isWalking, livingEnemies } from './targets.ts';
 import type { Candidate } from './targets.ts';
-import { wound } from './wounds.ts';
+import { STEADY_SLOW, wound } from './wounds.ts';
 
 const TOUCH = 800;
 
@@ -69,7 +69,10 @@ export function blowOut(battle: Battle, dragon: Fighter): void {
 
 const isTouching = ({ hex }: Wisp, { enemy, at }: Candidate): boolean => enemy.health > 0 && squaredDistance(toPlane(hex), at) <= TOUCH * TOUCH;
 
-const isStoppable = ({ enemy }: Candidate): boolean => !enemies[enemy.kind].dauntless;
+function isStoppable({ enemy }: Candidate): boolean {
+  const { dauntless, steady } = enemies[enemy.kind];
+  return !dauntless && (steady ? enemy.slowTicks === 0 || enemy.slowPercent < STEADY_SLOW : enemy.stunTicks === 0);
+}
 
 function snare(battle: Battle, placed: PlacedDragon, wisp: Wisp, crowd: readonly Candidate[], events: BattleEvent[]): void {
   const [caught] = crowd.filter((near) => isTouching(wisp, near) && isStoppable(near)).sort(byAdvance);

@@ -25,7 +25,7 @@ import { castingOf, prolonged } from './mirrors.ts';
 import type { Casting } from './mirrors.ts';
 import { ruleOf } from './modifiers.ts';
 import { createRandom } from './random.ts';
-import { castRangeOf, powerCostOf, rangeOf } from './reach.ts';
+import { castRangeOf, discounted, powerCostOf, rangeOf } from './reach.ts';
 import { relight } from './revival.ts';
 import { landRocks, throwRocks } from './rocks.ts';
 import type { Rock, Volley } from './rocks.ts';
@@ -347,8 +347,8 @@ export function canPlace(battle: Battle, dragon: Fighter, hex: Hex): PlacementCh
   return energyOf(battle, dragon) < costOf(battle, dragon) ? 'energy' : 'ok';
 }
 
-export function refundOf(dragon: Fighter): number {
-  return Math.trunc(dragonOf(dragon).cost / 2);
+export function refundOf({ souls }: Pick<Battle, 'souls'>, dragon: Fighter): number {
+  return Math.trunc(priceOf(souls, dragon) / 2);
 }
 
 const isAimed = ({ haste, fury, bloom, raises, wisps, molt, ward, hastens, rolls, shelter }: PowerDefinition): boolean => !(haste || fury || bloom || raises || wisps || molt || ward || hastens || rolls || shelter);
@@ -400,7 +400,7 @@ export function canUnleash(battle: Battle, dragon: Fighter): PowerCheck {
 
 export function canCall(battle: Battle): boolean {
   const next = battle.spawns[battle.spawned];
-  return battle.status === 'running' && next !== undefined && next.wave > battle.wave;
+  return battle.status === 'running' && next !== undefined && next.wave > battle.wave && next.tick > battle.tick + battle.ahead + 1;
 }
 
 function place(battle: Battle, dragon: Fighter, hex: Hex): void {
@@ -418,7 +418,7 @@ function retreat(battle: Battle, dragon: Fighter): void {
   battle.dragons.splice(index, 1);
   blowOut(battle, dragon);
   cutWebs(battle, dragon);
-  earn(battle, seatOf(dragon), refundOf(dragon));
+  earn(battle, seatOf(dragon), refundOf(battle, dragon));
   battle.stats.retreats += 1;
   battle.fingerprint = mix(battle.fingerprint, index);
 }
@@ -446,9 +446,9 @@ function spare({ stats }: Battle, dragon: Fighter, energy: number): void {
 }
 
 export function spentBy(battle: Battle, dragon: Fighter): number {
-  const { cost, coins } = dragonOf(dragon).power;
   const price = powerCostOf(battle, dragon);
-  return coins ? Math.max(price, Math.min(energyOf(battle, dragon), Math.trunc((energyOf(battle, dragon) * price) / cost))) : price;
+  const energy = energyOf(battle, dragon);
+  return dragonOf(dragon).power.coins ? Math.max(price, Math.min(energy, discounted(battle, dragon, energy))) : price;
 }
 
 function unleash(battle: Battle, dragon: Fighter, events: BattleEvent[]): void {
@@ -463,18 +463,20 @@ function unleash(battle: Battle, dragon: Fighter, events: BattleEvent[]): void {
   battle.stats.powers += 1;
   battle.recharge[dragon] = dragonOf(dragon).power.recharge;
   const spell = coins ? { ...casting, power: { ...casting.power, bolts: energy } } : casting;
-  cast(battle, placed, spell, events);
+  cast(battle, placed, casting.source === dragon ? spell : lengthened(battle, placed, spell), events);
   if (casting.source === dragon) battle.lastPower = { dragon, tick: battle.tick, coins: energy };
   const { encore } = soulOf(battle, dragon);
   if (encore) battle.encores.push({ dragon, tick: battle.tick + encore, casting: spell });
 }
+
+const lengthened = (battle: Battle, placed: PlacedDragon, casting: Casting): Casting => ({ ...casting, power: prolonged(battle, placed, casting.power, casting.source) });
 
 function cast(battle: Battle, placed: PlacedDragon, { power, source, share }: Casting, events: BattleEvent[]): void {
   const { id: dragon } = placed;
   const caster = battle.dragons.find((d) => d.id === source);
   const aimed = targetsOf(battle, placed, power);
   const targets = power.bolts && aimed.length > 0 ? bolts(battle, aimed, power.bolts) : aimed;
-  battle.stats.widestPower = Math.max(battle.stats.widestPower, targets.length);
+  battle.stats.widestPower = Math.max(battle.stats.widestPower, new Set(targets.map(({ enemy }) => enemy.id)).size);
   for (const { enemy } of targets) overpower(battle, placed, enemy, power);
   if (power.wall) raiseWall(battle, placed, power);
   if (power.thorns) coverRoad(battle, placed, power);
@@ -489,7 +491,7 @@ function cast(battle: Battle, placed: PlacedDragon, { power, source, share }: Ca
   if (power.hastens) for (const id of battle.fighters) if (id !== dragon) battle.recharge[id] = Math.max(0, rechargeOf(battle, id) - power.hastens);
   for (let healed = 0; healed < (power.heals ?? 0); healed++) mend(battle, dragon, Infinity, events);
   if (power.binds) weave(battle, dragon, targets.map(({ enemy }) => enemy), power.binds, true);
-  if (power.raises) raiseFallen(battle, placed, power.raises, definitionOf(battle, source).haunting!);
+  if (power.raises) raiseFallen(battle, placed, power.raises, definitionOf(battle, source).haunting!, power.prolongs);
   if (power.gathers) gather(battle, targets);
   const { rocks, strays } = power.rocks ? throwRocks(battle, placed, targets, power.rocks) : { rocks: [], strays: 0 };
   battle.fingerprint = mix(battle.fingerprint, targets.length);
@@ -511,7 +513,7 @@ function repeatPowers(battle: Battle, events: BattleEvent[]): void {
   for (const { dragon, casting } of due) {
     const placed = battle.dragons.find((d) => d.id === dragon);
     if (!placed || (isAimed(casting.power) && targetsOf(battle, placed, casting.power).length === 0)) continue;
-    cast(battle, placed, { ...casting, power: prolonged(battle, placed, casting.power, casting.source) }, events);
+    cast(battle, placed, lengthened(battle, placed, casting), events);
   }
 }
 
@@ -898,6 +900,7 @@ function collectDefeated(battle: Battle, events: BattleEvent[]): void {
 function updateStatus(battle: Battle, events: BattleEvent[]): void {
   if (battle.lives === 0 && !relight(battle, events)) battle.status = 'lost';
   else if (battle.spawned === battle.spawns.length && battle.enemies.length === 0) battle.status = 'won';
+  else if (battle.tick >= MAX_TICKS) battle.status = 'lost';
   if (battle.status !== 'running') events.push({ type: 'end', status: battle.status });
 }
 

@@ -5,7 +5,10 @@ const MOST = 20;
 
 export interface KeptVictory extends FinishRequest {
   id: string;
+  owner?: string;
 }
+
+export const isOwn = ({ owner }: KeptVictory, player: string | undefined): boolean => owner === undefined || player === undefined || owner === player;
 
 export class KeptVictories {
   private unsaved: KeptVictory[] = [];
@@ -24,9 +27,16 @@ export class KeptVictories {
     this.write(this.read().filter((victory) => victory.id !== id));
   }
 
-  clear(): void {
-    this.unsaved = [];
-    this.write([]);
+  hand(player: string, heir: string): void {
+    const inherit = (victory: KeptVictory): KeptVictory => (victory.owner === player ? { ...victory, owner: heir } : victory);
+    this.unsaved = this.unsaved.map(inherit);
+    this.write(this.read().map(inherit));
+  }
+
+  forget(player: string | undefined): void {
+    const isOther = (victory: KeptVictory): boolean => !isOwn(victory, player);
+    this.unsaved = this.unsaved.filter(isOther);
+    this.write(this.read().filter(isOther));
   }
 
   private read(): KeptVictory[] {

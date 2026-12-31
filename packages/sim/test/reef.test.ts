@@ -122,7 +122,7 @@ describe('the harpooner', () => {
     expect(battle.dragons.map(({ id, hex }) => [id, hex])).toEqual([['hibana', beside(8)]]);
     expect(battle.energy[0]).toBe(0);
     step(battle, [{ type: 'retreat', dragon: 'hibana' }]);
-    expect(battle.energy[0]).toBe(refundOf('hibana'));
+    expect(battle.energy[0]).toBe(refundOf(battle, 'hibana'));
     expect(costOf(battle, 'hibana')).toBe(dragons.hibana.cost);
     expect(canPlace(battle, 'hibana', beside(4))).toBe('energy');
   });

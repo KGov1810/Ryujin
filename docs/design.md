@@ -32,7 +32,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 - **Équipe :** tu la choisis avant le niveau. Chaque dragon ne peut être posé qu’une fois.
 - **Énergie :** une réserve de départ propre à chaque niveau (5 pour le premier), puis uniquement en tuant des ennemis. Si le dragon le moins cher de l’équipe coûte plus que cette réserve, le combat commence avec son prix, pour toujours pouvoir poser un premier dragon. Elle sert à poser les dragons, puis à déclencher leurs pouvoirs spéciaux.
 - **Pas d’amélioration pendant le niveau :** la puissance se gagne en dehors, par les niveaux, les fusions et les âmes.
-- **Retrait :** retirer un dragon rend la moitié de son coût.
+- **Retrait :** retirer un dragon rend la moitié de l’énergie payée pour le poser.
 - **Attaque de base :** tous les dragons attaquent, même ceux de soutien ou de blocage.
 - **Durée :** 3 à 5 minutes par niveau, avec une vitesse ×2. À plusieurs, il faut que tout le monde l’accepte.
 
@@ -384,10 +384,9 @@ Pas d’e-mail ni de mot de passe : chaque joueur entre avec un lien d’invitat
 ### Organisation du code
 
 ```
-packages/sim      combat, gacha, exp : règles pures, sans affichage
+packages/sim      dragons, âmes, ennemis, niveaux, quêtes, combat, gacha, exp : règles pures, sans affichage
 packages/client   écrans, 3D, sons
 packages/server   sauvegardes, tirages, salons
-packages/content  dragons, âmes, ennemis, niveaux, quêtes
 e2e               parcours complets sur écran mobile
 ```
 

@@ -79,7 +79,7 @@
 
 @media (orientation: landscape) and (max-height: 520px) {
   :is(#summon, #hoard, #quests, #training, #gallery).tabbed { display: grid; grid-template: auto minmax(0, 1fr) auto / 1fr auto; justify-items: center; padding-top: calc(var(--safe-top) + 8px); }
-  :is(#summon, #hoard, #quests, #training, #gallery) > h2 { grid-area: 1 / 1; justify-self: start; margin-left: 74px; font-size: min(5.6vw, 44px); }
+  :is(#summon, #hoard, #quests, #training, #gallery) > h2 { grid-area: 1 / 1; justify-self: start; margin-left: calc(max(12px, env(safe-area-inset-left)) + 62px); font-size: min(5.6vw, 44px); }
   .tabbed > .tabs { grid-area: 1 / 2; width: min(380px, 48vw); margin: 0 var(--side) 0 0; }
   .tabbed > .page { grid-area: 2 / 1 / auto / span 2; align-self: stretch; }
   .page-foot { grid-area: 3 / 1 / auto / span 2; padding-block: 8px 12px; }

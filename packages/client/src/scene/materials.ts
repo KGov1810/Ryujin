@@ -22,8 +22,13 @@ function stroke(dot: Dot, x: number, y: number, angle: number, length: number, w
   const cos = Math.cos(angle);
   const sin = Math.sin(angle);
   const reach = length + width;
-  for (let j = -reach; j <= reach; j++) {
-    for (let i = -reach; i <= reach; i++) {
+  const most = Math.trunc(2 * reach);
+  for (let row = 0; row <= most; row++) {
+    const j = row - reach;
+    const [near, far] = Math.abs(cos) > Math.abs(sin) ? [(-j * sin) / cos, (length - j * sin) / cos] : [(j * cos - width) / sin, (j * cos + width) / sin];
+    const last = Math.min(most, Math.ceil(Math.max(near, far) + reach));
+    for (let column = Math.max(0, Math.floor(Math.min(near, far) + reach)); column <= last; column++) {
+      const i = column - reach;
       const along = (i * cos + j * sin) / length;
       const across = (j * cos - i * sin) / width;
       if (along < 0 || along > 1 || Math.abs(across) > Math.sin(Math.PI * Math.sqrt(along))) continue;

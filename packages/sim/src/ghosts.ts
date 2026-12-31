@@ -37,7 +37,8 @@ function raise(battle: Battle, placed: PlacedDragon, fallen: Fallen, { ticks, ev
   battle.ghosts.push({ ...fallen, id: battle.grown, dragon: placed.id, single, left: ticks, age: 0, every, radius, damage: damageOf(battle, placed, damage) });
 }
 
-export function raiseFallen(battle: Battle, placed: PlacedDragon, ticks: number, haunting: Haunting): void {
+export function raiseFallen(battle: Battle, placed: PlacedDragon, ticks: number, haunting: Haunting, prolongs = false): void {
+  if (prolongs) for (const ghost of battle.ghosts) if (!ghost.single && ghost.dragon === placed.id) ghost.left += ticks;
   for (const fallen of battle.fallen) raise(battle, placed, fallen, { ...haunting, ticks }, false);
   battle.fallen = [];
 }
@@ -46,9 +47,9 @@ export function bury(battle: Battle, enemy: Enemy, at: Point): void {
   const { heavy, steady } = enemies[enemy.kind];
   if (heavy || steady || !battle.haunted) return;
   const fallen: Fallen = { kind: enemy.kind, route: enemy.route, progress: enemy.progress };
-  const placed = battle.dragons.find(({ id }) => definitionOf(battle, id).haunting);
-  const isBusy = battle.ghosts.some(({ single }) => single);
-  if (placed && !isBusy && placed.held === 0 && squaredDistance(toPlane(placed.hex), at) <= squaredReach(rangeOf(battle, placed.id, placed.hex))) {
+  const isBusy = (dragon: Fighter): boolean => battle.ghosts.some((ghost) => ghost.single && ghost.dragon === dragon);
+  const placed = battle.dragons.find(({ id, hex, held }) => definitionOf(battle, id).haunting && held === 0 && !isBusy(id) && squaredDistance(toPlane(hex), at) <= squaredReach(rangeOf(battle, id, hex)));
+  if (placed) {
     raise(battle, placed, fallen, definitionOf(battle, placed.id).haunting!, true);
     return;
   }

@@ -187,6 +187,7 @@ export class Tenkaku {
     this.setBusy(true);
     try {
       const { code, floor } = await this.account.openRoom(this.floor);
+      if (!this.isShown) return;
       this.join(code);
       this.wished = floor === this.floor ? null : this.floor;
     } catch (error) {

@@ -122,7 +122,7 @@ export const powerTexts: Readonly<Record<DragonId, (range: number) => string>> =
   wakaba: () => 'Couvre de ronces les 8 cases de chemin les plus proches pendant 6 secondes.',
   hayate: (range) => `Repousse de 3 cases les ennemis à ${cellsText(range)} ou moins. ${resistance}`,
   tsubame: () => `Frappe et arrête 2 secondes tous les ennemis volants, ou les 3 ennemis les plus avancés s’il n’y en a pas. ${resistance}`,
-  kinoko: (range) => `Couvre de spores tous les ennemis à ${cellsText(range)} ou moins pendant 6 secondes. Leurs explosions sont 2 fois plus fortes.`,
+  kinoko: (range) => `Couvre de spores tous les ennemis à ${cellsText(range)} ou moins pendant 6 secondes. Elles explosent plus fort que celles de ses attaques.`,
   kiba: (range) => `Mord très fort l’ennemi à ${cellsText(range)} ou moins qui a le plus de vie.`,
   tsurara: (range) => `Gèle les ennemis à ${cellsText(range)} ou moins pendant 3 secondes. ${resistance}`,
   dokunuma: (range) => `Ajoute 3 doses de poison aux ennemis à ${cellsText(range)} ou moins, pendant 5 secondes.`,

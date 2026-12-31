@@ -1069,11 +1069,9 @@ body[data-account='guest'] #play::after { content: ' sans compte'; }
 }
 
 @media (max-height: 780px) {
-  #home .kanji { display: none; }
   #home h1 { margin-top: auto; }
 }
 
-#home:has(#check-report:not([hidden])) .kanji { display: none; }
 #home:has(#check-report:not([hidden])) h1 { margin-top: auto; }
 
 @media (max-height: 700px) {

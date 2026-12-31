@@ -122,6 +122,7 @@ export class Summon extends Rite {
   }
 
   async receive(draws: Draw[]): Promise<void> {
+    while (this.busy) await pause(GLANCE);
     this.busy = true;
     this.show();
     for (let waited = 0; waited < PATIENCE && !document.body.classList.contains('has-sanctuary'); waited += GLANCE) await pause(GLANCE);

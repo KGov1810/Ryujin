@@ -44,6 +44,8 @@ export function castRangeOf(level: Level, { range }: Pick<PowerDefinition, 'rang
 
 export const powerRangeOf = (level: Level, dragon: Fighter, hex: Hex): number => castRangeOf(level, dragonOf(dragon).power, hex);
 
-export function powerCostOf(field: Field, dragon: Fighter): number {
-  return Math.trunc((dragonOf(dragon).power.cost * ruleOf(field.level.rule).powerCost * (100 - (soulOf(field, dragon).discount ?? 0))) / 10_000);
+export function discounted(field: Field, dragon: Fighter, cost: number): number {
+  return Math.trunc((cost * ruleOf(field.level.rule).powerCost * (100 - (soulOf(field, dragon).discount ?? 0))) / 10_000);
 }
+
+export const powerCostOf = (field: Field, dragon: Fighter): number => discounted(field, dragon, dragonOf(dragon).power.cost);

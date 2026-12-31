@@ -110,6 +110,7 @@ export class Hud {
   prepare(card: Card | null, team: readonly Fighter[], worn: Roster<SoulId>, names: readonly string[] = []): void {
     this.card = card;
     this.names = names;
+    this.expected.clear();
     this.seat = seatOf(team[0]!);
     this.field(team);
     for (const [id, button] of this.cards) showSoul(button.querySelector<HTMLElement>('.soul-badge')!, worn[id]);
@@ -119,7 +120,6 @@ export class Hud {
   }
 
   update(battle: Battle): void {
-    if (battle !== this.battle) this.expected.clear();
     this.battle = battle;
     setText(this.lives, String(battle.lives));
     if (battle.lives < this.shownLives) this.pulse(this.lives.parentElement!);
@@ -186,7 +186,7 @@ export class Hud {
     setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[breed](powerRangeOf(level, dragon, placed.hex))}`);
     for (const order of ['unleash', 'retreat']) element(order).hidden = seatOf(dragon) !== this.seat;
     setText(element('unleash'), soul && souls[soul].sealed ? 'Pouvoir scellé' : `${power.name} (${power.coins ? 'tout' : powerCostOf(this.battle, dragon)})`);
-    setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
+    setText(element('retreat'), `Retirer (+${refundOf(this.battle, dragon)})`);
   }
 
   private describe(battle: Battle, placed: PlacedDragon): void {

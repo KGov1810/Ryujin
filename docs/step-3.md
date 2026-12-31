@@ -45,7 +45,7 @@ Portées, coûts, capacités et pouvoirs sont ceux du document de conception. Ce
 | Dokunuma | Le poison se cumule 5 fois au maximum |
 | Tsukikage | Son bonus de vitesse ne se cumule pas avec un autre |
 | Kodama | Son énergie en plus ne vient que des ennemis qui en donnent déjà, sinon une horde en donnerait trop |
-| Gaikotsu | L’ennemi relevé remonte le chemin et blesse ceux qu’il croise. Il n’en relève qu’un à la fois, et ni colosse ni boss |
+| Gaikotsu | L’ennemi relevé remonte le chemin et blesse ceux qu’il croise. Chaque Gaikotsu n’en relève qu’un à la fois, et ni colosse ni boss |
 | Nichirin | Le bonus du rayon s’arrête à +100 % et repart de zéro quand la cible change |
 | Toutes les équipes | Un combat commence avec au moins l’énergie du dragon le moins cher de l’équipe, sinon une équipe de légendaires ne pourrait rien poser |
 

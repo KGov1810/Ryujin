@@ -116,6 +116,24 @@ for (const name of ['account', 'training', 'summon', 'hoard', 'quests']) {
   });
 }
 
+test('the arrow leaves the title in sight on a phone held sideways, whose camera takes the left side', async ({ page }) => {
+  await openHome(page);
+  await page.setViewportSize({ width: 852, height: 393 });
+  const devtools = await page.context().newCDPSession(page);
+  await devtools.send('Emulation.setSafeAreaInsetsOverride', { insets: { left: 59, right: 59 } });
+  for (const name of ['training', 'summon', 'hoard', 'quests', 'collection']) {
+    await page.locator(`#open-${name}`).click();
+    await expect(page.locator(`#${name} .return`).first()).toBeVisible();
+    const { arrow, title } = await page.locator(`#${name}`).evaluate((root) => {
+      const range = document.createRange();
+      range.selectNodeContents([...root.querySelectorAll('h2')].find((heading) => heading.getClientRects().length > 0)!);
+      return { arrow: root.querySelector('.return')!.getBoundingClientRect().right, title: range.getBoundingClientRect().left };
+    });
+    expect(title, name).toBeGreaterThan(arrow);
+    await goBack(page, 'Accueil');
+  }
+});
+
 test('the arrow of the handbook leads back to where it was opened', async ({ page }) => {
   await openHome(page);
   await page.locator('#open-handbook').click();

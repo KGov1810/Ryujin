@@ -1,4 +1,4 @@
-import { RULES } from '@ryujin/sim';
+import { describeCard, RULES } from '@ryujin/sim';
 import type { ErrorCode, Outcome, Player } from '@ryujin/server/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Account, RECONNECTION_DELAY, ServerError } from '../src/account.ts';
@@ -17,6 +17,7 @@ let refusal: ErrorCode | null;
 let sick: string[];
 let finished: string[];
 let joined: { id: string }[];
+let name: string;
 let told: [string, Verdict][];
 let server: { isAway: boolean; isBroken: boolean };
 
@@ -34,16 +35,18 @@ function answer(url: string, method: string, body: string): Response {
   const id = /battles\/(.+)\/finish/.exec(url)?.[1];
   if (id) finished.push(id);
   if (url.endsWith('/join')) joined.push(JSON.parse(body));
+  if (id && name === 'Ren') return Response.json({ error: 'battle' }, { status: 404 });
   if (id && sick.includes(id)) return Response.json({ error: 'internal' }, { status: 500 });
   if (refusal && method === 'POST') return Response.json({ error: refusal }, { status: refusal === 'internal' ? 500 : 409 });
   if (method === 'DELETE') return new Response(null, { status: 204 });
   if (url.endsWith('/join')) return Response.json({ player, recovery: 'AAAA-BBBB-CCCC-DDDD' }, { status: 201 });
-  return Response.json(id ? outcome : player);
+  const present = { ...player, name };
+  return Response.json(id ? { ...outcome, player: { ...outcome.player, name } } : url.endsWith('/battles') ? { id: 'battle' } : present);
 }
 
 beforeEach(() => {
   vi.useFakeTimers();
-  [storage, isCut, refusal, sick, finished, joined, told] = [new Map(), false, null, [], [], [], []];
+  [storage, isCut, refusal, sick, finished, joined, told, name] = [new Map(), false, null, [], [], [], [], player.name];
   server = { isAway: false, isBroken: false };
   vi.stubGlobal('window', {
     setTimeout: (action: () => void, delay: number) => setTimeout(action, delay),
@@ -273,6 +276,63 @@ describe('a kept victory', () => {
   });
 });
 
+describe('a victory on a phone that several players share', () => {
+  const card = describeCard({ q: 1, r: 0 });
+
+  async function leaveVictory(account: Account): Promise<void> {
+    await account.load();
+    await account.startBattle(card, []);
+    refusal = 'signed-out';
+    await account.finishBattle('battle', []);
+    refusal = null;
+    expect([account.status, kept()]).toEqual(['guest', ['battle']]);
+  }
+
+  it('waits for its own player', async () => {
+    const account = createAccount();
+    await leaveVictory(account);
+    name = 'Ren';
+    await account.recover('code');
+    await wait(RECONNECTION_DELAY * 3);
+    expect([kept(), refusals(), vi.getTimerCount()]).toEqual([['battle'], [['battle', 'signed-out']], 0]);
+    name = 'Kévin';
+    await account.recover('code');
+    await wait();
+    expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
+  });
+
+  it('is counted for a player who took a new name on another phone', async () => {
+    const account = createAccount();
+    await leaveVictory(account);
+    name = 'Kévin II';
+    await account.recover('code');
+    await wait();
+    expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
+  });
+
+  it('survives the end of the account of someone else', async () => {
+    const account = createAccount();
+    await leaveVictory(account);
+    name = 'Ren';
+    await account.recover('code');
+    await account.erase();
+    expect(kept()).toEqual(['battle']);
+  });
+
+  it('follows its player to a new name', async () => {
+    const account = createAccount();
+    await account.load();
+    await account.startBattle(card, []);
+    isCut = true;
+    await account.finishBattle('battle', []);
+    isCut = false;
+    name = 'Kévin II';
+    await account.rename(name);
+    await wait(RECONNECTION_DELAY);
+    expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
+  });
+});
+
 describe('joining', () => {
   it('asks for the same place again after a cut, and for another one later', async () => {
     const account = createAccount();
@@ -325,6 +385,16 @@ describe('the words', () => {
   it('warn that the old recovery code may be gone', () => {
     expect(explainRenewal(new ServerError('offline'))).toContain('Ton ancien code ne marche peut-être plus');
     expect(explainRenewal(new ServerError('internal'))).not.toContain('ancien code');
+  });
+});
+
+describe('a session that another phone ended', () => {
+  it('is noticed the next time the account is read', async () => {
+    const account = createAccount();
+    await account.load();
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'signed-out' }, { status: 401 })));
+    await account.refresh();
+    expect([account.status, account.player]).toEqual(['guest', null]);
   });
 });
 

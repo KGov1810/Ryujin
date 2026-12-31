@@ -74,7 +74,7 @@ describe('a battle with two players', () => {
     expect(battle.recharge[mine] ?? 0).toBe(0);
     expect(battle.recharge[theirs]).toBeGreaterThan(0);
     wait(battle, 1, { type: 'retreat', dragon: mine });
-    expect(battle.energy).toEqual([first + refundOf(mine), second - dragons.okibi.power.cost]);
+    expect(battle.energy).toEqual([first + refundOf(battle, mine), second - dragons.okibi.power.cost]);
     expect(battle.dragons.map(({ id }) => id)).toEqual([theirs]);
   });
 

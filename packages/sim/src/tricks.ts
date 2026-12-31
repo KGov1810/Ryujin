@@ -62,7 +62,7 @@ function rewind(battle: Battle, placed: PlacedDragon, { ticks }: Rewind, events:
   const crowd = inReachOf(battle, placed, livingEnemies(battle));
   const at = toPlane(placed.hex);
   const reach = squaredReach(rangeOf(battle, placed.id, placed.hex));
-  const returns = crowd.map((late) => ({ late, past: pastOf(late.enemy, ticks) })).filter(({ late, past }) => late.enemy.progress - past >= WORTHWHILE_RETURN);
+  const returns = crowd.map((late) => ({ late, past: pastOf(late.enemy, ticks) })).filter(({ late: { enemy }, past }) => enemy.progress - past >= WORTHWHILE_RETURN / (enemies[enemy.kind].steady ? 2 : 1));
   if (!returns.some(({ late, past }) => squaredDistance(at, enemyPosition(battle.level, past, late.enemy.route)) <= reach)) return false;
   for (const { late, past } of returns) sendBack(battle, late, past);
   events.push({ type: 'rewind', dragon: placed.id, targets: returns.map(({ late }) => late.enemy.id), from: returns.map(({ late }) => late.at), at: returns.map(({ late }) => enemyPosition(battle.level, late.enemy.progress, late.enemy.route)) });

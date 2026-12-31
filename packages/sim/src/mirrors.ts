@@ -10,7 +10,7 @@ import { rangeOf } from './reach.ts';
 import { soulOf } from './souls.ts';
 
 const PRECISION = 100;
-const SHRINKING: ReadonlySet<string> = new Set(['stun', 'push', 'wall', 'bloom', 'raises', 'wisps', 'molt', 'ward', 'executes', 'hastens', 'rolls', 'shelter', 'heals', 'steady', 'hold']);
+const SHRINKING: ReadonlySet<string> = new Set(['stun', 'push', 'wall', 'bloom', 'raises', 'molt', 'ward', 'executes', 'hastens', 'rolls', 'shelter', 'heals', 'steady', 'hold']);
 
 export interface Casting {
   power: PowerDefinition;
@@ -111,5 +111,5 @@ export function castingOf(battle: Battle, dragon: Fighter): Casting | null {
   const isPersonal = Boolean(last.fury || last.molt || last.rolls);
   const share = Math.trunc((power.echoes * (100 + resonance)) / 100);
   if (isPersonal && !battle.dragons.some(({ id }) => id === lastPower.dragon)) return null;
-  return { power: helped(battle, lastPower.dragon, prolonged(battle, placed, scale({ ...last, ...(coins && { bolts: lastPower.coins }) }, share), lastPower.dragon)), source: lastPower.dragon, share };
+  return { power: helped(battle, lastPower.dragon, scale({ ...last, ...(coins && { bolts: lastPower.coins }) }, share)), source: lastPower.dragon, share };
 }

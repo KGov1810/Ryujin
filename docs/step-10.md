@@ -44,15 +44,15 @@ Les chiffres sont un point de départ. Ils seront réglés en parties simulées.
 | --- | --- |
 | Kinoko | Une explosion peut en déclencher une autre. L’armure protège des spores. Les volants les portent aussi |
 | Kiba, Iai | À vie égale, ils visent l’ennemi le plus avancé |
-| Kumo | Attaque aussi. Retirer Kumo enlève ses toiles. Un boss est ralenti au lieu d’être arrêté. Un berserker passe sans casser la toile. Les 6 toiles de Nid ne comptent pas dans les 3 |
+| Kumo | Attaque aussi. Retirer Kumo enlève ses toiles. Un boss est ralenti au lieu d’être arrêté. Un berserker passe sans casser la toile. Une toile attend un ennemi libre : deux toiles sur la même case s’ajoutent. Les 6 toiles de Nid ne comptent pas dans les 3 |
 | Renge | N’accélère pas son propre pouvoir. Deux Renge ne s’ajoutent pas |
 | Mogura | N’avale ni les volants, ni les colosses, ni les boss, ni les berserkers |
 | Taiko | Ses propres attaques comptent aussi. Roulement s’arrête s’il est retiré |
 | Mamori | Ne se protège pas lui-même : le Chasseur peut encore l’attraper, et la protection s’arrête alors. Un boss vise un dragon qui n’est pas protégé |
 | Goshiki | La foudre rebondit 2 fois. Le vent repousse d’une demi-case |
 | Kogane | À plusieurs, seule compte l’énergie de son joueur. Les pièces ne profitent pas du bonus de Trésor |
-| Toki | Attend qu’au moins un ennemi ait passé 3 s à portée, pour ne jamais agir pour rien. Un boss recule deux fois moins, un berserker pas du tout |
-| Suzaku | Doit être posé. Ne relève pas un sanctuaire détruit par un boss, sinon il suffirait de le laisser passer |
+| Toki | Attend qu’au moins un ennemi ait passé 3 s à portée, pour ne jamais agir pour rien. Un boss recule deux fois moins, même s’il avance lentement. Un berserker ne recule pas |
+| Suzaku | Doit être posé. Ne relève pas un sanctuaire détruit par un boss, sinon il suffirait de le laisser passer. À plusieurs Suzaku, celui qui rend le plus de vies relève le sanctuaire |
 
 ## Les âmes
 

@@ -26,7 +26,7 @@ export const tips: readonly Tip[] = [
   { id: 'fusions', place: 'home', target: 'open-collection', isDue: ({ dragons: owned }) => owned.some(canFuse), text: (player) => `Tu as ${doubleOf(player)} en double : ouvre ta « Collection » pour le fusionner et le renforcer.` },
   { id: 'quests', place: 'home', target: 'open-quests', isDue: ({ won }) => won.length > 0, text: () => 'Tes victoires font avancer les quêtes du jour : touche-les pour voir tes gains.' },
   { id: 'squad', place: 'map', target: 'open-squad', isDue: ({ rank, dragons: owned }) => owned.length > teamSize(rank), text: ({ rank }) => `Touche une tour, puis « Équipe » pour choisir tes ${teamSize(rank)} dragons.` },
-  { id: 'tower', place: 'map', target: 'map-tenkaku', isDue: (player) => player.rank >= describeFloor(1).difficulty && climbedBy(player).length === 0, text: () => 'Tes amis jouent aussi ? Touche « Tenkaku » pour défendre le sanctuaire ensemble.' },
+  { id: 'tower', place: 'map', target: 'map-tenkaku', isDue: (player) => player.rank >= describeFloor(1).difficulty && climbedBy(player).length === 0, text: () => 'Tes amis jouent aussi ? Touche la tour ronde, à droite, pour défendre le sanctuaire ensemble.' },
 ];
 
 export function nextTip(place: TipPlace, player: Player): Tip | null {

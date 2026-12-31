@@ -3,7 +3,7 @@ import type { Card, DragonId, LessonStep, Recording, TipId } from '@ryujin/sim';
 import type { Chronicle, ErrorCode, FinishRequest, Friend, FusionRequest, JoinRequest, LessonRequest, Opening, OpenRequest, Outcome, Player, RecycleRequest, RenameRequest, RoomListing, RoomRequest, StartRequest, Summoning, SummonRequest, Ticket, TipRequest, WearRequest, Welcome } from '@ryujin/server/protocol';
 import { KeptRequest } from './kept-request.ts';
 import type { CountedRequest } from './kept-request.ts';
-import { KeptVictories } from './kept-victories.ts';
+import { isOwn, KeptVictories } from './kept-victories.ts';
 import type { KeptVictory } from './kept-victories.ts';
 import { LIVE_RULES } from './live/link.ts';
 
@@ -56,6 +56,7 @@ export class Account {
   private readonly changed: () => void;
   private readonly judged: (battle: string, verdict: Verdict) => void;
   private readonly victories = new KeptVictories();
+  private readonly fighters = new Map<string, string>();
   private flushing: Promise<void> | null = null;
   private reconnection = 0;
   private delay = RECONNECTION_DELAY;
@@ -108,7 +109,7 @@ export class Account {
     const owner = this.player?.name;
     const request: RenameRequest = { name };
     const player = await call<Player>('POST', 'name', request);
-    if (owner !== undefined) for (const kept of [this.keptSummon, this.keptOpening, this.keptLesson]) kept.hand(owner, player.name);
+    if (owner !== undefined) for (const kept of [this.keptSummon, this.keptOpening, this.keptLesson, this.victories]) kept.hand(owner, player.name);
     this.welcome(player);
     return player.name;
   }
@@ -116,7 +117,7 @@ export class Account {
   async erase(): Promise<void> {
     await call('DELETE', 'me');
     window.clearTimeout(this.reconnection);
-    this.victories.clear();
+    this.victories.forget(this.player?.name);
     this.keptSummon.forget();
     this.keptOpening.forget();
     this.keptLesson.forget();
@@ -148,8 +149,10 @@ export class Account {
     try {
       const player = await call<Player>('GET', 'me');
       if (this.player === known) this.welcome(player);
-    } catch {
-      if (this.player === known) this.midnight = Date.now() + RECONNECTION_DELAY;
+    } catch (error) {
+      if (this.player !== known) return;
+      if (error instanceof ServerError && error.code === 'signed-out') this.lose(error);
+      else this.midnight = Date.now() + RECONNECTION_DELAY;
     }
   }
 
@@ -233,13 +236,17 @@ export class Account {
     this.welcome(await call<Player>('POST', 'fusions', request));
   }
 
-  startBattle({ hex, event }: Card, team: DragonId[]): Promise<Ticket> {
+  async startBattle({ hex, event }: Card, team: DragonId[]): Promise<Ticket> {
+    const owner = this.player?.name;
     const request: StartRequest = { rules: RULES, hex, event, team };
-    return call<Ticket>('POST', 'battles', request);
+    const ticket = await call<Ticket>('POST', 'battles', request);
+    if (owner !== undefined) this.fighters.set(ticket.id, owner);
+    return ticket;
   }
 
   finishBattle(battle: string, recording: Recording): Promise<void> {
-    this.victories.add({ id: battle, rules: RULES, recording });
+    const owner = this.fighters.get(battle) ?? this.player?.name;
+    this.victories.add({ id: battle, rules: RULES, recording, ...(owner !== undefined && { owner }) });
     return this.flush();
   }
 
@@ -250,6 +257,10 @@ export class Account {
     return this.flushing;
   }
 
+  private get ownVictories(): KeptVictory[] {
+    return this.victories.list().filter((victory) => isOwn(victory, this.player?.name));
+  }
+
   private async sendVictories(): Promise<void> {
     const sent = new Set<string>();
     const next = (): KeptVictory | undefined => this.victories.list().find(({ id }) => !sent.has(id));
@@ -257,9 +268,9 @@ export class Account {
       const verdict = await this.send(victory);
       if (isInterrupted(verdict)) return this.interrupt(verdict);
       sent.add(victory.id);
-      this.settle(victory.id, verdict);
+      if (isOwn(victory, this.player?.name) || !(verdict instanceof ServerError)) this.settle(victory.id, verdict);
     }
-    if (this.victories.list().length === 0) return;
+    if (this.ownVictories.length === 0) return;
     this.delay = Math.min(this.delay * 2, LONGEST_DELAY);
     this.reconnectAfter(this.delay);
   }
@@ -284,7 +295,7 @@ export class Account {
   }
 
   private interrupt(verdict: ServerError): void {
-    for (const { id } of this.victories.list()) this.judged(id, verdict);
+    for (const { id } of this.ownVictories) this.judged(id, verdict);
     if (verdict.code === 'signed-out') this.lose(verdict);
     else this.reconnectAfter(RECONNECTION_DELAY);
   }

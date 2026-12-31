@@ -1,4 +1,4 @@
-import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, isPatron, rehearse, replay, souls } from '@ryujin/sim';
+import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, isPatron, MAX_TICKS, rehearse, replay, souls, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
 import { element, setText } from './dom.ts';
 import { showSoul } from './souls.ts';
@@ -35,19 +35,19 @@ const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve))
 
 export async function measureGain(battle: Battle, seed: number, recording: Recording, { dragon, soul }: { dragon: DragonId; soul: SoulId }): Promise<number> {
   const { souls: worn, fusions } = battle;
-  const { doubling, repeating } = souls[soul];
+  const { doubling, repeating, pace = 0, range = 0 } = souls[soul];
   const tries = Array.from({ length: doubling || repeating ? LUCKY_TRIES : 1 }, (_, i) => seed + i);
   const dealtWith = async (kept: Souls): Promise<number> => {
     let dealt = 0;
     for (const luck of tries) {
       await pause();
-      dealt += dealtBy(rehearse(battle, luck, recording, kept), dragon);
+      dealt += dealtBy(rehearse(battle, seed, recording, kept, luck), dragon);
     }
     return dealt;
   };
   const usual = await dealtWith(withSoul(worn, [dragon], null));
   const measured = usual > 0 ? Math.round((100 * (await dealtWith(worn))) / usual - 100) : 0;
-  return Math.max(measured, sureGain(soul, fusions[dragon] ?? 0));
+  return pace < 0 || range < 0 ? measured : Math.max(measured, sureGain(soul, fusions[dragon] ?? 0));
 }
 
 export const hurtsMore = (soul: SoulId): boolean => {
@@ -65,9 +65,12 @@ export function giftText({ soul, damage, energy }: Effort): string {
   return `+${formatCount(energy)}\u00a0énergie`;
 }
 
-export const gainText = (gain: number): string => `+${formatCount(gain)}\u00a0%`;
+export const gainText = (gain: number): string => `${gain < 0 ? '−' : '+'}${formatCount(Math.abs(gain))}\u00a0%`;
 
 export const countLives = (lives: number): string => `${lives} vie${lives > 1 ? 's' : ''}`;
+
+export const describeLoss = ({ lives, wave }: Pick<Battle, 'lives' | 'wave'>): string =>
+  lives > 0 ? `Le combat a atteint sa limite de ${MAX_TICKS / TICKS_PER_SECOND / 60} minutes, à la vague ${wave}.` : `Les chasseurs ont pris le sanctuaire à la vague ${wave}.`;
 
 export function bareText({ status, lives, wave }: Ending): string {
   const ending = status === 'won' ? `victoire avec ${countLives(lives)}` : `défaite à la vague ${wave}`;

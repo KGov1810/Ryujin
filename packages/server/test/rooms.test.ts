@@ -124,6 +124,21 @@ describe('getting ready', () => {
     expect(phones[1]!.room?.mates[1]).toMatchObject({ team: [], isReady: false });
   });
 
+  it('does not trouble the others with orders that mean nothing, nor with a flood', async () => {
+    const { phones } = await gather(2);
+    const [host, guest] = phones as [Phone, Phone];
+    const told = () => host.heard.filter(({ type }) => type === 'room').length;
+    const before = told();
+    for (let i = 0; i < 100; i++) guest.tell({ type: 'nothing' });
+    guest.ready();
+    await host.until(() => host.room?.mates[1]?.isReady);
+    expect(told()).toBe(before + 1);
+    for (let i = 0; i < 300; i++) guest.tell({ type: 'slow' });
+    await expect.poll(told).toBeGreaterThan(before + 20);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(told()).toBeLessThan(before + 60);
+  });
+
   it('starts only for the host, once everyone is ready', async () => {
     const { phones } = await gather(2);
     const [host, guest] = phones as [Phone, Phone];

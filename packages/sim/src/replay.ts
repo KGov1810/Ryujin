@@ -13,12 +13,12 @@ const TOUGH = 1_000_000_000;
 
 export type Recording = { tick: number; command: Command }[];
 
-function run(battle: Battle, recording: Recording, ticks = MAX_TICKS, prepare?: (battle: Battle) => void): Battle {
+function run(battle: Battle, recording: Recording, ticks = MAX_TICKS, prepare?: (battle: Battle, commands: readonly Command[]) => void): Battle {
   let next = 0;
   while (battle.status === 'running' && battle.tick < ticks) {
     const commands: Command[] = [];
     while (recording[next]?.tick === battle.tick) commands.push(recording[next++]!.command);
-    prepare?.(battle);
+    prepare?.(battle, commands);
     step(battle, commands);
   }
   return battle;
@@ -28,14 +28,19 @@ export function replay(level: Level, seed: number, ranks: Roster<number>, record
   return run(createBattle(level, seed, ranks, fusions, souls), recording);
 }
 
-function toughen(battle: Battle): void {
+function toughen(battle: Battle, { lives, level, dragons }: Battle): void {
   battle.energy = battle.energy.map(() => PLENTY);
-  battle.lives = battle.level.lives;
+  battle.lives = battle.level.lives - (level.lives - lives);
   for (const enemy of battle.enemies) enemy.health = enemy.maxHealth = TOUGH;
+  for (const placed of battle.dragons) placed.felled = dragons.find(({ id }) => id === placed.id)?.felled ?? 0;
 }
 
-export function rehearse({ level, ranks, fusions, tick }: Battle, seed: number, recording: Recording, souls: Roster<SoulId>): Battle {
-  return run(createBattle(level, seed, ranks, fusions, souls), recording, tick, toughen);
+export function rehearse({ level, ranks, fusions, tick, souls: worn }: Battle, seed: number, recording: Recording, souls: Roster<SoulId>, luck = seed): Battle {
+  const witness = createBattle(level, seed, ranks, fusions, worn);
+  return run(createBattle({ ...level, lives: level.lives + PLENTY }, luck, ranks, fusions, souls), recording, tick, (battle, commands) => {
+    toughen(battle, witness);
+    step(witness, commands);
+  });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

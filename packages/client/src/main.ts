@@ -34,7 +34,7 @@ import { groundOf } from './ui/bestiary.ts';
 import { Collection } from './ui/collection.ts';
 import { checkCompatibility } from './ui/compatibility.ts';
 import { Controls } from './ui/controls.ts';
-import { countLives, DrillReport } from './ui/drill-report.ts';
+import { countLives, describeLoss, DrillReport } from './ui/drill-report.ts';
 import { element, isInstalled, isShallow, safeArea, setText } from './ui/dom.ts';
 import { Equipment } from './ui/equipment.ts';
 import { Guide } from './ui/guide.ts';
@@ -517,7 +517,7 @@ async function boot(): Promise<void> {
       if (document.body.dataset['screen'] !== 'play') return;
       if (guide.isActive) return lesson.endFight(won);
       setText(element('result-title'), won ? 'Victoire' : 'Défaite');
-      setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${countLives(game.battle.lives)} sur ${game.battle.level.lives}.` : `Les chasseurs ont pris le sanctuaire à la vague ${game.battle.wave}.`);
+      setText(element('result-text'), won ? `Le sanctuaire tient bon avec ${countLives(game.battle.lives)} sur ${game.battle.level.lives}.` : describeLoss(game.battle));
       setText(element('result-code'), formatFingerprint(game.battle.fingerprint));
       setText(element('replay'), live ? 'Retour au salon' : !card ? 'Rejouer' : won ? 'Continuer' : 'Réessayer');
       setText(element('leave'), live ? 'Quitter le salon' : card ? 'Carte du monde' : drill ? 'Entraînement' : 'Accueil');
@@ -633,7 +633,7 @@ async function boot(): Promise<void> {
     show: openTenkaku,
     leave: () => openMap(),
     isFighting: () => live !== null && isAt('play'),
-    isIdle: () => isAt('home') || isAt('map'),
+    isIdle: () => isAt('home') || isAt('map') || isAt('wheel'),
     say: (message, duration = 4000) => hud.say(message, duration),
   });
   void account.load().then(() => tenkaku.comeBack());

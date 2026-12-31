@@ -14,7 +14,7 @@ import { soulOf } from './souls.ts';
 export const HEALTH_UNIT = 100;
 
 const CIRCLE_DAMAGE = 125;
-const STEADY_SLOW = 25;
+export const STEADY_SLOW = 25;
 export const SWAYS = [100, 50] as const;
 
 function boostOf(battle: Battle, placed: PlacedDragon): number {

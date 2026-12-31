@@ -150,7 +150,7 @@ test('a tip points at the tower once, without covering its button', async ({ pag
   await waitForGame(page);
   await openMap(page);
   const button = page.locator('#map-tenkaku');
-  await expect(page.locator('#toast')).toContainText('Touche « Tenkaku »');
+  await expect(page.locator('#toast')).toContainText('Touche la tour ronde');
   await expect(button).toHaveClass(/is-pointed/);
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
@@ -360,11 +360,11 @@ test('a player who was cut at the end learns what the others won', async ({ page
   await expect(page.locator('#tenkaku-floor')).toContainText('Étage 3');
 });
 
-async function reopen(page: Page, isGone: (asked: number) => boolean): Promise<{ asked: number; joined: number }> {
+async function reopen(page: Page, isGone: (asked: number) => boolean, me = player): Promise<{ asked: number; joined: number }> {
   const seen = { asked: 0, joined: 0 };
   const lineup = { ranks: sameRank(['okibi'], 60), fusions: {}, souls: {} };
   const battle: LiveBattle = { id: 'kept', floor: 2, seed: 3, crew: enlist([lineup, lineup]), names: NAMES.slice(0, 2), seat: 1, orders: [], until: 10, speed: 1 };
-  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.route('**/api/me', (route) => route.fulfill({ json: me }));
   await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
   await page.route('**/api/rooms', (route) => {
     seen.asked += 1;
@@ -385,6 +385,37 @@ test('a phone that comes back before the tower noticed it was gone finds its bat
   const seen = await reopen(page, (asked) => asked > 2);
   await expect(page.locator('body')).toHaveAttribute('data-screen', 'play');
   expect(seen).toEqual({ asked: 3, joined: 1 });
+});
+
+test('the wheel of the day does not keep a player away from the battle', async ({ page }) => {
+  const seen = await reopen(page, (asked) => asked > 2, { ...player, won: [[1, 0]], wheel: { day: 20_818, spins: 3, spin: null } });
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'wheel');
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'play');
+  expect(seen).toEqual({ asked: 3, joined: 1 });
+});
+
+test('leaving while a room opens leaves its door closed', async ({ page }) => {
+  await pretend(page, []);
+  let answer = (): void => {};
+  let joined = 0;
+  await page.route('**/api/rooms', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] });
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.fulfill({ status: 201, json: listing([player.name]) });
+  });
+  await page.routeWebSocket('**/api/rooms/*', () => {
+    joined += 1;
+  });
+  const opened = page.waitForResponse((response) => response.url().endsWith('/api/rooms') && response.request().method() === 'POST');
+  await page.locator('#tenkaku-open').click();
+  await page.locator('#tenkaku-back').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'map');
+  answer();
+  await opened;
+  await page.waitForTimeout(500);
+  expect(joined).toBe(0);
+  await page.getByRole('button', { name: 'Tenkaku' }).click();
+  await expect(page.locator('#tenkaku-open')).toBeEnabled();
 });
 
 test('a battle played on another phone is left alone, and no longer asked for once the player moves on', async ({ page }) => {
