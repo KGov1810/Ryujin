@@ -58,14 +58,20 @@ describe('boss dens', () => {
 });
 
 describe('the balance of a den', () => {
+  const hunts = new Map<string, Battle[]>();
   const hunt = (biome: Biome, strategy: Strategy, frees = true, games = 180): Battle[] => {
     const lairs = dens.filter((card) => card.biome === biome);
-    return Array.from({ length: games }, (_, game) => {
+    const key = [biome, strategy === spread, frees].join();
+    const known = hunts.get(key) ?? [];
+    const missing = Array.from({ length: Math.max(0, games - known.length) }, (_, i) => {
+      const game = known.length + i;
       const card = lairs[game % Math.min(36, lairs.length)]!;
       const level = levelOf(card);
       const { team, ranks, fusions } = usualCompany(card.difficulty);
       return recordPlan(level, game + 1, strategy(level, game + 1, team), { powers: true, frees, ranks, fusions }).battle;
     });
+    hunts.set(key, [...known, ...missing]);
+    return hunts.get(key)!.slice(0, games);
   };
   const shareOf = (battles: readonly Battle[], isCounted: (battle: Battle) => boolean): number => battles.filter(isCounted).length / battles.length;
   const isWon = ({ status }: Battle): boolean => status === 'won';

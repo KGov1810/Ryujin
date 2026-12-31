@@ -9,6 +9,7 @@ import { expect, SHARP, test } from './test.ts';
 const FILES = '**/summon/*.{glb,webp}';
 const ROOF_IN_OPENINGS = 1.71;
 const PICTURES = 7;
+const RESCUE = 4500;
 const iphone = { width: 390, height: 844 };
 const small = { width: 320, height: 568 };
 const lying = { width: 852, height: 393 };
@@ -421,6 +422,7 @@ test('a graphics context lost while the sanctuary loads costs neither a second d
   const release = await holdFiles(page);
   await open(page);
   await expect.poll(() => asked.length).toBe(5);
+  const lostAt = Date.now();
   await loseContext(page);
   await page.waitForTimeout(300);
   await restoreContext(page);
@@ -435,6 +437,7 @@ test('a graphics context lost while the sanctuary loads costs neither a second d
   await goHome(page);
   await expect.poll(() => textures(page)).toBe(home);
 
+  await page.waitForTimeout(Math.max(0, lostAt + RESCUE - Date.now()));
   await page.evaluate(async () => {
     const { renderer } = window.ryujin!.game.stage;
     const released = renderer.info.memory.textures;

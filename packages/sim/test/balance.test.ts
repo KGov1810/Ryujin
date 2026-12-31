@@ -1,39 +1,39 @@
 import { describe, expect, it } from 'vitest';
 import { careful, casual, describeCard, forestEdge, idle, playPlan, scattered, skilled, spiral } from '../src/index.ts';
-import type { Strategy } from '../src/index.ts';
+import type { Battle, Strategy } from '../src/index.ts';
 import { isWonAt } from './field.ts';
 
-function winRate(strategy: Strategy, games: number, usePowers = true): number {
-  const wins = Array.from({ length: games }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1), usePowers)).filter((b) => b.status === 'won');
-  return wins.length / games;
-}
+const play = (strategy: Strategy, games: number, usePowers = true): Battle[] => Array.from({ length: games }, (_, i) => playPlan(forestEdge, i + 1, strategy(forestEdge, i + 1), usePowers));
+const shareWon = (battles: readonly Battle[]): number => battles.filter(({ status }) => status === 'won').length / battles.length;
 
 describe('forest edge balance', () => {
+  const cautious = play(careful, 50);
+
   it('is always lost without any dragon', () => {
-    expect(winRate(idle, 50)).toBe(0);
+    expect(shareWon(play(idle, 50))).toBe(0);
   });
 
   it('rewards careful placement', () => {
-    expect(winRate(careful, 50)).toBeGreaterThanOrEqual(0.9);
+    expect(shareWon(cautious)).toBeGreaterThanOrEqual(0.9);
   });
 
   it('makes powers matter', () => {
-    expect(winRate(careful, 50, true) - winRate(careful, 50, false)).toBeGreaterThanOrEqual(0.4);
+    expect(shareWon(cautious) - shareWon(play(careful, 50, false))).toBeGreaterThanOrEqual(0.4);
   });
 
   it('spends most of the energy on powers', () => {
-    const left = Array.from({ length: 50 }, (_, i) => playPlan(forestEdge, i + 1, careful(forestEdge, i + 1), true).energy[0]!);
+    const left = cautious.map(({ energy }) => energy[0]!);
     expect(left.sort((a, b) => a - b)[25]).toBeLessThan(30);
   });
 
   it('challenges a casual player without blocking them', () => {
-    const rate = winRate(casual, 200);
+    const rate = shareWon(play(casual, 200));
     expect(rate).toBeGreaterThanOrEqual(0.75);
     expect(rate).toBeLessThanOrEqual(0.9);
   }, 30_000);
 
   it('leaves random placement a fair chance', () => {
-    const rate = winRate(scattered, 200);
+    const rate = shareWon(play(scattered, 200));
     expect(rate).toBeGreaterThanOrEqual(0.4);
     expect(rate).toBeLessThanOrEqual(0.6);
   }, 30_000);

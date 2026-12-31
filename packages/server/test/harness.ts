@@ -12,8 +12,8 @@ export const OLD_RULES = 'DEADBEEF';
 export const LIVE_RULES = `${RULES}-${CREW_RULES}`;
 const REALM = { name: 'ryujin' };
 const root = fileURLToPath(new URL('..', import.meta.url));
-const FAST = '20';
-const server = createTestHarness({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE }, vars: { TEMPO: FAST } }] });
+const BRISK = 20;
+const server = createTestHarness();
 
 type Cell = string | number | null;
 
@@ -32,14 +32,22 @@ interface Call {
   isTimed?: boolean;
 }
 
-export function startServer(): void {
+export function startServer(tempo = BRISK): void {
   vi.setConfig({ testTimeout: 30_000 });
   beforeAll(async () => {
     mkdirSync(new URL('../../client/dist', import.meta.url), { recursive: true });
+    await server.update({ root, workers: [{ configPath: './wrangler.jsonc', secrets: { INVITE_CODE: INVITE }, vars: { TEMPO: String(tempo) } }] });
     await server.listen();
   }, 60_000);
-  beforeEach(() => server.reset(), 60_000);
+  beforeEach(forgetEverything, 60_000);
   afterAll(() => server.close());
+}
+
+async function forgetEverything(): Promise<void> {
+  const tables = await query<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT GLOB '_cf_*' AND name NOT GLOB 'sqlite_*'");
+  if (tables.length > 0) await query(['PRAGMA defer_foreign_keys = ON', ...tables.map(({ name }) => `DROP TABLE ${name}`)].join('; '));
+  await restartRealm();
+  server.clearLogs();
 }
 
 const stopClock = (key: string, value: unknown): unknown => (key === 'eventsEndIn' ? 0 : value);

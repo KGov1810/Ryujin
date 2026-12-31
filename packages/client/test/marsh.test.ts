@@ -222,13 +222,11 @@ describe('the whirlpool', () => {
     expect(level.path.some((hex) => sameHex(hex, level.spring!))).toBe(true);
     expect([whirl.visible, whirl.position.x, whirl.position.z]).toEqual([true, at.x, at.z]);
     const [position, bubble] = [whirl.geometry.getAttribute('position'), whirl.geometry.getAttribute('aBubble')];
-    for (let i = 0; i < position.count; i++) {
-      if (bubble.getX(i) > 0) continue;
-      const [x, y, z] = [position.getX(i), position.getY(i), position.getZ(i)];
-      expect(Math.hypot(x, z)).toBeLessThan(1);
-      expect(y - land.height(at.x + x, at.z + z)).toBeGreaterThan(0);
-      expect(y - land.height(at.x + x, at.z + z)).toBeLessThan(0.1);
-    }
+    const water = Array.from({ length: position.count }, (_, i) => i).filter((i) => bubble.getX(i) <= 0).map((i) => new THREE.Vector3().fromBufferAttribute(position, i));
+    const depths = water.map(({ x, y, z }) => y - land.height(at.x + x, at.z + z));
+    expect(Math.max(...water.map(({ x, z }) => Math.hypot(x, z)))).toBeLessThan(1);
+    expect(Math.min(...depths)).toBeGreaterThan(0);
+    expect(Math.max(...depths)).toBeLessThan(0.1);
   });
 
   it('wakes up in the last seconds before an ambush, and falls asleep after it', () => {

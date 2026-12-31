@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hexDistance, MAX_RANK, playReference, REFERENCE_GAMES, sameHex, SANCTUARY } from '../src/index.ts';
+import { combineFingerprints, EMPTY_FINGERPRINT, hexDistance, MAX_RANK, mix, playReference, REFERENCE_FINGERPRINT, REFERENCE_GAMES, sameHex, SANCTUARY } from '../src/index.ts';
 import type { Battle, Biome, Level } from '../src/index.ts';
 
 function ringOf({ id }: Level): number {
@@ -9,6 +9,14 @@ function ringOf({ id }: Level): number {
 
 describe('the games that tell one version of the rules from another', () => {
   const battles = Array.from({ length: REFERENCE_GAMES }, (_, i) => playReference(i + 1));
+
+  it('give the fingerprint of this version', () => {
+    expect(battles.reduce((combined, { fingerprint }) => mix(combined, fingerprint), EMPTY_FINGERPRINT)).toBe(REFERENCE_FINGERPRINT);
+  });
+
+  it('are combined by a phone in the same way', () => {
+    expect(combineFingerprints(11, 5, combineFingerprints(1, 10))).toBe(battles.slice(0, 15).reduce((combined, { fingerprint }) => mix(combined, fingerprint), EMPTY_FINGERPRINT));
+  });
 
   it('take dragons back and place them again', () => {
     expect(battles.filter(({ stats }) => stats.retreats > 1).length).toBeGreaterThan(100);

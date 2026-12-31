@@ -20,7 +20,7 @@ function winRate(biome: Biome, event: EventId | null = null, strategy: Strategy 
 describe('the balance of the biomes', () => {
   it('ask as much of a good player as the forest', () => {
     const forest = winRate('forest');
-    for (const biome of Object.keys(biomeRules) as Biome[]) expect(Math.abs(winRate(biome) - forest), biome).toBeLessThan(0.15);
+    for (const biome of (Object.keys(biomeRules) as Biome[]).filter((id) => id !== 'forest')) expect(Math.abs(winRate(biome) - forest), biome).toBeLessThan(0.15);
   }, 120_000);
 
   it('give a fair chance against every wandering boss', () => {

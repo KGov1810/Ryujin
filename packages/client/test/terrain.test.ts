@@ -35,10 +35,11 @@ it.each(levels.map((level): [string, Level] => [level.id, level]))('the scenery 
   const solid = new Set([...biome.plants(), ...biome.shrubs(), ...biome.rocks()].map(({ geometry }) => geometry).concat(biome.soil?.pond() ?? []));
   const obstacles = placesOf(object, (geometry) => solid.has(geometry));
   expect(obstacles.length).toBeGreaterThan(100);
-  for (const hex of buildableCells(level)) {
+  const cramped = buildableCells(level).filter((hex) => {
     const { x, z } = hexToWorld(hex);
-    for (const at of obstacles) expect(Math.hypot(at.x - x, at.z - z)).toBeGreaterThan(0.6);
-  }
+    return obstacles.some((at) => Math.hypot(at.x - x, at.z - z) <= 0.6);
+  });
+  expect(cramped).toEqual([]);
   discard(object);
 });
 

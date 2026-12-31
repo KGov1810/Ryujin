@@ -1,13 +1,31 @@
+import { createHash } from 'node:crypto';
 import { canPlace, careful, createBattle, floorLevel, seatOf, starterIds, step } from '@ryujin/sim';
 import type { Battle, Command, DragonId, Plan, Recording } from '@ryujin/sim';
 import type { LiveBattle, RoomListing, RoomNews, RoomOrder, RoomState } from '../src/protocol.ts';
-import { addressOfServer, call, LIVE_RULES } from './harness.ts';
+import { addressOfServer, call, join, LIVE_RULES, query, queryRoom, restartRoom, strengthenAll } from './harness.ts';
 
 const PATIENCE = 20_000;
 const ANSWER = 80;
+const opened = new Set<string>();
+const seated: Phone[] = [];
 
+export const NAMES = ['Aki', 'Ren', 'Yuna', 'Sora', 'Kai'];
 export const rooms = (cookie: string) => call<RoomListing[]>('/api/rooms', { method: 'GET', cookie });
-export const openRoom = (cookie: string, floor: unknown = 1, rules: string = LIVE_RULES) => call<RoomListing>('/api/rooms', { cookie, body: { rules, floor } });
+
+export async function openRoom(cookie: string, floor: unknown = 1, rules: string = LIVE_RULES) {
+  const answer = await call<RoomListing>('/api/rooms', { cookie, body: { rules, floor } });
+  if (answer.status === 201) opened.add(answer.body.code);
+  return answer;
+}
+
+export async function closeRooms(): Promise<void> {
+  for (const phone of seated.splice(0)) phone.hangUp();
+  for (const code of opened) {
+    await queryRoom(code, 'DROP TABLE IF EXISTS kept; DROP TABLE IF EXISTS orders');
+    await restartRoom(code);
+  }
+  opened.clear();
+}
 
 type News<T extends RoomNews['type']> = Extract<RoomNews, { type: T }>;
 
@@ -28,7 +46,7 @@ export class Phone {
 
   constructor(line: WebSocket) {
     this.line = line;
-    line.addEventListener('message', ({ data }) => this.hear(JSON.parse(String(data)) as RoomNews));
+    line.addEventListener('message', ({ data }) => data !== 'pong' && this.hear(JSON.parse(String(data)) as RoomNews));
     line.addEventListener('close', ({ code, reason }) => {
       this.closed = { code, reason };
       this.wake();
@@ -132,10 +150,38 @@ export async function sitAt(code: string, cookie: string, rules: string = LIVE_R
   url.protocol = 'ws:';
   const line = new WebSocket(url, { headers: { cookie } } as unknown as string[]);
   const phone = new Phone(line);
+  seated.push(phone);
   await new Promise<void>((resolve, reject) => {
     line.addEventListener('open', () => resolve(), { once: true });
     line.addEventListener('error', () => reject(new Error('The door stayed closed')), { once: true });
   });
+  line.send('ping');
   return phone;
 }
 
+export async function gather(count: number, prepare: () => Promise<void> = strengthenAll): Promise<{ code: string; phones: Phone[]; cookies: string[] }> {
+  const cookies: string[] = [];
+  for (const name of NAMES.slice(0, count)) cookies.push((await join(name)).cookie);
+  await prepare();
+  const { code } = (await openRoom(cookies[0]!)).body;
+  const phones: Phone[] = [];
+  for (const cookie of cookies) {
+    const phone = await sitAt(code, cookie);
+    await phone.until(() => phone.room);
+    phones.push(phone);
+  }
+  await phones[0]!.until(() => phones[0]!.room?.mates.length === count);
+  return { code, phones, cookies };
+}
+
+export async function fight(phones: Phone[]): Promise<void> {
+  const [host, ...others] = phones;
+  for (const phone of others) phone.ready();
+  await host!.until(() => others.every((_, i) => host!.room?.mates[i + 1]?.isReady));
+  host!.tell({ type: 'start', team: starterIds });
+  await Promise.all(phones.map((phone) => phone.until(() => phone.battle)));
+}
+
+export const everyoneSees = (phones: Phone[], find: (phone: Phone) => unknown) => Promise.all(phones.map((phone) => phone.until(() => find(phone))));
+
+export const climb = (cookie: string, floors: number[]) => query('INSERT INTO climbs (player, floor, won_at) SELECT player, value, 1 FROM sessions, json_each(?) WHERE hash = ?', JSON.stringify(floors), createHash('sha256').update(cookie.split('=')[1]!).digest('hex'));
