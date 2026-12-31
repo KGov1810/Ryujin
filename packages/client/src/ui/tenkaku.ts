@@ -15,12 +15,17 @@ import { climbedBy, closedFloor, floorText, guestNote, hostNote, limitOf, listin
 import { TowerPicker } from './tower-picker.ts';
 
 const REFRESH = 5000;
+const RETURN_PACE = 1000;
+const RETURN_TRIES = 20;
+
+const pause = (duration: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, duration));
 
 export interface TenkakuActions extends Pick<PartyListener, 'begin' | 'follow' | 'wish' | 'gains' | 'missed'> {
   changed(room: RoomState | null): void;
   show(): void;
   leave(): void;
   isFighting(): boolean;
+  isIdle(): boolean;
   say(message: string, duration?: number): void;
 }
 
@@ -78,13 +83,19 @@ export class Tenkaku {
   }
 
   async comeBack(): Promise<void> {
-    const { player } = this.account;
-    if (!player || this.party.code) return;
-    const rooms = await this.account.rooms().catch(() => []);
-    const mine = rooms.find(({ mates, isFighting }) => isFighting && mates.some(({ name, isHere }) => name === player.name && !isHere));
-    if (!mine || this.party.code || this.account.player?.name !== player.name) return;
-    this.party.join(mine.code);
-    this.actions.say('Ton combat continue : tu y reviens.');
+    const name = this.account.player?.name;
+    if (name === undefined) return;
+    for (let tries = 0; tries < RETURN_TRIES; tries += 1) {
+      const rooms = await this.account.rooms().catch(() => null);
+      if (this.party.code || this.account.player?.name !== name || !this.actions.isIdle()) return;
+      const mine = rooms?.find(({ mates, isFighting }) => isFighting && mates.some((mate) => mate.name === name));
+      if (rooms && !mine) return;
+      if (mine?.mates.some((mate) => mate.name === name && !mate.isHere)) {
+        this.party.join(mine.code);
+        return this.actions.say('Ton combat continue : tu y reviens.');
+      }
+      await pause(RETURN_PACE);
+    }
   }
 
   update(): void {

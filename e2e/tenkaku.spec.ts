@@ -360,6 +360,44 @@ test('a player who was cut at the end learns what the others won', async ({ page
   await expect(page.locator('#tenkaku-floor')).toContainText('Étage 3');
 });
 
+async function reopen(page: Page, isGone: (asked: number) => boolean): Promise<{ asked: number; joined: number }> {
+  const seen = { asked: 0, joined: 0 };
+  const lineup = { ranks: sameRank(['okibi'], 60), fusions: {}, souls: {} };
+  const battle: LiveBattle = { id: 'kept', floor: 2, seed: 3, crew: enlist([lineup, lineup]), names: NAMES.slice(0, 2), seat: 1, orders: [], until: 10, speed: 1 };
+  await page.route('**/api/me', (route) => route.fulfill({ json: player }));
+  await page.route('**/api/friends', (route) => route.fulfill({ json: [] }));
+  await page.route('**/api/rooms', (route) => {
+    seen.asked += 1;
+    if (seen.asked === 2) return route.abort();
+    const room = listing(NAMES.slice(0, 2), true);
+    return route.fulfill({ json: [{ ...room, mates: room.mates.map((mate) => ({ ...mate, isHere: mate.name !== player.name || !isGone(seen.asked) })) }] });
+  });
+  await page.routeWebSocket('**/api/rooms/*', (route) => {
+    seen.joined += 1;
+    for (const news of [{ type: 'room', room: { ...roomOf(2), isFighting: true } }, { type: 'battle', battle }] satisfies RoomNews[]) route.send(JSON.stringify(news));
+  });
+  await page.goto('/?debug&drawing=page');
+  await waitForGame(page);
+  return seen;
+}
+
+test('a phone that comes back before the tower noticed it was gone finds its battle, even after a cut', async ({ page }) => {
+  const seen = await reopen(page, (asked) => asked > 2);
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'play');
+  expect(seen).toEqual({ asked: 3, joined: 1 });
+});
+
+test('a battle played on another phone is left alone, and no longer asked for once the player moves on', async ({ page }) => {
+  const seen = await reopen(page, () => false);
+  await expect.poll(() => seen.asked).toBeGreaterThan(2);
+  await page.locator('#open-collection').click();
+  await expect(page.locator('#collection')).toBeVisible();
+  const { asked } = seen;
+  await page.waitForTimeout(2500);
+  expect(seen.asked - asked).toBeLessThanOrEqual(1);
+  expect(seen.joined).toBe(0);
+});
+
 async function invite(browser: Browser, baseURL: string, name: string): Promise<Page> {
   const context = await browser.newContext({ baseURL });
   await context.addInitScript((ratio) => Object.defineProperty(window, 'devicePixelRatio', { get: () => ratio }), TINY);

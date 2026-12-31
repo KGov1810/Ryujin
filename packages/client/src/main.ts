@@ -633,6 +633,7 @@ async function boot(): Promise<void> {
     show: openTenkaku,
     leave: () => openMap(),
     isFighting: () => live !== null && isAt('play'),
+    isIdle: () => isAt('home') || isAt('map'),
     say: (message, duration = 4000) => hud.say(message, duration),
   });
   void account.load().then(() => tenkaku.comeBack());
