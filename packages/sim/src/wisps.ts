@@ -1,6 +1,7 @@
 import type { Battle, BattleEvent, PlacedDragon } from './battle.ts';
 import { doubled, ensouled, isLucky } from './blows.ts';
 import type { DragonDefinition } from './dragons.ts';
+import { enemies } from './enemies.ts';
 import type { Fighter } from './fighters.ts';
 import { definitionOf } from './fusions.ts';
 import { sameHex, squaredDistance, squaredReach, toPlane } from './hex.ts';
@@ -8,7 +9,7 @@ import type { Hex } from './hex.ts';
 import { rangeOf } from './reach.ts';
 import { roadCells } from './routes.ts';
 import { soulOf } from './souls.ts';
-import { isWalking, livingEnemies } from './targets.ts';
+import { byAdvance, isWalking, livingEnemies } from './targets.ts';
 import type { Candidate } from './targets.ts';
 import { wound } from './wounds.ts';
 
@@ -21,11 +22,12 @@ export interface Wisp {
   isStrewn: boolean;
   damage: number;
   radius: number;
+  hold?: number;
 }
 
-type Fire = Pick<Wisp, 'damage' | 'radius'>;
+type Fire = Pick<Wisp, 'damage' | 'radius' | 'hold'>;
 
-export const fireOf = ({ damage, wisps }: Pick<DragonDefinition, 'damage' | 'wisps'>, share = 100): Fire => ({ damage: (damage * share) / 100, radius: wisps!.radius });
+export const fireOf = ({ damage, wisps }: Pick<DragonDefinition, 'damage' | 'wisps'>, share = 100): Fire => ({ damage: (damage * share) / 100, radius: wisps!.radius, ...(wisps!.hold && { hold: Math.trunc((wisps!.hold * share) / 100) }) });
 
 function light(battle: Battle, { id }: PlacedDragon, hex: Hex, isStrewn: boolean, fire: Fire): Wisp {
   battle.grown += 1;
@@ -65,6 +67,16 @@ export function blowOut(battle: Battle, dragon: Fighter): void {
   battle.wisps = battle.wisps.filter((wisp) => wisp.dragon !== dragon);
 }
 
+const isTouching = ({ hex }: Wisp, { enemy, at }: Candidate): boolean => enemy.health > 0 && squaredDistance(toPlane(hex), at) <= TOUCH * TOUCH;
+
+const isStoppable = ({ enemy }: Candidate): boolean => !enemies[enemy.kind].dauntless;
+
+function snare(battle: Battle, placed: PlacedDragon, wisp: Wisp, crowd: readonly Candidate[], events: BattleEvent[]): void {
+  const [caught] = crowd.filter((near) => isTouching(wisp, near) && isStoppable(near)).sort(byAdvance);
+  wound(battle, placed, caught!.enemy, { damage: 0, stun: wisp.hold! });
+  events.push({ type: 'impact', kind: 'snare', dragon: wisp.dragon, targets: [caught!.enemy.id], at: [toPlane(wisp.hex)] });
+}
+
 function burst(battle: Battle, placed: PlacedDragon, wisp: Wisp, crowd: readonly Candidate[], events: BattleEvent[]): void {
   const { damage, radius } = wisp;
   const at = toPlane(wisp.hex);
@@ -82,9 +94,8 @@ export function tendWisps(battle: Battle, events: BattleEvent[]): void {
     const placed = battle.dragons.find(({ id }) => id === wisp.dragon);
     if (!placed) return false;
     crowd ??= livingEnemies(battle).filter(isWalking);
-    const at = toPlane(wisp.hex);
-    if (!crowd.some(({ enemy, at: place }) => enemy.health > 0 && squaredDistance(at, place) <= TOUCH * TOUCH)) return true;
-    burst(battle, placed, wisp, crowd, events);
+    if (!crowd.some((near) => isTouching(wisp, near) && (!wisp.hold || isStoppable(near)))) return true;
+    (wisp.hold ? snare : burst)(battle, placed, wisp, crowd, events);
     return false;
   });
 }

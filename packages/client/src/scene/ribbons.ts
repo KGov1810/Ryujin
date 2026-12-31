@@ -30,6 +30,9 @@ const palettes = {
   silk: SILK,
   breath: ['#5c9685', '#dfead9'],
   glint: ['#c39a48', '#fbf4dd'],
+  cobweb: ['#b9c4d2', '#ffffff'],
+  lotus: ['#e0588f', '#ffe1ec'],
+  venom: ['#7a2aa8', '#c6f04e'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;

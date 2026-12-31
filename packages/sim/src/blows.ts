@@ -1,5 +1,5 @@
 import type { Battle, PlacedDragon } from './battle.ts';
-import type { Burn, DragonDefinition, Touch } from './dragons.ts';
+import type { Breath, Breaths, Burn, DragonDefinition, Touch } from './dragons.ts';
 import type { Fighter } from './fighters.ts';
 import { mix } from './fingerprint.ts';
 import { createRandom } from './random.ts';
@@ -45,9 +45,14 @@ export function ensouled<T extends Blow>(battle: Battle, id: Fighter, strike: T)
   };
 }
 
+export function breathOf({ mixed, cycle }: Breaths, attacks: number): Breath {
+  return Object.assign({}, ...Array.from({ length: mixed }, (_, i) => cycle[(attacks + i) % cycle.length]!)) as Breath;
+}
+
 export function strikeOf(battle: Battle, placed: PlacedDragon, dragon: DragonDefinition): DragonDefinition {
-  const { rhythm } = dragon;
-  return ensouled(battle, placed.id, rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...dragon, ...rhythm } : dragon);
+  const { rhythm, breaths } = dragon;
+  const breathed = breaths ? { ...dragon, ...breathOf(breaths, placed.attacks) } : dragon;
+  return ensouled(battle, placed.id, rhythm && (placed.attacks + 1) % rhythm.every === 0 ? { ...breathed, ...rhythm } : breathed);
 }
 
 export function frontOf(battle: Battle, placed: PlacedDragon, dragon: DragonDefinition): DragonDefinition | undefined {

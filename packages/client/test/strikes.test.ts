@@ -8,11 +8,11 @@ import type { Bends, Gesture, Shot } from '../src/scene/strikes.ts';
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null }));
 
 const gestures: Record<Gesture, DragonId[]> = {
-  slam: ['ishigaki', 'kurogane'],
-  spit: ['okibi', 'hibana', 'wakaba', 'tsurara', 'dokunuma', 'kazan', 'kodama', 'suigin', 'gaikotsu', 'hotaru', 'ibuki', 'kagami'],
-  flap: ['hayate', 'tsukikage', 'inazuma', 'kurayami', 'tsubame'],
-  claw: ['shikkoku', 'sabi'],
-  whip: ['shizuku', 'sango', 'ryusei', 'kitsunebi', 'tatsuko', 'enishi'],
+  slam: ['ishigaki', 'kurogane', 'taiko'],
+  spit: ['okibi', 'hibana', 'wakaba', 'tsurara', 'dokunuma', 'kazan', 'kodama', 'suigin', 'gaikotsu', 'hotaru', 'ibuki', 'kagami', 'kinoko', 'kumo', 'mogura', 'mamori', 'goshiki', 'kogane'],
+  flap: ['hayate', 'tsukikage', 'inazuma', 'kurayami', 'tsubame', 'suzaku'],
+  claw: ['shikkoku', 'sabi', 'kiba', 'iai'],
+  whip: ['shizuku', 'sango', 'ryusei', 'kitsunebi', 'tatsuko', 'enishi', 'renge', 'toki'],
   hold: ['nichirin'],
 };
 

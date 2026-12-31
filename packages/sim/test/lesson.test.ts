@@ -4,7 +4,7 @@ import type { Battle, DragonId, Hex } from '../src/index.ts';
 
 const LONGEST = 150 * 20;
 
-const launchers = dragonIds.filter((id) => !dragons[id].power.echoes);
+const launchers = dragonIds.filter((id) => !dragons[id].power.echoes && !dragons[id].power.hastens);
 
 const placesOf = (dragon: DragonId): Hex[] => (dragons[dragon].holds ? forestEdge.path : buildableCells(lessonLevel(dragon)));
 
@@ -21,7 +21,7 @@ function fight(dragon: DragonId, hex: Hex | null, usesPower: boolean): { battle:
 }
 
 describe('the guided battle', () => {
-  it('lets every dragon with a power of its own use it, wherever it stands', () => {
+  it('lets every dragon whose power works alone use it, wherever it stands', () => {
     for (const dragon of launchers) {
       const places = placesOf(dragon).filter((hex) => fight(dragon, hex, true).battle.dragons.length > 0);
       expect(places.length, dragon).toBeGreaterThan(9);

@@ -1,4 +1,4 @@
-import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, rehearse, replay, souls } from '@ryujin/sim';
+import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, isPatron, rehearse, replay, souls } from '@ryujin/sim';
 import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
 import { element, setText } from './dom.ts';
 import { showSoul } from './souls.ts';
@@ -51,14 +51,16 @@ export async function measureGain(battle: Battle, seed: number, recording: Recor
 }
 
 export const hurtsMore = (soul: SoulId): boolean => {
-  const { learning, slow, discount, gleaning } = souls[soul];
-  return !learning && !slow && !discount && !gleaning;
+  const { learning, slow, discount, gleaning, refresh } = souls[soul];
+  return !learning && !slow && !discount && !gleaning && !refresh && !isPatron(souls[soul]);
 };
 
 export function giftText({ soul, damage, energy }: Effort): string {
   if (!soul) return '';
   if (souls[soul].learning) return 'hors combat';
   if (souls[soul].slow) return 'ralentit';
+  if (souls[soul].refresh) return 'recharge';
+  if (isPatron(souls[soul])) return 'aide l’équipe';
   if (hurtsMore(soul)) return damage > 0 ? '…' : '';
   return `+${formatCount(energy)}\u00a0énergie`;
 }

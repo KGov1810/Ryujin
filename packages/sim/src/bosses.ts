@@ -1,5 +1,6 @@
 import type { Battle, BattleEvent, Enemy, PlacedDragon } from './battle.ts';
 import { cutWebs } from './bonds.ts';
+import { isSheltered } from './company.ts';
 import { enemies } from './enemies.ts';
 import type { Beat, EnemyDefinition, Vial } from './enemies.ts';
 import { mix } from './fingerprint.ts';
@@ -32,7 +33,7 @@ export function throwNets(battle: Battle, events: BattleEvent[]): void {
     const { net } = enemies[hunter.kind];
     if (!net || !isDue(hunter, battle.tick, net)) continue;
     const from = enemyPosition(battle.level, hunter.progress, hunter.route);
-    const caught = nearestTo(from, battle.dragons.filter((d) => d.held === 0));
+    const caught = nearestTo(from, battle.dragons.filter((d) => d.held === 0 && !isSheltered(battle, d)));
     if (!caught) continue;
     caught.held = net.hold;
     battle.fingerprint = mix(battle.fingerprint, battle.dragons.indexOf(caught));
@@ -40,7 +41,7 @@ export function throwNets(battle: Battle, events: BattleEvent[]): void {
   }
 }
 
-export function splashOf({ dragons: placed, splashes }: Battle, { range }: Vial): { at: Point; splashed: PlacedDragon[] } {
+export function splashOf({ dragons: placed, splashes }: Pick<Battle, 'dragons' | 'splashes'>, { range }: Vial): { at: Point; splashed: PlacedDragon[] } {
   let best = { at: { x: 0, z: 0 }, splashed: [] as PlacedDragon[] };
   const countOf = ({ id }: PlacedDragon): number => splashes[id] ?? 0;
   const fewest = Math.min(...placed.map(countOf));
@@ -57,7 +58,7 @@ export function throwVials(battle: Battle, events: BattleEvent[]): void {
   for (const thrower of battle.enemies) {
     const { vial } = enemies[thrower.kind];
     if (!vial || !isDue(thrower, battle.tick, vial)) continue;
-    const { at, splashed } = splashOf(battle, vial);
+    const { at, splashed } = splashOf({ dragons: battle.dragons.filter((d) => !isSheltered(battle, d)), splashes: battle.splashes }, vial);
     if (splashed.length === 0) continue;
     for (const placed of splashed) {
       placed.dulled = Math.max(placed.dulled, Math.min(vial.most, vial.ticks * splashed.length));
@@ -75,7 +76,7 @@ export function hurlHarpoons(battle: Battle, events: BattleEvent[]): void {
     const { harpoon } = enemies[hunter.kind];
     if (!harpoon || !isDue(hunter, battle.tick, harpoon)) continue;
     const from = enemyPosition(battle.level, hunter.progress, hunter.route);
-    const caught = nearestTo(from, battle.dragons);
+    const caught = nearestTo(from, battle.dragons.filter((d) => !isSheltered(battle, d)));
     if (!caught) continue;
     const index = battle.dragons.indexOf(caught);
     battle.dragons.splice(index, 1);

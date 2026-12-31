@@ -33,7 +33,7 @@
 
 #hoard-lots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 14px 0 6px; }
 
-.lot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 84px; padding: 9px 1px 7px; border: 2px solid var(--tone); border-radius: 12px; background: linear-gradient(var(--depth), #1f0d07 90%); box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); color: #ffffff; font-size: 15px; line-height: 1; transition: transform 120ms var(--press); }
+.lot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; min-height: 80px; padding: 7px 1px 5px; border: 2px solid var(--tone); border-radius: 12px; background: linear-gradient(var(--depth), #1f0d07 90%); box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); color: #ffffff; font-size: 15px; line-height: 1; transition: transform 120ms var(--press); }
 .lot:active { transform: scale(0.96); }
 .lot .soul-badge { --badge: 44px; }
 .lot b { position: absolute; top: -9px; right: -1px; min-width: 16px; padding: 1px 5px 4px; border: 2px solid var(--ink); border-radius: 12px; background: #f6e6c6; color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }

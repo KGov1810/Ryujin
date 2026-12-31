@@ -1,4 +1,4 @@
-import { canCall, canPlace, canUnleash, createBattle, energyOf, MAX_TICKS, powerTargets, sameRank, starterRanks, step } from './battle.ts';
+import { canCall, canPlace, canUnleash, createBattle, energyOf, MAX_TICKS, powerTargets, rechargeOf, sameRank, starterRanks, step } from './battle.ts';
 import type { Battle, Command, Ranks } from './battle.ts';
 import { starterIds } from './dragons.ts';
 import { enemies, NET } from './enemies.ts';
@@ -9,7 +9,7 @@ import type { Fusions } from './gacha.ts';
 import type { DragonId } from './dragons.ts';
 import { hexDistance, hexKey, squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Hex, Point } from './hex.ts';
-import { uptimeOf } from './hazards.ts';
+import { isHalted, uptimeOf } from './hazards.ts';
 import { buildableCells } from './levels.ts';
 import type { Level, WaveGroup } from './levels.ts';
 import { castingOf } from './mirrors.ts';
@@ -35,6 +35,8 @@ const GOOD_CELLS = 6;
 const CALM = 2;
 const REACTION = 20;
 const MOVE_EVERY = 400;
+const LEAST_TIRED = 2;
+const RICH = 40;
 const CAREFUL_ORDER: readonly Fighter[] = ['hibana', 'okibi', 'shizuku'];
 const RECRUITS: readonly DragonId[] = ['sango', 'inazuma', 'kurogane', 'ryusei', 'kazan', 'nichirin'];
 const RANKS_PER_FUSION = 25;
@@ -144,10 +146,13 @@ export const careful: Strategy = (level, _seed, team = CAREFUL_ORDER) => {
 
 function isWorthwhile(battle: Battle, dragon: Fighter): boolean {
   const targets = powerTargets(battle, dragon);
-  const { damage, haste, fury, bloom, raises, wisps, molt, ward, binds } = castingOf(battle, dragon)!.power;
+  const { damage, haste, fury, bloom, raises, wisps, molt, ward, binds, hastens, rolls, shelter, coins } = castingOf(battle, dragon)!.power;
   if (raises) return battle.fallen.length >= WORTHWHILE_CROWD && battle.enemies.length >= WORTHWHILE_TARGETS;
   if (ward) return livingEnemies(battle).filter(({ remaining }) => remaining <= CLOSE).length > 0;
-  if (haste || fury || bloom || wisps || molt || binds) return battle.enemies.length >= WORTHWHILE_CROWD;
+  if (hastens) return battle.dragons.filter(({ id }) => id !== dragon && rechargeOf(battle, id) >= hastens).length >= LEAST_TIRED;
+  if (shelter) return battle.dragons.some(({ hex, held, dulled }) => held > 0 || dulled > 0 || isHalted(battle.level, hex, battle.tick));
+  if (coins) return energyOf(battle, dragon) >= RICH && targets.length >= WORTHWHILE_TARGETS;
+  if (haste || fury || bloom || wisps || molt || binds || rolls) return battle.enemies.length >= WORTHWHILE_CROWD;
   const strength = fusedDamage(strengthen(damage * HEALTH_UNIT, battle.ranks[dragon] ?? 1), fusionsOf(battle, dragon));
   const dealt = targets.reduce((sum, { enemy }) => sum + Math.min(enemy.health, strength), 0);
   return targets.length >= WORTHWHILE_TARGETS || (damage > 0 && dealt * 2 >= strength * WORTHWHILE_TARGETS) || (targets.length > 1 && energyOf(battle, dragon) >= powerCostOf(battle, dragon) + SPARE_ENERGY);

@@ -1,4 +1,4 @@
-import { aimOf, definitionOf, enemies, enemyPosition, footingOf, isDiving, isHalted, livingEnemies, nextWisp, paceOf, routeLength, ruleOf, toPlane } from '@ryujin/sim';
+import { aimOf, definitionOf, enemies, enemyPosition, footingOf, isDiving, isHalted, isSheltered, livingEnemies, nextWisp, paceOf, routeLength, ruleOf, toPlane } from '@ryujin/sim';
 import type { Battle, Candidate, DragonId, Fighter, PlacedDragon, Point } from '@ryujin/sim';
 import * as THREE from 'three';
 
@@ -39,6 +39,18 @@ export const styles: Readonly<Record<DragonId, Style>> = {
   nichirin: { gesture: 'hold', wings: true },
   kurayami: { gesture: 'flap', wings: true },
   enishi: { gesture: 'whip' },
+  kinoko: { gesture: 'spit' },
+  kiba: { gesture: 'claw' },
+  kumo: { gesture: 'spit' },
+  renge: { gesture: 'whip', wings: true },
+  mogura: { gesture: 'spit' },
+  taiko: { gesture: 'slam' },
+  mamori: { gesture: 'spit' },
+  goshiki: { gesture: 'spit' },
+  iai: { gesture: 'claw' },
+  kogane: { gesture: 'spit' },
+  toki: { gesture: 'whip' },
+  suzaku: { gesture: 'flap', wings: true },
 };
 
 export const WINDUP = 0.16;
@@ -348,7 +360,8 @@ function whereabouts(battle: Battle, ticks: number): Candidate[] {
 }
 
 function targetOf(battle: Battle, placed: PlacedDragon, candidates: Candidate[]): Point | undefined {
-  if (definitionOf(battle, placed.id).wisps) {
+  const { wisps } = definitionOf(battle, placed.id);
+  if (wisps && !wisps.every) {
     const next = nextWisp(battle, placed);
     return next ? toPlane(next) : undefined;
   }
@@ -364,7 +377,7 @@ export function shotsAhead(battle: Battle, horizon: number): Map<Fighter, Shot> 
   for (const placed of battle.dragons) {
     if (placed.held > 0) continue;
     for (let ticks = Math.ceil(placed.cooldown / paceOf(battle, placed)) + 1; ticks <= horizon; ticks++) {
-      if (isHalted(battle.level, placed.hex, battle.tick + ticks)) continue;
+      if (isHalted(battle.level, placed.hex, battle.tick + ticks) && !isSheltered(battle, placed)) continue;
       const at = targetOf(battle, placed, (known[ticks] ??= whereabouts(battle, ticks)));
       if (!at) continue;
       shots.set(placed.id, { tick: battle.tick + ticks, at });

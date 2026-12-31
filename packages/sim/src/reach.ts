@@ -1,3 +1,4 @@
+import { giftsTo } from './company.ts';
 import type { PowerDefinition } from './dragons.ts';
 import { dragonOf } from './fighters.ts';
 import type { Fighter, Roster } from './fighters.ts';
@@ -14,7 +15,8 @@ export interface Field {
   level: Level;
   souls: Roster<SoulId>;
   fusions?: Roster<number>;
-  dragons?: readonly Grown[];
+  dragons?: readonly (Grown & { hex: Hex })[];
+  patrons?: readonly Fighter[];
 }
 
 export function isHighland(level: Level, hex: Hex): boolean {
@@ -33,7 +35,7 @@ export function rangeOf(field: Field, dragon: Fighter, hex: Hex): number {
   const { range, molts } = dragonOf(dragon);
   const placed = molts && field.dragons?.find(({ id }) => id === dragon);
   const form = placed && formOf(field, placed);
-  return reachFrom(field.level, hex, (form?.range ?? range) + (soulOf(field, dragon).range ?? 0));
+  return reachFrom(field.level, hex, (form?.range ?? range) + (soulOf(field, dragon).range ?? 0) + (field.patrons?.length ? Math.max(0, ...giftsTo(field, dragon, hex, 'beacon')) : 0));
 }
 
 export function castRangeOf(level: Level, { range }: Pick<PowerDefinition, 'range'>, hex: Hex): number {

@@ -53,6 +53,6 @@ describe('the opened souls', () => {
 
 it('gives the chance of every soul', () => {
   const [common, , , , legendary] = soulShelves.map((shelf) => describeOdds(shelf).replaceAll(/\s/g, ' '));
-  expect(common).toBe('Force, Vivacité, Économie, Brume et Sagesse : 9,6 % chacune');
-  expect(legendary).toBe('Ryujin : 3 %');
+  expect(common).toBe('Force, Vivacité, Économie, Brume, Sagesse, Gourmande, Entraide, Cadence et Croissance : 5,33 % chacune');
+  expect(legendary).toBe('Ryujin, Dévoreuse et Double souffle : 1 % chacune');
 });

@@ -63,7 +63,7 @@ function gust(effects: Effects, from: THREE.Vector3, walk: Walk): void {
   });
 }
 
-const shrineOf = (road: Road, center: THREE.Vector3): THREE.Vector3 => road.reduce((last, cell) => (cell.order < last.order ? cell : last), { at: center, order: Infinity }).at.clone();
+export const shrineOf = (road: Road, center: THREE.Vector3): THREE.Vector3 => road.reduce((last, cell) => (cell.order < last.order ? cell : last), { at: center, order: Infinity }).at.clone();
 
 function carry(effects: Effects, from: THREE.Vector3, shrine: THREE.Vector3, seconds: number, size: number): void {
   const to = shrine.clone().add(FRONT);

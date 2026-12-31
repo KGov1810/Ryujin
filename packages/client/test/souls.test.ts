@@ -21,13 +21,28 @@ const numbers: Readonly<Record<SoulId, (number | undefined)[]>> = {
   slayer: [souls.slayer.damage, souls.slayer.prey!.damage],
   twin: [souls.twin.repeating, 2],
   pack: [souls.pack.pack!.damage, souls.pack.pack!.range],
+  glutton: [souls.glutton.damage, souls.glutton.toll],
+  kinship: [souls.kinship.kinship!.range, souls.kinship.kinship!.gift],
+  cadence: [souls.cadence.refresh],
+  growth: [souls.growth.thriving!.damage, souls.growth.thriving!.limit],
+  reckless: [souls.reckless.damage, -souls.reckless.range!],
+  ponderous: [souls.ponderous.damage, -souls.ponderous.pace!],
+  banner: [souls.banner.banner!.range, souls.banner.banner!.gift],
+  resonance: [souls.resonance.resonance],
+  hermit: [souls.hermit.solitude!.damage, souls.hermit.solitude!.range],
+  grudge: [souls.grudge.grudge!.damage, souls.grudge.grudge!.limit],
+  hourglass: [souls.hourglass.discount, seconds(souls.hourglass.rewinding!)],
+  demon: [souls.demon.damage],
+  beacon: [souls.beacon.beacon!.range, souls.beacon.beacon!.gift, souls.beacon.kinship!.gift],
+  devourer: [souls.devourer.thriving!.damage],
+  encore: [souls.encore.damage, seconds(souls.encore.encore!), 2],
   ryujin: [souls.ryujin.fusions, souls.ryujin.fusions! * FUSION_DAMAGE, souls.ryujin.damage],
 };
 
 describe('the text of a soul', () => {
   it.each(soulIds)('gives the numbers of %s, in one sentence', (id) => {
     const text = effectOf(id);
-    expect(text.match(/\d+/g)!.map(Number)).toEqual(numbers[id]);
+    expect(text.match(/\d+(,\d+)?/g)!.map((number) => Number(number.replace(',', '.')))).toEqual(numbers[id]);
     expect(text).toMatch(/^[A-ZÀ-Ý][^.]+\.$/);
     expect(text).not.toMatch(/\d | %|undefined/);
   });
@@ -44,7 +59,14 @@ describe('the text of a soul', () => {
 
   it('explains every soul that does nothing on a dragon', () => {
     const unfit = soulIds.flatMap((soul) => dragonIds.filter((dragon) => !suits(soul, dragon)).map((dragon) => unfitText(soul, dragon)));
-    expect(unfit).toEqual(['Kurogane traverse déjà les boucliers.', 'Kurayami voit déjà toute la carte.']);
+    expect(unfit).toEqual([
+      'Kurogane traverse déjà les boucliers.',
+      'Iai traverse déjà les boucliers.',
+      'Ishigaki n’a qu’une case de portée.',
+      'Kurogane n’a qu’une case de portée.',
+      'Kurayami voit déjà toute la carte.',
+      'Kurayami voit déjà toute la carte.',
+    ]);
   });
 });
 

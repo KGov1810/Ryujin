@@ -1,4 +1,4 @@
-import { breedOf, CALLS_FOR_CHALLENGE, canCall, canUnleash, castingOf, CELL_LENGTH, challengeState, costOf, dragonOf, dragons, enemies, energyOf, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, rechargeOf, refundOf, seatOf, beatOf, sameHex, souls, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
+import { breedOf, CALLS_FOR_CHALLENGE, canCall, canUnleash, castingOf, CELL_LENGTH, challengeState, costOf, dragonOf, dragons, enemies, energyOf, fusionsOf, isCircle, isFlooded, isHighland, isScorched, isSheltered, isShoreOfLava, isStruck, POWERS_FOR_CHALLENGE, powerCostOf, powerRangeOf, rangeOf, rechargeOf, refundOf, seatOf, beatOf, sameHex, souls, spentBy, TICKS_PER_SECOND, ticksUntilSkill } from '@ryujin/sim';
 import type { Battle, Biome, Card, ChallengeId, DragonId, EnemyKind, Fighter, Hex, PlacedDragon, PlacementCheck, PowerCheck, Roster, Seat, SoulId } from '@ryujin/sim';
 import { abilityOf, cellsText, counted, elements, groundOf, powerTexts } from './bestiary.ts';
 import { conditionOf } from './condition.ts';
@@ -17,6 +17,8 @@ type Refusal = Exclude<PlacementCheck | PowerCheck, 'ok'>;
 const idleTexts: Partial<Record<DragonId, string>> = {
   kitsunebi: 'Le chemin est déjà couvert de feux follets.',
   enishi: 'Il faut au moins 2 ennemis à relier.',
+  kumo: 'Le chemin est déjà couvert de toiles.',
+  renge: 'Aucun autre pouvoir n’a besoin d’être rechargé.',
 };
 
 const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome, source: DragonId) => string)> = {
@@ -25,6 +27,7 @@ const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome, sourc
   placed: 'Ce dragon est déjà posé.',
   absent: 'Pose d’abord ce dragon sur le terrain.',
   recharging: 'Ce pouvoir se recharge.',
+  sealed: 'Son âme Démon scelle son pouvoir.',
   empty: (_dragon, _biome, source) => idleTexts[source] ?? 'Aucun ennemi à portée de ce pouvoir.',
   useless: (dragon) => (dragons[dragon].power.echoes ? 'Rien à rejouer : lance le pouvoir d’un autre dragon.' : `${dragons[dragon].name} a déjà sa dernière forme.`),
   held: 'Ce dragon est pris au filet : touche-le pour le libérer.',
@@ -40,7 +43,10 @@ const surprises: Record<Halt | 'lightning' | 'ambush', string> = {
   ambush: 'Des ennemis sortent de l’eau, au milieu du chemin !',
 };
 
-function haltOf({ level, tick }: Pick<Battle, 'level' | 'tick'>, hex: Hex): Halt | '' {
+function haltOf(battle: Battle, placed: PlacedDragon): Halt | '' {
+  const { level, tick } = battle;
+  const { hex } = placed;
+  if (isSheltered(battle, placed)) return '';
   if (isFlooded(level, hex, tick)) return 'tide';
   return isScorched(level, hex, tick) ? 'lava' : '';
 }
@@ -53,8 +59,9 @@ function introductionOf(newcomer: Newcomer): string | undefined {
   return text && `${text.name} : ${text.trait}`;
 }
 
-function surprisesOf({ level, tick, dragons: placed, enemies: crowd }: Battle): (keyof typeof surprises)[] {
-  const halted = placed.map(({ hex }) => haltOf({ level, tick }, hex)).filter((halt) => halt !== '');
+function surprisesOf(battle: Battle): (keyof typeof surprises)[] {
+  const { level, tick, dragons: placed, enemies: crowd } = battle;
+  const halted = placed.map((dragon) => haltOf(battle, dragon)).filter((halt) => halt !== '');
   const isCharged = placed.some(({ hex }) => isStruck(level, hex, tick));
   const isAmbushed = level.spring !== undefined && crowd.some(({ born, progress }) => tick - born < 2 && progress > CELL_LENGTH * 2);
   return [...halted, ...(isCharged ? ['lightning' as const] : []), ...(isAmbushed ? ['ambush' as const] : [])];
@@ -130,8 +137,9 @@ export class Hud {
       const held = placed && dragon.held > 0;
       const dulled = placed && !held && dragon.dulled > 0;
       const { name, power } = dragonOf(id);
-      const halt = placed && !held ? haltOf(battle, dragon.hex) : '';
-      const price = placed ? powerCostOf(battle, id) : costOf(battle, id);
+      const halt = placed && !held ? haltOf(battle, dragon) : '';
+      const sealed = placed && canUnleash(battle, id) === 'sealed';
+      const price = placed ? spentBy(battle, id) : costOf(battle, id);
       const returned = battle.returned.some((sent) => sent.dragon === id);
       const recharge = placed ? rechargeOf(battle, id) : 0;
       card.classList.toggle('is-placed', placed);
@@ -142,11 +150,11 @@ export class Hud {
       card.classList.toggle('is-ready', returned || ['ok', 'empty'].includes(canUnleash(battle, id)));
       setVariable(card, '--recharge', String(Math.ceil((recharge / power.recharge) * RECHARGE_STEPS) / RECHARGE_STEPS));
       setText(card.querySelector<HTMLElement>('.card-timer')!, recharge > 0 ? String(Math.ceil(recharge / TICKS_PER_SECOND)) : '');
-      setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : placed ? power.name : returned ? 'Reposer' : name);
+      setText(card.querySelector<HTMLElement>('.card-name')!, held ? 'Libérer' : sealed ? 'Scellé' : placed ? power.name : returned ? 'Reposer' : name);
       setText(card.querySelector<HTMLElement>('.card-cost b')!, String(price));
       const soul = battle.souls[id];
       const worn = soul ? `, âme ${souls[soul].name}` : '';
-      setLabel(card, held ? `Libérer ${name} du filet` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}${halt ? `, ${halts[halt]}` : ''}` : returned ? `Reposer ${name}, gratuit${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
+      setLabel(card, held ? `Libérer ${name} du filet` : sealed ? `Pouvoir de ${name} scellé${worn}` : placed ? `${power.name}, pouvoir de ${name}, coûte ${price} d’énergie${worn}${dulled ? ', ralenti par la fiole' : ''}${halt ? `, ${halts[halt]}` : ''}` : returned ? `Reposer ${name}, gratuit${worn}` : `${name}, coûte ${price} d’énergie${worn}`);
     }
     if (!this.inspected) return;
     const inspected = battle.dragons.find((d) => d.id === this.inspected);
@@ -177,7 +185,7 @@ export class Hud {
     setText(element('details-effect'), soul ? `Âme ${souls[soul].name}\u00a0: ${effectOf(soul)}` : '');
     setText(element('details-power'), `${power.name}\u00a0: ${powerTexts[breed](powerRangeOf(level, dragon, placed.hex))}`);
     for (const order of ['unleash', 'retreat']) element(order).hidden = seatOf(dragon) !== this.seat;
-    setText(element('unleash'), `${power.name} (${powerCostOf(this.battle, dragon)})`);
+    setText(element('unleash'), soul && souls[soul].sealed ? 'Pouvoir scellé' : `${power.name} (${power.coins ? 'tout' : powerCostOf(this.battle, dragon)})`);
     setText(element('retreat'), `Retirer (+${refundOf(dragon)})`);
   }
 

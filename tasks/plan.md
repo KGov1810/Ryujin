@@ -97,3 +97,13 @@ Référence : [plan de l'étape 9](../docs/step-9.md). Ce fichier garde les déc
 - **Hors des invocations :** `inTraining` dans `gacha.ts` écarte les nouveaux dragons jusqu'à la livraison 3. `summonableIds` et `dragonsOfRarity` servent aux invocations, à la collection, à l'équipe, à Tenkaku et aux quêtes. Seul l'entraînement lit `dragonIds`.
 - **Formes provisoires :** les maquettes deviennent `models/young.ts` et `models/fabled.ts`, avec un pouvoir simple par dragon dans `scene/casts/`. `foxfires.ts` dessine les feux follets, `fireflies.ts` la marque de Hotaru, `growths.ts` la taille de Tatsuko, `ward.ts` la barrière d'Ibuki et `threads.ts` les liens d'Enishi.
 - **Empreinte :** `npm run fingerprint` une fois par livraison.
+
+# Plan de l'étape 10 : 12 dragons et 15 âmes de plus
+
+Référence : [plan de l'étape 10](../docs/step-10.md). Ce fichier garde les décisions techniques.
+
+- **Moteur :** une capacité est un champ de `DragonDefinition`, une âme un champ de `SoulEffects`. `company.ts` regroupe tout ce qui dépend des voisins (dons d'une âme, recharge de Renge, abri de Mamori), `tricks.ts` les actions à minuterie (toiles, tunnel, retour en arrière), `drums.ts` le tambour, `spores.ts` les explosions et `revival.ts` le sanctuaire relevé.
+- **Toiles de Kumo :** ce sont des feux follets avec un champ `hold`. La pose, le retrait et le pouvoir sont donc ceux de Kitsunebi. `foxfires.ts` les ignore et `webs.ts` les dessine.
+- **Pluie d'or :** `spentBy` donne l'énergie vraiment dépensée. `lastPower.coins` la garde pour l'écho de Kagami.
+- **Double souffle :** `battle.encores` rejoue le même pouvoir, prolongé comme un écho, sans repasser par son prix ni sa recharge.
+- **Formes provisoires :** `models/wild.ts` et `models/mythic.ts`, un fichier par dragon dans `scene/casts/`, et `scene/tricks.ts` pour les actions qui ne sont ni une attaque ni un pouvoir.

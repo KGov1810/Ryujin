@@ -52,7 +52,11 @@ function nearest(point: Point, candidates: readonly Candidate[]): Candidate | un
   return candidates.reduce<Candidate | undefined>((best, c) => (!best || squaredDistance(point, c.at) < squaredDistance(point, best.at) ? c : best), undefined);
 }
 
-const byAdvance = (a: Candidate, b: Candidate): number => a.remaining - b.remaining || a.enemy.id - b.enemy.id;
+export const byAdvance = (a: Candidate, b: Candidate): number => a.remaining - b.remaining || a.enemy.id - b.enemy.id;
+
+export const byMight = (a: Candidate, b: Candidate): number => b.enemy.health - a.enemy.health || byAdvance(a, b);
+
+const isMightier = (a: Candidate, b: Candidate): boolean => byMight(a, b) < 0;
 
 export function densestGroup(centers: readonly Candidate[], candidates: readonly Candidate[], radius: number): Candidate[] {
   let best: Candidate[] = [];
@@ -75,11 +79,12 @@ function chain(first: Candidate, candidates: readonly Candidate[], bounce: numbe
   return hit;
 }
 
-export function selectTargets(dragon: Pick<DragonDefinition, 'grounded' | 'aloft' | 'around' | 'cone' | 'line' | 'splash' | 'bounce' | 'jumps' | 'heads' | 'barrage'>, range: number, origin: Point, candidates: Candidate[]): Candidate[] {
+export function selectTargets(dragon: Pick<DragonDefinition, 'grounded' | 'aloft' | 'around' | 'cone' | 'line' | 'splash' | 'bounce' | 'jumps' | 'heads' | 'barrage' | 'mightiest'>, range: number, origin: Point, candidates: Candidate[]): Candidate[] {
   const reach = squaredReach(range);
   const inRange = candidates.filter((c) => c.enemy.health > 0 && squaredDistance(origin, c.at) <= reach && (!dragon.grounded || isWalking(c)));
   const flying = dragon.aloft ? inRange.filter((c) => !isWalking(c)) : [];
-  const first = (flying.length > 0 ? flying : inRange).reduce<Candidate | undefined>((best, c) => (!best || c.remaining < best.remaining ? c : best), undefined);
+  const isBetter = dragon.mightiest ? isMightier : (c: Candidate, best: Candidate): boolean => c.remaining < best.remaining;
+  const first = (flying.length > 0 ? flying : inRange).reduce<Candidate | undefined>((best, c) => (!best || isBetter(c, best) ? c : best), undefined);
   if (!first) return [];
   const others = (from: Candidate[], isHit: (candidate: Candidate) => boolean): Candidate[] => [first, ...from.filter((c) => c !== first && c.enemy.health > 0 && isHit(c))];
   if (dragon.around) return others(inRange, () => true);

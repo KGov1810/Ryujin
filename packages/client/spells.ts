@@ -2,10 +2,14 @@ import { CELL_LENGTH, createBattle, dragonIds, dragons, forestEdge, fromOffset, 
 import type { Battle, DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { biomes } from './src/scene/biomes.ts';
+import { burstSpores } from './src/scene/casts/kinoko.ts';
+import { closeWeb } from './src/scene/casts/kumo.ts';
+import { beat } from './src/scene/casts/taiko.ts';
 import { DragonView } from './src/scene/dragons.ts';
 import { Effects } from './src/scene/effects.ts';
 import { modelOf, sculptedIds } from './src/scene/models.ts';
 import { attacks, powers } from './src/scene/spells.ts';
+import { relight, rewind, swallow } from './src/scene/tricks.ts';
 import { hexToWorld } from './src/scene/units.ts';
 import { Zones } from './src/scene/zones.ts';
 
@@ -16,19 +20,27 @@ declare global {
   }
 }
 
-type Act = 'attack' | 'special' | 'power';
+type Act = 'attack' | 'special' | 'power' | 'trick';
+
+interface Row {
+  act: Act;
+  name: string;
+  breath?: number;
+  mixed?: number;
+}
 
 const SIZE = 340;
 const CELL = 1.732;
 const TILT = 1.07;
-const moments: Record<Act, readonly number[]> = { attack: [0.05, 0.15, 0.3, 0.6, 1.1], special: [0.05, 0.15, 0.3, 0.6, 1.1], power: [0.2, 0.5, 0.9, 1.4, 2] };
+const moments: Record<Act, readonly number[]> = { attack: [0.05, 0.15, 0.3, 0.6, 1.1], special: [0.05, 0.15, 0.3, 0.6, 1.1], power: [0.2, 0.5, 0.9, 1.4, 2], trick: [0.05, 0.15, 0.3, 0.6, 1.1] };
 const wallMoments = [0.12, 0.3, 0.5, 1.4, 4.3];
 const COLUMNS = 5;
 const GLANCE = 0.3;
 const FRAME = 1 / 60;
 const HEAT = 0.8;
-const distances: Record<Act, number> = { attack: 11, special: 11, power: 21 };
+const distances: Record<Act, number> = { attack: 11, special: 11, power: 21, trick: 15 };
 const STEP_BACK = 4;
+const SHOWER = 30;
 const soldiers = [new THREE.Vector3(1.3, 0, 1.9), new THREE.Vector3(-0.5, 0, 2.3), new THREE.Vector3(-2.2, 0, 1.8), new THREE.Vector3(3.3, 0, 2.2), new THREE.Vector3(-4.6, 0, 2)];
 const road = Array.from({ length: 13 }, (_, order) => {
   const turn = Math.sign(order - 6) * Math.max(0, Math.abs(order - 6) - 3);
@@ -47,6 +59,15 @@ const level = {
   }).reverse(),
 };
 const { ground, path, sky, sun, shade } = biomes.forest;
+const breathNames = ['fire', 'ice', 'lightning', 'venom', 'wind'];
+const tricks: Partial<Record<DragonId, (effects: Effects) => void>> = {
+  kinoko: (effects) => burstSpores(effects, soldiers[1]!),
+  kumo: (effects) => closeWeb(effects, soldiers[1]!),
+  mogura: (effects) => swallow(effects, soldiers[0]!, soldiers[2]!),
+  taiko: (effects) => beat(effects, new THREE.Vector3(), 3.5 * CELL, soldiers),
+  toki: (effects) => rewind(effects, new THREE.Vector3(), soldiers.slice(0, 3), soldiers.slice(0, 3).map((at) => at.clone().setX(at.x + 2.6))),
+  suzaku: (effects) => relight(effects, new THREE.Vector3(0, 0, 2)),
+};
 
 const canvas = document.querySelector<HTMLCanvasElement>('#stage')!;
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true, preserveDrawingBuffer: true });
@@ -60,7 +81,15 @@ Math.random = () => {
 
 const momentsOf = (id: DragonId, act: Act): readonly number[] => (act === 'power' && dragons[id].power.wall ? wallMoments : moments[act]);
 const centerOf = (id: DragonId): THREE.Vector3 => (dragons[id].holds ? road[MIDDLE]!.at.clone().setY(0) : new THREE.Vector3());
-const actsOf = (id: DragonId): Act[] => (dragons[id].rhythm ? ['attack', 'special', 'power'] : ['attack', 'power']);
+const rowsOf = (id: DragonId): Row[] => {
+  const { breaths, rhythm } = dragons[id];
+  const attack: Row = { act: 'attack', name: 'attack' };
+  const rows = breaths ? [...breathNames.map((name, breath) => ({ ...attack, name, breath })), { ...attack, name: 'mixed', breath: 1, mixed: 2 }] : [attack];
+  if (rhythm) rows.push({ act: 'special', name: 'special' });
+  rows.push({ act: 'power', name: 'power' });
+  if (tricks[id]) rows.push({ act: 'trick', name: 'trick' });
+  return rows;
+};
 
 async function modelsOf(id: DragonId): Promise<void> {
   const limit = performance.now() + 20_000;
@@ -126,7 +155,7 @@ function lasting(id: DragonId, effects: Effects): { object: THREE.Object3D; upda
   };
 }
 
-async function play(id: DragonId, act: Act, stops: readonly number[], draw: (index: number) => void): Promise<void> {
+async function play(id: DragonId, { act, breath = 0, mixed = 1 }: Row, stops: readonly number[], draw: (index: number) => void): Promise<void> {
   seed = 7;
   const view = new DragonView(id);
   const center = centerOf(id);
@@ -145,19 +174,20 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
   effects.update(FRAME);
   zones?.update(0);
   renderer.compile(scene, camera);
-  const { heads = 1, jumps = 0, bounce, barrage, power, cooldown } = dragons[id];
-  const count = barrage?.strikes ?? (bounce ? jumps + 2 : heads);
+  const { heads = 1, jumps = 0, bounce, barrage, breaths, power, cooldown } = dragons[id];
+  const count = barrage?.strikes ?? (bounce ? jumps + 2 : (breaths?.cycle[breath]?.jumps ?? heads - 1) + 1);
   const high = soldiers.map((at) => at.clone().setY(0.4));
   const aimed = Array.from({ length: Math.min(count, 5) }, (_, i) => high[barrage ? i % 3 : i]!.clone());
   const [first, ...others] = act === 'special' && id !== 'hayate' && id !== 'tsurara' ? high : aimed;
-  if (act === 'power') {
+  if (act === 'trick') tricks[id]!(effects);
+  else if (act === 'power') {
     if (!power.molt) view.face(soldiers[0]!);
     view.unleash();
-    const bolts = Array.from({ length: power.bolts ?? soldiers.length }, (_, i) => soldiers[i % soldiers.length]!.clone());
+    const bolts = power.wisps ? Array.from({ length: power.wisps }, (_, i) => road[Math.trunc((i * (road.length - 1)) / (power.wisps! - 1))]!.at.clone()) : Array.from({ length: power.coins ? SHOWER : (power.bolts ?? soldiers.length) }, (_, i) => soldiers[i % soldiers.length]!.clone());
     powers[id](effects, {
       center: center.clone(),
       radius: ((power.range ?? 0) + 0.5) * CELL,
-      points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ?? power.molt ? [] : bolts,
+      points: power.thorns ?? power.wall ?? power.raises ?? power.fury ?? power.haste ?? power.bloom ?? power.molt ?? power.hastens ?? power.rolls ?? power.shelter ? [] : bolts,
       walks: bolts.map((at) => () => at.clone()),
       rocks: power.rocks ? soldiers.slice(0, 4).flatMap((at) => [at.clone(), at.clone()]).slice(0, 6) : [],
       strays: power.rocks ? 2 : 0,
@@ -168,7 +198,7 @@ async function play(id: DragonId, act: Act, stops: readonly number[], draw: (ind
     });
   } else {
     view.attack(first!);
-    attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: (Math.min(dragons[id].range, 8) + 0.5) * CELL, points: [first!, ...others], walks: [first!, ...others].map((at) => () => at.clone()), special: act === 'special', heat: HEAT, road });
+    attacks[id](effects, { from: view.mouth(), center: center.clone(), radius: (Math.min(dragons[id].range, 8) + 0.5) * CELL, points: [first!, ...others], walks: [first!, ...others].map((at) => () => at.clone()), special: act === 'special', heat: HEAT, road, breath, mixed });
   }
   let time = 0;
   let next = cooldown / 20;
@@ -207,11 +237,11 @@ function label(pen: CanvasRenderingContext2D, text: string, x: number, y: number
 
 window.sheet = async (id) => {
   await modelsOf(id);
-  const acts = actsOf(id);
-  const pen = paper(SIZE * COLUMNS, SIZE * acts.length);
-  for (const [row, act] of acts.entries()) await play(id, act, momentsOf(id, act), (column) => {
-    pen.drawImage(canvas, column * SIZE, row * SIZE);
-    label(pen, `${act} ${momentsOf(id, act)[column]} s`, column * SIZE, row * SIZE);
+  const rows = rowsOf(id);
+  const pen = paper(SIZE * COLUMNS, SIZE * rows.length);
+  for (const [y, row] of rows.entries()) await play(id, row, momentsOf(id, row.act), (column) => {
+    pen.drawImage(canvas, column * SIZE, y * SIZE);
+    label(pen, `${row.name} ${momentsOf(id, row.act)[column]} s`, column * SIZE, y * SIZE);
   });
   return pen.canvas.toDataURL('image/png');
 };
@@ -223,7 +253,7 @@ window.overview = async (isGrey) => {
   for (const [i, id] of dragonIds.entries()) {
     await modelsOf(id);
     const [x, y] = [(i % columns) * small * 2, Math.trunc(i / columns) * small];
-    for (const [side, act] of (['attack', 'power'] as const).entries()) await play(id, act, [GLANCE], () => {
+    for (const [side, act] of (['attack', 'power'] as const).entries()) await play(id, { act, name: act }, [GLANCE], () => {
       pen.filter = isGrey ? 'grayscale(1)' : 'none';
       pen.drawImage(canvas, x + side * small, y, small, small);
     });

@@ -22,7 +22,7 @@ const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull', 'c
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, spores: null, trail: [], stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
   return battle;
 }
 
@@ -75,6 +75,10 @@ it('gives each dragon of the spec its reactions, and leaves the quake of Kurogan
     ibuki: { attack: 'toss' },
     kagami: { attack: 'shake' },
     enishi: { attack: 'shake' },
+    kiba: { attack: 'shake', power: 'shake' },
+    iai: { attack: 'shake', power: 'shake' },
+    mogura: { attack: 'shake', power: 'toss' },
+    suzaku: { attack: 'smoulder', power: 'smoulder' },
   });
   expect(Object.keys(reactions).every((id) => (dragonIds as string[]).includes(id))).toBe(true);
 });

@@ -68,12 +68,12 @@ Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent 
 | Voyage | Gagner 5, 20, puis 50 cartes avec un événement | 30, 50, puis 75 éclats |
 | Voyage | Atteindre le niveau 10, 20, 30, 40, 50, puis 60 | 50 éclats et 1 âme scellée à chaque fois |
 | Succès | Réussir 10, 30, puis 75 défis | 30, 60, puis 100 éclats |
-| Succès | Avoir 8, 12, 16, 20, 24, puis 28 dragons différents | 40, 60, 100, 200, 250, puis 300 éclats |
+| Succès | Avoir 8, 12, 16, 20, 24, 28, 32, 36, puis 40 dragons différents | 40, 60, 100, 200, 250, 300, 350, 400, puis 500 éclats |
 | Succès | Fusionner 3, 4, puis 5 fois le même dragon | 50, 100, puis 200 éclats |
 | Succès | Fusionner 5, 10, puis 15 fois des dragons rares | 50, 100, puis 200 éclats |
 | Succès | Fusionner 1, 3, puis 6 fois des dragons épiques | 75, 150, puis 300 éclats |
 | Succès | Ouvrir 10, 25, puis 50 âmes | 50, 100, puis 200 éclats |
-| Succès | Ouvrir 5, 10, puis 15 âmes différentes | 40, 80, puis 150 éclats |
+| Succès | Ouvrir 5, 10, 15, 20, 25, puis 30 âmes différentes | 40, 80, 150, 200, 250, puis 300 éclats |
 
 Les succès des tours arrivent avec elles, à l’étape 7.
 

@@ -18,7 +18,7 @@ beforeEach(() => {
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
-  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
+  battle.enemies = kinds.map((kind, id) => ({ id, kind, progress: 2000 + id * 900, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, spores: null, trail: [], stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: enemies[kind].flies ? 'air' : 'path' }));
   return battle;
 }
 
@@ -243,7 +243,7 @@ it('raises the hand of the apothecary just before he throws, as soon as there is
   };
   const { first, every } = enemies.apothecary.vial!;
   expect(handAt(first - 1)).toBeCloseTo(0);
-  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 } as const;
+  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0, trick: 0, beats: 0, rolling: 0 } as const;
   battle.dragons = [placed];
   const next = first + every;
   expect(handAt(first)).toBe(1);
@@ -259,7 +259,7 @@ it('keeps the hand of the apothecary still when animations are reduced', async (
   vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
   const { crowd, meshes } = await createCrowd();
   const battle = battleWith('apothecary');
-  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0 } as const;
+  const placed = { id: 'okibi', hex: { q: 0, r: 0 }, cooldown: 0, held: 0, dulled: 0, attacks: 0, fury: 0, focus: 0, since: 0, lead: 0, arrived: 0, felled: 0, molting: 0, trick: 0, beats: 0, rolling: 0 } as const;
   battle.dragons = [placed, { ...placed, id: 'shizuku', hex: { q: 1, r: 0 } }];
   battle.tick = enemies.apothecary.vial!.first - 1;
   crowd.update(battle, 0, 0.016, 1, camera);

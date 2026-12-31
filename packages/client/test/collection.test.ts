@@ -63,7 +63,7 @@ it('announces the ability of the next fusion only when it changes', () => {
 });
 
 it('writes the odds of one dragon the French way', () => {
-  expect(oddsText('okibi')).toBe('7,14\u00a0% de chances à chaque invocation.');
-  expect(oddsText('tsurara')).toBe('4\u00a0% de chances à chaque invocation.');
-  expect(oddsText('kurayami')).toBe('0,5\u00a0% de chances à chaque invocation.');
+  expect(oddsText('okibi')).toBe('5,56\u00a0% de chances à chaque invocation.');
+  expect(oddsText('tsurara')).toBe('3,11\u00a0% de chances à chaque invocation.');
+  expect(oddsText('kurayami')).toBe('0,3\u00a0% de chances à chaque invocation.');
 });

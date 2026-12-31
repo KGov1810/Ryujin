@@ -52,6 +52,12 @@ describe.each(dragonIds)('%s', (id) => {
   });
 });
 
+it.each([0, 1, 2, 3, 4])('stays within its budget when breath %i is mixed with the next one', async (breath) => {
+  const { attackOf } = await openStage();
+  const [first, ...others] = crowdOf(3);
+  expectWithin(attackOf('goshiki', shotAt([first!, ...others], { breath, mixed: 2 })), attackBudget);
+});
+
 it('never cuts an effect short with twenty dragons', async () => {
   const { effects, attacks, pools } = await openStage();
   const { Pool } = await import('../src/scene/pool.ts');
@@ -118,6 +124,8 @@ it.each([
   [['sango', 'inazuma', 'nichirin', 'tsurara', 'dokunuma', 'kodama', 'ryusei', 'kurayami', 'ishigaki']],
   [['okibi', 'shizuku', 'hibana', 'sango', 'inazuma', 'nichirin', 'tsurara', 'kodama', 'ryusei']],
   [['tatsuko', 'tsubame', 'sabi', 'hotaru', 'kitsunebi', 'ibuki', 'kagami', 'enishi', 'sango']],
+  [['kinoko', 'kiba', 'kumo', 'renge', 'mogura', 'taiko', 'mamori', 'goshiki', 'iai']],
+  [['kogane', 'toki', 'suzaku', 'goshiki', 'iai', 'kinoko', 'mogura', 'mamori', 'renge']],
 ] as const)('never cuts a power short when nine dragons cast together: %s', async (team) => {
   const { effects, powers } = await openStage();
   const { Pool } = await import('../src/scene/pool.ts');

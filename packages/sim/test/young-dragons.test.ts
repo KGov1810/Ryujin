@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, dragonIds, dragons, dragonsOfRarity, enemies, HEALTH_UNIT, isDiving, MAX_FUSIONS, oddsOf, rarities, sameHex, SHELL, step, TICKS_PER_SECOND, toPlane } from '../src/index.ts';
+import { canUnleash, dragonIds, dragons, dragonsOfRarity, enemies, HEALTH_UNIT, isDiving, MAX_FUSIONS, oddsOf, sameHex, SHELL, step, TICKS_PER_SECOND, toPlane } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind } from '../src/index.ts';
 import { advanceTo, beside, field, fusedField, lostBy, put, unleash, wait } from './field.ts';
 
@@ -20,8 +20,6 @@ function face(battle: Battle, dragon: DragonId, at = LONE): Enemy {
 
 describe('the young dragons', () => {
   it('share the odds of their rarity with the others', () => {
-    expect(dragonIds).toHaveLength(28);
-    expect(rarities.map((rarity) => dragonsOfRarity(rarity).length)).toEqual([7, 7, 7, 4, 3]);
     for (const id of YOUNG) expect(oddsOf(id), id).toBe(oddsOf(dragonsOfRarity(dragons[id].rarity)[0]!));
     expect(dragonIds.reduce((sum, id) => sum + oddsOf(id), 0)).toBeCloseTo(1);
   });

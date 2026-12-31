@@ -116,8 +116,10 @@ describe('the echo of Kagami', () => {
     battle.fallen = [{ kind: 'soldier', route: 'path', progress: 6000 }];
     battle.energy = [400];
     if (id === 'shikkoku') battle.enemies[0]!.health = 1000;
+    if (id === 'renge') battle.recharge.okibi = 300;
     const [event] = powerIn(wait(battle, 1, unleash(id)));
     expect(event).toMatchObject({ dragon: id, source: id });
+    battle.energy = [400];
     battle.fallen = [{ kind: 'soldier', route: 'path', progress: 6000 }];
     return battle;
   }
@@ -138,17 +140,19 @@ describe('the echo of Kagami', () => {
     const battle = echoing(id);
     if (id === 'tatsuko') battle.dragons.find((placed) => placed.id === id)!.molting = 0;
     if (id === 'suigin') battle.dragons.find((placed) => placed.id === id)!.fury = 0;
-    Object.assign(battle, { haste: { percent: 0, ticks: 0 }, bloom: [0], ward: 0, webs: [], zones: [], wisps: [], ghosts: [], volleys: [] });
-    for (const enemy of battle.enemies) Object.assign(enemy, { health: enemy.maxHealth, slowTicks: 0, markTicks: 0, bareTicks: 0, burnTicks: 0, poisonTicks: 0 });
+    if (id === 'taiko') battle.dragons.find((placed) => placed.id === id)!.rolling = 0;
+    if (id === 'renge') battle.recharge.okibi = 300;
+    Object.assign(battle, { haste: { percent: 0, ticks: 0 }, bloom: [0], ward: 0, shelter: 0, webs: [], zones: [], wisps: [], ghosts: [], volleys: [] });
+    for (const enemy of battle.enemies) Object.assign(enemy, { health: enemy.maxHealth, slowTicks: 0, markTicks: 0, bareTicks: 0, burnTicks: 0, poisonTicks: 0, stunTicks: 0, spores: null });
     if (id === 'shikkoku') battle.enemies[0]!.health = battle.enemies[0]!.maxHealth * 0.1;
     expect(canUnleash(battle, 'kagami')).toBe('ok');
-    const before = JSON.stringify([battle.enemies.map(({ health, slowTicks, markTicks, burnTicks, poisonTicks }) => [health, slowTicks, markTicks, burnTicks, poisonTicks])]);
+    const before = JSON.stringify([battle.enemies.map(({ health, slowTicks, markTicks, burnTicks, poisonTicks, stunTicks }) => [health, slowTicks, markTicks, burnTicks, poisonTicks, stunTicks])]);
     const events = powerIn(wait(battle, 1, unleash('kagami')));
     expect(events).toEqual([expect.objectContaining({ dragon: 'kagami', source: id })]);
-    const { fury = 0, molting = 0 } = battle.dragons.find((placed) => placed.id === id) ?? {};
-    const isFelt = JSON.stringify([battle.enemies.map(({ health, slowTicks, markTicks, burnTicks, poisonTicks }) => [health, slowTicks, markTicks, burnTicks, poisonTicks])]) !== before;
-    const isLasting = battle.haste.ticks + battle.bloom[0]! + battle.ward + battle.webs.length + battle.zones.length + battle.wisps.length + battle.ghosts.length + battle.volleys.length + fury + molting > 0;
-    expect(isFelt || isLasting).toBe(true);
+    const { fury = 0, molting = 0, rolling = 0 } = battle.dragons.find((placed) => placed.id === id) ?? {};
+    const isFelt = JSON.stringify([battle.enemies.map(({ health, slowTicks, markTicks, burnTicks, poisonTicks, stunTicks }) => [health, slowTicks, markTicks, burnTicks, poisonTicks, stunTicks])]) !== before;
+    const isLasting = battle.haste.ticks + battle.bloom[0]! + battle.ward + battle.webs.length + battle.zones.length + battle.wisps.length + battle.ghosts.length + battle.volleys.length + battle.shelter + fury + molting + rolling > 0;
+    expect(isFelt || isLasting || (id === 'renge' && battle.recharge.okibi! < 299)).toBe(true);
     wait(battle, 260);
     expect(battle.enemies.every(({ health }) => Number.isInteger(health))).toBe(true);
     expect(battle.lastPower?.dragon).toBe(id);
@@ -175,7 +179,7 @@ describe('the echo of Kagami', () => {
   });
 
   it('adds its time to what is left of the power it repeats', () => {
-    const { tsukikage, hotaru, kodama, tatsuko, ibuki, suigin, enishi, ishigaki } = dragons;
+    const { tsukikage, hotaru, kodama, tatsuko, ibuki, suigin, enishi, ishigaki, taiko, mamori } = dragons;
     const timeOf = (id: DragonId, left: (battle: Battle) => number): number[] => {
       const battle = echoing(id);
       const before = left(battle);
@@ -190,6 +194,8 @@ describe('the echo of Kagami', () => {
       ['kodama', kodama.power.bloom!, ({ bloom }) => bloom[0]!],
       ['tatsuko', tatsuko.power.molt!, (battle) => sourceOf(battle, 'tatsuko').molting],
       ['ibuki', ibuki.power.ward!, ({ ward }) => ward],
+      ['taiko', taiko.power.rolls!, (battle) => sourceOf(battle, 'taiko').rolling],
+      ['mamori', mamori.power.shelter!, ({ shelter }) => shelter],
       ['suigin', suigin.power.fury!.ticks, (battle) => sourceOf(battle, 'suigin').fury],
       ['enishi', enishi.power.binds!.ticks, ({ webs }) => longest(webs.filter(({ isWide }) => isWide))],
       ['ishigaki', ishigaki.power.wall!, ({ zones }) => longest(zones.filter(({ kind }) => kind === 'wall'))],

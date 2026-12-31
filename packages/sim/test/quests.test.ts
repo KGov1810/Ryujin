@@ -111,8 +111,8 @@ describe('the quests done once', () => {
     for (const { id, goal, shards, souls } of quests) expect(goal > 0 && shards + souls > 0, id).toBe(true);
   });
 
-  it('pay 4 730 shards and 11 sealed souls in all', () => {
-    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(4730);
+  it('pay 6 730 shards and 11 sealed souls in all', () => {
+    expect(quests.reduce((sum, { shards }) => sum + shards, 0)).toBe(6730);
     expect(quests.reduce((sum, { souls }) => sum + souls, 0)).toBe(11);
   });
 

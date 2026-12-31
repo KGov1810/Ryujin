@@ -72,7 +72,8 @@ export class Foxfires {
     this.fires.material.color.set(TINT);
   }
 
-  update({ wisps, level }: Battle, time: number, rise: (hex: Hex) => number): void {
+  update({ wisps: laid, level }: Battle, time: number, rise: (hex: Hex) => number): void {
+    const wisps = laid.filter(({ hold }) => hold === undefined);
     const calm = isCalm();
     this.time.value = calm ? 0 : time;
     const lit = new Set(wisps.map(({ id }) => id));

@@ -14,6 +14,8 @@ export interface Shot {
   special: boolean;
   heat: number;
   road: Road;
+  breath?: number;
+  mixed?: number;
 }
 
 export interface Cast {
@@ -27,6 +29,7 @@ export interface Cast {
   place: THREE.Vector3;
   dragons: THREE.Vector3[];
   road: Road;
+  shrine?: THREE.Vector3;
 }
 
 export interface Spell {

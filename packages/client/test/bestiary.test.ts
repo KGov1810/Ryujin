@@ -23,6 +23,16 @@ const plain: Partial<Record<DragonId, string>> = {
   kodama: 'Chaque ennemi vaincu à sa portée donne 1 énergie de plus, s’il en donnait déjà.',
   gaikotsu: 'Relève un ennemi vaincu à sa portée : pendant 6 secondes, il remonte le chemin et blesse les autres. Pas les colosses ni le boss.',
   kurayami: 'Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de 3 cases, sauf le boss et les Enragés.',
+  kiba: 'Mord l’ennemi qui a le plus de vie, et lui fait 40 % de dégâts en plus tant qu’il a plus de la moitié de sa vie.',
+  kumo: 'Toutes les 5 secondes, tend une toile sur le chemin. Elle arrête 1,5 seconde le premier ennemi au sol. 3 toiles au maximum.',
+  renge: 'Les pouvoirs des dragons à 2 cases ou moins d’elle se rechargent 30 % plus vite.',
+  mogura: 'Toutes les 10 secondes, avale l’ennemi au sol le plus avancé et le recrache 4 cases en arrière. Pas les colosses, les Enragés ni le boss.',
+  taiko: 'Toutes les 10 attaques des dragons à 2 cases ou moins, son tambour blesse tous les ennemis à sa portée. Ses propres attaques comptent aussi.',
+  mamori: 'Les dragons à 1 case ou moins de lui ne craignent plus les filets, les fioles, les harpons, la marée ni la lave. Il ne se protège pas lui-même.',
+  iai: 'Se concentre 6 secondes, puis donne un seul coup énorme à l’ennemi qui a le plus de vie. Il ignore l’armure.',
+  kogane: 'Fait 2 % de dégâts en plus par énergie que tu gardes, jusqu’à 80 %.',
+  toki: 'Toutes les 15 secondes, renvoie les ennemis à sa portée là où ils étaient 3 secondes plus tôt. Un boss recule deux fois moins, un Enragé pas du tout.',
+  suzaku: 'Ses flammes brûlent 3 secondes. Une fois par combat, s’il est posé quand le sanctuaire tombe, il le relève avec 5 vies. Pas si c’est un boss qui l’a détruit.',
 };
 
 const growing: [DragonId, string[]][] = [
@@ -42,6 +52,16 @@ const growing: [DragonId, string[]][] = [
   ['kodama', ['1 énergie', '1 énergie', '1 énergie', '1 énergie', '1 énergie', '2 énergies']],
   ['gaikotsu', ['6 secondes', '6,8 secondes', '7,6 secondes', '8,4 secondes', '9,2 secondes', '10 secondes']],
   ['kurayami', ['3 cases', '3,4 cases', '3,8 cases', '4,2 cases', '4,6 cases', '5 cases']],
+  ['kiba', ['40 %', '48 %', '56 %', '64 %', '72 %', '80 %']],
+  ['kumo', ['3 toiles', '3 toiles', '3 toiles', '4 toiles', '4 toiles', '5 toiles']],
+  ['renge', ['30 %', '34 %', '38 %', '42 %', '46 %', '50 %']],
+  ['mogura', ['10 secondes', '9,4 secondes', '8,8 secondes', '8,2 secondes', '7,6 secondes', '7 secondes']],
+  ['taiko', ['10 attaques', '10 attaques', '9 attaques', '9 attaques', '8 attaques', '7 attaques']],
+  ['mamori', ['1 case', '1 case', '1 case', '1 case', '1 case', '2 cases']],
+  ['iai', ['6 secondes', '5,7 secondes', '5,4 secondes', '5,1 secondes', '4,8 secondes', '4,5 secondes']],
+  ['kogane', ['80 %', '88 %', '96 %', '104 %', '112 %', '120 %']],
+  ['toki', ['3 secondes', '3,4 secondes', '3,8 secondes', '4,2 secondes', '4,6 secondes', '5 secondes']],
+  ['suzaku', ['5 vies', '6 vies', '7 vies', '8 vies', '9 vies', '10 vies']],
 ];
 
 it('names the ground of each biome where a dragon goes', () => {
@@ -63,9 +83,13 @@ describe('the ability of a dragon', () => {
     expect(blows).toEqual([[5, 2], [5, 2], [4, 2], [4, 2], [3, 2], [3, 1]]);
   });
 
+  it('tells how many breaths Goshiki mixes, once he mixes them', () => {
+    expect(FUSIONS.map((fusions) => abilityOf('goshiki', fusions).includes('mélange 2'))).toEqual([false, false, false, false, false, true]);
+  });
+
   it('stays the same for the dragons that only gain damage', () => {
-    const others = dragonIds.filter((id) => !plain[id]);
-    expect(others).toHaveLength(11);
+    const others = dragonIds.filter((id) => !plain[id] && id !== 'goshiki');
+    expect(others).toHaveLength(12);
     for (const id of others) expect(new Set(FUSIONS.map((fusions) => abilityOf(id, fusions))).size).toBe(1);
   });
 });

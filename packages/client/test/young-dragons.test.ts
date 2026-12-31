@@ -30,7 +30,7 @@ function litBattle(cells: readonly Hex[]): Battle {
   return battle;
 }
 
-const hunterOf = (kind: EnemyKind, change: Partial<Enemy> = {}): Enemy => ({ id: 7, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change });
+const hunterOf = (kind: EnemyKind, change: Partial<Enemy> = {}): Enemy => ({ id: 7, kind, progress: 3000, health: 50, maxHealth: 100, burnTicks: 0, burnDamage: 0, burnedBy: null, slowTicks: 0, slowPercent: 0, poisonTicks: 0, poisonDamage: 0, poisonStacks: 0, poisonedBy: null, rust: 0, bareTicks: 0, markTicks: 0, markPercent: 0, spores: null, trail: [], stunTicks: 0, swayed: 0, barred: 0, wall: 0, shell: 0, dropped: 0, heldBy: null, born: 0, route: 'path', ...change });
 
 describe('the fires of Kitsunebi on the road', () => {
   it('light up once thrown, and go out with the battle', () => {

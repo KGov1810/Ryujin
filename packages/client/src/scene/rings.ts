@@ -32,6 +32,10 @@ const styles = {
   dust: { look: 'cloud', deep: '#ebdec7', bright: '#ebdec7' },
   stone: { look: 'roots', deep: '#5e4630', bright: '#d9b98a' },
   storm: { look: 'roots', deep: '#c88a10', bright: '#fff3b0' },
+  gold: { look: 'cloud', deep: '#ffc23d', bright: '#ffc23d' },
+  crimson: { look: 'cloud', deep: '#d8362a', bright: '#d8362a' },
+  rose: { look: 'cloud', deep: '#ff9fc4', bright: '#ff9fc4' },
+  azure: { look: 'cloud', deep: '#9fdcf5', bright: '#9fdcf5' },
 } as const satisfies Record<string, RingStyle>;
 
 export type RingElement = keyof typeof styles;

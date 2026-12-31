@@ -200,6 +200,7 @@ const LEAP = 0.45;
 const LEAP_HEIGHT = 0.8;
 const LEAP_PITCH = 0.7;
 const STAGGER = 0.06;
+const BURIED = 0.16;
 const FALL = 1.15;
 const DANGLE = 0.18;
 const BASKET = 0.25;
@@ -310,6 +311,7 @@ export class EnemyCrowd {
 
   follow(battle: Battle, events: readonly BattleEvent[] = []): void {
     this.hatch(battle, events);
+    for (const event of events) if (event.type === 'swallow') this.emerge(battle, event);
     this.defiance.follow(battle, events);
     for (const { id, progress } of battle.enemies) {
       const before = this.previous.get(id);
@@ -333,6 +335,14 @@ export class EnemyCrowd {
       const from = this.originOf(event.enemy) ?? toWorld(event.at, GROUND);
       newborn.splice(0, brood.count * ruleOf(battle.level.rule).swarm).forEach(({ id }, i) => this.leaps.set(id, { from, age: -i * STAGGER }));
     }
+  }
+
+  private emerge(battle: Battle, { enemy, at }: Extract<BattleEvent, { type: 'swallow' }>): void {
+    const prey = battle.enemies.find(({ id }) => id === enemy);
+    if (!prey) return;
+    this.previous.set(enemy, prey.progress);
+    this.slides.delete(enemy);
+    if (!isCalm()) this.leaps.set(enemy, { from: toWorld(at, GROUND - SUNKEN), age: -BURIED });
   }
 
   originOf(id: number): THREE.Vector3 | undefined {

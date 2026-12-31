@@ -10,8 +10,8 @@ Ryujin est un tower defense 3D pour mobile : tu défends ton sanctuaire avec des
 flowchart TD
   choose[Choisir une carte et son équipe] --> win[Gagner le combat]
   win --> exp["Exp<br>à chaque victoire"] --> level["Monter de niveau<br>équipe de 3 à 9 dragons"] --> stronger[Une équipe plus forte]
-  win --> shards["Éclats draconiques<br>victoires et quêtes"] --> summon["Invoquer et fusionner<br>28 dragons, 5 fusions chacun"] --> stronger
-  win --> soul["Âme scellée<br>12 % des victoires"] --> equip["Ouvrir et équiper<br>15 âmes, 1 par dragon"] --> stronger
+  win --> shards["Éclats draconiques<br>victoires et quêtes"] --> summon["Invoquer et fusionner<br>40 dragons, 5 fusions chacun"] --> stronger
+  win --> soul["Âme scellée<br>12 % des victoires"] --> equip["Ouvrir et équiper<br>30 âmes, 1 par dragon"] --> stronger
   stronger --> choose
 ```
 
@@ -22,7 +22,7 @@ Les points cochés sont validés.
 - [x] **Fusion :** 5 fusions au maximum par dragon. Les doublons en trop se recyclent en éclats draconiques.
 - [x] **Événement sur les âmes :** 20 % de chances au lieu de 12 % sur les niveaux concernés, affiché avant de jouer.
 - [x] **Tours :** 20 dragons au maximum pour toute l’équipe : 9 par joueur à 2, 6 à 3 joueurs, 5 à 4 joueurs.
-- [ ] **Contenu de la V1 :** une carte infinie avec 5 biomes, 20 étages de tour, 28 dragons et 15 âmes.
+- [ ] **Contenu de la V1 :** une carte infinie avec 5 biomes, 20 étages de tour, 40 dragons et 30 âmes.
 
 ## Combat
 
@@ -54,7 +54,7 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
 
-## Les 28 dragons
+## Les 40 dragons
 
 Chaque dragon a une portée et une capacité uniques. Une fusion renforce la capacité, jusqu’à 5 fois. Elle demande 1 doublon, puis 2, 4, 8 et 16, donc 31 en tout ([fiches illustrées](https://claude.ai/artifact/Jx37WYKaAHf1SLrNr9H1C9)).
 
@@ -90,6 +90,18 @@ Chaque dragon a une portée et une capacité uniques. Une fusion renforce la cap
 | Ibuki | Rare | 3 | 8 | Rend 1 vie au sanctuaire tous les 20 ennemis vaincus à sa portée, 5 au maximum | Tous les 12 |
 | Kagami | Épique | 4 | 12 | Copie l’attaque du dragon le plus rare posé à côté, à 70 % de ses dégâts | 90 % |
 | Enishi | Légendaire | 5 | 18 | Relie 4 ennemis : les autres reçoivent 35 % des dégâts de celui qui est frappé | 6 ennemis |
+| Kinoko | Commun | 2 | 3 | Ses spores explosent à la mort de l’ennemi qui les porte | +50 % de dégâts d’explosion |
+| Kiba | Commun | 2 | 4 | Vise l’ennemi qui a le plus de vie, +40 % de dégâts s’il en a plus de la moitié | +80 % |
+| Kumo | Peu commun | 3 | 5 | Tend des toiles qui arrêtent un ennemi, 3 au maximum | 5 au maximum |
+| Renge | Peu commun | 2 | 5 | Pouvoirs des dragons à 2 cases rechargés 30 % plus vite | 50 % |
+| Mogura | Rare | 3 | 7 | Recrache un ennemi 4 cases en arrière toutes les 10 s | Toutes les 7 s |
+| Taiko | Rare | 3 | 7 | Blesse tous les ennemis à portée toutes les 10 attaques autour de lui | Toutes les 7 attaques |
+| Mamori | Rare | 3 | 7 | Protège les dragons à 1 case des filets, fioles, harpons, marée et lave | À 2 cases |
+| Goshiki | Épique | 4 | 12 | Change de souffle à chaque attaque : feu, glace, foudre, venin, vent | Mélange deux souffles |
+| Iai | Épique | 3 | 12 | Un coup énorme toutes les 6 s, qui ignore l’armure | Toutes les 4,5 s |
+| Kogane | Épique | 4 | 11 | +2 % de dégâts par énergie en réserve, jusqu’à +80 % | +120 % |
+| Toki | Légendaire | 4 | 18 | Renvoie les ennemis 3 s en arrière toutes les 15 s | 5 s en arrière |
+| Suzaku | Légendaire | 5 | 18 | Brûle, et relève une fois le sanctuaire tombé avec 5 vies, sauf contre un boss | 10 vies |
 
 Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent aux reculs de Hayate et de Kurayami.
 
@@ -97,7 +109,7 @@ Les dégâts augmentent de 10 % par fusion. Les colosses et les boss résistent 
 
 Un dragon posé peut dépenser de l’énergie pour déclencher une attaque puissante. Le pouvoir se recharge ensuite pendant 15 à 30 secondes, même si le dragon quitte le terrain. Il n’améliore pas le dragon.
 
-Les pouvoirs des 28 dragons sont jouables à l’entraînement. Ceux des 8 dragons arrivés en dernier, de Tsubame à Enishi, sont dans l’[étape 9](step-9.md).
+Les pouvoirs des 40 dragons sont jouables à l’entraînement. Ceux des 8 dragons de Tsubame à Enishi sont dans l’[étape 9](step-9.md), et ceux des 12 derniers dans l’[étape 10](step-10.md).
 
 | Dragon | Pouvoir | Coût (énergie) | Effet |
 | --- | --- | --- | --- |
@@ -122,7 +134,7 @@ Les pouvoirs des 28 dragons sont jouables à l’entraînement. Ceux des 8 drago
 | Nichirin | Aurore | 30 | Un rayon balaie toute la carte |
 | Kurayami | Néant | 30 | Aspire tous les ennemis vers un même point et les blesse |
 
-Un ennemi ne subit que 2 fois l’effet de Déluge, Blizzard, Séisme, Cyclone et Rempart, tous confondus : la première fois en entier, la seconde à moitié. Ensuite, il y résiste jusqu’à la fin, et un bouclier doré le montre. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
+Un ennemi ne subit que 2 fois l’effet de Déluge, Blizzard, Séisme, Cyclone, Rempart, Piqué, Gouffre, Arc-en-ciel et Temps figé, tous confondus : la première fois en entier, la seconde à moitié. Ensuite, il y résiste jusqu’à la fin, et un bouclier doré le montre. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
 
 ## Gacha et éclats draconiques
 
@@ -130,11 +142,11 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 
 | Rareté | Chance par invocation | Dragons | Chance par dragon | Doublon en trop recyclé |
 | --- | --- | --- | --- | --- |
-| Commun | 50 % | 7 | 7,14 % | 10 éclats |
-| Peu commun | 28 % | 7 | 4,00 % | 15 éclats |
-| Rare | 15 % | 7 | 2,14 % | 25 éclats |
-| Épique | 5,5 % | 4 | 1,38 % | 50 éclats |
-| Légendaire | 1,5 % | 3 | 0,50 % | 100 éclats |
+| Commun | 50 % | 9 | 5,56 % | 10 éclats |
+| Peu commun | 28 % | 9 | 3,11 % | 15 éclats |
+| Rare | 15 % | 10 | 1,50 % | 25 éclats |
+| Épique | 5,5 % | 7 | 0,79 % | 50 éclats |
+| Légendaire | 1,5 % | 5 | 0,30 % | 100 éclats |
 
 ### Gagner des éclats
 
@@ -143,7 +155,7 @@ Une invocation coûte 100 éclats draconiques et donne un dragon. Les taux sont 
 | Carte gagnée | 12 |
 | Tanière de boss gagnée | 60 |
 | Quête quotidienne | 20 chacune, plus 20 si les 3 sont finies |
-| Quête unique | 20 à 300 selon la quête, 4 730 en tout |
+| Quête unique | 20 à 500 selon la quête, 6 730 en tout |
 | Étage de tour, première victoire | 60 |
 | Roue du jour | 10 à 200, environ 19 par jour en moyenne |
 
@@ -172,7 +184,7 @@ L’âme gagnée est **scellée** : c’est un œuf endormi, à écailles bleu n
 | Épique | 7 % | 1 pour 119 victoires | 1 pour 71 |
 | Légendaire | 3 % | 1 pour 278 victoires | 1 pour 167 |
 
-Une âme ouverte est un dragon spectral dans l’hexagone doré du logo. Sa couleur donne la rareté : gris, vert, bleu, violet ou or. Un petit symbole, à dessiner au jalon 4, distinguera les 15 effets. Les dessins validés sont dans [docs/art/souls](art/souls).
+Une âme ouverte est un dragon spectral dans l’hexagone doré du logo. Sa couleur donne la rareté : gris, vert, bleu, violet ou or. Un petit symbole, à dessiner au jalon 4, distinguera les 30 effets. Les dessins validés sont dans [docs/art/souls](art/souls).
 
 ### L’animation d’ouverture
 
@@ -185,7 +197,7 @@ C’est un des moments forts du jeu : elle doit être spectaculaire, et d’auta
 
 Pour une âme légendaire, le ciel se déchire et Ryujin traverse tout l’écran. Un appui passe l’animation, et on peut ouvrir plusieurs âmes d’un coup.
 
-### Les 15 âmes
+### Les 30 âmes
 
 Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre dragon gratuitement, en dehors des niveaux. Une âme en trop se recycle contre 10, 15, 25, 50 ou 100 éclats selon sa rareté. Les cartes ne deviennent pas plus dures quand tes dragons portent des âmes.
 
@@ -206,6 +218,21 @@ Un dragon porte une seule âme. Tu peux la retirer ou la donner à un autre drag
 | Jumelle | Épique | 35 % de chances d’attaquer deux fois |
 | Meute | Épique | +12 % de dégâts par dragon posé à 2 cases ou moins |
 | Ryujin | Légendaire | Compte comme 5 fusions de plus, même au-delà de 5, et +20 % de dégâts |
+| Gourmande | Commun | +12 % de dégâts, mais coûte 20 % de plus à poser |
+| Entraide | Commun | Les dragons à 1 case ou moins : +6 % de dégâts |
+| Cadence | Commun | Le pouvoir se recharge 30 % plus vite |
+| Croissance | Commun | +1 % de dégâts par ennemi vaincu à portée, jusqu’à +10 % |
+| Téméraire | Peu commun | +35 % de dégâts, mais 1 case de portée en moins |
+| Pesante | Peu commun | +45 % de dégâts par coup, mais attaque 20 % moins vite |
+| Étendard | Peu commun | Les dragons à 1 case ou moins attaquent 12 % plus vite |
+| Résonance | Peu commun | Le pouvoir est 40 % plus fort |
+| Solitaire | Rare | +40 % de dégâts si aucun dragon n’est à 2 cases ou moins |
+| Rancune | Rare | +5 % de dégâts par vie perdue par le sanctuaire, jusqu’à +60 % |
+| Sablier | Rare | Le pouvoir coûte 25 % d’énergie en moins, et chaque ennemi vaincu à portée avance sa recharge de 1 s |
+| Démon | Épique | +80 % de dégâts, mais le pouvoir est scellé |
+| Phare | Épique | Les dragons à 2 cases ou moins : +1 case de portée et +10 % de dégâts |
+| Dévoreuse | Légendaire | +0,75 % de dégâts par ennemi vaincu à portée, sans limite |
+| Double souffle | Légendaire | +30 % de dégâts, et le pouvoir se répète 2 s plus tard, gratuitement |
 
 ## Progression et carte
 
@@ -285,7 +312,7 @@ Trois familles de quêtes donnent des éclats ou des âmes scellées. Celles qui
 | Voyage | Atteindre le niveau 10, 20, 30… avec son personnage | 50 éclats et 1 âme scellée |
 | Voyage | Battre chaque boss de Tenkaku, la tour à plusieurs | 1 âme scellée par boss |
 | Quotidienne | 3 par jour, tirées parmi 8 : gagner 3 cartes, vaincre 600 ennemis, réussir un défi… Seules comptent les cartes à 2 niveaux du joueur ou plus dures | 20 éclats chacune, 20 de plus pour les 3 |
-| Succès | Réussir des défis, réunir les 20 dragons et les 15 âmes, fusionner 5 fois le même dragon | 30 à 200 éclats |
+| Succès | Réussir des défis, réunir les 40 dragons et les 30 âmes, fusionner 5 fois le même dragon | 30 à 500 éclats |
 | Succès | Fusionner 5, 10 puis 15 fois des dragons rares | 50, 100 puis 200 éclats |
 | Succès | Fusionner 1, 3 puis 6 fois des dragons épiques | 75, 150 puis 300 éclats |
 | Succès | Ouvrir 10, 25 puis 50 âmes de dragon | 50, 100 puis 200 éclats |
@@ -339,7 +366,7 @@ Le jeu tourne dans le navigateur du téléphone et s’ajoute à l’écran d’
 | Partie | Choix | Pourquoi |
 | --- | --- | --- |
 | Langage | TypeScript partout | Les règles de combat servent au téléphone et au serveur |
-| 3D | Three.js | Les 28 dragons sont déjà modélisés avec |
+| 3D | Three.js | Les 40 dragons sont déjà modélisés avec |
 | Construction | Vite | Application web installable |
 | Serveur | Cloudflare Workers et Durable Objects | Gratuit, avec temps réel et base de données |
 | Tests | Vitest et Playwright | Règles de jeu, puis parcours complets sur écran mobile |

@@ -18,7 +18,7 @@ function bar(size: Point, at: THREE.Vector3, color: string, lean = 0): THREE.Mes
   return shape;
 }
 
-function hoop(at: THREE.Vector3, facing: THREE.Vector3, radius: number, thickness: number, color: string, arc = Math.PI * 2, segments = 18): THREE.Mesh {
+export function hoop(at: THREE.Vector3, facing: THREE.Vector3, radius: number, thickness: number, color: string, arc = Math.PI * 2, segments = 18): THREE.Mesh {
   const shape = mesh(new THREE.TorusGeometry(radius, thickness, 5, segments, arc), solid(color));
   shape.position.copy(at);
   shape.quaternion.setFromUnitVectors(V(0, 0, 1), facing.clone().normalize());

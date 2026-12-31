@@ -282,8 +282,7 @@ body.has-sanctuary #edge ~ #summon { background: none; }
   :is(#altar, #nest) { display: grid; grid-template-columns: 1fr 1.25fr; align-content: center; justify-items: center; gap: 10px 16px; padding: 12px 18px 16px 0; }
   #altar { --gateway: max(210px, 53dvh); margin-top: 6px; padding: 0; }
   .gateway { grid-row: 1 / 5; }
-  #odds .summon-tiles { flex-wrap: nowrap; }
-  #odds .summon-tile { flex: 1; }
+  #odds .summon-tile { width: calc((100% - 24px) / 5); }
   #history .summon-tile { width: calc((100% - 45px) / 10); }
   #ceremony { --size: min(38vw, 62dvh); --level: 48%; --drop: 0px; --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); padding: 12px var(--side); }
   #ceremony header { inset-inline: var(--side); }

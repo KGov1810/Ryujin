@@ -91,12 +91,12 @@ function measure(page: Page, dragon: string | null): Promise<string[]> {
 test('one rarity shows at a time, the missing dragons as silhouettes', async ({ page }) => {
   await openCollection(page);
   const names = await page.locator('.collectible-name').allTextContents();
-  expect(names).toHaveLength(28);
+  expect(names).toHaveLength(40);
   expect(names[0]).toBe('Okibi');
-  expect(names.slice(-3)).toEqual(['Nichirin', 'Kurayami', 'Enishi']);
-  await expect(page.locator('.shelf p')).toHaveText(['4 sur 7', '0 sur 7', '0 sur 7', '0 sur 4', '1 sur 3']);
+  expect(names.slice(-3)).toEqual(['Enishi', 'Toki', 'Suzaku']);
+  await expect(page.locator('.shelf p')).toHaveText(['4 sur 9', '0 sur 9', '0 sur 10', '0 sur 7', '1 sur 5']);
   await expect(page.locator('.shelf').filter({ visible: true })).toHaveCount(1);
-  await expect(page.locator('.collectible').filter({ visible: true })).toHaveCount(7);
+  await expect(page.locator('.collectible').filter({ visible: true })).toHaveCount(9);
   const tabs = page.locator('#gallery-tabs').getByRole('tab');
   await expect(tabs).toHaveText(['Commun', 'Peu commun', 'Rare', 'Épique', 'Légendaire']);
   await expect(tabs.first()).toHaveAccessibleName('Commun, 2 dragons à fusionner');
@@ -155,7 +155,7 @@ test('the sheet of a missing dragon gives its odds and leads to the summons', as
   await openShelf(page, 'Nichirin');
   await tile(page, 'Nichirin').click();
   await expect(page.locator('#dossier-portrait')).toHaveCSS('filter', /brightness\(0\)/);
-  await expect(page.locator('#dossier-odds')).toHaveText('0,5\u00a0% de chances à chaque invocation.');
+  await expect(page.locator('#dossier-odds')).toHaveText('0,3\u00a0% de chances à chaque invocation.');
   await expect(page.locator('#dossier-ability')).toContainText('Son rayon gagne');
   await expect(page.locator('#dossier-level')).toBeHidden();
   await expect(page.locator('#dossier-fusion')).toBeHidden();

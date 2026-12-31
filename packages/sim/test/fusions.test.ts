@@ -33,8 +33,8 @@ function pushedBy(fusions: number, dragon: DragonId, attacks: number, kind: Enem
 }
 
 describe('a fused dragon', () => {
-  it('keeps its price, its reach, its pace and its power', () => {
-    for (const id of dragonIds) {
+  it('keeps its price, its reach, its power, and its pace except for Iai', () => {
+    for (const id of dragonIds.filter((dragon) => dragon !== 'iai')) {
       for (let fusions = 0; fusions <= MAX_FUSIONS; fusions++) {
         const { cost, range, cooldown, damage, power } = fusedDragon(id, fusions);
         expect({ cost, range, cooldown, damage, power }).toEqual({ cost: dragons[id].cost, range: dragons[id].range, cooldown: dragons[id].cooldown, damage: dragons[id].damage, power: dragons[id].power });
@@ -46,9 +46,9 @@ describe('a fused dragon', () => {
     for (const id of dragonIds) expect(fusedDragon(id, 0)).toEqual(dragons[id]);
   });
 
-  it('has a stronger ability for seventeen dragons only', () => {
+  it('has a stronger ability for twenty-nine dragons only', () => {
     const stronger = dragonIds.filter((id) => JSON.stringify(fusedDragon(id, MAX_FUSIONS)) !== JSON.stringify(dragons[id]));
-    expect(stronger).toEqual(['shizuku', 'ishigaki', 'hayate', 'tsubame', 'tsurara', 'tsukikage', 'sabi', 'hotaru', 'shikkoku', 'kodama', 'kitsunebi', 'tatsuko', 'ibuki', 'gaikotsu', 'kagami', 'kurayami', 'enishi']);
+    expect(stronger).toEqual(['shizuku', 'ishigaki', 'hayate', 'tsubame', 'kinoko', 'kiba', 'tsurara', 'tsukikage', 'sabi', 'hotaru', 'kumo', 'renge', 'shikkoku', 'kodama', 'kitsunebi', 'tatsuko', 'ibuki', 'mogura', 'taiko', 'mamori', 'gaikotsu', 'kagami', 'goshiki', 'iai', 'kogane', 'kurayami', 'enishi', 'toki', 'suzaku']);
   });
 });
 

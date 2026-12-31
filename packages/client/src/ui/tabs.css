@@ -47,6 +47,8 @@
 #training :is(#drill-threats, #drill-biomes) .button:nth-child(n + 4) { grid-column: span 3; }
 #training #drill-note:not(:empty) { position: sticky; z-index: 1; bottom: 6px; min-height: 0; padding: 8px 14px 10px; border-radius: 12px; background: var(--char); box-shadow: 0 0 9px 3px rgb(48 18 4 / 0.75); color: #f6e6c6; text-shadow: none; }
 #drill-team { padding-bottom: 14px; }
+#training .recruit { --roof: 16px; padding-bottom: 8px; }
+#training .recruit img { aspect-ratio: 5 / 4; }
 :is(#drill-terms, #drill-bare) { font-size: 17px; line-height: 1.25; text-wrap: pretty; }
 #drill-terms { margin-top: 14px; }
 

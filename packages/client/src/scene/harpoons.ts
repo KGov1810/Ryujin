@@ -60,6 +60,18 @@ const COATS: Readonly<Record<DragonId, string>> = {
   nichirin: '#ffab1a',
   kurayami: '#7a1fc4',
   enishi: '#e0304a',
+  kinoko: '#d8432f',
+  kiba: '#8a3a4a',
+  kumo: '#5a4690',
+  renge: '#f58ab0',
+  mogura: '#8f6142',
+  taiko: '#2f66b8',
+  mamori: '#d8503a',
+  goshiki: '#b07cf0',
+  iai: '#4a5478',
+  kogane: '#f2b81f',
+  toki: '#3f4fc8',
+  suzaku: '#f04a20',
 };
 const PARTS = { harpoon: 0, rope: 1, prey: 2, mark: 3 } as const;
 

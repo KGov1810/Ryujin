@@ -46,8 +46,8 @@ describe('the guide of the first battle', () => {
     expect(hintOf(createBattle(lessonLevel('ishigaki'), 1, { ishigaki: 1 }), 'ishigaki').text).toBe('Glisse la carte Ishigaki sur une case du chemin.');
   });
 
-  it('waits for the energy, asks for the power, then lets the player finish, with every dragon that has one of its own', () => {
-    for (const dragon of dragonIds.filter((id) => !dragons[id].power.echoes)) {
+  it('waits for the energy, asks for the power, then lets the player finish, with every dragon whose power works alone', () => {
+    for (const dragon of dragonIds.filter((id) => !dragons[id].power.echoes && !dragons[id].power.hastens)) {
       const battle = placed(dragon);
       expect(hintOf(battle, dragon), dragon).toMatchObject({ id: 'gather', text: expect.stringContaining(`il en faut ${dragons[dragon].power.cost}`) as string });
       while (battle.status === 'running' && canUnleash(battle, dragon) !== 'ok') step(battle, []);

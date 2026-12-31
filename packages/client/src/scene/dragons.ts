@@ -2,7 +2,9 @@ import { VIAL } from '@ryujin/sim';
 import type { DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { fabledModels } from '../models/fabled.ts';
+import { mythicModels } from '../models/mythic.ts';
 import { dragonModels } from '../models/roster.ts';
+import { wildModels } from '../models/wild.ts';
 import { youngModels } from '../models/young.ts';
 import { bake, glowMaterial, litMaterial } from './bake.ts';
 import type { BakedModel } from './bake.ts';
@@ -50,6 +52,18 @@ const mouths: Record<DragonId, THREE.Vector3> = {
   nichirin: new THREE.Vector3(0, 2.4, 2.05),
   kurayami: new THREE.Vector3(0, 2.4, 2),
   enishi: new THREE.Vector3(-0.1, 3.3, 1.6),
+  kinoko: new THREE.Vector3(0, 1.25, 1.25),
+  kiba: new THREE.Vector3(0, 1.5, 2.2),
+  kumo: new THREE.Vector3(0, 1.15, 1.65),
+  renge: new THREE.Vector3(0, 2.05, 1.35),
+  mogura: new THREE.Vector3(0, 1.35, 1.9),
+  taiko: new THREE.Vector3(0, 2.05, 1.25),
+  mamori: new THREE.Vector3(0, 1.65, 1.6),
+  goshiki: new THREE.Vector3(0, 2.05, 1.75),
+  iai: new THREE.Vector3(0, 2.2, 1.6),
+  kogane: new THREE.Vector3(0, 2.05, 1.25),
+  toki: new THREE.Vector3(0.1, 2.7, 1.3),
+  suzaku: new THREE.Vector3(0, 2.65, 1.65),
 };
 
 interface Sculpture {
@@ -94,7 +108,7 @@ const cache = new Map<DragonId, BakedModel>();
 function bakedOf(id: DragonId): BakedModel {
   const known = cache.get(id);
   if (known) return known;
-  const baked = bake({ ...dragonModels, ...youngModels, ...fabledModels }[id]());
+  const baked = bake({ ...dragonModels, ...youngModels, ...fabledModels, ...wildModels, ...mythicModels }[id]());
   cache.set(id, baked);
   return baked;
 }

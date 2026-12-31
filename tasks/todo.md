@@ -87,3 +87,17 @@ Référence : « Écrans » dans [la conception](../docs/design.md)
 - [ ] Habillage des onglets et des deux ronds par le côté design
 
 **Vérification :** `npm test`, `npm run e2e -- tabs summon hoard collection training quests`
+
+# Étape 10 : 12 dragons et 15 âmes de plus
+
+Référence : [plan de l'étape 10](../docs/step-10.md)
+
+- [x] Règles des 12 dragons, un test par capacité
+- [x] Règles des 15 âmes, un test par effet
+- [x] Force réglée par rareté
+- [x] Formes, portraits, effets et symboles provisoires
+- [x] Invocations, collection, entraînement, Guide et succès
+- [ ] Essai sur les vrais téléphones
+- [ ] Habillage par le côté design : 12 dragons, leurs effets, 15 symboles d'âmes
+
+**Vérification :** `npm test`, `npm run balance:dragons`, `npm run balance:souls`, `npm run e2e`

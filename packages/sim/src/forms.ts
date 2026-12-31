@@ -6,6 +6,7 @@ import { definitionOf, fusedDragon, fusionsOf } from './fusions.ts';
 import { squaredDistance, squaredReach, toPlane } from './hex.ts';
 import type { Point } from './hex.ts';
 import { rangeOf } from './reach.ts';
+import { soulOf } from './souls.ts';
 import type { SoulId } from './souls.ts';
 
 export type Grown = Pick<PlacedDragon, 'id' | 'felled' | 'molting'>;
@@ -29,7 +30,7 @@ export function formOf(nursery: Nursery, placed: Grown): Form | undefined {
   return molts && [undefined, molts.middle, molts.last][stageOf(nursery, placed)];
 }
 
-function mend(battle: Battle, dragon: Fighter, most: number, events: BattleEvent[]): void {
+export function mend(battle: Battle, dragon: Fighter, most: number, events: BattleEvent[]): void {
   const given = battle.mended[dragon] ?? 0;
   if (battle.lives === 0 || battle.lives >= battle.level.lives || given >= most) return;
   battle.lives += 1;
@@ -40,8 +41,10 @@ function mend(battle: Battle, dragon: Fighter, most: number, events: BattleEvent
 export function countFelled(battle: Battle, at: Point, events: BattleEvent[]): void {
   for (const placed of battle.dragons) {
     const { molts, mends } = definitionOf(battle, placed.id);
-    if ((!molts && !mends) || placed.held > 0 || squaredDistance(toPlane(placed.hex), at) > squaredReach(rangeOf(battle, placed.id, placed.hex))) continue;
+    const { thriving, rewinding } = soulOf(battle, placed.id);
+    if ((!molts && !mends && !thriving && !rewinding) || placed.held > 0 || squaredDistance(toPlane(placed.hex), at) > squaredReach(rangeOf(battle, placed.id, placed.hex))) continue;
     placed.felled += 1;
+    if (rewinding) battle.recharge[placed.id] = Math.max(0, (battle.recharge[placed.id] ?? 0) - rewinding);
     if (mends && placed.felled % mends.kills === 0) mend(battle, placed.id, mends.most, events);
   }
 }

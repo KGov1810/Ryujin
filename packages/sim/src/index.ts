@@ -2,6 +2,7 @@ export { aimOf } from './aims.ts';
 export * from './battle.ts';
 export * from './biomes.ts';
 export * from './challenges.ts';
+export { isPatron, isSheltered } from './company.ts';
 export * from './crew.ts';
 export * from './benchmark.ts';
 export type { Web } from './bonds.ts';

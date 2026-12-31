@@ -1,4 +1,4 @@
-export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsubame' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango' | 'sabi' | 'hotaru' | 'kazan' | 'inazuma' | 'shikkoku' | 'kodama' | 'kitsunebi' | 'tatsuko' | 'ibuki' | 'suigin' | 'ryusei' | 'gaikotsu' | 'kagami' | 'nichirin' | 'kurayami' | 'enishi';
+export type DragonId = 'okibi' | 'shizuku' | 'hibana' | 'ishigaki' | 'wakaba' | 'hayate' | 'tsubame' | 'kinoko' | 'kiba' | 'tsurara' | 'dokunuma' | 'kurogane' | 'tsukikage' | 'sango' | 'sabi' | 'hotaru' | 'kumo' | 'renge' | 'kazan' | 'inazuma' | 'shikkoku' | 'kodama' | 'kitsunebi' | 'tatsuko' | 'ibuki' | 'mogura' | 'taiko' | 'mamori' | 'suigin' | 'ryusei' | 'gaikotsu' | 'kagami' | 'goshiki' | 'iai' | 'kogane' | 'nichirin' | 'kurayami' | 'enishi' | 'toki' | 'suzaku';
 
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'epic' | 'legendary';
 
@@ -32,6 +32,45 @@ export interface Mark {
 export interface Wisps {
   most: number;
   radius: number;
+  every?: number;
+  hold?: number;
+}
+
+export interface Spores {
+  radius: number;
+  damage: number;
+  ticks: number;
+}
+
+export interface Halt {
+  ticks: number;
+  steady: number;
+}
+
+export interface Swallow {
+  every: number;
+  back: number;
+}
+
+export interface Rewind {
+  every: number;
+  ticks: number;
+}
+
+export interface Drum {
+  every: number;
+  radius: number;
+  damage: number;
+}
+
+export interface Hoard {
+  percent: number;
+  limit: number;
+}
+
+export interface Refreshment {
+  range: number;
+  percent: number;
 }
 
 export interface Form {
@@ -68,6 +107,9 @@ export interface Touch {
   executes?: number;
   rust?: Rust;
   mark?: Mark;
+  spores?: Spores;
+  fresh?: number;
+  halts?: Halt;
   prolongs?: true;
 }
 
@@ -89,6 +131,13 @@ export interface Haunting {
 export interface Rhythm extends Partial<Touch> {
   every: number;
   around?: true;
+}
+
+export type Breath = Pick<Touch, 'burn' | 'slow' | 'poison' | 'push'> & { bounce?: number; jumps?: number };
+
+export interface Breaths {
+  mixed: number;
+  cycle: readonly Breath[];
 }
 
 export interface Rockfall {
@@ -122,9 +171,16 @@ export interface PowerDefinition extends Touch {
   ward?: number;
   echoes?: number;
   binds?: Pick<Binds, 'share' | 'ticks'>;
+  mightiest?: true;
+  hastens?: number;
+  rolls?: number;
+  shelter?: number;
+  heals?: number;
+  coins?: true;
 }
 
 export interface FullyFused {
+  cooldown?: number;
   holds?: number;
   aura?: number;
   harvest?: number;
@@ -134,6 +190,16 @@ export interface FullyFused {
   rust?: Partial<Rust>;
   mark?: Partial<Mark>;
   wisps?: Partial<Wisps>;
+  spores?: Partial<Spores>;
+  fresh?: number;
+  refreshes?: Partial<Refreshment>;
+  swallows?: Partial<Swallow>;
+  drums?: Partial<Drum>;
+  shelters?: number;
+  breaths?: Partial<Pick<Breaths, 'mixed'>>;
+  hoards?: Partial<Hoard>;
+  rewinds?: Partial<Rewind>;
+  revives?: number;
   molts?: { middle: Partial<Form>; last: Partial<Form> };
   mends?: Partial<Mends>;
   mirrors?: number;
@@ -171,6 +237,15 @@ export interface DragonDefinition extends Touch {
   mirrors?: number;
   least?: number;
   binds?: Binds;
+  mightiest?: true;
+  refreshes?: Refreshment;
+  swallows?: Swallow;
+  drums?: Drum;
+  shelters?: number;
+  breaths?: Breaths;
+  hoards?: Hoard;
+  rewinds?: Rewind;
+  revives?: number;
   rhythm?: Rhythm;
   fullyFused?: FullyFused;
   power: PowerDefinition;
@@ -261,6 +336,31 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { aloft: 120 },
     power: { name: 'Piqué', cost: 10, recharge: 300, damage: 120, stun: 40, skyward: 3 },
   },
+  kinoko: {
+    id: 'kinoko',
+    name: 'Kinoko',
+    rarity: 'common',
+    cost: 3,
+    range: 2,
+    damage: 45,
+    cooldown: 16,
+    spores: { radius: 1000, damage: 30, ticks: 60 },
+    fullyFused: { spores: { damage: 45 } },
+    power: { name: 'Sporée', cost: 10, recharge: 300, damage: 30, range: 4, spores: { radius: 1000, damage: 64, ticks: 120 } },
+  },
+  kiba: {
+    id: 'kiba',
+    name: 'Kiba',
+    rarity: 'common',
+    cost: 4,
+    range: 2,
+    damage: 224,
+    cooldown: 20,
+    mightiest: true,
+    fresh: 40,
+    fullyFused: { fresh: 80 },
+    power: { name: 'Morsure', cost: 10, recharge: 300, damage: 600, range: 2, strikes: 1, mightiest: true },
+  },
   tsurara: {
     id: 'tsurara',
     name: 'Tsurara',
@@ -344,6 +444,30 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     mark: { percent: 10, ticks: 60 },
     fullyFused: { mark: { percent: 25 } },
     power: { name: 'Lucioles', cost: 14, recharge: 420, damage: 0, mark: { percent: 30, ticks: 120 } },
+  },
+  kumo: {
+    id: 'kumo',
+    name: 'Kumo',
+    rarity: 'uncommon',
+    cost: 5,
+    range: 3,
+    damage: 220,
+    cooldown: 20,
+    wisps: { most: 3, radius: 800, every: 100, hold: 30 },
+    fullyFused: { wisps: { most: 5 } },
+    power: { name: 'Nid', cost: 14, recharge: 420, damage: 0, wisps: 6 },
+  },
+  renge: {
+    id: 'renge',
+    name: 'Renge',
+    rarity: 'uncommon',
+    cost: 5,
+    range: 2,
+    damage: 238,
+    cooldown: 20,
+    refreshes: { range: 2, percent: 30 },
+    fullyFused: { refreshes: { percent: 50 } },
+    power: { name: 'Éveil', cost: 12, recharge: 480, damage: 0, hastens: 120 },
   },
   kazan: {
     id: 'kazan',
@@ -431,6 +555,42 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { mends: { kills: 12 } },
     power: { name: 'Barrière', cost: 16, recharge: 480, damage: 0, ward: 100 },
   },
+  mogura: {
+    id: 'mogura',
+    name: 'Mogura',
+    rarity: 'rare',
+    cost: 7,
+    range: 3,
+    damage: 195,
+    cooldown: 20,
+    swallows: { every: 200, back: 4000 },
+    fullyFused: { swallows: { every: 140 } },
+    power: { name: 'Gouffre', cost: 18, recharge: 480, damage: 60, range: 3, grounded: true, push: 3000 },
+  },
+  taiko: {
+    id: 'taiko',
+    name: 'Taiko',
+    rarity: 'rare',
+    cost: 7,
+    range: 3,
+    damage: 52,
+    cooldown: 20,
+    drums: { every: 10, radius: 2, damage: 27 },
+    fullyFused: { drums: { every: 7 } },
+    power: { name: 'Roulement', cost: 16, recharge: 420, damage: 0, rolls: 60 },
+  },
+  mamori: {
+    id: 'mamori',
+    name: 'Mamori',
+    rarity: 'rare',
+    cost: 7,
+    range: 3,
+    damage: 195,
+    cooldown: 20,
+    shelters: 1,
+    fullyFused: { shelters: 2 },
+    power: { name: 'Protection', cost: 12, recharge: 480, damage: 0, shelter: 160 },
+  },
   suigin: {
     id: 'suigin',
     name: 'Suigin',
@@ -477,6 +637,43 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     fullyFused: { mirrors: 90 },
     power: { name: 'Écho', cost: 22, recharge: 480, damage: 0, echoes: 60 },
   },
+  goshiki: {
+    id: 'goshiki',
+    name: 'Goshiki',
+    rarity: 'epic',
+    cost: 12,
+    range: 4,
+    damage: 66,
+    cooldown: 18,
+    breaths: { mixed: 1, cycle: [{ burn: { damage: 0.6, ticks: 60 } }, { slow: { percent: 30, ticks: 40 } }, { bounce: 2, jumps: 2 }, { poison: { damage: 0.4, ticks: 80, stacks: 1 } }, { push: 500 }] },
+    fullyFused: { breaths: { mixed: 2 } },
+    power: { name: 'Arc-en-ciel', cost: 22, recharge: 480, damage: 60, range: 4, burn: { damage: 0.6, ticks: 80 }, slow: { percent: 60, ticks: 80 }, poison: { damage: 0.4, ticks: 100, stacks: 2 }, push: 1000 },
+  },
+  iai: {
+    id: 'iai',
+    name: 'Iai',
+    rarity: 'epic',
+    cost: 12,
+    range: 3,
+    damage: 1700,
+    cooldown: 119,
+    mightiest: true,
+    pierces: true,
+    fullyFused: { cooldown: 89 },
+    power: { name: 'Dégainé', cost: 24, recharge: 480, damage: 260, range: 3, pierces: true },
+  },
+  kogane: {
+    id: 'kogane',
+    name: 'Kogane',
+    rarity: 'epic',
+    cost: 11,
+    range: 4,
+    damage: 112,
+    cooldown: 18,
+    hoards: { percent: 2, limit: 80 },
+    fullyFused: { hoards: { limit: 120 } },
+    power: { name: 'Pluie d’or', cost: 10, recharge: 480, damage: 50, coins: true },
+  },
   nichirin: {
     id: 'nichirin',
     name: 'Nichirin',
@@ -511,6 +708,31 @@ export const dragons: Readonly<Record<DragonId, DragonDefinition>> = {
     binds: { most: 4, share: 35, ticks: 40 },
     fullyFused: { binds: { most: 6 } },
     power: { name: 'Destins', cost: 30, recharge: 600, damage: 0, binds: { share: 35, ticks: 120 } },
+  },
+  toki: {
+    id: 'toki',
+    name: 'Toki',
+    rarity: 'legendary',
+    cost: 18,
+    range: 4,
+    damage: 138,
+    cooldown: 18,
+    rewinds: { every: 300, ticks: 60 },
+    fullyFused: { rewinds: { ticks: 100 } },
+    power: { name: 'Temps figé', cost: 30, recharge: 600, damage: 0, halts: { ticks: 80, steady: 40 } },
+  },
+  suzaku: {
+    id: 'suzaku',
+    name: 'Suzaku',
+    rarity: 'legendary',
+    cost: 18,
+    range: 5,
+    damage: 90,
+    cooldown: 18,
+    burn: { damage: 0.9, ticks: 60 },
+    revives: 5,
+    fullyFused: { revives: 10 },
+    power: { name: 'Flambée', cost: 30, recharge: 600, damage: 40, burn: { damage: 1.2, ticks: 100 }, heals: 2 },
   },
 };
 

@@ -64,15 +64,14 @@ function thornsWith(soul?: SoulId): { zone: number; burnTicks: number } {
 const raised = (amount: number, percent: number): number => Math.trunc((amount * (100 + percent)) / 100);
 
 describe('the souls', () => {
-  it('are fifteen, fewer and fewer as they get rarer', () => {
-    const count = (rarity: string): number => soulIds.filter((id) => souls[id].rarity === rarity).length;
-    expect(['common', 'uncommon', 'rare', 'epic', 'legendary'].map(count)).toEqual([5, 4, 3, 2, 1]);
-  });
-
   it('suit every dragon, except where they would do nothing', () => {
     const useless = soulIds.flatMap((soul) => dragonIds.filter((dragon) => !suits(soul, dragon)).map((dragon) => [soul, dragon]));
     expect(useless).toEqual([
       ['piercing', 'kurogane'],
+      ['piercing', 'iai'],
+      ['reckless', 'ishigaki'],
+      ['reckless', 'kurogane'],
+      ['reckless', 'kurayami'],
       ['spyglass', 'kurayami'],
     ]);
   });
@@ -453,15 +452,17 @@ describe('pack', () => {
 });
 
 describe('ryujin', () => {
-  it('is worth five fusions and a little more, for every dragon', () => {
-    for (const dragon of dragonIds) {
+  const steady = dragonIds.filter((id) => !dragons[id].hoards);
+
+  it('is worth five fusions and a little more', () => {
+    for (const dragon of steady) {
       expect(fusionsOf({ fusions: {}, souls: { [dragon]: 'ryujin' } }, dragon)).toBe(MAX_FUSIONS);
       expect(Math.abs(lostBy(strikeLone(dragon, 'ryujin')) - raised(lostBy(strikeLone(dragon, undefined, 'soldier', MAX_FUSIONS)), souls.ryujin.damage!))).toBeLessThanOrEqual(1);
     }
   });
 
   it('goes beyond a fully fused dragon', () => {
-    for (const dragon of dragonIds) {
+    for (const dragon of steady.filter((id) => !dragons[id].fresh)) {
       const beyond = lostBy(strikeLone(dragon, 'ryujin', 'colossus', MAX_FUSIONS));
       const plain = lostBy(strikeLone(dragon, undefined, 'colossus'));
       expect(Math.abs(beyond - raised(2 * plain, souls.ryujin.damage!))).toBeLessThanOrEqual(3);

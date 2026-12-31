@@ -60,7 +60,7 @@ describe('what a soul adds', () => {
   });
 
   it('is shown in damage for every soul that hurts more', () => {
-    expect(soulIds.filter((id) => !hurtsMore(id))).toEqual(['economy', 'mist', 'wisdom', 'harvest']);
+    expect(soulIds.filter((id) => !hurtsMore(id))).toEqual(['economy', 'mist', 'wisdom', 'kinship', 'cadence', 'harvest', 'banner', 'hourglass', 'beacon']);
     expect(dragonIds.some((id) => suits('fury', id))).toBe(true);
   });
 });
@@ -73,6 +73,7 @@ describe('the texts of the report', () => {
     expect(giftText(effort('force'))).toBe('…');
     expect(giftText({ ...effort('force'), damage: 0 })).toBe('');
     expect(giftText(effort('economy'))).toBe('+7\u00a0énergie');
+    expect(['cadence', 'kinship', 'banner', 'beacon'].map((soul) => giftText(effort(soul as SoulId)))).toEqual(['recharge', 'aide l’équipe', 'aide l’équipe', 'aide l’équipe']);
     expect(giftText(effort('harvest'))).toBe('+7\u00a0énergie');
     expect(giftText(effort('mist'))).toBe('ralentit');
     expect(giftText(effort('wisdom'))).toBe('hors combat');

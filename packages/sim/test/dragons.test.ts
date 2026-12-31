@@ -321,8 +321,10 @@ describe('every dragon', () => {
     const [weak, dead] = battle.enemies.slice(-2);
     weak!.health = Math.trunc(weak!.maxHealth / 5);
     dead!.health = 0;
+    battle.recharge = { okibi: 300 };
     wait(battle, 1);
-    expect(canUnleash(battle, id)).toBe('ok');
+    expect(canUnleash(battle, id)).toBe(id === 'okibi' ? 'recharging' : 'ok');
+    battle.recharge.okibi = id === 'renge' ? 300 : 0;
     const events = wait(battle, 60, unleash(id));
     expect(events.some((event) => event.type === 'power' && event.dragon === id)).toBe(true);
     expect(battle.recharge[id]).toBe(dragons[id].power.recharge - 60);

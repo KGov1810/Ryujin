@@ -1,11 +1,12 @@
 import type { Battle, Enemy, PlacedDragon } from './battle.ts';
 import { pullWebs } from './bonds.ts';
+import { companyOf, giftsTo, sumOf } from './company.ts';
 import { POISON_LIMIT } from './dragons.ts';
-import type { Mark, Rust, Touch } from './dragons.ts';
+import type { Mark, Rust, Spores, Touch } from './dragons.ts';
 import { enemies, SHELL } from './enemies.ts';
+import { seatOf } from './fighters.ts';
 import type { Fighter } from './fighters.ts';
-import { fusedDamage, fusionsOf } from './fusions.ts';
-import { squaredDistance, squaredReach, toPlane } from './hex.ts';
+import { definitionOf, fusedDamage, fusionsOf } from './fusions.ts';
 import { strengthen } from './progression.ts';
 import { isCircle } from './reach.ts';
 import { soulOf } from './souls.ts';
@@ -16,14 +17,16 @@ const CIRCLE_DAMAGE = 125;
 const STEADY_SLOW = 25;
 export const SWAYS = [100, 50] as const;
 
-function companyOf(battle: Battle, { id, hex }: PlacedDragon, range: number): number {
-  const at = toPlane(hex);
-  return battle.dragons.filter((other) => other.id !== id && squaredDistance(toPlane(other.hex), at) <= squaredReach(range)).length;
-}
-
 function boostOf(battle: Battle, placed: PlacedDragon): number {
-  const { damage = 0, pack } = soulOf(battle, placed.id);
-  return damage + (pack ? pack.damage * companyOf(battle, placed, pack.range) : 0);
+  const { damage = 0, pack, thriving, solitude, grudge } = soulOf(battle, placed.id);
+  const { hoards } = definitionOf(battle, placed.id);
+  let boost = damage + sumOf(giftsTo(battle, placed.id, placed.hex, 'kinship'));
+  if (pack) boost += pack.damage * companyOf(battle, placed, pack.range);
+  if (thriving) boost += Math.min(thriving.limit, thriving.damage * placed.felled);
+  if (solitude && companyOf(battle, placed, solitude.range) === 0) boost += solitude.damage;
+  if (grudge) boost += Math.min(grudge.limit, grudge.damage * (battle.level.lives - battle.lives));
+  if (hoards) boost += Math.min(hoards.limit, hoards.percent * battle.energy[seatOf(placed.id)]!);
+  return boost;
 }
 
 export function damageOf(battle: Battle, placed: PlacedDragon, damage: number): number {
@@ -32,16 +35,16 @@ export function damageOf(battle: Battle, placed: PlacedDragon, damage: number): 
   return isCircle(battle.level, placed.hex) ? Math.trunc((boosted * CIRCLE_DAMAGE) / 100) : boosted;
 }
 
-export function against(battle: Battle, dragon: Fighter, { kind }: Enemy, damage: number, aloft = 0): number {
+export function against(battle: Battle, dragon: Fighter, { kind }: Enemy, damage: number, bonus = 0): number {
   const { prey } = soulOf(battle, dragon);
-  const extra = (prey?.kinds.includes(kind) ? prey.damage : 0) + (enemies[kind].flies ? aloft : 0);
+  const extra = (prey?.kinds.includes(kind) ? prey.damage : 0) + bonus;
   return extra > 0 ? Math.trunc((damage * (100 + extra)) / 100) : damage;
 }
 
-export function throughArmor(battle: Battle, dragon: Fighter, enemy: Enemy, damage: number, aloft = 0): number {
+export function throughArmor(battle: Battle, dragon: Fighter, enemy: Enemy, damage: number, bonus = 0): number {
   const armor = Math.max((enemies[enemy.kind].armor ?? 0) - enemy.rust, enemy.shell > 0 ? SHELL.percent : 0);
   const left = Math.trunc((armor * (100 - (soulOf(battle, dragon).piercing ?? 0))) / 100);
-  return Math.trunc((against(battle, dragon, enemy, damage, aloft) * (100 - left)) / 100);
+  return Math.trunc((against(battle, dragon, enemy, damage, bonus) * (100 - left)) / 100);
 }
 
 export function hurt({ stats }: Battle, dragon: Fighter, enemy: Enemy, damage: number): number {
@@ -56,10 +59,11 @@ export function isDoomed({ kind, health, maxHealth }: Enemy, percent: number): b
   return !enemies[kind].steady && health * 100 <= maxHealth * percent;
 }
 
-export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, aloft, burn, slow, poison, stun, push, pierces, executes, rust, mark, prolongs }: Touch, share = 100): void {
-  const { steady, heavy, dauntless } = enemies[enemy.kind];
+export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, aloft, burn, slow, poison, stun, push, pierces, executes, rust, mark, spores, fresh = 0, halts, prolongs }: Touch, share = 100): void {
+  const { steady, heavy, dauntless, flies } = enemies[enemy.kind];
+  const bonus = (flies ? (aloft ?? 0) : 0) + (enemy.health * 2 > enemy.maxHealth ? fresh : 0);
   const dealt = Math.trunc((damageOf(battle, placed, damage) * share) / 100);
-  const felt = hurt(battle, placed.id, enemy, pierces ? against(battle, placed.id, enemy, dealt, aloft) : throughArmor(battle, placed.id, enemy, dealt, aloft));
+  const felt = hurt(battle, placed.id, enemy, pierces ? against(battle, placed.id, enemy, dealt, bonus) : throughArmor(battle, placed.id, enemy, dealt, bonus));
   if (felt > 0 && battle.webs.length > 0) pullWebs(battle, enemy, felt);
   enemy.shell = Math.max(0, enemy.shell - (rust?.shell ?? 1));
   if (rust) corrode(enemy, rust, prolongs);
@@ -81,7 +85,12 @@ export function wound(battle: Battle, placed: PlacedDragon, enemy: Enemy, { dama
   if (stun && steady) slowDown(enemy, STEADY_SLOW, stun, prolongs);
   if (stun && !steady && !dauntless) enemy.stunTicks = prolongs ? enemy.stunTicks + stun : Math.max(enemy.stunTicks, stun);
   if (push && !steady && !dauntless) enemy.progress = Math.max(0, enemy.progress - (heavy ? Math.trunc(push / 2) : push));
+  if (halts && !dauntless) {
+    const still = steady ? halts.steady : halts.ticks;
+    enemy.stunTicks = prolongs ? enemy.stunTicks + still : Math.max(enemy.stunTicks, still);
+  }
   if (mark) light(enemy, mark, prolongs);
+  if (spores) sow(battle, placed, enemy, spores);
   if (executes && isDoomed(enemy, executes)) hurt(battle, placed.id, enemy, Math.max(0, enemy.health));
 }
 
@@ -92,9 +101,9 @@ export function swayFor(enemy: Enemy, amount: number): number {
 }
 
 export function overpower(battle: Battle, placed: PlacedDragon, enemy: Enemy, power: Touch): void {
-  const { slow, stun, push, ...blow } = power;
+  const { slow, stun, push, halts, ...blow } = power;
   const { steady, dauntless } = enemies[enemy.kind];
-  const isSwayed = !dauntless && !isBraced(enemy) && Boolean(slow || stun || (push && !steady));
+  const isSwayed = !dauntless && !isBraced(enemy) && Boolean(slow || stun || halts || (push && !steady));
   if (!isSwayed) {
     wound(battle, placed, enemy, blow);
     return;
@@ -104,8 +113,15 @@ export function overpower(battle: Battle, placed: PlacedDragon, enemy: Enemy, po
     ...(slow && { slow: { ...slow, ticks: swayFor(enemy, slow.ticks) } }),
     ...(stun && { stun: swayFor(enemy, stun) }),
     ...(push && { push: swayFor(enemy, push) }),
+    ...(halts && { halts: { ticks: swayFor(enemy, halts.ticks), steady: swayFor(enemy, halts.steady) } }),
   });
   enemy.swayed += 1;
+}
+
+function sow(battle: Battle, placed: PlacedDragon, enemy: Enemy, { damage, radius, ticks }: Spores): void {
+  const strength = damageOf(battle, placed, damage);
+  if (enemy.spores && enemy.spores.damage > strength) return;
+  enemy.spores = { dragon: placed.id, damage: strength, radius, left: ticks };
 }
 
 function corrode(enemy: Enemy, { armor, ticks = 0 }: Rust, prolongs = false): void {

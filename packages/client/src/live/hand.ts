@@ -1,4 +1,4 @@
-import { canPlace, canUnleash, costOf, energyOf, powerCostOf, seatOf } from '@ryujin/sim';
+import { canPlace, canUnleash, costOf, energyOf, seatOf, spentBy } from '@ryujin/sim';
 import type { Command, Fighter, Hex, PlacementCheck, PowerCheck, Seat } from '@ryujin/sim';
 import type { Play } from '../theatre/play.ts';
 
@@ -41,7 +41,7 @@ export class LiveHand implements Hand {
     const check = canUnleash(battle, dragon);
     if (check !== 'ok') return check;
     if (this.isAsked('power', dragon)) return 'recharging';
-    const cost = powerCostOf(battle, dragon);
+    const cost = spentBy(battle, dragon);
     if (this.left(dragon) < cost) return 'energy';
     this.ask({ type: 'power', dragon }, cost);
     return check;
