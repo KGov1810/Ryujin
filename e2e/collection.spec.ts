@@ -3,7 +3,7 @@ import type { DragonProgress, Player } from '@ryujin/server/protocol';
 import { dragonIds, dragons, fusionPrice } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
-import { waitForGame } from './explorer.ts';
+import { openTab, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
@@ -34,6 +34,7 @@ function fused(before: Player, id: DragonId): Player {
 }
 
 const tile = (page: Page, name: string) => page.locator('#gallery').getByRole('button', { name: new RegExp(`^${name},`) });
+const openShelf = (page: Page, name: string) => openTab(page, `gallery/${dragons[dragonIds.find((id) => dragons[id].name === name)!].rarity}`);
 const fuseButton = (page: Page) => page.getByRole('button', { name: 'Fusionner' });
 const marks = (page: Page) => page.locator('#dossier-marks i').evaluateAll((all) => all.map((mark) => (mark as HTMLElement).dataset['state']));
 
@@ -60,16 +61,18 @@ function measure(page: Page, dragon: string | null): Promise<string[]> {
       const part = document.querySelector<HTMLElement>(selector)!;
       if (part.scrollWidth > part.clientWidth) problems.push(`${selector} scrolls sideways`);
     };
-    const panel = document.querySelector<HTMLElement>('#collection')!;
-    panel.scrollTop = 0;
     if (!name) {
       inside('#gallery h2, .gallery-total');
-      inside('#gallery [data-home]', minimum);
-      fits('#collection');
-      for (const tile of document.querySelectorAll<HTMLElement>('.collectible')) {
-        const { left, right } = tile.getBoundingClientRect();
-        const words = [...tile.querySelectorAll('.collectible-text > *')].map((word) => word.getBoundingClientRect());
-        if (left < 0 || right > window.innerWidth || words.some((word) => word.width > 0 && (word.left < left + 3 || word.right > right - 3))) problems.push(`${tile.textContent} is cut`);
+      inside('#gallery :is([data-home], .tab)', minimum);
+      for (const tab of document.querySelectorAll<HTMLElement>('#gallery .tab')) {
+        tab.click();
+        if (tab.scrollWidth > tab.clientWidth) problems.push(`${tab.textContent} is cut`);
+        fits('#gallery .page:not([hidden])');
+        for (const tile of document.querySelectorAll<HTMLElement>('.page:not([hidden]) > * > .collectible')) {
+          const { left, right } = tile.getBoundingClientRect();
+          const words = [...tile.querySelectorAll('.collectible-text > *')].map((word) => word.getBoundingClientRect());
+          if (left < 0 || right > window.innerWidth || words.some((word) => word.width > 0 && (word.left < left + 3 || word.right > right - 3))) problems.push(`${tile.textContent} is cut`);
+        }
       }
       return problems;
     }
@@ -85,13 +88,19 @@ function measure(page: Page, dragon: string | null): Promise<string[]> {
   }, [dragon, MIN_TAP] as const);
 }
 
-test('the dragons stand by rarity, the missing ones as silhouettes', async ({ page }) => {
+test('one rarity shows at a time, the missing dragons as silhouettes', async ({ page }) => {
   await openCollection(page);
   const names = await page.locator('.collectible-name').allTextContents();
   expect(names).toHaveLength(28);
   expect(names[0]).toBe('Okibi');
   expect(names.slice(-3)).toEqual(['Nichirin', 'Kurayami', 'Enishi']);
   await expect(page.locator('.shelf p')).toHaveText(['4 sur 7', '0 sur 7', '0 sur 7', '0 sur 4', '1 sur 3']);
+  await expect(page.locator('.shelf').filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator('.collectible').filter({ visible: true })).toHaveCount(7);
+  const tabs = page.locator('#gallery-tabs').getByRole('tab');
+  await expect(tabs).toHaveText(['Commun', 'Peu commun', 'Rare', 'Épique', 'Légendaire']);
+  await expect(tabs.first()).toHaveAccessibleName('Commun, 2 dragons à fusionner');
+  await expect(tabs.nth(1)).toHaveAccessibleName('Peu commun');
 
   const okibi = tile(page, 'Okibi');
   await expect(okibi).toHaveAccessibleName('Okibi, commun, niveau 12, 2 sur 5 fusions, 1 fusion à faire');
@@ -101,6 +110,8 @@ test('the dragons stand by rarity, the missing ones as silhouettes', async ({ pa
   await expect(okibi.locator('img')).toHaveCSS('filter', 'none');
   await expect(tile(page, 'Shizuku').locator('.collectible-badge')).toBeHidden();
 
+  await openShelf(page, 'Sango');
+  await expect(okibi).toBeHidden();
   const sango = tile(page, 'Sango');
   await expect(sango).toHaveAccessibleName('Sango, peu commun, pas encore obtenu');
   await expect(sango.locator('img')).toHaveCSS('filter', /brightness\(0\)/);
@@ -109,9 +120,7 @@ test('the dragons stand by rarity, the missing ones as silhouettes', async ({ pa
 
 test('the sheet of an owned dragon tells everything, then gives the place back', async ({ page }) => {
   await openCollection(page);
-  await tile(page, 'Kurayami').scrollIntoViewIfNeeded();
-  const scroll = await page.locator('#collection').evaluate((panel) => panel.scrollTop);
-  expect(scroll).toBeGreaterThan(0);
+  await openShelf(page, 'Kurayami');
   await tile(page, 'Kurayami').click();
 
   const sheet = page.getByRole('dialog', { name: 'Kurayami' });
@@ -132,7 +141,8 @@ test('the sheet of an owned dragon tells everything, then gives the place back',
 
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await expect(sheet).toBeHidden();
-  expect(await page.locator('#collection').evaluate((panel) => panel.scrollTop)).toBe(scroll);
+  await expect(page.locator('#gallery-tab-legendary')).toHaveAttribute('aria-selected', 'true');
+  await expect(tile(page, 'Kurayami')).toBeFocused();
   await tile(page, 'Kurayami').click();
   await page.keyboard.press('Escape');
   await expect(sheet).toBeHidden();
@@ -142,6 +152,7 @@ test('the sheet of an owned dragon tells everything, then gives the place back',
 
 test('the sheet of a missing dragon gives its odds and leads to the summons', async ({ page }) => {
   await openCollection(page);
+  await openShelf(page, 'Nichirin');
   await tile(page, 'Nichirin').click();
   await expect(page.locator('#dossier-portrait')).toHaveCSS('filter', /brightness\(0\)/);
   await expect(page.locator('#dossier-odds')).toHaveText('0,5\u00a0% de chances à chaque invocation.');
@@ -192,6 +203,7 @@ test('a fusion spends the duplicate, lights a mark and strengthens the dragon', 
 test('the fifth fusion is the last one, and explains the shards', async ({ page }) => {
   await openCollection(page);
   await page.route('**/api/fusions', (route) => route.fulfill({ json: fused(player, 'kurayami') }));
+  await openShelf(page, 'Kurayami');
   await tile(page, 'Kurayami').click();
   await fuseButton(page).click();
   await expect(page.locator('#dossier-spares')).toHaveText('Kurayami est au maximum. Chaque nouveau doublon devient tout de suite 100 éclats.');
@@ -199,6 +211,7 @@ test('the fifth fusion is the last one, and explains the shards', async ({ page 
   await expect(fuseButton(page)).toBeHidden();
   expect(await marks(page)).toEqual(Array(5).fill('done'));
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
+  await openShelf(page, 'Shizuku');
   await tile(page, 'Shizuku').click();
   await expect(page.locator('#dossier-spares')).toContainText('10 éclats');
   await expect(page.locator('#dossier-done')).toBeHidden();

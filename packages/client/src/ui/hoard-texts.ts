@@ -31,6 +31,8 @@ export function describeSealed(sealed: number): string {
   return sealed === 1 ? 'Ouvre-la pour découvrir son pouvoir.' : 'En ouvrir plusieurs d’un coup ne change pas tes chances.';
 }
 
+export const labelLot = (soul: SoulId, count: number): string => `Âme ${souls[soul].name}, ${soulRarities[souls[soul].rarity]}, ${count}`;
+
 export function describeWearers(stock: Stock): string {
   if (stock.worn.length === 0) return '';
   const wearers = `${wearersText(stock)}.`;

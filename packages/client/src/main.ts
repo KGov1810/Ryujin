@@ -16,6 +16,7 @@ import './ui/visit.css';
 import './ui/wheel.css';
 import './ui/wood.css';
 import './ui/home.css';
+import './ui/tabs.css';
 import type { FloorOutcome, LiveBattle, Player, RoomNews, Ticket } from '@ryujin/server/protocol';
 import { breedOf, describeCard, dragonOf, fightersOf, floorLevel, forestEdge, formatFingerprint, lessonLevel, levelOf, sameHex, sameRank, seatOf, starterRanks, trainingLevel } from '@ryujin/sim';
 import type { BattleStatus, Card, DragonId, Fighter, Hex, Level, Ranks, Roster, SoulId } from '@ryujin/sim';
@@ -213,7 +214,7 @@ async function boot(): Promise<void> {
   const summon = new Summon(account);
   const scenery = new Scenery(summon);
   const tips = new Tips(account, hud);
-  const visits = new Visits(account, atlas, game.map, openCollection);
+  const visits = new Visits(account, atlas, game.map, openCollection, (soul) => hoard.reveal(soul));
   const wheel = new FortuneWheel(account, {
     open: () => {
       show('wheel');
@@ -349,6 +350,7 @@ async function boot(): Promise<void> {
 
   function openLesson(): void {
     show('summon');
+    summon.showAltar();
     lesson.open();
     scenery.open();
   }

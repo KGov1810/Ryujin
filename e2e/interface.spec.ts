@@ -86,8 +86,8 @@ test('the effect plays on while the page stays', async ({ page }) => {
 test('the symbols of the events are round, for the finger and for the flames', async ({ page }) => {
   await openAsMember(page, { events: [{ hex: { q: 1, r: 0 }, event: 'rain' }] });
   await openMap(page);
-  await expect(page.locator('.badge')).toBeVisible();
-  const { width, far, center, corner } = await page.locator('.badge').evaluate((badge) => {
+  await expect(page.locator('#map-events .badge')).toBeVisible();
+  const { width, far, center, corner } = await page.locator('#map-events .badge').evaluate((badge) => {
     const { left, top, width } = badge.getBoundingClientRect();
     const isUnder = (x: number, y: number) => badge.contains(document.elementFromPoint(left + x, top + y));
     const under = { center: isUnder(width / 2, width / 2), corner: isUnder(3, 3) };

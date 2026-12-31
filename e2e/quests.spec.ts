@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import type { Outcome, Player, QuestLog, Ticket } from '@ryujin/server/protocol';
 import { describeCard, questIds } from '@ryujin/sim';
 import { drawingOf } from './drawings.ts';
-import { createGame, openMap, playToVictory, startCard, waitForGame, winCard } from './explorer.ts';
+import { createGame, openMap, openTab, playToVictory, startCard, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const SMALL = { width: 320, height: 568 };
@@ -51,7 +51,14 @@ const news = (page: Page) => page.locator('#quest-news');
 const line = (page: Page, title: string) => page.locator('.quest').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
 const overflowOf = (page: Page, selector: string) => page.locator(selector).evaluate((panel) => panel.scrollWidth - panel.clientWidth);
 
-const cutLines = (page: Page) => page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
+const inTabs = async (page: Page, check: (tab: string) => Promise<void>): Promise<void> => {
+  for (const tab of ['journey', 'success', 'daily']) {
+    await openTab(page, `quests/${tab}`);
+    await check(tab);
+  }
+};
+
+const cutLines = (page: Page) => page.locator('.quest:visible').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
 
 async function openEyesOf(page: Page, row: Locator): Promise<number> {
   const doll = await drawingOf(page, await row.evaluate((part) => getComputedStyle(part, '::before').backgroundImage));
@@ -103,11 +110,14 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Compagnon du jour')).toContainText('Gagner une carte en posant Tsukikage');
   await expect(line(page, 'Compagnon du jour')).toContainText('Terminé');
   await expect(line(page, 'Les 3 quêtes du jour')).toContainText('1 sur 3');
+  await openTab(page, 'quests/journey');
+  await expect(line(page, 'Maître des pouvoirs')).toHaveCount(0);
   await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et Raiko.');
   await expect(page.locator('#quest-condition')).toHaveText('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
   await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
   await expect(line(page, 'Gagner 5 cartes dans chaque biome')).toContainText('Il reste : sur le récif (4/5), au volcan (3/5) et dans l’orage (0/5).');
+  await openTab(page, 'quests/success');
   await expect(line(page, 'Avoir 12 dragons différents')).toContainText('9 sur 12');
   await expect(page.locator('.quest')).toHaveCount(LINES);
 });
@@ -115,6 +125,7 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
 test('a reward is drawn, and still reads as words', async ({ page }) => {
   await openAs(page);
   await strip(page).click();
+  await openTab(page, 'quests/journey');
   const gain = line(page, 'Atteindre le niveau 20').locator('.quest-gain');
   await expect(gain).toHaveText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome').locator('.quest-gain')).toHaveText('+50 éclats chacun');
@@ -125,6 +136,7 @@ test('the doll opens its eyes as a success moves on', async ({ page }) => {
   const done = [...quests.done, ...questIds.filter((id) => id.startsWith('souls-'))];
   await openAs(page, { ...player, quests: { ...quests, done } });
   await strip(page).click();
+  await openTab(page, 'quests/success');
   const dolls = [line(page, 'Fusionner un dragon épique'), line(page, 'Fusionner 10 fois des dragons rares'), page.locator('#quest-success .is-done')];
   for (const [eyes, doll] of dolls.entries()) await expect.poll(() => openEyesOf(page, doll)).toBe(eyes);
 });
@@ -138,11 +150,13 @@ test('a player who finished everything sees every stamp', async ({ page }) => {
   const stamps = await counts.evaluateAll((parts) => parts.map((part) => getComputedStyle(part).backgroundImage));
   expect(new Set(stamps).size).toBe(1);
   expect(await drawingOf(page, stamps[0]!)).toContain('#c42a22');
-  expect(await page.locator('.quest').evaluateAll((rows) => rows.filter((row) => row.querySelector('.bar')!.getBoundingClientRect().left !== row.querySelector('h4')!.getBoundingClientRect().left).length)).toBe(0);
   for (const phone of PHONES) {
     await page.setViewportSize(phone);
-    expect(await overflowOf(page, '#quests')).toBe(0);
-    expect(await cutLines(page), `at ${phone.width}`).toEqual([]);
+    await inTabs(page, async (tab) => {
+      expect(await overflowOf(page, '#quests .page:not([hidden])')).toBe(0);
+      expect(await cutLines(page), `${tab} at ${phone.width}`).toEqual([]);
+      expect(await page.locator('.quest:visible').evaluateAll((rows) => rows.filter((row) => row.querySelector('.bar')!.getBoundingClientRect().left !== row.querySelector('h4')!.getBoundingClientRect().left).length)).toBe(0);
+    });
   }
 });
 
@@ -155,9 +169,10 @@ test('everything fits on the smallest phone and sideways', async ({ page }) => {
     expect((await strip(page).locator('b').boundingBox())!.height, `one line at ${phone.width}`).toBeLessThan(35);
     for (const name of ['Jouer', 'Entraînement', 'Mon compte']) await expect(page.getByRole('button', { name, exact: true }), `${name} at ${phone.width}`).toBeInViewport({ ratio: 1 });
     await strip(page).click();
-    expect(await overflowOf(page, '#quests')).toBe(0);
-    const cut = await page.locator('.quest').evaluateAll((rows) => rows.filter((row) => [...row.children].some((part) => part.scrollWidth > part.clientWidth + 1)).map((row) => row.textContent));
-    expect(cut, `at ${phone.width}`).toEqual([]);
+    await inTabs(page, async (tab) => {
+      expect(await overflowOf(page, '#quests .page:not([hidden])')).toBe(0);
+      expect(await cutLines(page), `${tab} at ${phone.width}`).toEqual([]);
+    });
     await goHome(page);
   }
 });

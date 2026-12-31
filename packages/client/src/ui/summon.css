@@ -26,7 +26,7 @@
   background: linear-gradient(#1b2044, #131629 62%, #1e2233);
 }
 
-#altar { --gateway: min(36.26dvh, 340px); gap: 10px; margin-top: 21px; padding: 0; border: 0; background: none; }
+#altar { --gateway: min(48dvh, 100dvh - var(--safe-top) - var(--safe-bottom) - 400px); gap: 10px; margin-top: 14px; padding: 0; border: 0; background: none; }
 
 .gateway { position: relative; width: 100%; height: var(--gateway); background: var(--stars); overflow: hidden; }
 .gateway .gate { position: absolute; inset: 0 0 20%; background: var(--gate); }
@@ -56,13 +56,6 @@
 .ledger h4 { margin: 0; font-size: 21px; font-weight: 600; line-height: 1.1; }
 .ledger > p { margin-top: 4px; font-size: 18px; color: #c3c9d6; }
 
-#odds { display: grid; gap: 10px; margin: 12px 0 8px; }
-.odds-group { padding: 9px 10px 10px; border: 1px solid var(--tone); border-radius: 14px; background: linear-gradient(var(--depth), #1a1e31 75%); }
-.odds-group header { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-.odds-group h4 { color: var(--shine); }
-.odds-rate { font-size: 27px; font-weight: 600; line-height: 1; color: var(--shine); font-variant-numeric: tabular-nums; }
-.odds-group p { margin-top: 8px; font-size: 17px; color: #d5dae6; text-align: center; }
-
 .summon-tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 
 .summon-tile {
@@ -83,23 +76,21 @@
 .summon-tile b { font-weight: 600; }
 .summon-tile span { color: #d5dae6; font-variant-numeric: tabular-nums; }
 .summon-tile small { font-size: inherit; color: var(--tone); }
-.odds-group[data-rarity='rare'] .summon-tile { width: calc((100% - 6px) / 2); }
-.odds-group[data-rarity='legendary'] .summon-tile { width: calc((100% - 6px) / 2); }
-.odds-group[data-rarity='legendary'] .summon-tile img { height: 104px; }
+#odds [data-rarity='legendary'] .summon-tile img { height: 84px; }
 
-#tally { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+#tally { width: calc(100% - 20px); margin: 18px 10px 10px; border-collapse: collapse; border-radius: 3px; background: var(--char); box-shadow: 0 0 0 10px var(--char), 0 0 9px 11px rgb(70 28 6 / 0.5); color: #ffffff; font-size: 18px; line-height: 1.2; font-variant-numeric: tabular-nums; }
 #tally th, #tally td { padding: 6px 0; font-weight: 400; text-align: right; }
 #tally th:first-child { text-align: left; }
 #tally thead th { font-size: 16px; color: #c3c9d6; }
 #tally tbody tr { border-top: 1px solid rgb(255 255 255 / 0.14); }
 #tally tbody th { font-weight: 600; color: var(--tone); }
 
-#history h4 { margin-top: 12px; color: #ffffff; }
 #history .summon-tiles { justify-content: flex-start; }
 #history .summon-tile { width: calc((100% - 20px) / 5); border-bottom: 3px solid var(--tone); border-radius: 8px; font-size: 13px; }
 #history .summon-tiles { gap: 5px; }
 #history .summon-tile img { height: 46px; }
 #history .summon-tile b { color: var(--tone); }
+#history [data-fate='new'] span { color: var(--gold); font-weight: 600; }
 #history .summon-tile small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 #ceremony {
@@ -251,21 +242,9 @@ body.has-sanctuary #edge ~ #summon { background: none; }
 .has-sanctuary #altar { --fade: 60px; border-image: linear-gradient(rgb(24 27 46 / 0) calc(var(--gateway) - 16px), rgb(24 27 46 / 0.75) calc(var(--gateway) + var(--fade) * 0.2), var(--ground) calc(var(--gateway) + var(--fade))) fill 0 / 0 / 0 100vw 20px; }
 .has-sanctuary .gateway { background: none; }
 .has-sanctuary .ledgers { border-image: linear-gradient(var(--ground) 0 0) fill 0 / 0 / 0 100vw 200px; }
-#summon:not(.is-lesson) .ledgers { flex: 1 0 auto; padding-top: 44px; }
-.has-sanctuary #summon:not(.is-lesson) .ledgers { --gutter: 28px; position: relative; isolation: isolate; }
-.has-sanctuary #summon:not(.is-lesson) .ledgers::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  inset: -74px calc(var(--gutter) * -1) calc(var(--safe-bottom) * -1 - 44px);
-  background: linear-gradient(rgb(20 17 32 / 0.95), rgb(28 13 12 / 0.6) 74px, rgb(40 18 8 / 0.12) 122px, transparent 160px), var(--board);
-  mask: var(--grain) top / 100% 190px no-repeat, linear-gradient(#000 0 0) 0 189px no-repeat;
-}
-.has-sanctuary #altar > :is(.purse, .offers, #summon-note, #summon-retry) { position: relative; z-index: 1; }
+#summon:not(.is-lesson) .ledgers { flex: 1 0 calc(var(--safe-bottom) + 14px); }
+.has-sanctuary #altar > :is(.purse, .offers, #summon-note, #summon-retry, #summon-rates) { position: relative; z-index: 1; }
 .has-sanctuary #summon .return { z-index: 2; }
-.has-sanctuary #summon .ledger > :is(h3, p) { color: var(--burn); text-shadow: var(--scorch); }
-.has-sanctuary #tally { width: calc(100% - 20px); margin: 18px 10px 10px; border-radius: 3px; background: var(--char); box-shadow: 0 0 0 10px var(--char), 0 0 9px 11px rgb(70 28 6 / 0.5); }
-.has-sanctuary #history-days { margin-top: 10px; padding: 2px 10px 12px; border-radius: 12px; background: var(--char); box-shadow: 0 0 9px 1px rgb(70 28 6 / 0.5); }
 .has-sanctuary :is(.halo, .gate) { display: none; }
 .has-sanctuary #ceremony { --ball: calc(min(74vw, 37dvh) * 0.46); background: none; }
 .has-sanctuary #ceremony::backdrop { background: none; }
@@ -290,8 +269,6 @@ body.has-sanctuary #edge ~ #summon { background: none; }
 .has-sanctuary [data-phase='haul'] #stage > :not(.orb) { display: none; }
 
 @media (max-width: 350px) {
-  :is(#summon, #hoard) { padding-inline: 20px; }
-  .has-sanctuary #summon:not(.is-lesson) .ledgers { --gutter: 20px; }
   .offers .button { font-size: 22px; }
   #history .summon-tile { width: calc((100% - 15px) / 4); }
   #ceremony-haul { gap: 6px; }
@@ -305,8 +282,8 @@ body.has-sanctuary #edge ~ #summon { background: none; }
   :is(#altar, #nest) { display: grid; grid-template-columns: 1fr 1.25fr; align-content: center; justify-items: center; gap: 10px 16px; padding: 12px 18px 16px 0; }
   #altar { --gateway: max(210px, 53dvh); margin-top: 6px; padding: 0; }
   .gateway { grid-row: 1 / 5; }
-  .odds-group .summon-tiles { flex-wrap: nowrap; }
-  .odds-group .summon-tile { flex: 1; }
+  #odds .summon-tiles { flex-wrap: nowrap; }
+  #odds .summon-tile { flex: 1; }
   #history .summon-tile { width: calc((100% - 45px) / 10); }
   #ceremony { --size: min(38vw, 62dvh); --level: 48%; --drop: 0px; --side: max(16px, env(safe-area-inset-left), env(safe-area-inset-right)); padding: 12px var(--side); }
   #ceremony header { inset-inline: var(--side); }

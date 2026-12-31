@@ -1,10 +1,10 @@
 import type { Locator, Page } from '@playwright/test';
 import type { ErrorCode, OwnedSoul, Player, StartRequest, Ticket, WearRequest } from '@ryujin/server/protocol';
-import { buildableCells, dragonIds, levelOf, soulIds, souls, suits } from '@ryujin/sim';
+import { buildableCells, dragonIds, dragons, levelOf, soulIds, souls, suits } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { noQuests } from '../packages/client/test/players.ts';
-import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
+import { openCard, openMap, openTab, startCard, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
@@ -90,6 +90,7 @@ const recruit = (page: Page, name: string) => page.locator('#squad-dragons').get
 
 async function openSheet(page: Page, name: string): Promise<void> {
   if (await page.locator('#dossier').isVisible()) await page.locator('#dossier-close').click();
+  await openTab(page, `gallery/${Object.values(dragons).find((dragon) => dragon.name === name)!.rarity}`);
   await tile(page, name).click();
   await expect(page.getByRole('dialog', { name })).toBeVisible();
 }
@@ -280,6 +281,7 @@ test('every dragon and fifteen kinds of souls fit every screen', async ({ page }
   const worn = stock.map((soul) => (soul.id === soulIds.indexOf('slayer') * 1000 + 1 ? { ...soul, dragon: 'tsukikage' as const } : soul));
   await openAs(page, playerOf({ rank: 60, dragons: dragonIds.map((id) => ({ id, rank: 60, experience: 0, fusions: 5, spares: 0 })), souls: worn }));
   await page.locator('#open-collection').click();
+  await openTab(page, `gallery/${dragons.tsukikage.rarity}`);
   for (const viewport of SIZES) {
     await page.setViewportSize(viewport);
     const hidden = await tile(page, 'Tsukikage').evaluate((button) => {

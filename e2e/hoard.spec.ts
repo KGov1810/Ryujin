@@ -4,7 +4,7 @@ import { rarities, recycledShards, soulIds, souls } from '@ryujin/sim';
 import type { DragonId, SoulId } from '@ryujin/sim';
 import { effectOf } from '../packages/client/src/ui/soul-texts.ts';
 import { noQuests } from '../packages/client/test/players.ts';
-import { createGame, waitForGame } from './explorer.ts';
+import { createGame, openTab, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const CALM = 600;
@@ -69,7 +69,9 @@ async function visitHoard(page: Page): Promise<void> {
 const ceremony = (page: Page) => page.getByRole('dialog', { name: 'Ouverture' });
 const words = (page: Page) => ceremony(page).getByRole('status');
 const one = (page: Page) => page.getByRole('button', { name: 'Ouvrir', exact: true });
-const lot = (page: Page, soul: SoulId) => page.locator('.lot').filter({ has: page.getByRole('heading', { name: souls[soul].name, exact: true }) });
+const lot = (page: Page, soul: SoulId) => page.locator('#hoard-lots').getByRole('button', { name: new RegExp(`^Âme ${souls[soul].name},`) });
+const card = (page: Page) => page.getByRole('article');
+const openOwned = (page: Page) => openTab(page, 'hoard/owned');
 const pending = (page: Page) => page.evaluate(() => localStorage.getItem('ryujin.opening'));
 const isIn = (page: Page, phase: 'sleep' | 'flight' | 'reveal') => expect(page.locator('#hatching')).toHaveAttribute('data-phase', phase);
 const isAsleep = (page: Page) => isIn(page, 'sleep');
@@ -100,6 +102,7 @@ test('the soul offered to a newcomer is opened for real, and kept', async ({ pag
   const name = (await page.locator('#hatching-name').textContent())!;
   await ceremony(page).getByRole('button', { name: 'Continuer' }).click({ delay: CALM });
   await expect(ceremony(page)).toBeHidden();
+  await openOwned(page);
   await expect(page.locator('.lot:visible')).toHaveCount(1);
   await expect(page.locator('.lot:visible')).toContainText(name);
   await expect(page.locator('#hoard-note')).toContainText('Chaque victoire a 12 % de chances');
@@ -110,7 +113,6 @@ test('the soul offered to a newcomer is opened for real, and kept', async ({ pag
 test('one egg sleeps, cracks after the time of its rarity, and only then joins the opened souls', async ({ page }) => {
   const server = serve();
   await openHoard(page, server);
-  await expect(page.locator('#hoard-empty')).toBeVisible();
   await expect(page.locator('#hoard-many')).toBeHidden();
   await startOpening(page, one(page));
   await expect(ceremony(page).getByRole('button', { name: 'Passer', exact: true })).toBeFocused();
@@ -137,9 +139,10 @@ test('one egg sleeps, cracks after the time of its rarity, and only then joins t
   await ceremony(page).getByRole('button', { name: 'Continuer' }).click();
   await expect(ceremony(page)).toBeHidden();
   await expect(page.locator('#hoard-sealed')).toHaveText('0');
+  await expect(page.locator('#hoard-tab-opening')).toBeFocused();
+  await openOwned(page);
   await expect(page.locator('#hoard-empty')).toBeHidden();
   await expect(lot(page, 'slayer')).toContainText('×1');
-  await expect(page.locator('#hoard-title')).toBeFocused();
   expect(server.openings.map(({ count }) => count)).toEqual([1]);
 });
 
@@ -224,6 +227,7 @@ test('a tap skips the wait, another closes, and Escape does the same', async ({ 
   await page.clock.fastForward(CALM);
   await page.keyboard.press('Escape');
   await expect(ceremony(page)).toBeHidden();
+  await openOwned(page);
   await expect(lot(page, 'ryujin')).toContainText('×2');
 });
 
@@ -256,8 +260,9 @@ test('ten eggs open one after the other, faster and faster, then fit on a board'
   await page.getByRole('button', { name: 'C’est bon' }).click();
   await expect(ceremony(page)).toBeHidden();
   await expect(page.locator('#hoard-sealed')).toHaveText('2');
-  await expect(page.locator('.lot:visible')).toHaveCount(10);
   await expect(page.getByRole('button', { name: 'Ouvrir 2' })).toBeFocused();
+  await openOwned(page);
+  await expect(page.locator('.lot:visible')).toHaveCount(10);
   expect(server.openings.map(({ count }) => count)).toEqual([10]);
 });
 
@@ -354,9 +359,14 @@ test('recycling asks twice, gives the shards and spares the worn soul', async ({
   const server = serve({ owned: [own('fury', 'okibi'), own('fury'), own('fury')] });
   await openHoard(page, server);
   const fury = lot(page, 'fury');
-  const button = fury.getByRole('button');
+  const button = page.locator('#lot-recycle');
+  await openOwned(page);
   await expect(fury).toContainText('×3');
-  await expect(fury).toContainText('Portée par Okibi.');
+  await expect(card(page)).toBeHidden();
+  await fury.click();
+  await expect(fury).toHaveAttribute('aria-pressed', 'true');
+  await expect(card(page)).toContainText(effectOf('fury'));
+  await expect(card(page)).toContainText('Portée par Okibi.');
   await expect(button).toHaveText('Recycler : +25 éclats');
   await button.click();
   await expect(button).toHaveText('Confirmer : +25 éclats');
@@ -374,7 +384,7 @@ test('recycling asks twice, gives the shards and spares the worn soul', async ({
   await button.click();
   await button.click();
   await expect(fury).toContainText('×1');
-  await expect(fury).toContainText('Retire-la d’abord pour la recycler.');
+  await expect(card(page)).toContainText('Retire-la d’abord pour la recycler.');
   await expect(button).toBeHidden();
   expect(server.recycled).toHaveLength(2);
   expect(server.owned.map(({ dragon }) => dragon)).toEqual(['okibi']);
@@ -383,7 +393,9 @@ test('recycling asks twice, gives the shards and spares the worn soul', async ({
 test('a refused or lost recycling is explained near the button', async ({ page }) => {
   const server = serve({ owned: [own('force'), ...Array.from({ length: 2 }, () => own('ryujin'))], isCut: true });
   await openHoard(page, server);
-  const button = lot(page, 'ryujin').getByRole('button');
+  const button = page.locator('#lot-recycle');
+  await openOwned(page);
+  await lot(page, 'ryujin').click();
   await button.click();
   await button.click();
   const alert = page.locator('#hoard').getByRole('alert');
@@ -396,7 +408,7 @@ test('a refused or lost recycling is explained near the button', async ({ page }
   await expect(page.locator('#hoard-error')).toBeHidden();
   await button.click();
   await expect(alert).toContainText('Cette âme n’est plus disponible');
-  await expect(lot(page, 'ryujin')).toContainText('Portée par Sango. Retire-la d’abord');
+  await expect(card(page)).toContainText('Portée par Sango. Retire-la d’abord');
   expect(new Set(server.recycled).size).toBe(1);
 });
 
@@ -406,8 +418,10 @@ test('without any soul, the egg sleeps and the screen tells how to win one', asy
   await expect(one(page)).toBeDisabled();
   await expect(page.locator('#hoard-many')).toBeHidden();
   await expect(page.locator('#hoard-note')).toHaveText('Chaque victoire a 12 % de chances de t’en donner une.');
+  await openOwned(page);
   await expect(page.locator('#hoard-empty')).toBeVisible();
-  await expect(page.locator('.soul-shelf:visible')).toHaveCount(0);
+  await expect(page.locator('.lot:visible')).toHaveCount(0);
+  await openTab(page, 'hoard/chances');
   const rates = await page.locator('#hoard-odds b:last-of-type').allTextContents();
   expect(rates).toHaveLength(rarities.length);
   expect(rates.reduce((sum, text) => sum + Number.parseFloat(text), 0)).toBe(100);
@@ -520,10 +534,18 @@ for (const size of PHONES) {
       expect(x + width).toBeLessThanOrEqual(size.width);
       expect(y + height).toBeLessThanOrEqual(size.height);
     };
-    await expect(page.locator('.lot:visible')).toHaveCount(soulIds.length);
-    expect(await overflowOf(page, '#hoard')).toBe(0);
-    expect(await page.locator('.lot, .lot *, #hoard-odds li').evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== 'inline').map((part) => part.textContent))).toEqual([]);
-    for (const button of await page.locator('#hoard button:visible').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+    for (const tab of ['chances', 'owned', 'opening']) {
+      await openTab(page, `hoard/${tab}`);
+      if (tab === 'owned') {
+        await expect(page.locator('.lot:visible')).toHaveCount(soulIds.length);
+        await lot(page, 'slayer').click();
+        await expect(page.locator('#lot-name')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('#lot-recycle')).toBeInViewport({ ratio: 1 });
+      }
+      expect(await overflowOf(page, '#hoard .page:not([hidden])')).toBe(0);
+      expect(await page.locator('.lot > *, #lot *, #hoard-odds li').filter({ visible: true }).evaluateAll((parts) => parts.filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== 'inline').map((part) => part.textContent))).toEqual([]);
+      for (const button of await page.locator('#hoard button:visible').all()) expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(MIN_TAP);
+    }
     await fits(page.locator('#hoard-many'));
 
     await startOpening(page, page.locator('#hoard-many'));

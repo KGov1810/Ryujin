@@ -24,11 +24,7 @@ body:has(:is(#hoard, #collection, #training, #account, #join, #recover, #code, #
 .nest-bed i { opacity: 0.35; }
 #hoard-odds li { background: #1f0d07; color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
 .soul-shelf { background: linear-gradient(var(--depth), #1f0d07 120px); color: #ffffff; box-shadow: 0 0 7px 1px rgb(48 18 4 / 0.7), 0 1px 0 rgb(255 210 146 / 0.35); }
-#hoard #hoard-shelves h4, #soul-picker .soul-shelf h3 { color: var(--shine); text-shadow: none; }
-#hoard .lot button:not(.is-armed) { border-color: #8a5a2e; background: #3a1f10; }
-#hoard :is(#hoard-gain, #hoard-error) { border-color: #6b3a18; background: var(--char); text-shadow: none; }
-#hoard #hoard-gain { color: var(--gold); }
-#hoard #hoard-error { color: #ffb0a5; }
+#soul-picker .soul-shelf h3 { color: var(--shine); text-shadow: none; }
 
 .shelf .choice { padding-inline: 22px; }
 :is(.shelf .choice p, #hoard-shards) { font-size: 19px; font-weight: 600; }

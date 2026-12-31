@@ -3,7 +3,7 @@ import type { Chronicle, Draw, ErrorCode, Player, SummonRequest } from '@ryujin/
 import { dragonIds, dragons, rarities, recycledShards } from '@ryujin/sim';
 import type { DragonId, Fate, Rarity } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
-import { waitForGame } from './explorer.ts';
+import { openTab, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const CALM = 600;
@@ -94,8 +94,9 @@ test('a single summon climbs, reveals a new dragon and only then shows the shard
   await expect(page.locator('#tally-note')).toHaveText('1 dragon invoqué');
   await expect(page.locator('#tally [data-rarity=uncommon]')).toContainText('100 %');
   await expect(page.locator('#history-days li')).toHaveCount(1);
-  await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
   await expect(one(page)).toBeFocused();
+  await openTab(page, 'summon/past');
+  await expect(page.getByRole('heading', { name: 'Aujourd’hui' })).toBeVisible();
   expect(server.requests.map(({ count }) => count)).toEqual([1]);
 });
 
@@ -315,12 +316,15 @@ test('every rate is displayed and they add up to 100 %', async ({ page }) => {
   await expect(page.locator('#tally-note')).toContainText('Ton historique s’affichera au retour du réseau');
   await expect(page.locator('#history')).toBeHidden();
   const sumOf = async (selector: string): Promise<number> => (await page.locator(selector).allTextContents()).reduce((sum, text) => sum + Number(text.replace(/[^\d,]/g, '').replace(',', '.')), 0);
-  await expect(page.locator('.odds-rate')).toHaveCount(rarities.length);
-  expect(await sumOf('.odds-rate')).toBe(100);
+  await expect(page.locator('#odds .fold-head b')).toHaveCount(rarities.length);
+  expect(await sumOf('#odds .fold-head b')).toBe(100);
+  expect(await sumOf('#summon-rates b')).toBe(100);
+  await page.getByRole('button', { name: /^Tes chances/ }).click();
+  await expect(page.getByRole('heading', { name: 'Tes chances' })).toBeVisible();
   await expect(page.locator('#odds .summon-tile')).toHaveCount(dragonIds.length);
   expect(Math.abs((await sumOf('#odds .summon-tile span')) - 100)).toBeLessThan(0.1);
-  await expect(page.locator('.odds-group[data-rarity=epic]')).toContainText(/5,5\s%/);
-  await expect(page.locator('.odds-group[data-rarity=legendary]')).toContainText('+100 éclats');
+  await expect(page.locator('#odds .fold[data-rarity=epic]')).toContainText(/5,5\s%/);
+  await expect(page.locator('#odds .fold[data-rarity=legendary]')).toContainText('+100 éclats');
 });
 
 test('the light climbs a colour at a time and never betrays the next one', async ({ page }) => {
@@ -354,9 +358,16 @@ for (const size of [{ width: 320, height: 568 }, { width: 393, height: 852 }, { 
     await page.setViewportSize(size);
     const last = Array.from({ length: 100 }, (_, i) => drawOf(dragonIds[i % dragonIds.length]!, i % 2 ? 'shards' : 'spare', Date.now() - Math.trunc(i / 9) * day));
     await openSummon(page, serve({ shards: 1240, draws: ten, chronicle: { total: 1234, byRarity: { ...nobody, common: 1234 }, last } }));
-    await expect(page.locator('#history-days li')).toHaveCount(100);
-    expect(await page.locator('#summon').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
-    expect(await page.locator('#summon li').evaluateAll((tiles) => tiles.filter((tile) => tile.scrollWidth > tile.clientWidth).map((tile) => tile.textContent))).toEqual([]);
+    await expect(page.locator('#history-days .fold-head b')).toHaveText(['9 dragons', '9 dragons', '9 dragons', '9 dragons', '64 dragons']);
+    for (const tab of ['odds', 'past', 'draw']) {
+      await openTab(page, `summon/${tab}`);
+      for (const fold of await page.locator('#summon .page:not([hidden]) .fold-head[aria-expanded=false]').all()) {
+        await fold.click();
+        expect(await page.locator('#summon .page:not([hidden])').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
+        expect(await page.locator('#summon li:visible').evaluateAll((tiles) => tiles.filter((tile) => tile.scrollWidth > tile.clientWidth).map((tile) => tile.textContent))).toEqual([]);
+      }
+      await expect(page.locator('#summon .page:not([hidden]) .fold.is-open')).toHaveCount(tab === 'draw' ? 0 : 1);
+    }
     const fits = async (selector: string): Promise<void> => {
       const { x, y, width, height } = (await page.locator(selector).boundingBox())!;
       expect(Math.min(x, y)).toBeGreaterThanOrEqual(0);

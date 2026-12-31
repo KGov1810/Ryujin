@@ -4,7 +4,7 @@ import { dragonIds } from '@ryujin/sim';
 import { rings } from '../packages/client/src/scene/plates.ts';
 import { noQuests } from '../packages/client/test/players.ts';
 import { drawingOf } from './drawings.ts';
-import { openCard, openMap, waitForGame } from './explorer.ts';
+import { openCard, openMap, openTab, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const MIN_TAP = 44;
@@ -102,6 +102,7 @@ test('the handle, the colour and the word follow the difficulty', async ({ page 
 test('picking more dragons does not change the difficulty', async ({ page }) => {
   await openTraining(page);
   await slider(page).fill('9');
+  await openTab(page, 'training/team');
   for (const name of newcomers) await recruit(page, name).click();
   await expect(page.locator('#drill-count')).toHaveText('9 sur 9');
   await expect(slider(page)).toHaveAttribute('data-effort', 'hard');
@@ -149,11 +150,13 @@ const savedDifficulty = (page: Page) => page.evaluate(() => (JSON.parse(localSto
 
 for (const place of [0.2, 0.5, 0.8]) {
   test(`scrolling the page from ${place * 100} % of the rope keeps the difficulty`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 568 });
     await openTraining(page);
     await slider(page).fill('10');
+    await page.locator('#drill-fight').evaluate((panel) => (panel.scrollTop = 160));
     const box = (await slider(page).boundingBox())!;
-    await swipe(page, { x: box.x + box.width * place, y: box.y + box.height / 2 }, { x: 0, y: -150 });
-    await expect.poll(() => page.locator('#training').evaluate((panel) => panel.scrollTop)).toBeGreaterThan(50);
+    await swipe(page, { x: box.x + box.width * place, y: box.y + box.height / 2 }, { x: 0, y: 150 });
+    await expect.poll(() => page.locator('#drill-fight').evaluate((panel) => panel.scrollTop)).toBeLessThan(110);
     await expect(slider(page)).toHaveValue('10');
     await expect(level(page)).toHaveText('10, très difficile');
     expect(await savedDifficulty(page)).toBe(10);
@@ -180,13 +183,14 @@ test('the word stays on one line on a small phone', async ({ page }) => {
     return new Set([...range.getClientRects()].map(({ top }) => Math.round(top))).size;
   });
   expect(lines).toBe(1);
-  expect(await page.locator('#training').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
+  expect(await page.locator('#drill-fight').evaluate((panel) => panel.scrollWidth - panel.clientWidth)).toBe(0);
 });
 
 for (const size of SIZES) {
   test(`every name fits its plaque at ${size.width}×${size.height}`, async ({ page }) => {
     await page.setViewportSize(size);
     await openTraining(page);
+    await openTab(page, 'training/team');
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#drill-dragons .recruit')).toHaveCount(dragonIds.length);
     expect(await problemsOf(page, '#drill-dragons .recruit')).toEqual([]);
@@ -195,6 +199,7 @@ for (const size of SIZES) {
 
 test('a chosen plaque is fresh and glows, the others are old', async ({ page }) => {
   await openTraining(page);
+  await openTab(page, 'training/team');
   for (const [okibi, kurayami] of [[true, false], [false, true]] as const) {
     for (const [name, isChosen] of [['Okibi', okibi], ['Kurayami', kurayami]] as const) {
       await expect(recruit(page, name)).toHaveAttribute('aria-pressed', String(isChosen));
@@ -212,6 +217,7 @@ test('a chosen plaque is fresh and glows, the others are old', async ({ page }) 
 
 test('neighbours do not share the same wood', async ({ page }) => {
   await openTraining(page);
+  await openTab(page, 'training/team');
   const looks = await Promise.all(['Ishigaki', 'Wakaba', 'Hayate'].map((name) => lookOf(recruit(page, name))));
   expect(new Set(looks.map(({ wood }) => wood)).size).toBe(3);
 });

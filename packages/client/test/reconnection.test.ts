@@ -163,13 +163,16 @@ async function openHoard(player: Partial<Player> = { sealed: 3 }) {
   return { account, hoard };
 }
 
-const forceButton = (): Part => part('hoard-shelves').children[0]!.children[1]!.children[0]!.children[0]!;
+function chooseForce(): Part {
+  part('hoard-lots').children[0]!.dispatchEvent(new Event('click'));
+  return part('lot-recycle');
+}
 
 async function openOkibi() {
   const account: Account = new Account(() => collection.update(), () => {});
   const collection = new Collection(account, new Equipment(account, {} as SoulPicker), () => {});
   await account.load();
-  const [common] = part('gallery-shelves').children;
+  const [common] = part('gallery').children;
   common!.querySelector('.shelf-tiles').children[0]!.dispatchEvent(new Event('click'));
   return { fuse: part('dossier-fuse'), error: part('dossier-error') };
 }
@@ -357,7 +360,7 @@ it('gives up an opening that the server refuses, and reads the account again', a
 
 it('recycles a free soul after a confirmation, and never the one a dragon wears', async () => {
   await openHoard({ souls: [{ id: 4, soul: 'force', dragon: 'okibi' }, { id: 5, soul: 'force', dragon: null }] });
-  const button = forceButton();
+  const button = chooseForce();
   button.dispatchEvent(new Event('click'));
   expect(button.textContent).toBe('Confirmer\u00a0: +10 éclats');
   await wait(CONFIRMATION_DELAY);
@@ -376,15 +379,16 @@ it('recycles a free soul after a confirmation, and never the one a dragon wears'
 
 it('asks for the same soul again after a cut, and reads the account again after a refusal', async () => {
   const { account } = await openHoard({ souls: [{ id: 5, soul: 'force', dragon: null }, { id: 6, soul: 'force', dragon: null }] });
+  const button = chooseForce();
   const recycle = async (): Promise<void> => {
-    for (let tap = 0; tap < 2; tap++) forceButton().dispatchEvent(new Event('click'));
+    for (let tap = 0; tap < 2; tap++) button.dispatchEvent(new Event('click'));
     await wait();
   };
   server.isCut = true;
   await recycle();
   expect(part('hoard-error').textContent).toBe('Le serveur ne répond pas. Vérifie ta connexion et réessaie.');
   expect(account.player!.souls).toHaveLength(2);
-  expect(forceButton().disabled).toBe(false);
+  expect(button.disabled).toBe(false);
   server.isCut = false;
   server.refusal = 'soul';
   server.player = { ...server.player, souls: [server.player.souls[1]!] };
@@ -400,7 +404,8 @@ it('keeps the result of a recycling on screen while an opening waits', async () 
   click('hoard-one');
   await wait();
   expect(account.pendingOpening).not.toBeNull();
-  for (let tap = 0; tap < 2; tap++) forceButton().dispatchEvent(new Event('click'));
+  const button = chooseForce();
+  for (let tap = 0; tap < 2; tap++) button.dispatchEvent(new Event('click'));
   await wait();
   expect(server.openings).toHaveLength(2);
   expect(part('hoard-error').textContent).toBe('Le serveur ne répond pas. Vérifie ta connexion et réessaie.');
@@ -485,7 +490,7 @@ it('shows the code of a new account after the sheet of a dragon that is missing'
   const collection = new Collection(account, new Equipment(account, {} as SoulPicker), () => {});
   server.player = { ...playerOf(), dragons: [okibi(0, 0), { ...okibi(0, 0), id: 'sango' }] };
   await account.load();
-  part('gallery-shelves').children[1]!.querySelector('.shelf-tiles').children[4]!.dispatchEvent(new Event('click'));
+  part('gallery').children[1]!.querySelector('.shelf-tiles').children[4]!.dispatchEvent(new Event('click'));
   expect(part('dossier-name').textContent).toBe('Sango');
   const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   server.player = playerOf();

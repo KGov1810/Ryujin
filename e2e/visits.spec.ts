@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import type { OwnedSoul, Player } from '@ryujin/server/protocol';
 import type { DragonId, TipId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
-import { waitForGame } from './explorer.ts';
+import { openTab, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -128,6 +128,8 @@ test('the first soul is led to a dragon, even after a change of mind and a cut',
   const server = await openAs(page);
   await openSoul(page);
   await expect(visit(page)).toContainText('Voici ton âme Force');
+  await expect(page.locator('#lot-name')).toHaveText('Force');
+  await expect(page.locator('#hoard-tab-owned')).toHaveAttribute('aria-selected', 'true');
   await expectReadable(page, 'the soul');
   await button(page, 'Voir Okibi').click();
   await expect(page.locator('#dossier-name')).toHaveText('Okibi');
@@ -159,7 +161,8 @@ test('the first soul is led to a dragon, even after a change of mind and a cut',
 test('a player from before the visits sees none', async ({ page }) => {
   const server = await openAs(page, { ...newcomer, tips: [] });
   await openSoul(page);
-  await expect(page.locator('.lot').first()).toBeVisible();
+  await openTab(page, 'hoard/owned');
+  await expect(page.locator('.lot:visible')).toHaveCount(1);
   await expect(visit(page)).toBeHidden();
   await goHome(page);
   await page.locator('#play').click();

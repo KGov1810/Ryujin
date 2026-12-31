@@ -3,7 +3,7 @@ import type { Draw, Player } from '@ryujin/server/protocol';
 import { dragons } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
-import { waitForGame } from './explorer.ts';
+import { openTab, waitForGame } from './explorer.ts';
 import { expect, SHARP, test } from './test.ts';
 
 const FILES = '**/summon/*.{glb,webp}';
@@ -291,8 +291,8 @@ test('the gate stands under the title, with the buttons and the rates in sight',
   });
   await openSanctuary(page);
   const approved = await lookAtGate(page);
-  for (const [value, expected] of [[approved.x, 195], [approved.y, 296], [approved.width, 92]] as const) expect(Math.abs(value - expected)).toBeLessThan(1);
-  await expect(page.getByRole('heading', { name: 'Tes chances' })).toBeInViewport({ ratio: 1 });
+  for (const [value, expected] of [[approved.x, 195], [approved.y, 368], [approved.width, 109]] as const) expect(Math.abs(value - expected)).toBeLessThan(1);
+  await expect(page.getByRole('button', { name: /^Tes chances/ })).toBeInViewport({ ratio: 1 });
 
   for (const size of [small, lying, { width: 1440, height: 900 }]) {
     await page.setViewportSize(size);
@@ -316,7 +316,7 @@ test('the buttons and the rates stay in place when the sanctuary arrives', async
     const tops: Record<string, number[]> = {};
     for (const size of [iphone, small, lying]) {
       await page.setViewportSize(size);
-      tops[size.width] = await page.locator('#summon :is(#summon-one, #summon-ten, #odds-title)').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().top));
+      tops[size.width] = await page.locator('#summon :is(#summon-one, #summon-ten, #summon-rates)').evaluateAll((parts) => parts.map((part) => part.getBoundingClientRect().top));
     }
     return tops;
   };
@@ -327,26 +327,23 @@ test('the buttons and the rates stay in place when the sanctuary arrives', async
   expect(await places()).toEqual(before);
 });
 
-test('the night fades into the carved board', async ({ page }) => {
+test('the rates and the history are carved in the board, over a sanctuary that waits', async ({ page }) => {
   await visit(page, []);
-  const release = await holdFiles(page);
-  await open(page);
-  const board = () => page.locator('#summon .ledgers').evaluate((part) => {
-    const { backgroundImage, maskImage } = getComputedStyle(part, '::before');
-    return { backgroundImage, maskImage };
-  });
-  expect((await board()).backgroundImage).toBe('none');
-  release();
-  await expect(body(page)).toHaveClass(/has-sanctuary/);
-  const { backgroundImage, maskImage } = await board();
-  expect(backgroundImage).toContain('cedar');
-  expect(maskImage).toMatch(/^url\("data:image\/webp/);
-  await expect(page.locator('#odds-title')).toHaveCSS('color', 'rgb(26, 8, 3)');
-  for (const plate of ['#tally', '#history-days']) await expect(page.locator(plate)).toHaveCSS('background-color', 'rgb(26, 10, 5)');
-  for (const size of [iphone, small, lying]) {
-    await page.setViewportSize(size);
-    expect(await page.locator('#summon').evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+  await openSanctuary(page);
+  const boardOf = () => page.locator('#summon').evaluate((panel) => getComputedStyle(panel).backgroundImage);
+  expect(await boardOf()).toBe('none');
+  for (const [tab, title] of [['odds', '#odds-title'], ['past', '#tally-title']] as const) {
+    await openTab(page, `summon/${tab}`);
+    expect(await boardOf()).toContain('cedar');
+    await expect(page.locator(title)).toHaveCSS('color', 'rgb(26, 8, 3)');
+    await expect(body(page)).toHaveClass(/has-sanctuary/);
+    for (const size of [iphone, small, lying]) {
+      await page.setViewportSize(size);
+      expect(await page.locator('#summon .page:not([hidden])').evaluate(({ scrollWidth, clientWidth }) => scrollWidth - clientWidth)).toBe(0);
+    }
   }
+  await openTab(page, 'summon/draw');
+  expect(await boardOf()).toBe('none');
 });
 
 test('the pictures leave the graphics card with the screen, and come back without a download', async ({ page }) => {
@@ -397,7 +394,7 @@ test('on a return the drawn gate waits, and shows only if the sanctuary does not
       const start = performance.now();
       let isDrawn = false;
       document.querySelector<HTMLElement>('#open-summon')!.click();
-      const areButtonsThere = isVisible('#summon-one') && isVisible('#odds-title');
+      const areButtonsThere = isVisible('#summon-one') && isVisible('#summon-rates');
       while (!document.body.classList.contains('has-sanctuary') && performance.now() - start < 300) {
         isDrawn ||= isVisible('.gateway .gate') || isVisible('.gateway .halo');
         await new Promise(requestAnimationFrame);
@@ -500,9 +497,9 @@ test('nothing is drawn again behind the rates nor behind the ten dragons', async
   await visit(page, ten);
   await openSanctuary(page);
   await expect.poll(() => isStill(page)).toBe(false);
-  await page.locator('#summon').evaluate((panel) => (panel.scrollTop = panel.scrollHeight));
+  await openTab(page, 'summon/odds');
   expect(await isStill(page)).toBe(true);
-  await page.locator('#summon').evaluate((panel) => (panel.scrollTop = 0));
+  await openTab(page, 'summon/draw');
   await expect.poll(() => isStill(page)).toBe(false);
 
   await page.locator('#summon-ten').click();

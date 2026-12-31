@@ -40,7 +40,7 @@ const kindTexts: Readonly<Record<LadderKind, { task(goal: number): string; feat(
   souls: { task: (goal) => `Ouvrir ${goal} âmes`, feat: (goal) => `${goal} âmes ouvertes` },
 };
 
-const isLocal = (kind: QuestKind): kind is BiomeKind => kind in biomeKindTexts;
+export const isLocal = (kind: QuestKind): kind is BiomeKind => kind in biomeKindTexts;
 
 const biomeKindTexts: Readonly<Record<BiomeKind, { task(goal: number): string; left(biome: Biome, count: number, goal: number): string; feat(biome: Biome, goal: number): string }>> = {
   boss: { task: () => 'Battre le boss de chaque biome', left: bossOf, feat: (biome) => `Boss vaincu : ${bossOf(biome)}` },

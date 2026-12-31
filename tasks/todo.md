@@ -72,3 +72,18 @@ Référence : « La roue du jour » et « L’animation d’ouverture » dans [l
 - [ ] Habillage de la roue par le côté design, si besoin
 
 **Vérification :** `npm test`, `npm run e2e -- wheel hoard`
+
+# Pages plus courtes
+
+Référence : « Écrans » dans [la conception](../docs/design.md)
+
+- [x] Onglets communs aux cinq pages longues
+- [x] Invocation : taux sous les boutons, chances et historique à déplier
+- [x] Mes âmes : une case par sorte d'âme, avec sa fiche
+- [x] Collection : une rareté à la fois
+- [x] Entraînement : combat, équipe et âmes, avec « Commencer » toujours visible
+- [x] Quêtes : du jour, voyage et succès
+- [x] Carte du monde : amis et Tenkaku en ronds, face aux événements
+- [ ] Habillage des onglets et des deux ronds par le côté design
+
+**Vérification :** `npm test`, `npm run e2e -- tabs summon hoard collection training quests`

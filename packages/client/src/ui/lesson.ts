@@ -51,7 +51,6 @@ export class Lesson {
   open(): void {
     this.failure = null;
     this.toggle(true);
-    this.host.scrollTop = 0;
     this.update();
   }
 

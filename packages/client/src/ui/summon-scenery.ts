@@ -10,12 +10,13 @@ const BALL_ROOM = 1.15;
 export class Scenery {
   private readonly summon: Summon;
   private readonly panel = element('summon');
+  private readonly page = element('summon-draw');
   private readonly gateway = this.panel.querySelector<HTMLElement>('.gateway')!;
-  private readonly sheet = this.panel.querySelector<HTMLElement>('.ledgers')!;
   private readonly stand = element('stage');
   private readonly results = element('ceremony');
   private readonly ball = this.stand.querySelector<HTMLElement>('.orb')!;
   private isLoaded = false;
+  private seen: Target = { x: 0, y: 0, width: 1 };
   private visit = 0;
 
   constructor(summon: Summon) {
@@ -35,12 +36,14 @@ export class Scenery {
   view(): SummonView | null {
     const { moment, isCalling, hidesTheScene: isPlaying } = this.summon;
     if (this.panel.hidden && !isPlaying) return null;
-    return { visit: this.visit, isPlaying, isCalling, isCovered: this.sheet.getBoundingClientRect().top <= 0, moment: moment && dated(moment, performance.now()), wide: this.wide(), front: this.front() };
+    return { visit: this.visit, isPlaying, isCalling, isCovered: Boolean(this.page.hidden), moment: moment && dated(moment, performance.now()), wide: this.wide(), front: this.front() };
   }
 
   private wide(): Target {
+    if (this.page.hidden) return this.seen;
     const { left, top, width, height } = this.gateway.getBoundingClientRect();
-    return { x: left + width / 2, y: top + this.panel.scrollTop + height * OPENING_IN_GATEWAY.y, width: height * OPENING_IN_GATEWAY.width };
+    this.seen = { x: left + width / 2, y: top + this.page.scrollTop + height * OPENING_IN_GATEWAY.y, width: height * OPENING_IN_GATEWAY.width };
+    return this.seen;
   }
 
   private front(): Target {

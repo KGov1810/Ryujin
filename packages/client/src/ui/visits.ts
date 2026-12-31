@@ -36,16 +36,18 @@ export class Visits {
   private readonly atlas: Atlas;
   private readonly map: MapSight;
   private readonly openCollection: () => Collection;
+  private readonly reveal: (soul: SoulId) => void;
   private readonly visit = new Visit();
   private readonly slot = element<HTMLButtonElement>('dossier-soul');
   private receiver: DragonId | null = null;
   private screen = '';
 
-  constructor(account: Account, atlas: Atlas, map: MapSight, openCollection: () => Collection) {
+  constructor(account: Account, atlas: Atlas, map: MapSight, openCollection: () => Collection, reveal: (soul: SoulId) => void) {
     this.account = account;
     this.atlas = atlas;
     this.map = map;
     this.openCollection = openCollection;
+    this.reveal = reveal;
     const picker = element<HTMLDialogElement>('soul-picker');
     picker.addEventListener('close', () => {
       if (this.receiver && picker.returnValue !== CHOSEN) this.visit.goTo(SLOT_STOP);
@@ -99,10 +101,9 @@ export class Visits {
   }
 
   private soulStops({ soul, dragon }: Gift): Stop[] {
-    const row = element('hoard-shelves').querySelector(`[data-soul='${soul}']`)!.closest<HTMLElement>('.lot')!;
     const light = (): Box | null => boxOf(this.slot);
     return [
-      { text: () => soulTexts.found(soul, dragon), next: seeText(dragon), light: () => boxOf(row), arrive: () => row.scrollIntoView({ block: 'center' }) },
+      { text: () => soulTexts.found(soul, dragon), next: seeText(dragon), light: () => boxOf(element('lot')), arrive: () => this.reveal(soul) },
       { text: () => soulTexts.slot(dragon), next: CHOOSE, light, arrive: () => this.meet(dragon), act: () => this.choose() },
       { text: () => soulTexts.worn(soulWornBy(this.account.player!.souls, dragon)!, dragon), next: DONE, light },
     ];

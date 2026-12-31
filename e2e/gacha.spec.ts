@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { dragons, recycledShards, rewardFor, souls } from '@ryujin/sim';
 import type { DragonId } from '@ryujin/sim';
 import type { Opening, Player, Summoning } from '@ryujin/server/protocol';
-import { ask, createGame, isReliable, openCard, openMap, saveShards, waitForGame, winCard } from './explorer.ts';
+import { ask, createGame, isReliable, openCard, openMap, openTab, saveShards, waitForGame, winCard } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 async function leaveMap(page: Page): Promise<void> {
@@ -48,6 +48,7 @@ test('shards earned on the maps summon, fuse and win with a new dragon', async (
   await page.getByRole('button', { name: 'Collection' }).click();
   await expect(page.locator('#gallery-count')).toContainText(String(player.dragons.length));
   const { id: fused, fusions } = double()!;
+  await openTab(page, `gallery/${dragons[fused].rarity}`);
   await page.locator('#gallery').getByRole('button', { name: new RegExp(`^${dragons[fused].name}`) }).click();
   await page.locator('#dossier').getByRole('button', { name: /fusionner/i }).click();
   await expect.poll(async () => (await ask<Player>(page, 'me')).dragons.find(({ id }) => id === fused)!.fusions).toBe(fusions + 1);
@@ -87,6 +88,7 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await expect(hatching).toContainText(name, { timeout: 30_000 });
   await hatching.getByRole('button', { name: 'Continuer' }).click();
   await expect(page.locator('#hoard-sealed')).toHaveText('0');
+  await openTab(page, 'hoard/owned');
   await expect(page.locator('.lot:visible')).toContainText(name);
 
   await page.getByRole('button', { name: 'Accueil' }).click();
@@ -114,6 +116,7 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await page.getByRole('button', { name: /^Mes âmes/ }).click();
+  await page.locator('.lot:visible').click();
   await page.getByRole('button', { name: /^Recycler/ }).click();
   await page.getByRole('button', { name: /^Confirmer/ }).click();
   await expect(page.locator('#hoard-empty')).toBeVisible();

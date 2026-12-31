@@ -129,7 +129,8 @@ test('a beginner sees the first floor on a small phone', async ({ page }) => {
 test('the sanctuary of the map leads to the tower', async ({ page }) => {
   await pretend(page, []);
   await page.locator('#tenkaku-back').click();
-  await expect(page.locator('#map-tenkaku')).toHaveText('Tenkaku 4/20');
+  await expect(page.locator('#map-tenkaku')).toHaveText('4/20');
+  await expect(page.locator('#map-tenkaku')).toHaveAccessibleName('Tenkaku, étages gagnés : 4 sur 20');
   await page.evaluate(() => {
     const { atlas, game } = window.ryujin!;
     game.map.glideTo({ q: 0, r: 0 }, true);

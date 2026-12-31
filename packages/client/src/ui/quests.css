@@ -1,8 +1,6 @@
 :root {
   --cedar: url('../icons/cedar.webp');
-  --grain: url('../icons/grain.webp');
   --burnt-frame: url('../icons/burnt-frame.webp');
-  --burnt-cloud: url('../icons/burnt-cloud.webp');
   --etched-dragon: url('../icons/etched-dragon.webp');
   --burn: #1a0803;
   --burn-soft: #33150a;
@@ -32,20 +30,21 @@
 body:has(#quests:not([hidden])) { background: #9c7248; }
 #quests { --part: min(100%, 320px); padding-top: calc(var(--safe-top) + 11px); }
 #quests, #edge:not([hidden]) ~ #quests { background: var(--board); background-attachment: scroll, scroll, local; color: var(--burn); }
-#quests::before, #quests::after { content: ''; background: var(--etched-dragon) center / contain no-repeat; pointer-events: none; }
+#quests::before, #quests .page::after { content: ''; background: var(--etched-dragon) center / contain no-repeat; pointer-events: none; }
 #quests::before { position: absolute; top: calc(var(--safe-top) + 4px); right: max(6px, 50% - 300px); width: 80px; height: 80px; }
-#quests::after { flex: none; width: 250px; height: 250px; }
+#quests #quest-condition { font-size: 17px; line-height: 1.25; }
+#quests .page::after { flex: 0 1 190px; width: 190px; min-height: 0; }
 #quests :is(h2, h3, h4, p, .quest-gain, .quest-count) { color: var(--burn); text-shadow: var(--scorch); }
 #quests h2 { margin-top: 0; font-size: min(13.5vw, 56px); line-height: 46px; }
-#quests .ledger::before { content: ''; display: block; height: 42px; margin-bottom: 4px; background: var(--burnt-cloud) center / auto 100% no-repeat; }
 #quests h3 { display: flex; align-items: center; gap: 11px; margin: 0; font-size: 32px; }
 #quests h3::before { content: ''; flex: none; width: 56px; height: 56px; background: var(--sign) center / contain no-repeat; }
 #quest-daily-title { --sign: url('../icons/lantern.svg'); }
 #quest-journey-title { --sign: url('../icons/journey.svg'); }
 #quest-success-title { --sign: url('../icons/daruma-begun.svg'); }
+#quests .ledger { margin-top: 12px; }
 #quests .choice { align-items: center; margin-top: 0; }
 #quests ul { display: grid; gap: 12px; margin: 10px 0 8px; padding: 0; list-style: none; }
-#quests #quest-news { width: var(--part); margin-top: 14px; padding: 9px 14px 11px; border-radius: 9px; background: var(--char); box-shadow: var(--groove); font-size: 19px; font-weight: 600; line-height: 1.25; color: var(--gold); text-shadow: none; text-wrap: balance; }
+#quests #quest-news { width: min(100% - 2 * var(--side), 320px); margin-top: 14px; box-sizing: border-box; padding: 9px 14px 11px; border-radius: 9px; background: var(--char); box-shadow: var(--groove); font-size: 19px; font-weight: 600; line-height: 1.25; color: var(--gold); text-shadow: none; text-wrap: balance; }
 #quest-news:empty { display: none; }
 
 .quest { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; padding: 14px 17px 15px; border-image: var(--burnt-frame) 66 fill / 22px; font-size: 17px; line-height: 1.2; }
@@ -63,8 +62,18 @@ body:has(#quests:not([hidden])) { background: #9c7248; }
 .quest.is-done :is(p, .bar) { grid-column: 1; }
 .quest.is-done .quest-gain { opacity: 0.6; }
 #quests .quest.is-done .quest-count { position: absolute; right: 9px; bottom: 6px; width: 52px; height: 52px; background: url('../icons/stamp.svg') center / contain no-repeat; font-size: 12px; color: transparent; text-shadow: none; }
-#quest-success .quest { padding-left: 68px; }
-#quest-success .quest::before { content: ''; position: absolute; top: calc(50% - 23px); left: 14px; width: 46px; height: 46px; background: var(--doll, url('../icons/daruma-blind.svg')) center / contain no-repeat; }
+#quests :is(#quest-journey, #quest-success) { gap: 8px; }
+:is(#quest-journey, #quest-success) .quest { grid-template-columns: auto minmax(0, 1fr) auto; min-height: 60px; padding: 8px 15px 9px; border-image-width: 18px; font-size: 16px; }
+:is(#quest-journey, #quest-success) h4 { grid-column: 1 / 3; align-self: center; font-size: 18px; line-height: 1.05; }
+:is(#quest-journey, #quest-success) .quest-gain { align-self: center; font-size: 18px; }
+:is(#quest-journey, #quest-success) .quest p { grid-column: 1; }
+:is(#quest-journey, #quest-success) .quest .bar { grid-column: 2; height: 10px; }
+:is(#quest-journey, #quest-success) :is(p:empty + .bar, .is-local .bar, .is-done .bar) { grid-column: 1 / 3; }
+:is(#quest-journey, #quest-success) .is-local p { grid-row: 3; grid-column: 1 / 4; line-height: 1.15; }
+:is(#quest-journey, #quest-success) .is-done p { display: none; }
+#quests :is(#quest-journey, #quest-success) .is-done .quest-count { width: 42px; height: 42px; }
+#quest-success .quest { padding-left: 60px; }
+#quest-success .quest::before { content: ''; position: absolute; top: calc(50% - 20px); left: 14px; width: 40px; height: 40px; background: var(--doll, url('../icons/daruma-blind.svg')) center / contain no-repeat; }
 .quest.is-begun { --doll: url('../icons/daruma-begun.svg'); }
 .quest.is-done { --doll: url('../icons/daruma-done.svg'); }
 
@@ -80,6 +89,8 @@ body:has(#quests:not([hidden])) { background: #9c7248; }
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
+  #quests::before { display: none; }
+  #quests #quest-news { grid-area: 3 / 1 / auto / span 2; margin: 8px 0 12px; }
   #quests { --part: min(100%, 640px); }
   #quests ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .quest-strip { min-height: 44px; }

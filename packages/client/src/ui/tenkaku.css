@@ -1,5 +1,9 @@
-#map-tenkaku { position: absolute; top: 106px; right: 0; height: 44px; color: var(--gold); font-size: 19px; }
-#friends:not([hidden]) ~ #map-top #map-tenkaku { visibility: hidden; }
+#map-company { position: absolute; top: 56px; right: 0; display: flex; gap: 6px; }
+#map-company .badge { --sign: url('../icons/friends.svg'); position: relative; background: var(--sign) center / 44px no-repeat; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
+#map-company #map-tenkaku { --sign: url('../icons/tenkaku.svg'); }
+#map-company b { position: absolute; bottom: -4px; left: 50%; min-width: 14px; padding: 0 5px 3px; border-radius: 9px; background: var(--ink); color: #ffffff; font-size: 15px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; transform: translateX(-50%); }
+#map-friends b { color: #8fe6e0; }
+#map-tenkaku b { color: var(--gold); }
 
 #tenkaku, #edge:not([hidden]) ~ #tenkaku { gap: 0; padding: 0; background: var(--board); color: var(--burn); text-align: left; text-shadow: var(--scorch); overflow: hidden; }
 body:has(#tenkaku:not([hidden])) { background: #9c7248; }

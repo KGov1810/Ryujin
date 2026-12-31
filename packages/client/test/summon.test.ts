@@ -1,7 +1,7 @@
 import { dragonIds, oddsOf, rarities, rarityOdds, recycledShards, SUMMON_PRICE } from '@ryujin/sim';
 import type { Chronicle, Draw } from '@ryujin/server/protocol';
 import { expect, it } from 'vitest';
-import { climbs, describeFate, describeHaul, describePurse, describeTotal, formatCount, formatShare, groupByDay, labelFate, lightsOf, missingShards, shareOf } from '../src/ui/summon-texts.ts';
+import { climbs, describeDay, describeFate, describeHaul, describePurse, describeTotal, formatCount, foldDays, formatShare, groupByDay, groupByDragon, labelFate, lightsOf, missingShards, shareOf } from '../src/ui/summon-texts.ts';
 
 const plain = (text: string): string => text.replace(/\s/g, ' ');
 const draw = (part: Partial<Draw> = {}): Draw => ({ dragon: 'okibi', fate: 'new', shards: 0, at: 0, ...part });
@@ -84,4 +84,20 @@ it('sorts the last draws by day, the newest first', () => {
   expect(days.map(({ name }) => name)).toEqual(['Aujourd’hui', 'Hier', '24 décembre 2026']);
   expect(days[0]!.draws.map(({ at }) => at)).toEqual([times[3]!.getTime(), times[1]!.getTime()]);
   expect(groupByDay([], now)).toEqual([]);
+});
+
+it('keeps the last four days apart, and puts the older ones together', () => {
+  const now = new Date(2027, 0, 20, 9).getTime();
+  const daysAgo = (days: number): number => now - days * 86_400_000;
+  const days = groupByDay([0, 0, 1, 2, 3, 4, 5, 6].map((age) => draw({ at: daysAgo(age) })), now);
+  expect(foldDays(days.slice(0, 5)).map(({ name }) => name)).toEqual(days.slice(0, 5).map(({ name }) => name));
+  const folded = foldDays(days);
+  expect(folded.map(({ name }) => name)).toEqual(['Aujourd’hui', 'Hier', '18 janvier', '17 janvier', 'Avant']);
+  expect(folded.map(describeDay)).toEqual(['2 dragons', '1 dragon', '1 dragon', '1 dragon', '3 dragons']);
+});
+
+it('shows each dragon of a day once, the rarest first', () => {
+  const day = [draw({ dragon: 'okibi' }), draw({ dragon: 'kurayami' }), draw({ dragon: 'okibi', fate: 'spare' }), draw({ dragon: 'sango' })];
+  expect(groupByDragon(day).map((group) => [group[0]!.dragon, group.length])).toEqual([['kurayami', 1], ['sango', 1], ['okibi', 2]]);
+  expect(groupByDragon([])).toEqual([]);
 });

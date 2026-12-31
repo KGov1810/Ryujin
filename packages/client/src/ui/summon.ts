@@ -4,11 +4,14 @@ import type { Chronicle, Draw, Player, SummonRequest } from '@ryujin/server/prot
 import type { Account } from '../account.ts';
 import { listed } from './bestiary.ts';
 import { element, setLabel, setText } from './dom.ts';
+import { createFolds } from './folds.ts';
+import type { Fold } from './folds.ts';
 import { Rite } from './rite.ts';
 import { Ceremony } from './summon-ceremony.ts';
 import type { Moment } from './summon-shots.ts';
-import { describePurse, describeShards, describeTotal, formatCount, formatShare, groupByDay, missingShards, priceOf, shareOf } from './summon-texts.ts';
+import { describeDay, describePurse, describeShards, describeTotal, foldDays, formatCount, formatShare, groupByDay, groupByDragon, missingShards, priceOf, shareOf } from './summon-texts.ts';
 import { create, createDrawTile, createTile, titleOf } from './summon-tiles.ts';
+import { Tabs } from './tabs.ts';
 
 const LOADING = 'Lecture de tes invocations…';
 const UNREACHABLE = 'Ton historique s’affichera au retour du réseau.';
@@ -23,15 +26,25 @@ const GLANCE = 100;
 
 const pause = (duration: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, duration));
 
-function createOdds(rarity: Rarity): HTMLElement {
-  const group = create('section', 'odds-group');
-  group.dataset['rarity'] = rarity;
-  const header = create('header');
-  header.append(create('h4', '', titleOf(rarity)), create('b', 'odds-rate', formatShare(rarityOdds[rarity] / ODDS_UNIT)));
+const rateOf = (rarity: Rarity): string => formatShare(rarityOdds[rarity] / ODDS_UNIT);
+
+function describeOdds(rarity: Rarity): Fold {
   const pool = create('ul', 'summon-tiles');
   pool.append(...dragonsOfRarity(rarity).map((dragon) => createTile(dragon, formatShare(oddsOf(dragon)))));
-  group.append(header, pool, create('p', '', `Doublon en trop\u00a0: +${describeShards(recycledShards[rarity])}`));
-  return group;
+  return { name: titleOf(rarity), detail: rateOf(rarity), rarity, body: [pool, create('p', '', `Doublon en trop\u00a0: +${describeShards(recycledShards[rarity])}`)] };
+}
+
+function createRate(rarity: Rarity): HTMLElement {
+  const rate = create('span');
+  rate.dataset['rarity'] = rarity;
+  rate.append(create('b', '', rateOf(rarity)), create('small', '', titleOf(rarity)));
+  return rate;
+}
+
+function createGroupTile(draws: readonly Draw[]): HTMLElement {
+  const tile = createDrawTile(draws.find(({ fate }) => fate === 'new') ?? draws[0]!);
+  if (draws.length > 1) setText(tile.querySelector('span')!, `×${draws.length}`);
+  return tile;
 }
 
 function createShare(chronicle: Chronicle, rarity: Rarity): HTMLTableRowElement {
@@ -39,7 +52,7 @@ function createShare(chronicle: Chronicle, rarity: Rarity): HTMLTableRowElement 
   row.dataset['rarity'] = rarity;
   const name = create('th', '', titleOf(rarity));
   name.scope = 'row';
-  const figures = [formatCount(chronicle.byRarity[rarity]), formatShare(shareOf(chronicle, rarity), 1), formatShare(rarityOdds[rarity] / ODDS_UNIT)];
+  const figures = [formatCount(chronicle.byRarity[rarity]), formatShare(shareOf(chronicle, rarity), 1), rateOf(rarity)];
   row.append(name, ...figures.map((figure) => create('td', '', figure)));
   return row;
 }
@@ -50,13 +63,22 @@ export class Summon extends Rite {
     [1, element<HTMLButtonElement>('summon-one')],
     [10, element<HTMLButtonElement>('summon-ten')],
   ]);
+  private readonly tabs = new Tabs('summon', [
+    { id: 'draw', name: 'Invoquer', page: element('summon-draw') },
+    { id: 'odds', name: 'Chances', page: element('summon-odds') },
+    { id: 'past', name: 'Historique', page: element('summon-past') },
+  ]);
   private reading = 0;
   private isRead = false;
 
   constructor(account: Account) {
     super(account, 'summon', { calling: CALLING, kept: KEPT, waiting: WAITING, away: AWAY });
     for (const [count, button] of this.offers) this.prepare(button, count);
-    element('odds').append(...rarities.map(createOdds));
+    const rates = element<HTMLButtonElement>('summon-rates');
+    rates.append(...rarities.map(createRate));
+    setLabel(rates, `Tes chances : ${rarities.map((rarity) => `${titleOf(rarity)} ${rateOf(rarity)}`).join(', ')}`);
+    rates.addEventListener('click', () => this.tabs.show('odds'));
+    element('odds').append(...createFolds(rarities.map(describeOdds), rarities.length - 1));
     setText(element('odds-note'), `Les ${MAX_FUSIONS} fusions d’un dragon demandent ${listed(Array.from({ length: MAX_FUSIONS }, (_, fusions) => String(fusionPrice(fusions))))} doublons. Ensuite, chaque doublon devient des éclats.`);
     setText(element('history-title'), `Tes ${HISTORY_LENGTH} derniers tirages`);
   }
@@ -75,7 +97,12 @@ export class Summon extends Rite {
 
   override open(): void {
     this.isRead = false;
+    this.showAltar();
     super.open();
+  }
+
+  showAltar(): void {
+    this.tabs.show('draw');
   }
 
   update(): void {
@@ -116,6 +143,7 @@ export class Summon extends Rite {
   protected async perform(request: SummonRequest): Promise<void> {
     this.reading += 1;
     const { draws } = await this.account.summon(request);
+    this.showAltar();
     if (!this.panel.hidden) await this.ceremony.play(draws, () => this.account.confirmSummon());
   }
 
@@ -158,10 +186,11 @@ export class Summon extends Rite {
     setText(element('tally-note'), !chronicle ? excuse : isEmpty ? NEWCOMER : describeTotal(chronicle.total));
     if (!chronicle || isEmpty) return;
     element('tally-rows').replaceChildren(...rarities.map((rarity) => createShare(chronicle, rarity)));
-    element('history-days').replaceChildren(...groupByDay(chronicle.last, Date.now()).flatMap(({ name, draws }) => {
-      const tiles = create('ol', 'summon-tiles');
-      tiles.append(...draws.map(createDrawTile));
-      return [create('h4', '', name), tiles];
-    }));
+    const days = foldDays(groupByDay(chronicle.last, Date.now())).map((day): Fold => {
+      const tiles = create('ul', 'summon-tiles');
+      tiles.append(...groupByDragon(day.draws).map(createGroupTile));
+      return { name: day.name, detail: describeDay(day), body: [tiles] };
+    });
+    element('history-days').replaceChildren(...createFolds(days, 0));
   }
 }

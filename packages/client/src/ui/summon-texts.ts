@@ -1,5 +1,5 @@
-import { rarities, SUMMON_PRICE } from '@ryujin/sim';
-import type { Rarity } from '@ryujin/sim';
+import { dragons, rarities, SUMMON_PRICE } from '@ryujin/sim';
+import type { DragonId, Rarity } from '@ryujin/sim';
 import type { Chronicle, Draw } from '@ryujin/server/protocol';
 
 export interface Climb {
@@ -20,6 +20,8 @@ export const climbs: Readonly<Record<Rarity, Climb>> = {
   epic: { light: 5500, burst: 7500, end: 9400 },
   legendary: { light: 7000, burst: 9000, end: 11_250 },
 };
+
+const MAX_DAYS = 5;
 
 const plural = (count: number, one: string, many: string): string => `${formatCount(count)} ${count > 1 ? many : one}`;
 
@@ -68,6 +70,8 @@ export const shareOf = ({ total, byRarity }: Chronicle, rarity: Rarity): number 
 
 export const describeTotal = (total: number): string => plural(total, 'dragon invoqué', 'dragons invoqués');
 
+export const describeDay = ({ draws }: Day): string => plural(draws.length, 'dragon', 'dragons');
+
 function nameDay(at: number, now: number): string {
   const day = new Date(at);
   const today = new Date(now);
@@ -75,6 +79,23 @@ function nameDay(at: number, now: number): string {
   if (day.toDateString() === today.toDateString()) return 'Aujourd’hui';
   if (day.toDateString() === yesterday.toDateString()) return 'Hier';
   return day.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(day.getFullYear() === today.getFullYear() ? {} : { year: 'numeric' }) });
+}
+
+export function foldDays(days: readonly Day[]): Day[] {
+  if (days.length <= MAX_DAYS) return [...days];
+  const recent = days.slice(0, MAX_DAYS - 1);
+  return [...recent, { name: 'Avant', draws: days.slice(MAX_DAYS - 1).flatMap(({ draws }) => draws) }];
+}
+
+export function groupByDragon(draws: readonly Draw[]): Draw[][] {
+  const groups = new Map<DragonId, Draw[]>();
+  for (const draw of draws) {
+    const group = groups.get(draw.dragon);
+    if (group) group.push(draw);
+    else groups.set(draw.dragon, [draw]);
+  }
+  const worth = (group: Draw[]): number => rarities.indexOf(dragons[group[0]!.dragon].rarity);
+  return [...groups.values()].sort((a, b) => worth(b) - worth(a));
 }
 
 export function groupByDay(draws: Draw[], now: number): Day[] {

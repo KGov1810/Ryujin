@@ -231,8 +231,6 @@ button.chip { transition: transform 120ms var(--press), filter 120ms var(--press
 .badge:active { transform: scale(0.92); }
 .badge img { display: block; pointer-events: none; width: 44px; height: 44px; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); }
 
-#map-friends { position: absolute; top: 56px; right: 0; height: 44px; color: #8fe6e0; font-size: 19px; }
-
 #friends {
   position: absolute;
   z-index: 1;

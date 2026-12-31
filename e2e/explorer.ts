@@ -51,6 +51,10 @@ export async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => !document.body.classList.contains('is-loading'));
 }
 
+export async function openTab(page: Page, tab: string): Promise<void> {
+  await page.locator(`[id='${tab.replace('/', '-tab-')}']`).click();
+}
+
 export async function openMap(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Jouer', exact: true }).click();
   await expect(page.locator('#map-top')).toBeVisible();

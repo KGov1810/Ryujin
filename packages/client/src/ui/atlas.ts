@@ -58,7 +58,7 @@ export class Atlas {
     setText(element('map-name'), player.name);
     setText(element('map-rank'), `niveau ${player.rank}`);
     setText(element('map-shards'), formatCount(player.shards));
-    setText(element('map-tenkaku'), `Tenkaku ${climbedBy(player).length}/${FLOORS}`);
+    setText(element('map-tenkaku').querySelector('b')!, `${climbedBy(player).length}/${FLOORS}`);
     setLabel(element('map-tenkaku'), `Tenkaku, étages gagnés : ${climbedBy(player).length} sur ${FLOORS}`);
     this.map.explore(player.won, player.rank, this.team, player.events, climbedBy(player));
     const events = JSON.stringify(player.events);
@@ -109,7 +109,8 @@ export class Atlas {
   welcome(friends: readonly Friend[]): void {
     this.map.welcome(friends);
     element('map-friends').hidden = friends.length === 0;
-    setText(element('map-friends'), friends.length > 1 ? `${friends.length} amis` : '1 ami');
+    setText(element('map-friends').querySelector('b')!, String(friends.length));
+    setLabel(element('map-friends'), friends.length > 1 ? `${friends.length} amis` : '1 ami');
     if (friends.length === 0 || !this.player) return this.toggleFriends(false);
     const { name, rank, won } = this.player;
     const last = won.at(-1);

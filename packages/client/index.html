@@ -48,8 +48,10 @@
   <div class="chip" aria-label="Éclats draconiques"><i class="shard"></i><span id="map-shards"></span></div>
   <button id="map-next" class="chip" type="button">Carte conseillée</button>
   <div id="map-events" role="group" aria-label="Événements du jour"></div>
-  <button id="map-friends" class="chip" type="button" aria-controls="friends" aria-expanded="false" hidden></button>
-  <button id="map-tenkaku" class="chip" type="button">Tenkaku</button>
+  <div id="map-company" role="group" aria-label="Tes amis">
+    <button id="map-friends" class="badge" type="button" aria-controls="friends" aria-expanded="false" hidden><b></b></button>
+    <button id="map-tenkaku" class="badge" type="button"><b></b></button>
+  </div>
 </header>
 
 <ul id="friends" hidden></ul>
@@ -191,10 +193,11 @@
   <button id="erase" class="button danger" type="button">Supprimer mon compte</button>
 </section>
 
-<section id="training" class="panel" hidden>
+<section id="training" class="panel tabbed" hidden>
   <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Entraînement</h2>
-  <div class="form">
+  <div id="training-tabs" class="tabs" role="tablist" aria-label="Entraînement"></div>
+  <div id="drill-fight" class="page"><div class="form">
     <div class="choice"><h3>Menace</h3><p id="drill-advice"></p></div>
     <div id="drill-threats" role="group" aria-label="Menace"></div>
     <div class="choice"><h3>Terrain</h3></div>
@@ -202,22 +205,28 @@
     <p id="drill-ground" role="status"></p>
     <div class="choice"><h3><label for="drill-difficulty">Difficulté</label></h3><output id="drill-level" for="drill-difficulty"></output></div>
     <input id="drill-difficulty" type="range" min="1" max="20" step="1">
+    <p id="drill-terms"></p>
+  </div></div>
+  <div id="drill-team" class="page"><div class="form">
     <div class="choice"><h3>Dragons</h3><p id="drill-count"></p></div>
     <div id="drill-dragons" role="group" aria-label="Dragons"></div>
     <p id="drill-note" role="status"></p>
-    <section id="drill-wearing" aria-labelledby="drill-souls-title">
-      <div class="choice"><h3 id="drill-souls-title">Âmes</h3><p id="drill-worn"></p></div>
-      <div id="drill-souls">
-        <button id="drill-everyone" class="wearer" type="button"><span><b>Toute l’équipe</b><small>La même âme pour tous, ou aucune</small></span></button>
-      </div>
-    </section>
-  </div>
-  <button id="drill-start" class="button" type="button">Commencer</button>
+  </div></div>
+  <div id="drill-wearing" class="page"><div class="form">
+    <div class="choice"><h3>Âmes</h3><p id="drill-worn"></p></div>
+    <p id="drill-bare">Choisis d’abord un dragon dans l’onglet Équipe.</p>
+    <div id="drill-souls">
+      <button id="drill-everyone" class="wearer" type="button"><span><b>Toute l’équipe</b><small>La même âme pour tous, ou aucune</small></span></button>
+    </div>
+  </div></div>
+  <footer class="page-foot"><button id="drill-start" class="button" type="button">Commencer</button></footer>
 </section>
 
-<section id="summon" class="panel" hidden>
+<section id="summon" class="panel tabbed" hidden>
   <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Invocation</h2>
+  <div id="summon-tabs" class="tabs" role="tablist" aria-label="Invocation"></div>
+  <div id="summon-draw" class="page">
   <section id="altar" aria-label="Invoquer un dragon">
     <div class="gateway" aria-hidden="true"><i class="halo"></i><i class="gate"></i></div>
     <p class="purse"><i class="shard"></i><b id="summon-shards"></b><span id="summon-unit"></span></p>
@@ -227,6 +236,7 @@
     </div>
     <p id="summon-note" role="status"></p>
     <button id="summon-retry" class="button plain" type="button" hidden>Réessayer</button>
+    <button id="summon-rates" type="button"></button>
     <div id="lesson-dragons" aria-hidden="true"></div>
     <div id="lesson" hidden>
       <h3 id="lesson-title"></h3>
@@ -236,13 +246,17 @@
       <p id="lesson-note" role="status"></p>
     </div>
   </section>
-  <div class="ledgers">
+  <div class="ledgers"></div>
+  </div>
+  <div id="summon-odds" class="page">
     <section class="ledger" aria-labelledby="odds-title">
       <h3 id="odds-title">Tes chances</h3>
       <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucun dragon n’est garanti.</p>
-      <div id="odds"></div>
+      <div id="odds" class="folds"></div>
       <p id="odds-note"></p>
     </section>
+  </div>
+  <div id="summon-past" class="page">
     <section class="ledger" aria-labelledby="tally-title">
       <h3 id="tally-title">Tes invocations</h3>
       <p id="tally-note" role="status"></p>
@@ -253,7 +267,7 @@
     </section>
     <section id="history" class="ledger" aria-labelledby="history-title" hidden>
       <h3 id="history-title"></h3>
-      <div id="history-days"></div>
+      <div id="history-days" class="folds"></div>
     </section>
   </div>
   <dialog id="ceremony" aria-label="Invocation" aria-describedby="ceremony-words">
@@ -280,9 +294,11 @@
   </dialog>
 </section>
 
-<section id="hoard" class="panel" hidden>
+<section id="hoard" class="panel tabbed" hidden>
   <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Mes âmes</h2>
+  <div id="hoard-tabs" class="tabs" role="tablist" aria-label="Mes âmes"></div>
+  <div id="hoard-opening" class="page">
   <section id="nest" aria-label="Ouvrir une âme scellée">
     <div class="nest-bed" aria-hidden="true"><i></i><img src="./souls/sealed.webp" alt="" loading="lazy" draggable="false"></div>
     <p class="purse"><b id="hoard-sealed"></b><span id="hoard-unit"></span></p>
@@ -293,52 +309,74 @@
     <p id="hoard-note" role="status"></p>
     <button id="hoard-retry" class="button plain" type="button" hidden>Réessayer</button>
   </section>
-  <section class="ledger" aria-labelledby="hoard-title">
-    <div class="choice"><h3 id="hoard-title" tabindex="-1">Tes âmes ouvertes</h3><p id="hoard-shards"></p></div>
-    <p id="hoard-empty">Tu n’as pas encore ouvert d’âme. La première rendra un de tes dragons plus fort&nbsp;!</p>
-    <p id="hoard-hint">Pour en équiper une, ouvre la fiche d’un dragon dans ta collection, ou choisis ton équipe avant un combat.</p>
-    <div id="hoard-shelves"></div>
+  </div>
+  <div id="hoard-owned" class="page">
+    <section class="ledger" aria-labelledby="hoard-title">
+      <div class="choice"><h3 id="hoard-title">Tes âmes ouvertes</h3><p id="hoard-shards"></p></div>
+      <p id="hoard-empty">Tu n’as pas encore ouvert d’âme. La première rendra un de tes dragons plus fort&nbsp;!</p>
+      <div id="hoard-lots" role="group" aria-label="Tes âmes ouvertes"></div>
+    </section>
+  </div>
+  <footer id="hoard-lot">
+    <p id="hoard-hint">Touche une âme pour voir son effet. Pour en équiper une, ouvre la fiche d’un dragon dans ta collection, ou choisis ton équipe avant un combat.</p>
+    <article id="lot" aria-labelledby="lot-name" hidden>
+      <i id="lot-badge" class="soul-badge"></i>
+      <h3 id="lot-name"></h3>
+      <p id="lot-rarity"></p>
+      <p id="lot-effect"></p>
+      <p id="lot-wearers"></p>
+      <button id="lot-recycle" class="option" type="button"></button>
+    </article>
     <p id="hoard-gain" role="status"></p>
     <p id="hoard-error" class="error" role="alert"></p>
-  </section>
-  <section class="ledger" aria-labelledby="hoard-odds-title">
-    <h3 id="hoard-odds-title">Tes chances</h3>
-    <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucune âme n’est garantie.</p>
-    <ul id="hoard-odds"></ul>
-  </section>
+  </footer>
+  <div id="hoard-chances" class="page">
+    <section class="ledger" aria-labelledby="hoard-odds-title">
+      <h3 id="hoard-odds-title">Tes chances</h3>
+      <p>Les taux sont fixes. Ils ne montent pas avec tes essais, et aucune âme n’est garantie.</p>
+      <ul id="hoard-odds"></ul>
+    </section>
+  </div>
   <dialog id="hatching" aria-label="Ouverture" aria-describedby="hatching-words"></dialog>
 </section>
 
-<section id="quests" class="panel" hidden>
+<section id="quests" class="panel tabbed" hidden>
   <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
   <h2>Quêtes</h2>
+  <div id="quests-tabs" class="tabs" role="tablist" aria-label="Quêtes"></div>
   <p id="quest-news" role="status"></p>
-  <section class="ledger" aria-labelledby="quest-daily-title">
-    <div class="choice"><h3 id="quest-daily-title">Du jour</h3><p>Jusqu’à minuit</p></div>
-    <p id="quest-condition"></p>
-    <ul id="quest-daily"></ul>
-  </section>
-  <section class="ledger" aria-labelledby="quest-journey-title">
-    <h3 id="quest-journey-title">Voyage</h3>
-    <ul id="quest-journey"></ul>
-  </section>
-  <section class="ledger" aria-labelledby="quest-success-title">
-    <h3 id="quest-success-title">Succès</h3>
-    <ul id="quest-success"></ul>
-  </section>
+  <div id="quests-daily" class="page">
+    <section class="ledger" aria-labelledby="quest-daily-title">
+      <div class="choice"><h3 id="quest-daily-title">Du jour</h3><p>Jusqu’à minuit</p></div>
+      <p id="quest-condition"></p>
+      <ul id="quest-daily"></ul>
+    </section>
+  </div>
+  <div id="quests-journey" class="page">
+    <section class="ledger" aria-labelledby="quest-journey-title">
+      <h3 id="quest-journey-title">Voyage</h3>
+      <ul id="quest-journey"></ul>
+    </section>
+  </div>
+  <div id="quests-success" class="page">
+    <section class="ledger" aria-labelledby="quest-success-title">
+      <h3 id="quest-success-title">Succès</h3>
+      <ul id="quest-success"></ul>
+    </section>
+  </div>
 </section>
 
 <section id="wheel" class="panel" hidden></section>
 
 <section id="collection" class="panel" hidden>
-  <div id="gallery">
+  <div id="gallery" class="tabbed">
     <button class="chip return" type="button" aria-label="Accueil" data-home><i class="back"></i></button>
     <h2>Collection</h2>
     <div class="gallery-total">
       <p id="gallery-count"></p>
       <div class="bar"><i id="gallery-bar"></i></div>
     </div>
-    <div id="gallery-shelves"></div>
+    <div id="gallery-tabs" class="tabs" role="tablist" aria-label="Rareté"></div>
   </div>
   <button id="dossier-close" class="chip return" type="button" aria-label="Retour à la collection" hidden><i class="back"></i></button>
   <article id="dossier" role="dialog" aria-labelledby="dossier-name" tabindex="-1" hidden>

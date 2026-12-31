@@ -1,8 +1,8 @@
 import { canFuse, dragonIds, dragons } from '@ryujin/sim';
-import type { DragonId, SoulId } from '@ryujin/sim';
+import type { DragonId, Rarity, SoulId } from '@ryujin/sim';
 import type { DragonProgress } from '@ryujin/server/protocol';
 import type { Account } from '../account.ts';
-import { abilityOf, cellsText, elements, powerTexts, rarityTexts } from './bestiary.ts';
+import { abilityOf, cellsText, counted, elements, powerTexts, rarityTexts } from './bestiary.ts';
 import { fusionsText, labelOf, marksOf, nextFusion, oddsText, readyFusions, shelves, sparesText } from './collection-texts.ts';
 import type { Mark, Shelf } from './collection-texts.ts';
 import { element, setLabel, setText, setVariable } from './dom.ts';
@@ -12,9 +12,11 @@ import { slotText } from './soul-offers.ts';
 import { soulWornBy } from './soul-stock.ts';
 import { effectOf } from './soul-texts.ts';
 import { showSoul } from './souls.ts';
-import { portraitOf } from './summon-tiles.ts';
+import { portraitOf, titleOf } from './summon-tiles.ts';
+import { Tabs } from './tabs.ts';
 
 const FUSING = 'is-fusing';
+const NOTHING = { fusions: 0, spares: 0 };
 
 function showMarks(parent: HTMLElement, marks: Mark[]): void {
   while (parent.childElementCount < marks.length) parent.append(document.createElement('i'));
@@ -63,6 +65,7 @@ export class Collection {
   private readonly tiles = new Map<DragonId, Tile>();
   private readonly counts = new Map<Shelf, HTMLElement>();
   private readonly panel = element('collection');
+  private readonly tabs: Tabs<Rarity>;
   private readonly gallery = element('gallery');
   private readonly dossier = element('dossier');
   private readonly back = element('dossier-close');
@@ -71,12 +74,14 @@ export class Collection {
   private owned = new Map<DragonId, DragonProgress>();
   private chosen: DragonId | null = null;
   private busy = false;
-  private scroll = 0;
 
   constructor(account: Account, equipment: Equipment, summon: () => void) {
     this.account = account;
     this.equipment = equipment;
-    element('gallery-shelves').append(...shelves.map((shelf) => this.createShelf(shelf)));
+    const pages = shelves.map((shelf) => this.createShelf(shelf));
+    this.gallery.append(...pages);
+    this.tabs = new Tabs('gallery', shelves.map(({ rarity }, index) => ({ id: rarity, name: titleOf(rarity), page: pages[index]! })));
+    for (const { rarity } of shelves) this.tabs.buttonOf(rarity).dataset['rarity'] = rarity;
     this.back.addEventListener('click', () => this.close());
     element('dossier-summon').addEventListener('click', () => {
       this.close();
@@ -92,7 +97,7 @@ export class Collection {
 
   open(): void {
     this.close();
-    this.panel.scrollTop = 0;
+    this.tabs.show(this.tabs.current);
   }
 
   update(): void {
@@ -111,13 +116,20 @@ export class Collection {
     const { owned } = this;
     for (const [id, tile] of this.tiles) tile.show(owned.get(id), this.soulOf(id));
     for (const [{ ids }, count] of this.counts) setText(count, `${ids.filter((id) => owned.has(id)).length} sur ${ids.length}`);
+    for (const { rarity, ids } of shelves) {
+      const ready = ids.filter((id) => canFuse(owned.get(id) ?? NOTHING)).length;
+      const tab = this.tabs.buttonOf(rarity);
+      tab.dataset['news'] = ready > 0 ? String(ready) : '';
+      setLabel(tab, ready > 0 ? `${titleOf(rarity)}, ${counted(ready, 'dragon')} à fusionner` : titleOf(rarity));
+    }
     setText(element('gallery-count'), `${owned.size} sur ${dragonIds.length}`);
     setVariable(element('gallery-bar'), '--share', String(owned.size / dragonIds.length));
   }
 
   private createShelf(shelf: Shelf): HTMLElement {
     const section = document.createElement('section');
-    section.className = 'shelf';
+    section.id = `gallery-${shelf.rarity}`;
+    section.className = 'shelf page';
     section.dataset['rarity'] = shelf.rarity;
     section.innerHTML = `<div class="choice"><h3>${shelf.name}</h3><p></p></div><div class="shelf-tiles"></div>`;
     this.counts.set(shelf, section.querySelector('p')!);
@@ -131,7 +143,7 @@ export class Collection {
 
   choose(id: DragonId): void {
     this.chosen = id;
-    this.scroll = this.panel.scrollTop;
+    this.tabs.show(dragons[id].rarity);
     this.dossier.classList.remove(FUSING);
     setText(element('dossier-error'), '');
     for (const name of ['dossier-portrait', 'dossier-double']) element<HTMLImageElement>(name).src = portraitOf(id);
@@ -148,8 +160,7 @@ export class Collection {
     this.chosen = null;
     this.back.hidden = this.dossier.hidden = true;
     this.gallery.hidden = false;
-    this.panel.scrollTop = this.scroll;
-    button.focus({ preventScroll: true });
+    button.focus();
   }
 
   private describe(id: DragonId): void {

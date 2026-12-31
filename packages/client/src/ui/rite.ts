@@ -44,7 +44,6 @@ export abstract class Rite {
   }
 
   open(): void {
-    this.panel.scrollTop = 0;
     this.failure = null;
     this.update();
   }

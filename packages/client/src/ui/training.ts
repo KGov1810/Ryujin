@@ -7,6 +7,7 @@ import { trialLines } from './soul-offers.ts';
 import type { SoulPicker } from './soul-picker.ts';
 import { showSoul } from './souls.ts';
 import { portraitOf } from './summon-tiles.ts';
+import { Tabs } from './tabs.ts';
 
 export interface Drill {
   threat: Trial;
@@ -21,6 +22,7 @@ const STORAGE_KEY = 'ryujin.training';
 const MAX_TEAM = 9;
 const MAX_DIFFICULTY = 20;
 const PLACES = 1000;
+const INVITATION = `Touche un dragon pour l’ajouter ou le retirer, ${MAX_TEAM} au maximum.`;
 const threats = [...Object.keys(threatTexts), 'boss'] as Trial[];
 const biomes = Object.keys(biomeTexts) as Biome[];
 
@@ -79,6 +81,11 @@ export class Training {
   private readonly picker: SoulPicker;
   private readonly slider = element<HTMLInputElement>('drill-difficulty');
   private readonly note = element('drill-note');
+  private readonly tabs = new Tabs('training', [
+    { id: 'fight', name: 'Combat', page: element('drill-fight') },
+    { id: 'team', name: 'Équipe', page: element('drill-team') },
+    { id: 'souls', name: 'Âmes', page: element('drill-wearing') },
+  ]);
   private rank = 1;
   private choice: Choice = { threat: 'horde', biome: 'forest', difficulty: 1, team: [...starterIds], souls: {} };
 
@@ -115,8 +122,9 @@ export class Training {
 
   open(rank: number): void {
     this.rank = rank;
-    element('training').scrollTop = 0;
-    setText(this.note, `Tes dragons se battent à ton niveau (${rank}). L’entraînement ne rapporte rien.`);
+    this.tabs.show('fight');
+    setText(element('drill-terms'), `Tes dragons se battent à ton niveau (${rank}). L’entraînement ne rapporte rien.`);
+    setText(this.note, INVITATION);
     this.change({ difficulty: Math.min(MAX_DIFFICULTY, rank), ...readChoice() });
   }
 
@@ -181,7 +189,7 @@ export class Training {
   }
 
   private showSouls(team: readonly DragonId[], worn: Souls): void {
-    element('drill-wearing').hidden = team.length === 0;
+    element('drill-bare').hidden = team.length > 0;
     element('drill-everyone').hidden = team.length < 2;
     setText(element('drill-worn'), `${team.filter((id) => worn[id]).length} sur ${team.length}`);
     for (const [id, button] of this.wearers) {

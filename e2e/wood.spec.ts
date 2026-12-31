@@ -1,7 +1,8 @@
 import type { Page } from '@playwright/test';
 import type { Outcome, Player, StartRequest, Ticket } from '@ryujin/server/protocol';
+import { dragons } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
-import { openCard, openMap, startCard, waitForGame } from './explorer.ts';
+import { openCard, openMap, openTab, startCard, waitForGame } from './explorer.ts';
 import { expect, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
@@ -114,6 +115,7 @@ const lightOf = (color: string): number => Math.max(...color.match(/\d+(\.\d+)?/
 
 const openDragon = async (page: Page, name: string): Promise<void> => {
   if (await page.locator('#dossier').isVisible()) await page.locator('#dossier-close').click();
+  await openTab(page, `gallery/${Object.values(dragons).find((dragon) => dragon.name === name)!.rarity}`);
   await page.locator('#gallery').getByRole('button', { name: new RegExp(`^${name},`) }).click();
   await expect(page.getByRole('dialog', { name })).toBeVisible();
 };
@@ -121,16 +123,21 @@ const openDragon = async (page: Page, name: string): Promise<void> => {
 test('the souls keep their colours on charred plates', async ({ page }) => {
   await openAs(page);
   await page.locator('#open-hoard').click();
-  expect((await paintOf(page, '#hoard .soul-shelf')).image).toContain('rgb(31, 13, 7)');
+  await openTab(page, 'hoard/owned');
+  await page.locator('.lot:visible').first().click();
+  expect((await paintOf(page, '.lot:not([hidden])')).image).toContain('rgb(31, 13, 7)');
   expect((await paintOf(page, '#hoard-odds li')).fill).toBe('rgb(31, 13, 7)');
-  expect((await paintOf(page, '.lot button')).fill).toBe('rgb(58, 31, 16)');
-  expect(lightOf((await paintOf(page, '#hoard-shelves h4')).text)).toBeGreaterThan(150);
+  expect((await paintOf(page, '#lot-recycle')).fill).toBe('rgb(58, 31, 16)');
+  expect(lightOf((await paintOf(page, '.lot:not([hidden])')).text)).toBeGreaterThan(150);
+  await expectBoard(page, '#hoard-lot');
   expect(await page.locator('#nest').evaluate((nest) => getComputedStyle(nest).borderImageSource)).toContain('burnt-frame');
   for (const word of ['#hoard-gain', '#hoard-error']) {
     await page.locator(word).evaluate((node) => { node.textContent = 'Le serveur ne répond pas. Réessaie.'; });
     expect((await paintOf(page, word)).fill, word).toBe(CHAR);
     expect(lightOf((await paintOf(page, word)).text), word).toBeGreaterThan(200);
   }
+  await expectFits(page, 'hoard');
+  await openTab(page, 'hoard/opening');
   await expectFits(page, 'hoard');
   const [purse, nest] = await page.evaluate(() => ['#nest .purse', '#nest'].map((id) => document.querySelector(id)!.getBoundingClientRect().top));
   expect(purse! - nest!).toBeGreaterThanOrEqual(20);

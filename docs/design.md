@@ -151,11 +151,10 @@ En jouant 6 cartes par jour, un joueur fait environ 77 invocations le premier mo
 
 ### Tout est affiché
 
-L’écran d’invocation montre les informations suivantes, sans menu caché :
+Le taux de chaque rareté est écrit sous les boutons d’invocation. Les deux autres onglets de la page donnent le reste :
 
-- le taux de chaque rareté et de chaque dragon ;
-- ton nombre d’invocations et ta répartition réelle par rareté ;
-- l’historique de tes 100 derniers tirages.
+- **Chances :** le taux de chaque dragon ;
+- **Historique :** ton nombre d’invocations, ta répartition réelle par rareté et tes 100 derniers tirages.
 
 Le tirage se fait sur le serveur. Personne ne peut donc le modifier depuis son téléphone.
 
@@ -315,6 +314,23 @@ Tenkaku, « le pavillon du ciel », compte 20 étages de plus en plus durs, à f
 - **Doublons :** deux joueurs peuvent poser le même dragon. Les bonus identiques, comme celui de Tsukikage, ne se cumulent pas.
 - **Récompense :** 60 éclats par étage à la première victoire, puis la moitié de l’exp.
 - **Déconnexion :** les dragons du joueur restent en place. Il peut revenir jusqu’à la fin du combat. Si tout le monde est parti, le combat attend 2 minutes.
+
+## Écrans
+
+Une page longue est coupée en onglets, placés en haut sous le titre. Un seul onglet s’affiche à la fois, et le bas de l’écran reste libre pour le bouton principal.
+
+| Page | Onglets |
+| --- | --- |
+| Invocation | Invoquer, Chances, Historique |
+| Mes âmes | Ouvrir, Mes âmes, Chances |
+| Collection | Une rareté par onglet, avec le nombre de dragons à fusionner |
+| Entraînement | Combat, Équipe, Âmes |
+| Quêtes | Du jour, Voyage, Succès |
+
+- **Longueur :** sur un écran de 393 × 852, chaque onglet tient en moins de 1,35 écran, même pour un joueur qui possède tout.
+- **Historique :** les tirages sont rangés par jour, à déplier. Un dragon tiré plusieurs fois le même jour n’apparaît qu’une fois, avec son nombre. Au-delà de 4 jours, tout est réuni sous « Avant ».
+- **Mes âmes :** une case par sorte d’âme. En toucher une montre son effet, qui la porte et le bouton pour la recycler.
+- **Carte du monde :** les amis et Tenkaku sont deux ronds à droite, en face des événements.
 
 ## Technique et hébergement
 

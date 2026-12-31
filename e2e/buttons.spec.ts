@@ -15,7 +15,6 @@ const longest = {
   '#map-name': 'Marie-Antoinette',
   '#map-rank': 'niveau 60',
   '#map-shards': '12 340',
-  '#map-friends': '9 amis',
   '#unleash': 'Floraison (12)',
   '#retreat': 'Retirer (+10)',
   '#hoard-many': 'Ouvrir 10',
@@ -231,8 +230,7 @@ test('the wave turns to gold only when it can be called', async ({ page }) => {
 
 test('the friends keep their turquoise', async ({ page }) => {
   await openHome(page);
-  expect(await materialOf(page, '#map-friends')).toBe('timber');
-  expect(await styleOf(page, '#map-friends')).toMatchObject({ color: 'rgb(143, 230, 224)' });
+  expect(await styleOf(page, '#map-friends b')).toMatchObject({ color: 'rgb(143, 230, 224)' });
 });
 
 test('the materials pass the security policy', async ({ page }) => {
