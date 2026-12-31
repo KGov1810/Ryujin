@@ -3,6 +3,7 @@ import type { Rarity, SoulId } from '@ryujin/sim';
 import type { OwnedSoul } from '@ryujin/server/protocol';
 import { element, setText, setVariable } from './dom.ts';
 import { HatchScene } from './hatch-scene.ts';
+import type { Origin } from './hatch-scene.ts';
 import { flights, waits } from './hatch-shots.ts';
 import { describeOpening, soulRarities } from './hoard-texts.ts';
 import { effectOf } from './soul-texts.ts';
@@ -14,6 +15,8 @@ type Phase = 'sleep' | 'flight' | 'reveal' | 'board';
 const HASTE = 0.4;
 const REST = 500;
 const PATIENCE = 2000;
+const FAREWELL = 320;
+const NEST_EGG = { x: 0.5, y: 0.505, height: 0.9 } as const;
 
 const SCENE = `
 <canvas id="hatching-scene" aria-hidden="true"></canvas>
@@ -36,6 +39,11 @@ function createTile(soul: SoulId, index: number): HTMLLIElement {
   showSoul(badge, soul);
   tile.append(badge, create('b', '', name), create('span', '', soulRarities[rarity]));
   return tile;
+}
+
+function nestEgg(): Origin {
+  const { left, top, width, height } = element('nest').querySelector('img')!.getBoundingClientRect();
+  return { x: left + width * NEST_EGG.x, y: top + height * NEST_EGG.y, height: height * NEST_EGG.height };
 }
 
 export class SoulCeremony {
@@ -83,6 +91,7 @@ export class SoulCeremony {
     element('hatching-dragon').replaceChildren();
     this.enter('sleep', 'Passer');
     this.settle(false);
+    this.dialog.className = 'is-awaited';
     this.dialog.showModal();
     void this.preload().then(() => this.dialog.open && this.begin(0));
     return new Promise((resolve) => {
@@ -105,18 +114,15 @@ export class SoulCeremony {
 
   private begin(index: number): void {
     this.index = index;
-    const { soul } = this.souls[index]!;
-    const { rarity } = souls[soul];
+    const { rarity } = souls[this.souls[index]!.soul];
     const pace = index > 0 ? HASTE : 1;
-    this.dialog.dataset['rarity'] = rarity;
-    element('hatching-dragon').replaceChildren(this.picture(dragonOf(rarity)));
-    showSoul(element('hatching-symbol'), soul);
+    this.dialog.className = '';
+    if (index === 0) this.dress();
     this.showSeveral(this.souls.length > 1);
     setText(element('hatching-count'), `${index + 1} sur ${this.souls.length}`);
-    this.write('', '', '');
     if (this.calm.matches) return this.reveal();
     this.enter('sleep', 'Passer');
-    this.scene.play(rarity, pace);
+    this.scene.play(rarity, pace, index === 0 ? nestEgg() : null);
     const home = performance.now() + (waits[rarity] + flights[rarity]) * pace;
     this.hatching = window.setTimeout(() => this.release(home), waits[rarity] * pace);
   }
@@ -135,15 +141,25 @@ export class SoulCeremony {
     this.tell();
   }
 
+  private dress(): void {
+    const { soul } = this.souls[this.index]!;
+    const { rarity } = souls[soul];
+    this.dialog.dataset['rarity'] = rarity;
+    const [stage, picture] = [element('hatching-dragon'), this.picture(dragonOf(rarity))];
+    if (stage.firstChild !== picture) stage.replaceChildren(picture);
+    showSoul(element('hatching-symbol'), soul);
+  }
+
   private tell(): void {
     const { soul } = this.souls[this.index]!;
     const { name, rarity } = souls[soul];
+    this.dress();
     this.write(`Âme ${soulRarities[rarity]}`, name, effectOf(soul));
     if (this.souls.length === 1) this.shown();
   }
 
   private gather(): void {
-    this.scene.stop();
+    this.scene.rest();
     this.enter('board', 'C’est bon');
     this.showSeveral(false);
     this.board.replaceChildren(...this.souls.map(({ soul }, index) => createTile(soul, index)));
@@ -156,9 +172,19 @@ export class SoulCeremony {
   private advance(): void {
     if (!this.ready) return;
     if (this.phase === 'sleep' || this.phase === 'flight') return this.reveal();
-    if (this.phase === 'board' || this.souls.length === 1) return this.dialog.close();
+    if (this.phase === 'board' || this.souls.length === 1) return void this.withdraw();
     if (this.index + 1 < this.souls.length) this.begin(this.index + 1);
     else this.gather();
+  }
+
+  private async withdraw(): Promise<void> {
+    this.settle(false);
+    if (this.calm.matches) return this.dialog.close();
+    this.dialog.className = 'is-leaving';
+    const fading = this.dialog.animate({ opacity: [1, 0] }, { duration: FAREWELL, easing: 'ease-in-out', fill: 'forwards' });
+    await fading.finished.catch(() => undefined);
+    this.dialog.close();
+    fading.cancel();
   }
 
   private skip(event: Event): void {
@@ -167,6 +193,7 @@ export class SoulCeremony {
   }
 
   private end(): void {
+    this.dialog.className = '';
     this.scene.stop();
     this.settle(false);
     this.shown();

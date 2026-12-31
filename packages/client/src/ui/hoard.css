@@ -13,7 +13,7 @@
 #hoard-retry { width: 100%; }
 .is-asleep .nest-bed img { filter: grayscale(0.85) brightness(0.55); animation: none; }
 .is-asleep .nest-bed i { opacity: 0.25; animation: none; }
-#hoard:has(#hatching[open]) .nest-bed :is(i, img) { animation: none; }
+#hoard:has(#hatching[open]:not(.is-awaited)) .nest-bed :is(i, img) { animation-play-state: paused; }
 
 @keyframes nest-breathe {
   from { transform: none; }

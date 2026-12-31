@@ -143,6 +143,67 @@ test('one egg sleeps, cracks after the time of its rarity, and only then joins t
   expect(server.openings.map(({ count }) => count)).toEqual([1]);
 });
 
+test('the page stays until the scene is ready, then the egg of the page walks to the altar', async ({ page }) => {
+  let answer = (): void => {};
+  const held = new Promise<void>((resolve) => {
+    answer = resolve;
+  });
+  await page.route('**/souls/hatch/room.webp', async (route) => {
+    await held;
+    await route.fallback();
+  });
+  await openHoard(page, serve());
+  await one(page).click();
+  await expect(ceremony(page)).toBeVisible();
+  await expect(page.locator('#hatching')).toHaveCSS('opacity', '0');
+  await expect(page.locator('#hoard-note')).toHaveText('Le sceau se fissure…');
+  answer();
+  await expect(page.locator('#hatching-dragon img')).toHaveCount(1, { timeout: SLOW_ARRIVAL });
+  await expect(page.locator('#hatching')).toHaveCSS('opacity', '1');
+});
+
+test('the opening fades away before the page comes back', async ({ page }) => {
+  await openHoard(page, serve());
+  await startOpening(page, one(page));
+  await tapSky(page);
+  await isIn(page, 'reveal');
+  await page.clock.fastForward(CALM);
+  const shades = await page.evaluate(async () => {
+    const dialog = document.querySelector<HTMLDialogElement>('#hatching')!;
+    document.querySelector<HTMLButtonElement>('#hatching-next')!.click();
+    const [fading] = dialog.getAnimations().filter((animation) => !(animation instanceof CSSAnimation) && !(animation instanceof CSSTransition));
+    fading!.pause();
+    const seen = [0, 160, 319].map((time) => {
+      fading!.currentTime = time;
+      return Number(getComputedStyle(dialog).opacity);
+    });
+    const isOpen = dialog.open;
+    fading!.finish();
+    return { seen, isOpen };
+  });
+  expect(shades.isOpen).toBe(true);
+  expect(shades.seen[0]).toBe(1);
+  expect(shades.seen[1]).toBeCloseTo(0.5, 1);
+  expect(shades.seen[2]).toBeLessThan(0.05);
+  await expect(ceremony(page)).toBeHidden();
+});
+
+test('the next soul keeps its picture secret while the last one fades', async ({ page }) => {
+  await openHoard(page, serve({ sealed: 12, found: ten }));
+  await startOpening(page, page.getByRole('button', { name: 'Ouvrir 10' }));
+  await tapSky(page);
+  await isIn(page, 'reveal');
+  await tapSky(page);
+  await isAsleep(page);
+  await expect(page.locator('#hatching-count')).toHaveText('2 sur 10');
+  await expect(page.locator('#hatching-symbol')).toHaveAttribute('data-soul', 'slayer');
+  await expect(page.locator('#hatching')).toHaveAttribute('data-rarity', 'rare');
+  await expect(page.locator('#hatching-soul')).toHaveCSS('opacity', '0');
+  await tapSky(page);
+  await expect(page.locator('#hatching-symbol')).toHaveAttribute('data-soul', 'force');
+  await expect(page.locator('#hatching')).toHaveAttribute('data-rarity', 'common');
+});
+
 test('a tap skips the wait, another closes, and Escape does the same', async ({ page }) => {
   await openHoard(page, serve({ sealed: 2, found: ['ryujin'] }));
   await startOpening(page, one(page));

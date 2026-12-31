@@ -21,14 +21,18 @@
 }
 
 #hatching[open] { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 14px; }
-#hatching::backdrop, body:has(#hatching[open]) { background: #0a0712; }
+#hatching::backdrop { background: none; }
+#hatching:not(.is-awaited) { animation: hatching-dawn 620ms ease-in-out; }
+#hatching.is-awaited { opacity: 0; }
+body:has(#hatching[open]) { transition: background-color 300ms; }
+body:has(#hatching[open]:not(.is-awaited, .is-leaving)) { background: #0a0712; }
 
-#hatching-scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-position: var(--middle) var(--level); }
+#hatching-scene { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; object-position: var(--middle) var(--level); transition: opacity 320ms ease-out; }
 #hatching::after { content: ''; position: absolute; z-index: -1; inset: auto 0 0; height: calc(var(--safe-bottom) + 130px); background: linear-gradient(#0a071200, #0a0712d9 55%); pointer-events: none; }
 #hatching-stage { position: absolute; left: var(--middle); top: var(--level); width: 0; height: 0; pointer-events: none; }
 #hatching-stage > div { position: absolute; inset: calc(var(--span) / -2); }
 #hatching-stage img { position: absolute; inset: 0; width: 100%; height: 100%; }
-#hatching-soul { --span: calc(var(--size) * 1.24); opacity: 0; }
+#hatching-soul { --span: calc(var(--size) * 1.24); opacity: 0; transition: opacity 280ms ease-out; }
 #hatching-dragon { position: absolute; inset: 0; }
 #hatching-symbol { --badge: calc(var(--size) * 0.3); position: absolute; left: 50%; bottom: -3%; margin-left: calc(var(--badge) * -0.44); }
 
@@ -54,19 +58,22 @@
 
 #hatching:is([data-phase='sleep'], [data-phase='flight']) #hatching-next { min-height: 48px; border-image-source: none; background: none; color: #c3c9d6; text-shadow: none; font-weight: 400; text-decoration: underline; text-underline-offset: 4px; }
 #hatching:is([data-phase='sleep'], [data-phase='flight']) #hatching-words { opacity: 0; }
+[data-phase='sleep'] #hatching-words { transition: opacity 220ms ease-out; }
 [data-phase='reveal'] #hatching-words { transition: opacity 300ms; }
-[data-phase='reveal'] #hatching-soul { opacity: 1; animation: hatching-land 420ms ease-out; }
+[data-phase='reveal'] #hatching-soul { opacity: 1; transition: none; animation: hatching-land 420ms ease-out; }
 [data-phase='reveal'] #hatching-dragon { animation: hatching-float 3s ease-in-out infinite alternate; }
 [data-phase='reveal'] #hatching-symbol { animation: hatching-stamp 420ms var(--press) 160ms backwards; }
 [data-phase='reveal'] #hatching-words p { animation: hatching-word 420ms var(--press) 60ms backwards; }
 [data-phase='reveal'] #hatching-words #hatching-effect { animation-delay: 260ms; }
 
 #hatching[data-phase='board'] { justify-content: safe center; overflow-y: auto; }
-#hatching[data-phase='board']::after, [data-phase='board'] #hatching-words::before, [data-phase='board'] :is(#hatching-scene, #hatching-stage) { display: none; }
+#hatching[data-phase='board']::after, [data-phase='board'] #hatching-words::before { display: none; }
+[data-phase='board'] #hatching-scene { opacity: 0; }
 [data-phase='board'] #hatching-name { font-size: min(13vw, 56px); }
 [data-phase='board'] #hatching-effect { margin-top: 2px; }
 [data-phase='board'] li { animation: hatching-word 380ms var(--press) calc(var(--turn) * 45ms) backwards; }
 
+@keyframes hatching-dawn { from { opacity: 0; } }
 @keyframes hatching-land { from { opacity: 0; transform: scale(1.16); } 55% { opacity: 1; transform: scale(0.97); } }
 @keyframes hatching-float { from { transform: translateY(1.2%); } to { transform: translateY(-1.2%); } }
 @keyframes hatching-stamp { from { opacity: 0; transform: scale(2.2); } }

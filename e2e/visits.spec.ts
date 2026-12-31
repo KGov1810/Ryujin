@@ -51,7 +51,7 @@ async function openSoul(page: Page): Promise<void> {
   const ceremony = page.getByRole('dialog', { name: 'Ouverture' });
   await expect(async () => {
     await ceremony.getByRole('button').last().click({ timeout: 500 });
-    await expect(ceremony).toBeHidden({ timeout: 200 });
+    await expect(ceremony).toBeHidden({ timeout: 900 });
   }).toPass();
 }
 

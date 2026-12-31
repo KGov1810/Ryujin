@@ -178,7 +178,7 @@ Une âme ouverte est un dragon spectral dans l’hexagone doré du logo. Sa coul
 
 C’est un des moments forts du jeu : elle doit être spectaculaire, et d’autant plus longue que l’âme est rare. Elle dure de 4 secondes pour une âme commune à 9 secondes pour une légendaire.
 
-1. **L’autel :** l’œuf flotte dans le noir et bat comme un cœur. Tu gardes le doigt appuyé pour la réveiller.
+1. **L’autel :** l’œuf de la page grandit et rejoint l’autel pendant que la salle apparaît, sans coupure.
 2. **La montée :** le sceau se fissure et la lumière monte de couleur en couleur, du gris jusqu’à la rareté obtenue. Tant qu’elle monte, tout reste possible.
 3. **L’éclatement :** l’œuf éclate et un dragon spectral jaillit. Il reste fantomatique, pour ne pas faire croire à un nouveau dragon. Il tourne autour de l’écran puis plonge dans la carte.
 4. **La carte :** elle se retourne et montre la rareté, l’effet et les dragons qui peuvent la porter.

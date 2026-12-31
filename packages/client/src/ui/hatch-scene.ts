@@ -31,6 +31,12 @@ interface Spot {
   depth: number;
 }
 
+export interface Origin {
+  x: number;
+  y: number;
+  height: number;
+}
+
 interface Link {
   joint: number;
   from: Spot;
@@ -45,15 +51,20 @@ const WIDTH = 1000;
 const HEIGHT = 1704;
 const MEDAL_LEVEL = 0.335;
 const PIVOT = [500, 613] as const;
+const EGG = { x: 500, y: 640, height: 567 } as const;
 const EGG_FOOT = 960;
 const NIGHT = '#0a0712';
 const EDGE = 130;
+const RIM = 0.7;
 const SHARPEST = 2;
 const LIGHTEST = 1.3;
 const SLOW = 22;
 const WATCHED = 30;
 const PAUSE = 250;
 const STILL = 2600;
+const ARRIVAL = 1000;
+const MELT = 420;
+const LEAP = 120;
 const VIEW = 160;
 const VIEWS = 8;
 const SEAL_ROW = 10;
@@ -164,6 +175,8 @@ export class HatchScene {
   private base = new DOMMatrix();
   private view = new DOMMatrix();
   private isStill = false;
+  private origin: Origin | null = null;
+  private past: { sheet: Sheet; since: number } | null = null;
 
   constructor(canvas: HTMLCanvasElement) {
     this.canvas = canvas;
@@ -193,8 +206,9 @@ export class HatchScene {
     if (this.isStill) this.draw(this.finish);
   }
 
-  play(rarity: Rarity, pace: number): void {
+  play(rarity: Rarity, pace: number, origin: Origin | null = null): void {
     this.run(rarity, pace, 0);
+    this.origin = origin;
   }
 
   land(rarity: Rarity): void {
@@ -205,8 +219,13 @@ export class HatchScene {
     this.resize();
   }
 
-  stop(): void {
+  rest(): void {
     this.halt();
+    this.forgetPast();
+  }
+
+  stop(): void {
+    this.rest();
     this.canvas.width = 1;
   }
 
@@ -214,6 +233,19 @@ export class HatchScene {
     window.cancelAnimationFrame(this.frame);
     this.frame = 0;
     this.isStill = false;
+    this.origin = null;
+  }
+
+  private keepPast(): void {
+    this.forgetPast();
+    const sheet = createSheet(this.canvas.width, this.canvas.height);
+    penOf(sheet).drawImage(this.canvas, 0, 0);
+    this.past = { sheet, since: performance.now() };
+  }
+
+  private forgetPast(): void {
+    if (this.past) this.past.sheet.width = 1;
+    this.past = null;
   }
 
   private get time(): number {
@@ -225,6 +257,7 @@ export class HatchScene {
   }
 
   private run(rarity: Rarity, pace: number, from: number): void {
+    if (this.frame > 0 && (rarity !== this.rarity || Math.abs(this.time - from) > LEAP)) this.keepPast();
     this.halt();
     this.rarity = rarity;
     this.pace = pace;
@@ -296,10 +329,33 @@ export class HatchScene {
   }
 
   private draw(time: number): void {
+    this.paint(time);
+    this.melt();
+  }
+
+  private melt(): void {
+    if (!this.past) return;
+    const share = smooth(0, MELT, performance.now() - this.past.since);
+    if (share >= 1) return this.forgetPast();
+    this.pen.setTransform();
+    this.lay(this.past.sheet, 1 - share);
+  }
+
+  private approach(share: number): DOMMatrix {
+    const { origin, base, canvas } = this;
+    if (!origin || share >= 1) return base;
+    const sharpness = canvas.width / (canvas.clientWidth || canvas.width);
+    const home = base.transformPoint(EGG);
+    const scale = mix((origin.height * sharpness) / (EGG.height * base.a), 1, share);
+    return new DOMMatrix().translate(mix(origin.x * sharpness, home.x, share), mix(origin.y * sharpness, home.y, share)).scale(scale).translate(-home.x, -home.y).multiply(base);
+  }
+
+  private paint(time: number): void {
     const { pen, canvas } = this;
     const state = hatchAt(time, this.rarity);
     const near = this.isStill ? 1 : state.near;
-    this.view = this.base.translate(PIVOT[0] * (1 - near), PIVOT[1] * (1 - near)).scale(near);
+    const arrived = this.origin ? smooth(0, ARRIVAL, time) : 1;
+    this.view = this.approach(arrived).translate(PIVOT[0] * (1 - near), PIVOT[1] * (1 - near)).scale(near);
     pen.setTransform();
     pen.globalAlpha = 1;
     pen.globalCompositeOperation = 'source-over';
@@ -307,11 +363,11 @@ export class HatchScene {
     pen.fillRect(0, 0, canvas.width, canvas.height);
     pen.setTransform(this.view);
     const lights = this.lightsAt(state);
-    this.drawRoom(state, lights);
+    this.drawRoom(state, lights, arrived);
     this.drawGlow(time, state, lights);
     this.drawSmoke(time, state);
     if (state.burst < 0) this.drawEgg(state, lights);
-    this.put('petals');
+    this.put('petals', undefined, smooth(0.2, 1, arrived));
     if (state.seal > 0) this.drawSeal(state.seal);
     if (state.burst < 0) return;
     this.drawShards(state.burst, false);
@@ -344,7 +400,7 @@ export class HatchScene {
     this.pen.globalAlpha = 1;
   }
 
-  private drawRoom({ lanterns, glow }: Hatch, lights: [Dye, number][]): void {
+  private drawRoom({ lanterns, glow }: Hatch, lights: [Dye, number][], arrived: number): void {
     const { pen } = this;
     this.put('room');
     pen.fillStyle = `rgba(8,6,20,${0.62 * (1 - lanterns)})`;
@@ -359,6 +415,16 @@ export class HatchScene {
       pen.fillStyle = fade;
       pen.fillRect(Math.min(edge, inside) - (edge === 0 ? 2 : 0), 0, EDGE + 2, HEIGHT);
     }
+    if (arrived >= 1) return;
+    const rim = pen.createLinearGradient(0, HEIGHT, 0, HEIGHT * RIM);
+    rim.addColorStop(0, NIGHT);
+    rim.addColorStop(1, 'rgba(10,7,18,0)');
+    pen.fillStyle = rim;
+    pen.fillRect(-2, HEIGHT * RIM, WIDTH + 4, HEIGHT * (1 - RIM) + 2);
+    pen.fillStyle = NIGHT;
+    pen.globalAlpha = 1 - smooth(0.2, 1, arrived);
+    pen.fillRect(-2, -2, WIDTH + 4, HEIGHT + 4);
+    pen.globalAlpha = 1;
   }
 
   private drawGlow(time: number, { burst, glow, strain, hush }: Hatch, lights: [Dye, number][]): void {
