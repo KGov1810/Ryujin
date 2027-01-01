@@ -45,18 +45,18 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   nichirin: { look: [-1, 0.5], from: [0.1, 0.2, 1], aim: [0.3, 0.2, 0], span: 1.6 },
   kurayami: { look: [-1, 0.35], from: [0.1, 0.2, 1], aim: [0.3, 0.18, 0], span: 1.45 },
   enishi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.31, 0.07, 0], span: 1.35 },
-  kinoko: { look: [-1, 1.1], from: [0.1, 0.15, 1], aim: [0.42, 0.36, 0], span: 2.05 },
-  kiba: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.5, 0.05, 0], span: 1.75 },
+  kinoko: { look: [-1, 1.1], from: [0.1, 0.15, 1], aim: [0.4, 0.2, 0], span: 1.75 },
+  kiba: { look: [-1, 1.3], from: [0.1, 0.2, 1], aim: [0.36, 0.06, 0], span: 1.55 },
   kumo: { look: [-1, 1.5], from: [0.1, 0.25, 1], aim: [0.3, 0.2, 0], span: 1.65 },
   renge: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.27, 0.12, 0], span: 1.55 },
   mogura: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.45, 0.02, 0], span: 1.75 },
   taiko: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.3, 0.02, 0], span: 1.75 },
-  mamori: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.38, 0.1, 0], span: 1.75 },
+  mamori: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.34, 0.03, 0], span: 1.5 },
   goshiki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.17, 0], span: 1.6 },
   iai: { look: [-1, 0.75], from: [0.1, 0.05, 1], aim: [0.43, 0.12, 0], span: 1.75 },
   kogane: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.3, 0.1, 0], span: 1.7 },
   toki: { look: [-1, 0.95], from: [0.1, 0.2, 1], aim: [0.35, 0.05, 0], span: 1.75 },
-  suzaku: { look: [-1, 0.85], from: [0.1, 0.2, 1], aim: [0.38, 0.17, 0], span: 1.7 },
+  suzaku: { look: [-1, 1.5], from: [0.1, 0.2, 1], aim: [0.38, 0.12, 0], span: 1.6 },
 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
