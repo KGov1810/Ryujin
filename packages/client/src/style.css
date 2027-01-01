@@ -50,6 +50,7 @@ html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
+  touch-action: pan-x pan-y;
 }
 
 body {

@@ -20,6 +20,7 @@ export interface Seated extends Guest {
 }
 
 export interface Lobby {
+  rules?: string;
   code: string;
   floor: number;
   mates: Seated[];

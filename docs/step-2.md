@@ -65,7 +65,7 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 | Meute, jamais sur une horde | 2 fois plus de nuées | +30 % d’expérience |
 | Deux entrées | Les ennemis arrivent de deux côtés | +30 % d’expérience |
 | Disette | 2 énergies de moins au départ | +30 % d’éclats |
-| Fureur | Les pouvoirs coûtent 30 % de moins, les ennemis ont 20 % de vie en plus | Rien, c’est équilibré |
+| Fureur | Les pouvoirs coûtent 30 % de moins, les ennemis ont un peu plus de vie, de 1 à 18 % selon le biome | Rien, c’est équilibré |
 
 ### Les nouveautés arrivent une par une
 
@@ -73,7 +73,7 @@ Les terrains sont assemblés automatiquement, puis essayés par des joueurs simu
 | --- | --- | --- |
 | 1 | Fantassins, nuées et coureurs | Ne perdre aucune vie |
 | 2 | Rochers hauts et cercles de pierres | Ne retirer aucun dragon |
-| 3 | Planeurs, premières règles spéciales et porte-boucliers, qui encaissent 2 fois mieux sauf les brûlures | Ne laisser passer aucun planeur |
+| 3 | Planeurs, premières règles spéciales et porte-boucliers, qui encaissent 2 fois mieux sauf les brûlures et le poison | Ne laisser passer aucun planeur |
 | 5 | Guérisseurs, qui soignent les ennemis à 2 cases | Toucher 8 ennemis avec un seul pouvoir |
 | 6 | Premières tanières de boss | Libérer chaque dragon en moins de 2 secondes |
 | 7 | Colosses, lents et très résistants, qui prennent 5 vies s’ils passent | Ne laisser passer aucun colosse |

@@ -1,4 +1,4 @@
-import { dragonOf, dragons, PACE, paceOf, seatOf, TICKS_PER_SECOND } from '@ryujin/sim';
+import { dragonOf, dragons, MOST_PLAYERS, PACE, paceOf, seatOf, TICKS_PER_SECOND } from '@ryujin/sim';
 import type { Battle, Level, Zone } from '@ryujin/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -14,14 +14,14 @@ import { hexToWorld, toWorld } from './units.ts';
 
 const UNIT = 1000;
 const GROUND = -0.12;
-const PATCHES = 24;
+const PATCHES = 48;
 const CLINKERS = 5;
 const NEIGHBOUR = 1.9;
 const POPPING = 0.25;
 const FALL = 0.9;
 const CLODS = 18;
 const DUSTY = 3;
-const stoneRoom: Record<StoneShape, number> = { block: 160, tile: 64, tower: 8, earth: 64 };
+const stoneRoom: Record<StoneShape, number> = { block: 336, tile: 128, tower: 16, earth: 128 };
 const stoneColors: Record<StoneShape, string> = { block: '#d8cdb4', tile: '#4a4852', tower: '#6b6a68', earth: '#6f5434' };
 const GOLDEN_ANGLE = 2.4;
 const FULL_TURN = Math.PI * 2;
@@ -190,7 +190,7 @@ export class Zones {
   private readonly plants = { stem: batch(brambleShape(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), PATCHES * STEMS), coil: batch(coilShape(), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), PATCHES), leaf: batch(new THREE.BufferGeometry(), this.masonry, PATCHES * FOLIAGE), blossom: batch(new THREE.BufferGeometry(), this.masonry, PATCHES * BLOOMS) };
   private readonly stones = { block: this.quarry('block'), tile: this.quarry('tile'), tower: this.quarry('tower'), earth: this.quarry('earth') };
   private readonly songs = batch(new THREE.RingGeometry(0.84, 1, 36).rotateX(-Math.PI / 2), flatMaterial('#ffffff', 0.85), PATCHES);
-  private readonly spikes = batch(spikeShape(), chromeMaterial(), SPIKES);
+  private readonly spikes = batch(spikeShape(), chromeMaterial(), MOST_PLAYERS * SPIKES);
   private readonly moons = batch(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }), PATCHES);
   private readonly batches = [this.lavas, this.clinkers, ...Object.values(this.plants), ...Object.values(this.stones), this.songs, this.spikes, this.moons];
   private readonly forts = new Map<number, Fort>();

@@ -1,6 +1,6 @@
 import { canCall, dragonIds, starterIds } from '@ryujin/sim';
-import { afterEach, describe, expect, it } from 'vitest';
-import { addressOfServer, call, errors, join, LIVE_RULES, OLD_RULES, query, queryRoom, signUp, startServer } from './harness.ts';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { addressOfServer, call, errors, join, LIVE_RULES, OLD_RULES, query, queryRoom, restartRoom, signUp, startServer } from './harness.ts';
 import type { RoomNews } from '../src/protocol.ts';
 import { climb, closeRooms, everyoneSees, fight, gather, NAMES, openRoom, rooms, sitAt } from './table.ts';
 import type { Phone } from './table.ts';
@@ -95,6 +95,31 @@ describe('a room that only the list remembers', () => {
     expect(await (await sitAt(listing.code, cookie)).refusal()).toBe('room');
     expect((await rooms(cookie)).body).toEqual([]);
     expect((await openRoom(cookie)).body.code).not.toBe(listing.code);
+  });
+});
+
+describe('a room that sleeps while its players wait', () => {
+  it('keeps them when the game has not changed', async () => {
+    const { phones, code } = await gather(2);
+    await restartRoom(code, 'hibernate');
+    phones[1]!.ready();
+    await phones[0]!.until(() => phones[0]!.room?.mates[1]?.isReady);
+    expect(phones.map(({ closed }) => closed)).toEqual([null, null]);
+  });
+
+  it.each([
+    ['another version', `json_set(value, '$.rules', '${OLD_RULES}')`],
+    ['no version', "json_remove(value, '$.rules')"],
+  ])('sends them away when it was opened with %s, then lets them come back', async (_, lobby) => {
+    const { phones, code, cookies } = await gather(2);
+    await queryRoom(code, `UPDATE kept SET value = ${lobby} WHERE key = 'lobby'`);
+    await restartRoom(code, 'hibernate');
+    phones[1]!.ready();
+    expect(await Promise.all(phones.map((phone) => phone.refusal()))).toEqual(['outdated', 'outdated']);
+    await everyoneSees(phones, ({ closed }) => closed?.code === 4000);
+    const back = [await sitAt(code, cookies[0]!), await sitAt(code, cookies[1]!)];
+    await everyoneSees(back, ({ room }) => room?.mates.length === 2 && room.mates.every(({ isHere }) => isHere));
+    await fight(back);
   });
 });
 
@@ -298,5 +323,44 @@ describe('fighting together', () => {
     const before = guest.heard.filter(({ type }) => type === 'battle').length;
     guest.tell({ type: 'mark', tick: 100, fingerprint: 1 });
     await guest.until(() => guest.heard.filter(({ type }) => type === 'battle').length > before);
+  });
+});
+
+describe('a room whose clock moves faster', () => {
+  const room = new URL('../src/room.ts', import.meta.url).href;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+    vi.doUnmock('cloudflare:workers');
+  });
+
+  it('gives a guest who was ready for a while the time to enter the battle, then misses him', async () => {
+    vi.doMock('cloudflare:workers', () => ({ DurableObject: function (this: object, ctx: object, env: object) { Object.assign(this, { ctx, env }); } }));
+    vi.stubGlobal('WebSocketRequestResponsePair', class {});
+    vi.useFakeTimers();
+    const lineup = { ranks: Object.fromEntries(starterIds.map((id) => [id, 1])), fusions: {}, souls: {} };
+    const lines = ['host', 'guest'].map((id) => ({ id, readyState: WebSocket.OPEN, send: vi.fn(), close: vi.fn() }));
+    const mates = lines.map(({ id }) => ({ id, name: id, rank: 1, best: 0, team: starterIds, lineup, isReady: false, awaySince: null }));
+    const kept = { value: JSON.stringify({ rules: LIVE_RULES, code: 'ABCD', floor: 1, mates, crew: null, isFast: false }) };
+    const { Room } = await import(room);
+    const live = new Room(
+      {
+        storage: { sql: { exec: (_: string, key?: string) => (key === 'lobby' ? [kept] : []) }, setAlarm: async () => {} },
+        getWebSockets: (id?: string) => lines.filter((line) => id === undefined || line.id === id),
+        getTags: ({ id }: { id: string }) => [id],
+        setWebSocketAutoResponse: () => {},
+      },
+      { REALM: { getByName: () => ({ lineUp: async () => lineup, announce: async () => {} }) } },
+    );
+    const [host, guest] = lines as [(typeof lines)[0], (typeof lines)[0]];
+    await live.webSocketMessage(guest, JSON.stringify({ type: 'team', team: starterIds, isReady: true }));
+    await vi.advanceTimersByTimeAsync(60_000);
+    await live.webSocketMessage(host, JSON.stringify({ type: 'start', team: starterIds }));
+    await vi.advanceTimersByTimeAsync(14_000);
+    expect(guest.send).toHaveBeenCalledWith(expect.stringContaining('"type":"battle"'));
+    expect(guest.close).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(guest.close).toHaveBeenCalledWith(1001, 'silent');
   });
 });

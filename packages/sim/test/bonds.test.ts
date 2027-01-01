@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, dragons, HEALTH_UNIT, MAX_FUSIONS, step, TICKS_PER_SECOND } from '../src/index.ts';
+import { canUnleash, dragons, enemies, HEALTH_UNIT, MAX_FUSIONS, step, TICKS_PER_SECOND } from '../src/index.ts';
 import type { Battle, Enemy } from '../src/index.ts';
 import { advanceTo, beside, field, fusedField, lostBy, put, unleash, wait } from './field.ts';
 
@@ -83,6 +83,21 @@ describe('enishi', () => {
       if (lostBy(second) > before) losses.push(tick);
     }
     expect(losses).toEqual([0, 10]);
+  });
+
+  it('spares a diver under water, unless it is marked', () => {
+    const lossOf = (markTicks: number): number => {
+      const battle = tied(2);
+      wait(battle, 1);
+      const [, diver] = battle.enemies as [Enemy, Enemy];
+      const { every } = enemies.diver.dive!;
+      Object.assign(diver, { kind: 'diver', born: battle.tick + 2 - every, markTicks });
+      battle.dragons[0]!.cooldown = 0;
+      wait(battle, 1);
+      return lostBy(diver);
+    };
+    expect(lossOf(0)).toBe(0);
+    expect(lossOf(100)).toBe(passed(BLOW));
   });
 
   it('does not pass the burns', () => {

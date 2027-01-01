@@ -151,6 +151,7 @@ describe('ibuki', () => {
       battle.enemies.unshift({ ...battle.enemies.at(-1)!, id: 5, kind, progress: 13_000 - 1, stunTicks: 0, health: 1_000_000 });
       return wait(battle, 1).find(({ type }) => type === 'leak');
     };
+    battle.enemies.push({ ...battle.enemies[0]!, id: 6, kind: 'soldier' });
     wait(battle, 1, unleash('ibuki'));
     expect(reach('colossus')).toEqual({ type: 'leak', enemy: 5, isWarded: true });
     expect(battle.lives).toBe(20);
@@ -162,5 +163,12 @@ describe('ibuki', () => {
     battle.ward = 50;
     reach('huntsman');
     expect(battle.lives).toBe(Math.max(0, 19 - enemies.huntsman.damage));
+  });
+
+  it('keeps his barrier when only the boss is left', () => {
+    const battle = wounded(0, 20);
+    expect(canUnleash(battle, 'ibuki')).toBe('empty');
+    battle.enemies.push({ ...battle.enemies[0]!, id: 6, kind: 'berserker' });
+    expect(canUnleash(battle, 'ibuki')).toBe('ok');
   });
 });

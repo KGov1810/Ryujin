@@ -36,12 +36,14 @@ export function doubled<T extends Blow>(strike: T): T {
 }
 
 export function ensouled<T extends Blow>(battle: Battle, id: Fighter, strike: T): T {
-  const { slow, embers } = soulOf(battle, id);
-  if (!slow && !embers) return strike;
+  const { slow, embers, pace = 0 } = soulOf(battle, id);
+  const { poison } = strike;
+  if (!slow && !embers && pace >= 0) return strike;
   return {
     ...strike,
     ...(slow ? { slow: strike.slow ? { ...strike.slow, percent: strike.slow.percent + slow.percent } : slow } : {}),
     ...(embers ? kindle(strike, embers) : {}),
+    ...(poison && pace < 0 ? { poison: { ...poison, ticks: Math.trunc((poison.ticks * 100) / (100 + pace)) } } : {}),
   };
 }
 

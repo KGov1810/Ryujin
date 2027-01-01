@@ -12,6 +12,8 @@ interface Asked {
   tick: number;
 }
 
+const isSame = (one: Command, other: Command): boolean => one.type !== 'call' && other.type !== 'call' && one.type === other.type && one.dragon === other.dragon;
+
 export class LiveHand implements Hand {
   private readonly game: Play;
   private readonly seat: Seat;
@@ -72,8 +74,12 @@ export class LiveHand implements Hand {
     return this.asked.some(({ command }) => command.type === type && (command.type === 'call' || command.dragon === dragon));
   }
 
+  private isServed({ command, tick }: Asked): boolean {
+    return this.game.recording.some((order) => order.tick >= tick && isSame(order.command, command));
+  }
+
   private forget(): void {
     const { battle } = this.game;
-    this.asked = this.asked.filter(({ command, tick }) => battle.tick >= tick && battle.tick - tick < FORGOTTEN_AFTER && !(command.type === 'place' && battle.dragons.some(({ id }) => id === command.dragon)));
+    this.asked = this.asked.filter((asked) => battle.tick >= asked.tick && battle.tick - asked.tick < FORGOTTEN_AFTER && !this.isServed(asked));
   }
 }

@@ -1,7 +1,7 @@
 import { biomeRules, describeCard, FORGE, HARPOON, LAVA, levelOf, LIGHTNING, SHELL, spiral, TICKS_PER_SECOND, TIDE, VIAL } from '@ryujin/sim';
 import type { Biome, Card } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { biomeTexts, challengeTexts, enemyTexts, eventTexts, noticeOf } from '../src/ui/cards.ts';
+import { biomeTexts, challengeTexts, enemyTexts, eventTexts, noticeOf, ruleTexts } from '../src/ui/cards.ts';
 
 const cards = Array.from({ length: 1600 }, (_, place) => describeCard(spiral(place)));
 const biomes = Object.keys(biomeRules) as Biome[];
@@ -46,6 +46,17 @@ describe('the texts of a card', () => {
       const { mud, shoals, lava, rods } = levelOf(card);
       expect(biomeTexts[card.biome].ground?.name, `${card.hex.q},${card.hex.r}`).toBe(mud ? 'Eau' : shoals ? 'Marée' : lava ? 'Lave' : rods ? 'Foudre' : undefined);
     }
+  });
+
+  it('promise nothing that the rules do not do', () => {
+    const gainOf = ({ rule, ...card }: Card): number => levelOf({ ...card, rule }).waves.at(-1)!.health! / levelOf({ ...card, rule: null }).waves.at(-1)!.health!;
+    for (const card of cards.filter(({ rule }) => rule === 'fury')) {
+      expect(gainOf(card)).toBeGreaterThan(1);
+      expect(gainOf(card)).toBeLessThan(1.2);
+    }
+    expect(ruleTexts.fury.effect).toBe('Les pouvoirs coûtent 30 % de moins, mais les ennemis ont un peu plus de vie.');
+    expect(enemyTexts.bearer!.trait).toBe('moitié moins de dégâts, sauf les brûlures et le poison.');
+    expect(enemyTexts.berserker!.trait).toBe('aucun dragon ne les ralentit, ne les gèle ni ne les bloque.');
   });
 
   it('introduce every enemy that only lives in one biome', () => {

@@ -69,6 +69,32 @@ async function expectFits(page: Page, id: string): Promise<void> {
   }
 }
 
+test('the battlefield rests behind the pages that hide it, and wakes with the home page and the map', async ({ page }) => {
+  await openAs(page);
+  const pictures = (): Promise<number> => page.evaluate(() => window.ryujin!.game.stage.renderer.info.render.frame);
+  const drawnIn = async (duration: number): Promise<number> => {
+    const before = await pictures();
+    await page.waitForTimeout(duration);
+    return (await pictures()) - before;
+  };
+  for (const id of ['training', 'hoard', 'quests', 'collection']) {
+    await page.locator(`#open-${id}`).click();
+    await expect(page.locator(`#${id}`)).toBeVisible();
+    await page.waitForTimeout(100);
+    expect(await drawnIn(300), id).toBe(0);
+    await page.locator(`#${id} .return`).first().click();
+    const before = await pictures();
+    await expect.poll(pictures, { message: id }).toBeGreaterThan(before);
+  }
+  await openMap(page);
+  const before = await pictures();
+  await expect.poll(pictures).toBeGreaterThan(before);
+  await page.getByRole('button', { name: 'Tenkaku' }).click();
+  await expect(page.locator('#tenkaku')).toBeVisible();
+  await page.waitForTimeout(100);
+  expect(await drawnIn(300)).toBe(0);
+});
+
 test('every menu is carved in the same board', async ({ page }) => {
   await openAs(page);
   for (const isInstalled of [false, true]) {

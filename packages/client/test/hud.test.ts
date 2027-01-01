@@ -1,6 +1,7 @@
-import { createBattle, forestEdge, starterRanks, step } from '@ryujin/sim';
-import type { Battle, EnemyKind } from '@ryujin/sim';
+import { canUnleash, createBattle, forestEdge, sameRank, starterRanks, step } from '@ryujin/sim';
+import type { Battle, DragonId, EnemyKind } from '@ryujin/sim';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { beside, put, road, wait } from '../../sim/test/field.ts';
 import { Hud } from '../src/ui/hud.ts';
 import { Part } from './parts.ts';
 
@@ -48,4 +49,20 @@ it('forgets the newcomers of a battle that is over', async () => {
   await vi.advanceTimersByTimeAsync(4100);
   hud.update(battleWith('soldier'));
   expect(part('toast').textContent).toBe(first);
+});
+
+it.each<[DragonId, string]>([
+  ['shikkoku', 'Aucun ennemi n’a moins de 30\u00a0% de sa vie.'],
+  ['gaikotsu', 'Aucun ennemi vaincu à relever.'],
+])('tells the true reason when the power of %s has nothing to do', (dragon, reason) => {
+  const battle = createBattle(road([['soldier', 8]]), 3, sameRank([dragon], 1));
+  wait(battle, 60, put(dragon, beside(3)));
+  for (const enemy of battle.enemies) enemy.health = enemy.maxHealth;
+  const hud = new Hud({ pause: () => {}, speed: () => {}, callWave: () => {}, unleash: () => {}, retreat: () => {} });
+  hud.prepare(null, [dragon], {});
+  hud.update(battle);
+  const check = canUnleash(battle, dragon);
+  expect(check).toBe('empty');
+  if (check !== 'ok') hud.refuse(check, dragon);
+  expect(part('toast').textContent).toBe(reason);
 });

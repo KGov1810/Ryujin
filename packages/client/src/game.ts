@@ -365,6 +365,7 @@ export class Game extends Board {
     this.crowd.clear();
     this.vials.clear();
     this.crowd.remember(this.battle);
+    for (const placed of this.battle.dragons) this.relocate(placed);
     this.syncDragons();
     for (const { id, held } of this.battle.dragons) if (held > 0 && !this.nets.has(id)) this.nets.cast(id, this.views.get(id)!.object.position, this.views.get(id)!.object.position);
     this.listener.changed(this.battle);
@@ -411,6 +412,14 @@ export class Game extends Board {
       this.listener.event(event);
     }
     this.listener.changed(this.battle);
+  }
+
+  private relocate(placed: PlacedDragon): void {
+    const view = this.views.get(placed.id);
+    if (!view || hexKey(worldToHex(view.object.position.x, view.object.position.z)) === hexKey(placed.hex)) return;
+    this.stand(view, placed.hex);
+    this.nets.remove(placed.id);
+    if (placed.id === this.inspected) this.showReach(placed);
   }
 
   private syncDragons(): void {
@@ -468,8 +477,10 @@ export class Game extends Board {
   }
 
   private playDrum({ dragon, targets, at }: Extract<BattleEvent, { type: 'drum' }>): void {
-    const drummer = this.battle.dragons.find(({ id }) => id === dragon)!;
-    const center = this.views.get(dragon)!.object.position.clone();
+    const drummer = this.battle.dragons.find(({ id }) => id === dragon);
+    const view = this.views.get(dragon);
+    if (!drummer || !view) return;
+    const center = view.object.position.clone();
     for (const id of targets) this.crowd.hurt(id);
     this.react(targets, 'shake', center);
     beat(this.effects, center, radiusOf(rangeOf(this.battle, dragon, drummer.hex)), at.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!))));
@@ -477,7 +488,8 @@ export class Game extends Board {
 
   private playRewind({ dragon, targets, from, at }: Extract<BattleEvent, { type: 'rewind' }>): void {
     const placesOf = (points: typeof at): THREE.Vector3[] => points.map((point, i) => toWorld(point, this.crowd.heightOf(targets[i]!)));
-    rewind(this.effects, this.views.get(dragon)!.object.position.clone(), placesOf(from), placesOf(at));
+    const view = this.views.get(dragon);
+    if (view) rewind(this.effects, view.object.position.clone(), placesOf(from), placesOf(at));
   }
 
   private playDeath({ enemy, kind, at, energy }: Extract<BattleEvent, { type: 'death' }>): void {

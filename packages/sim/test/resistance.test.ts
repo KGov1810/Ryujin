@@ -70,7 +70,9 @@ describe('an enemy that powers have already stopped twice', () => {
       }
       return stopped;
     };
-    const [first, second, third] = [stopOf(), stopOf(), stopOf()];
+    const [first, second] = [stopOf(), stopOf()];
+    battle.enemies.push({ ...enemy, id: 99, swayed: 0 });
+    const third = stopOf();
     expect(first).toBeGreaterThan(wall! - 4);
     expect(Math.abs(second - wall! / 2)).toBeLessThanOrEqual(3);
     expect(third).toBe(0);
@@ -144,7 +146,9 @@ describe('berserkers', () => {
   it('pass Ishigaki and his wall', () => {
     const { battle, enemy } = facing('berserker', ['ishigaki']);
     enemy.progress = 7000;
+    battle.enemies.push({ ...enemy, id: 99, kind: 'soldier' });
     unleash(battle, 'ishigaki');
+    expect(battle.zones).toHaveLength(1);
     expect(walkOver(battle, enemy, 70)).toBe(70 * enemies.berserker.speed);
     expect(enemy.heldBy).toBeNull();
   });

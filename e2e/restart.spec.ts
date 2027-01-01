@@ -63,6 +63,31 @@ test('a card starts over from the pause, with a new battle', async ({ page }) =>
   await leaveGame(page);
 });
 
+test('a late answer does not replace the battle started since', async ({ page }) => {
+  await createGame(page, `Tardif ${Date.now() % 100_000}`);
+  await openMap(page);
+  await startCard(page);
+  let answer = (): void => {};
+  await page.route('**/api/battles', async (route) => {
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.continue();
+  });
+  await pause(page);
+  const granted = page.waitForResponse('**/api/battles');
+  await restart(page).click();
+  await page.getByRole('button', { name: 'Quitter le niveau' }).click();
+  await page.locator('#map-home').click();
+  await page.locator('#open-training').click();
+  await page.locator('#drill-start').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'play');
+  const { level } = await battleOf(page);
+  answer();
+  await granted;
+  await page.waitForTimeout(500);
+  expect((await battleOf(page)).level).toBe(level);
+  await expect(page.locator('#goals')).toBeHidden();
+});
+
 test('a battle without an account starts over too', async ({ page }) => {
   await page.goto('/?debug&drawing=page');
   await waitForGame(page);

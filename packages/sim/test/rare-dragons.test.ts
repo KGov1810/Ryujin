@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, dragons, enemies, HEALTH_UNIT, paceOf, PACE, TICKS_PER_SECOND } from '../src/index.ts';
+import { canUnleash, dragons, enemies, HEALTH_UNIT, paceOf, PACE, step, TICKS_PER_SECOND } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Enemy } from '../src/index.ts';
 import { advanceTo, beside, field, lostBy, put, unleash, wait } from './field.ts';
 
@@ -157,6 +157,22 @@ describe('suigin', () => {
     expect([paceOf(battle, suigin!), paceOf(battle, okibi!)]).toEqual([3 * PACE, PACE]);
     wait(battle, 6 * TICKS_PER_SECOND);
     expect(paceOf(battle, suigin!)).toBe(PACE);
+  });
+
+  it('wastes no part of its fury between two attacks', () => {
+    const attacksIn = (ticks: number, fury: number): number => {
+      const battle = field(['colossus', 1]);
+      const enemy = advanceTo(battle, 5000);
+      wait(battle, 1, put('suigin', beside(5)));
+      for (let tick = 0; tick < ticks; tick++) {
+        Object.assign(enemy, { progress: 5000, health: enemy.maxHealth });
+        battle.dragons[0]!.fury = fury;
+        step(battle, []);
+      }
+      return battle.dragons[0]!.attacks;
+    };
+    const { cooldown } = dragons.suigin;
+    expect(attacksIn(4000, 2) / attacksIn(4000, 0)).toBeCloseTo((cooldown + 1) / (cooldown / 3 + 1), 1);
   });
 
   it('never adds the song to its fury', () => {

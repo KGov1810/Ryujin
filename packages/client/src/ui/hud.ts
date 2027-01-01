@@ -6,6 +6,7 @@ import { challengeTexts, circleText, edgeText, enemyTexts, highlandText, rodText
 import { element, setLabel, setText, setVariable } from './dom.ts';
 import { effectOf } from './soul-texts.ts';
 import { showSoul } from './souls.ts';
+import { ofName } from './tenkaku-texts.ts';
 
 const counters: Partial<Record<ChallengeId, (battle: Battle) => string>> = {
   powerful: ({ stats }) => ` (${Math.min(stats.powers, POWERS_FOR_CHALLENGE)} sur ${POWERS_FOR_CHALLENGE})`,
@@ -19,6 +20,8 @@ const idleTexts: Partial<Record<DragonId, string>> = {
   enishi: 'Il faut au moins 2 ennemis à relier.',
   kumo: 'Le chemin est déjà couvert de toiles.',
   renge: 'Aucun autre pouvoir n’a besoin d’être rechargé.',
+  shikkoku: 'Aucun ennemi n’a moins de 30 % de sa vie.',
+  gaikotsu: 'Aucun ennemi vaincu à relever.',
 };
 
 const refusals: Record<Refusal, string | ((dragon: DragonId, biome: Biome, source: DragonId) => string)> = {
@@ -177,7 +180,7 @@ export class Hud {
     const { name, power } = dragonOf(dragon);
     const fused = fusions[dragon] ?? 0;
     const soul = this.battle.souls[dragon];
-    const owner = seatOf(dragon) === this.seat ? '' : ` de ${this.names[seatOf(dragon)] ?? ''}`;
+    const owner = seatOf(dragon) === this.seat ? '' : ` ${ofName(this.names[seatOf(dragon)] ?? '')}`;
     setText(element('details-name'), `${name}${owner}, niveau ${ranks[dragon] ?? 1}${fused > 0 ? `, ${counted(fused, 'fusion')}` : ''}`);
     this.describe(this.battle, placed);
     element('details-soul').hidden = !soul;

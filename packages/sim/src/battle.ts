@@ -378,10 +378,14 @@ function isPowerless(battle: Battle, dragon: Fighter): boolean {
   return !casting || (casting.power.molt !== undefined && battle.dragons.some((placed) => placed.id === casting.source && placed.molting === 0 && stageOf(battle, placed) === 2));
 }
 
+const canStop = ({ wall }: PowerDefinition, enemy: Enemy): boolean => !isBraced(enemy) && !enemies[enemy.kind].dauntless && !(wall && enemies[enemy.kind].steady);
+
 function isPowerUseful(battle: Battle, dragon: Fighter): boolean {
   const { power } = castingOf(battle, dragon)!;
   if (power.wisps) return battle.dragons.some((placed) => placed.id === dragon && darkCells(battle, placed).length > 0);
+  if (power.wall || power.halts) return powerTargets(battle, dragon).some(({ enemy }) => canStop(power, enemy));
   if (isAimed(power)) return powerTargets(battle, dragon).length > (power.binds ? 1 : 0);
+  if (power.ward) return battle.enemies.some(({ kind }) => !enemies[kind].steady);
   if (power.raises && battle.fallen.length === 0) return false;
   if (power.hastens) return battle.fighters.some((id) => id !== dragon && rechargeOf(battle, id) > 0);
   return battle.enemies.length > 0;
@@ -814,7 +818,9 @@ function attack(battle: Battle, events: BattleEvent[]): void {
     }
     if (placed.rolling > 0) roll(battle, placed, (candidates ??= livingEnemies(battle)), events);
     if (placed.cooldown > 0) {
-      placed.cooldown = Math.max(0, placed.cooldown - paceOf(battle, placed));
+      const pace = paceOf(battle, placed);
+      placed.lead += Math.max(0, pace - placed.cooldown);
+      placed.cooldown = Math.max(0, placed.cooldown - pace);
       continue;
     }
     if (isHalted(battle.level, placed.hex, battle.tick) && !isSheltered(battle, placed)) continue;

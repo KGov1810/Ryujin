@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canUnleash, costOf, createBattle, dragonIds, dragons, dragonsOfRarity, enemies, energyOf, HEALTH_UNIT, MAX_FUSIONS, NET, powerCostOf, powerTargets, rarities, rechargeOf, sameRank, step, TICKS_PER_SECOND } from '../src/index.ts';
-import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind, Level } from '../src/index.ts';
+import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind, Level, PowerCheck } from '../src/index.ts';
 import { advanceTo, beside, field, fusedField, lostBy, put, road, row, unleash, wait } from './field.ts';
 
 const LONE = 3000;
@@ -514,6 +514,17 @@ describe('toki', () => {
     expect(boss.progress).toBeGreaterThan(from[1]!);
     wait(battle, 3);
     expect(soldier.progress).toBeGreaterThan(from[0]!);
+  });
+
+  it('keeps its power when nobody is left to stop', () => {
+    const facing = (kind: EnemyKind, swayed: number): PowerCheck => {
+      const battle = field([kind, 1]);
+      Object.assign(advanceTo(battle, LONE), { swayed });
+      wait(battle, 1, put('toki', beside(12)));
+      return canUnleash(battle, 'toki');
+    };
+    expect([facing('soldier', 0), facing('soldier', 1), facing('huntsman', 1)]).toEqual(['ok', 'ok', 'ok']);
+    expect([facing('soldier', 2), facing('huntsman', 2), facing('berserker', 0)]).toEqual(['empty', 'empty', 'empty']);
   });
 });
 

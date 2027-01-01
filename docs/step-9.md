@@ -41,7 +41,7 @@ Les chiffres sont un point de départ. Ils seront réglés en parties simulées.
 | Ibuki | Le sanctuaire ne dépasse jamais 20 vies, et une partie perdue ne se rattrape pas. Les 5 vies comptent pour tout le combat, même si Ibuki part et revient. À plusieurs, chaque Ibuki a les siennes. Les défis qui comptent les vies perdues comptent quand même celles qu’il rend |
 | Kagami | Deux Kagami ne se copient pas, même à plusieurs joueurs. Il garde sa portée et son rythme : un dragon lent ou rapide lui donne la même force. Un coup tout autour garde la portée du dragon copié, et si personne n’est assez près, Kagami attaque comme s’il était seul. Il ne copie pas une aura, une récolte ou un mur. Un feu follet copié explose aussitôt |
 | Écho | Ne rejoue ni Écho, ni un pouvoir lancé avant la pose de Kagami. Les dégâts ou la durée sont réduits à 60 %, et cette durée s’ajoute à celle qui reste. Fureur et Mue reviennent au dragon qui les a lancées |
-| Enishi | Un dégât transmis n’est pas transmis à nouveau. Un boss relié ne reçoit que la moitié. Seuls les coups passent par les liens, pas les brûlures ni le poison. Retirer Enishi coupe ses liens. Destins demande au moins 2 ennemis |
+| Enishi | Un dégât transmis n’est pas transmis à nouveau. Un boss relié ne reçoit que la moitié. Seuls les coups passent par les liens, pas les brûlures ni le poison. Un plongeur caché sous l’eau ne reçoit rien. Retirer Enishi coupe ses liens. Destins demande au moins 2 ennemis |
 | À plusieurs | Une marque, une armure rongée et un lien servent à toute l’équipe, quel que soit le joueur |
 
 ## Force mesurée

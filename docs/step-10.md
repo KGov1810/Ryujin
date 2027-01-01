@@ -10,7 +10,7 @@ Les chiffres sont un point de départ. Ils seront réglés en parties simulées.
 
 | Dragon | Rareté | Portée | Coût | Capacité | Après 5 fusions |
 | --- | --- | --- | --- | --- | --- |
-| Kinoko 茸 | Commun | 2 | 3 | Les ennemis touchés portent des spores 3 s. À leur mort, elles explosent à 1 case | +50 % de dégâts d’explosion |
+| Kinoko 茸 | Commun | 2 | 3 | Les ennemis touchés portent des spores 3 s. À leur mort, elles explosent sur les ennemis tout proches | +50 % de dégâts d’explosion |
 | Kiba 牙 | Commun | 2 | 4 | Vise l’ennemi qui a le plus de vie, +40 % de dégâts s’il a plus de la moitié de sa vie | +80 % |
 | Kumo 蜘蛛 | Peu commun | 3 | 5 | Tend une toile sur le chemin toutes les 5 s, 3 au maximum. Chacune arrête 1,5 s le premier ennemi à pied | 5 au maximum |
 | Renge 蓮華 | Peu commun | 2 | 5 | Les pouvoirs des dragons à 2 cases ou moins se rechargent 30 % plus vite | 50 % plus vite |
@@ -75,6 +75,7 @@ Les chiffres sont un point de départ. Ils seront réglés en parties simulées.
 | Double souffle | Légendaire | +30 % de dégâts, et le pouvoir se répète 2 s plus tard, gratuitement |
 
 - **Téméraire** ne se donne ni à un dragon qui n’a qu’une case de portée, ni à Kurayami : il n’aurait rien à perdre.
+- **Pesante** allonge aussi le poison de Dokunuma, qui continue donc à se cumuler entre deux attaques plus lentes.
 - **Croissance et Dévoreuse** repartent de zéro si le dragon est retiré.
 - **Résonance et Double souffle :** un pouvoir sans dégâts dure plus longtemps au lieu de frapper plus fort.
 - **Entraide, Étendard et Phare** n’aident pas le dragon qui les porte.

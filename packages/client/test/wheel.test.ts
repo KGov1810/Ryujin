@@ -53,6 +53,8 @@ describe('the words of the wheel', () => {
     const spin = spinOf({ prize: 'summon', shards: 0, draws: [{ dragon: 'okibi', fate: 'new', shards: 0, at: 1 }] });
     expect(describeSpin(spin, 4, true).detail).not.toContain('Okibi');
     expect(describeSpin(spin, 4, false).detail).toContain('Okibi. Nouveau dragon');
+    const extra = spinOf({ prize: 'summon', shards: 0, draws: [{ dragon: 'okibi', fate: 'shards', shards: 15, at: 1 }] });
+    expect(describeSpin(extra, 4, false).detail).toBe('Okibi. Doublon en trop\u00a0: +15 éclats. Prochain tour à minuit.');
   });
 
   it('count the spins before the offered soul', () => {

@@ -39,17 +39,17 @@ Des chasseurs de dragons avancent par vagues sur un chemin fixe. Le sanctuaire a
 | Ennemi | Particularité | Vie | Énergie donnée | Dégâts au sanctuaire |
 | --- | --- | --- | --- | --- |
 | Fantassin | Aucune | ×1 | 1 | 1 |
-| Nuée | Arrive par groupes de 6 | ×0,3 | 1 pour 3 tués | 1 |
+| Nuée | Arrive en très grand nombre | ×0,3 | 1 pour 3 tués | 1 |
 | Coureur | 2 fois plus rapide | ×0,7 | 1 | 1 |
 | Planeur | Vole : ignore le blocage et les ronces | ×0,8 | 2 | 1 |
-| Porte-bouclier | Armure : 50 % de dégâts en moins | ×1,5 | 2 | 2 |
+| Porte-bouclier | Armure : 50 % de dégâts en moins, sauf les brûlures et le poison | ×1,5 | 2 | 2 |
 | Guérisseur | Soigne les ennemis proches | ×1,2 | 3 | 1 |
 | Colosse | Lent, repoussé 2 fois moins | ×6 | 5 | 5 |
 | Porte-cage (marais) | Quand il tombe, 4 nuées s’échappent de sa cage | ×1,6 | 1 | 4 |
 | Plongeur (récif) | Passe sous l’eau 2,5 secondes toutes les 6 secondes : personne ne peut le toucher ni l’arrêter | ×1,1 | 1 | 1 |
 | Cuirassier (volcan) | Son armure absorbe 85 % des dégâts et casse après 6 coups | ×1,3 | 2 | 2 |
 | Ballon (ciel d’orage) | Vole tout droit et largue jusqu’à 4 soldats sur le chemin | ×2 | 2 | 2 |
-| Enragé | Insensible aux ralentissements, au gel, aux étourdissements, aux reculs, à Ishigaki et aux murs. Présent partout à partir de la difficulté 10 | ×1,4 | 2 | 2 |
+| Enragé | Insensible aux ralentissements (sauf la vase), au gel, aux étourdissements, aux reculs, à Ishigaki et aux murs. Présent partout à partir de la difficulté 10 | ×1,4 | 2 | 2 |
 | Boss | Un pouvoir propre à chaque biome | ×10 à ×14 | 15 | 20, la partie est perdue |
 
 Les dégâts exacts des dragons seront réglés au premier jalon, avec des parties simulées automatiquement.
@@ -135,6 +135,8 @@ Les pouvoirs des 40 dragons sont jouables à l’entraînement. Ceux des 8 drago
 | Kurayami | Néant | 30 | Aspire tous les ennemis vers un même point et les blesse |
 
 Un ennemi ne subit que 2 fois l’effet de Déluge, Blizzard, Séisme, Cyclone, Rempart, Piqué, Gouffre, Arc-en-ciel et Temps figé, tous confondus : la première fois en entier, la seconde à moitié. Ensuite, il y résiste jusqu’à la fin, et un bouclier doré le montre. Il subit quand même les dégâts. Les attaques normales des dragons ne comptent pas. Un boss est toujours 2 fois moins ralenti que les autres ennemis.
+
+Temps figé, Rempart et Barrière sont refusés, sans rien coûter, quand ils ne changeraient rien pour aucun ennemi : par exemple face à des Enragés, ou à un boss seul pour Rempart et Barrière.
 
 ## Gacha et éclats draconiques
 
@@ -328,7 +330,7 @@ Il dure environ 5 minutes et laisse le joueur avec une équipe complète de 3 dr
 5. 100 éclats offerts pour un quatrième dragon, visite guidée de la carte du monde, puis premier niveau de la forêt.
 6. Visite guidée des âmes à la première ouverture, puis présentation des fusions et des quêtes, chacune au moment où elle devient utile.
 
-Le niveau guidé donne assez d’énergie pour poser le dragon reçu, et presque assez pour son pouvoir. Il se gagne avec les 20 dragons et ne peut pas se perdre.
+Le niveau guidé donne assez d’énergie pour poser le dragon reçu, et presque assez pour son pouvoir. Il se gagne avec les 40 dragons et ne peut pas se perdre.
 
 ## Tours multijoueur
 
@@ -420,10 +422,10 @@ Le jeu avance en 8 jalons. Chacun donne une version à essayer sur ton télépho
 | --- | --- | --- | --- |
 | 1. Combat | Rien | Un niveau 3D avec Okibi, Shizuku et Hibana | 1 000 parties simulées donnent le même résultat sur iPhone et Android |
 | 2. Comptes et progression | 1 | Pseudo, sauvegarde, niveaux 1 à 60, carte infinie avec la forêt et son boss | La partie se retrouve sur un autre téléphone avec le code |
-| 3. Gacha et fusion | 2 | Les 20 dragons, invocations et taux affichés | 1 million de tirages tombent à 0,2 point ou moins des taux affichés |
-| 4. Âmes | 3 | Ouverture et équipement des 15 âmes | Même contrôle des taux, chaque effet testé, et tu as validé l’animation d’ouverture |
+| 3. Gacha et fusion | 2 | Les 20 premiers dragons, invocations et taux affichés | 1 million de tirages tombent à 0,2 point ou moins des taux affichés |
+| 4. Âmes | 3 | Ouverture et équipement des 15 premières âmes | Même contrôle des taux, chaque effet testé, et tu as validé l’animation d’ouverture |
 | 5. Biomes et événements | 2 | Les 4 autres biomes, leurs boss et les événements | Tous les terrains sont gagnables en simulation à la difficulté prévue |
-| 6. Quêtes et tutoriel | 3, 4, 5 | Le parcours d’un nouveau joueur | Le tutoriel est gagnable avec chacun des 20 dragons |
+| 6. Quêtes et tutoriel | 3, 4, 5 | Le parcours d’un nouveau joueur | Le tutoriel est gagnable avec chaque dragon |
 | 7. Tours | 1, 2 | 20 étages à plusieurs | 4 téléphones finissent un étage, avec une déconnexion en cours de partie |
 | 8. Mise en ligne | Tous | Le jeu complet, avec tes proches | 10 joueurs jouent une semaine sans dépasser l’offre gratuite |
 

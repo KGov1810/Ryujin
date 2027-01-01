@@ -100,6 +100,14 @@ describe('an update of the game', () => {
     expect((await finishBattle(cookie, 'before', winningRecording(BEFORE))).body.won).toBe(true);
   });
 
+  it('finds the victories left to recall without reading all the others', async () => {
+    await join('Hana');
+    await goBackToTheFirstSchema();
+    await restartRealm();
+    const [step] = await query<{ detail: string }>('EXPLAIN QUERY PLAN SELECT player FROM victories WHERE won_challenge IS NULL');
+    expect(step!.detail).toContain('victories_to_recall');
+  });
+
   it('refuses a battle started and finished by the old game, and takes nothing from the player', async () => {
     const { cookie } = await join('Hana');
     await goBackToTheFirstSchema();

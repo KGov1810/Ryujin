@@ -4,7 +4,7 @@ import type { DragonId, Lineup, Seat } from '@ryujin/sim';
 import { Arena } from './arena.ts';
 import type { Fight } from './arena.ts';
 import type { Climb } from './climbs.ts';
-import { turnAway } from './door.ts';
+import { dismiss, turnAway } from './door.ts';
 import { Refusal } from './http.ts';
 import { ABSENCE, canStart, climb, describeLobby, enter, fitFloor, forgetAbsent, isFighting, leave, limitOf, listingOf, nextAbsence, seatsHere, speedOf, stepOut } from './lobby.ts';
 import type { Guest, Lobby, Seated } from './lobby.ts';
@@ -55,11 +55,12 @@ export class Room extends DurableObject<Env> {
     this.fight = this.recall<Fight>('fight');
     for (const mate of this.lobby?.mates ?? []) mate.best ??= 0;
     if (this.lobby && this.fight && this.fight.rules !== LIVE_RULES) this.abandon(this.lobby);
+    if (this.lobby && this.lobby.rules !== LIVE_RULES) this.dismissOutdated(this.lobby);
     if (this.lobby) this.noticeAbsent(this.lobby);
   }
 
   async open(code: string, floor: number): Promise<void> {
-    this.lobby = { code, floor, mates: [], crew: null, isFast: false };
+    this.lobby = { rules: LIVE_RULES, code, floor, mates: [], crew: null, isFast: false };
     this.keep('lobby', this.lobby);
     await this.ctx.storage.setAlarm(Date.now() + ABSENCE);
   }
@@ -70,6 +71,7 @@ export class Room extends DurableObject<Env> {
       await this.realm.retire(new URL(request.url).pathname.split('/').at(-1)!);
       return turnAway('room');
     }
+    if (new URL(request.url).searchParams.get('rules') !== LIVE_RULES) return turnAway('outdated');
     try {
       enter(this.lobby, guest);
     } catch (error) {
@@ -266,6 +268,12 @@ export class Room extends DurableObject<Env> {
     for (const order of orders) this.sql.exec('INSERT INTO orders (entry) VALUES (?)', JSON.stringify(order));
     this.broadcast({ type: 'beat', orders, until: arena.battle.tick, speed });
     if (!arena.isRunning) await this.finish(lobby, fight, arena.battle.status === 'won');
+  }
+
+  private dismissOutdated(lobby: Lobby): void {
+    for (const line of this.ctx.getWebSockets()) if (line.readyState === WebSocket.OPEN) dismiss(line, 'outdated');
+    lobby.rules = LIVE_RULES;
+    this.keep('lobby', lobby);
   }
 
   private noticeAbsent(lobby: Lobby): void {

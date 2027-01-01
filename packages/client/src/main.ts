@@ -52,12 +52,14 @@ import { SoulPicker } from './ui/soul-picker.ts';
 import { Squad } from './ui/squad.ts';
 import { Scenery } from './ui/summon-scenery.ts';
 import { Summon } from './ui/summon.ts';
+import { ignoreStrayTaps } from './ui/taps.ts';
 import { describeClimb } from './ui/tenkaku-texts.ts';
 import { Tenkaku } from './ui/tenkaku.ts';
 import { Tips } from './ui/tips.ts';
 import { Training } from './ui/training.ts';
 import type { Drill } from './ui/training.ts';
 import { Visits } from './ui/visits.ts';
+import { guardWayBack } from './ui/way-back.ts';
 import { FortuneWheel } from './ui/wheel.ts';
 import { endingText, WishBox } from './ui/wish.ts';
 
@@ -424,9 +426,19 @@ async function boot(): Promise<void> {
     show(drill ? 'training' : 'home');
   }
 
+  function goBack(): boolean {
+    const opened = [...document.querySelectorAll('dialog[open]')].at(-1);
+    const arrow = [...(opened ?? document).querySelectorAll<HTMLElement>('.return, #map-home')].find((button) => button.getClientRects().length > 0);
+    if (arrow) arrow.click();
+    else if (!opened && isAt('result')) leave();
+    else if (!opened && isAt('play') && game.battle.status === 'running') setPaused(true);
+    return !isAt('home') || document.querySelector('dialog[open]') !== null;
+  }
+
   async function explore(chosen: Card, button: HTMLButtonElement): Promise<void> {
     const screen = document.body.dataset['screen'];
-    const isGone = (): boolean => document.body.dataset['screen'] !== screen || (screen === 'map' && !(atlas.chosen && sameHex(atlas.chosen.hex, chosen.hex)));
+    const last = ticket;
+    const isGone = (): boolean => document.body.dataset['screen'] !== screen || ticket !== last || (screen === 'map' && !(atlas.chosen && sameHex(atlas.chosen.hex, chosen.hex)));
     button.disabled = true;
     try {
       const { team } = squad;
@@ -585,7 +597,13 @@ async function boot(): Promise<void> {
   });
   element('restart').addEventListener('click', () => fightAgain(element<HTMLButtonElement>('restart')));
   element('leave').addEventListener('click', leave);
-  element('gains-open').addEventListener('click', openHoard);
+  element('gains-open').addEventListener('click', () => {
+    if (live) {
+      setLive(null);
+      tenkaku.party.leave();
+    }
+    openHoard();
+  });
   element('map-home').addEventListener('click', () => show('home'));
   element('resume').addEventListener('click', () => setPaused(false));
   element('quit').addEventListener('click', leave);
@@ -613,6 +631,7 @@ async function boot(): Promise<void> {
   const squad = new Squad(equipment);
   const tenkaku = new Tenkaku(account, squad, {
     begin: (battle) => {
+      retain(RELOAD_KEY, null);
       ticket = null;
       drill = null;
       showMates(battle, tenkaku.party.room);
@@ -634,8 +653,10 @@ async function boot(): Promise<void> {
     leave: () => openMap(),
     isFighting: () => live !== null && isAt('play'),
     isIdle: () => isAt('home') || isAt('map') || isAt('wheel'),
+    reload: reloadOnce,
     say: (message, duration = 4000) => hud.say(message, duration),
   });
+  guardWayBack(goBack);
   void account.load().then(() => tenkaku.comeBack());
   window.addEventListener('online', () => void account.reconnect());
   void document.fonts.ready.then(layout);
@@ -646,7 +667,8 @@ async function boot(): Promise<void> {
   }
 
   function loop(now: number): void {
-    theatre.update(now, { summon: scenery.view(), isHidden: summon.hidesTheScene || hoard.hidesTheScene || isAt('wheel') });
+    const isCovered = theatre.isReady && !(['home', 'map', 'play', 'summon'] as const).some(isAt);
+    theatre.update(now, { summon: scenery.view(), isHidden: isCovered || summon.hidesTheScene || hoard.hidesTheScene });
     if (document.body.classList.contains('is-loading') && theatre.isReady && !theatre.isLost) unveil();
     account.watchMidnight();
     if (debug) measure(theatre);
@@ -655,6 +677,7 @@ async function boot(): Promise<void> {
   requestAnimationFrame(loop);
 }
 
+ignoreStrayTaps(document.body);
 watchButtons(document.body);
 new Handbook(() => (element('mates').hidden ? 'battle' : 'tower'));
 element('check').addEventListener('click', () => void testPhone());

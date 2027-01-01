@@ -2,6 +2,7 @@ import type { Battle, Enemy } from './battle.ts';
 import type { Binds } from './dragons.ts';
 import { enemies } from './enemies.ts';
 import type { Fighter } from './fighters.ts';
+import { isDiving } from './targets.ts';
 
 export interface Web {
   dragon: Fighter;
@@ -34,7 +35,7 @@ export function tendWebs(battle: Battle): void {
   battle.webs = battle.webs.filter(({ left }) => left > 0);
 }
 
-export function pullWebs({ webs, enemies: crowd, stats }: Battle, wounded: Enemy, felt: number): void {
+export function pullWebs({ webs, enemies: crowd, stats, tick }: Battle, wounded: Enemy, felt: number): void {
   const pulls = new Map<number, Web>();
   for (const web of webs) {
     if (web.rest > 0 || !web.enemies.includes(wounded.id)) continue;
@@ -44,7 +45,7 @@ export function pullWebs({ webs, enemies: crowd, stats }: Battle, wounded: Enemy
   if (pulls.size === 0) return;
   for (const enemy of crowd) {
     const web = pulls.get(enemy.id);
-    if (!web || enemy === wounded || enemy.health <= 0) continue;
+    if (!web || enemy === wounded || enemy.health <= 0 || isDiving(enemy, tick)) continue;
     const pulled = Math.trunc((felt * web.share) / (enemies[enemy.kind].steady ? 200 : 100));
     stats.dealt[web.dragon] = (stats.dealt[web.dragon] ?? 0) + Math.min(pulled, enemy.health);
     enemy.health -= pulled;

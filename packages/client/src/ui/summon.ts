@@ -24,6 +24,8 @@ const GIFT_DELAY = 700;
 const PATIENCE = 4000;
 const GLANCE = 100;
 
+const today = (): string => new Date().toDateString();
+
 const pause = (duration: number): Promise<void> => new Promise((resolve) => window.setTimeout(resolve, duration));
 
 const rateOf = (rarity: Rarity): string => formatShare(rarityOdds[rarity] / ODDS_UNIT);
@@ -69,7 +71,7 @@ export class Summon extends Rite {
     { id: 'past', name: 'Historique', page: element('summon-past') },
   ]);
   private reading = 0;
-  private isRead = false;
+  private readOn = '';
 
   constructor(account: Account) {
     super(account, 'summon', { calling: CALLING, kept: KEPT, waiting: WAITING, away: AWAY });
@@ -96,7 +98,7 @@ export class Summon extends Rite {
   }
 
   override open(): void {
-    this.isRead = false;
+    this.readOn = '';
     this.showAltar();
     super.open();
   }
@@ -112,7 +114,7 @@ export class Summon extends Rite {
     if (!this.account.player) return this.showChronicle(null, UNREACHABLE);
     if (this.panel.hidden || this.panel.classList.contains('is-lesson')) return;
     if (pending) void this.send(pending);
-    else if (!this.isRead) void this.readChronicle();
+    else if (this.readOn !== today()) void this.readChronicle();
   }
 
   async present(draws: Draw[], shown: () => void): Promise<void> {
@@ -174,14 +176,14 @@ export class Summon extends Rite {
     this.reading += 1;
     const { reading } = this;
     if (element('tally').hidden) this.showChronicle(null, LOADING);
-    this.isRead = true;
+    this.readOn = today();
     const chronicle = await this.account.chronicle().catch(() => null);
     if (reading === this.reading) this.showChronicle(chronicle, UNREACHABLE);
   }
 
   private showChronicle(chronicle: Chronicle | null, excuse: string): void {
     const isEmpty = !chronicle || chronicle.total === 0;
-    this.isRead = chronicle !== null;
+    this.readOn = chronicle ? today() : '';
     element('tally').hidden = isEmpty;
     element('history').hidden = isEmpty;
     setText(element('tally-note'), !chronicle ? excuse : isEmpty ? NEWCOMER : describeTotal(chronicle.total));

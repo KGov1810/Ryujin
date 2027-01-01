@@ -22,13 +22,14 @@ const plain: Partial<Record<DragonId, string>> = {
   shikkoku: 'Achève l’ennemi qu’il frappe s’il lui reste moins de 12 % de vie, sauf le boss.',
   kodama: 'Chaque ennemi vaincu à sa portée donne 1 énergie de plus, s’il en donnait déjà.',
   gaikotsu: 'Relève un ennemi vaincu à sa portée : pendant 6 secondes, il remonte le chemin et blesse les autres. Pas les colosses ni le boss.',
-  kurayami: 'Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de 3 cases, sauf le boss et les Enragés.',
+  kurayami: 'Frappe partout sur la carte. Toutes les 25 secondes, il ramène tous les ennemis de 3 cases, sauf le boss et les Enragés. Un colosse recule deux fois moins.',
   kiba: 'Mord l’ennemi qui a le plus de vie, et lui fait 40 % de dégâts en plus tant qu’il a plus de la moitié de sa vie.',
   kumo: 'Toutes les 5 secondes, tend une toile sur le chemin. Elle arrête 1,5 seconde le premier ennemi au sol. 3 toiles au maximum.',
   renge: 'Les pouvoirs des dragons à 2 cases ou moins d’elle se rechargent 30 % plus vite.',
   mogura: 'Toutes les 10 secondes, avale l’ennemi au sol le plus avancé et le recrache 4 cases en arrière. Pas les colosses, les Enragés ni le boss.',
   taiko: 'Toutes les 10 attaques des dragons à 2 cases ou moins, son tambour blesse tous les ennemis à sa portée. Ses propres attaques comptent aussi.',
   mamori: 'Les dragons à 1 case ou moins de lui ne craignent plus les filets, les fioles, les harpons, la marée ni la lave. Il ne se protège pas lui-même.',
+  kinoko: 'Couvre sa cible de spores pendant 3 secondes. Si elle meurt, elles explosent sur les ennemis tout proches.',
   iai: 'Se concentre 6 secondes, puis donne un seul coup énorme à l’ennemi qui a le plus de vie. Il ignore l’armure.',
   kogane: 'Fait 2 % de dégâts en plus par énergie que tu gardes, jusqu’à 80 %.',
   toki: 'Toutes les 15 secondes, renvoie les ennemis à sa portée là où ils étaient 3 secondes plus tôt. Un boss recule deux fois moins, un Enragé pas du tout.',
@@ -89,7 +90,7 @@ describe('the ability of a dragon', () => {
 
   it('stays the same for the dragons that only gain damage', () => {
     const others = dragonIds.filter((id) => !plain[id] && id !== 'goshiki');
-    expect(others).toHaveLength(12);
+    expect(others).toHaveLength(11);
     for (const id of others) expect(new Set(FUSIONS.map((fusions) => abilityOf(id, fusions))).size).toBe(1);
   });
 });
