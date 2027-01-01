@@ -11,10 +11,10 @@ ENAMEL, VIOLET = '#0c0a1d', '#251f4c'
 CYAN = '#84e5ff'
 
 RISE = np.array((0, 0, 1.0))
-CLOCK = Frame((0, 0.0, 0.84), pitch=-np.pi / 4)
+CLOCK = Frame((0, 0.0, 0.755), pitch=-np.radians(68))
 HUB = CLOCK.at
 RING, GIRTH, FACE = 0.84, 0.172, 0.055
-HEAD = Frame((0, 0.38, 2.4), pitch=0.18, size=0.96)
+HEAD = Frame((0, -0.08, 2.48), pitch=0.15, size=0.96)
 BACK, FRONT = np.pi / 2, -np.pi / 2
 PLATE = TAU * RING / 60
 
@@ -24,18 +24,23 @@ def around(degrees, reach=RING, back=0.0):
     return CLOCK.world((reach * np.sin(a), back, reach * np.cos(a)))
 
 
-NECK = [((0, 0.32, 2.4), 0.112), ((0, 0.49, 2.45), 0.124), ((-0.01, 0.7, 2.405), 0.131), ((-0.03, 0.83, 2.21), 0.138), ((-0.04, 0.84, 1.98), 0.148), ((-0.02, 0.76, 1.79), 0.163), ((0.08, 0.65, 1.64), 0.174), ((0.3, 0.55, 1.48), 0.178)]
-LOOP = [(around(a), GIRTH) for a in np.arange(44, 334, 18)]
-TAIL = [(around(349, back=0.05), 0.168), (around(364, 0.83, 0.1), 0.163), ((0.38, 0.9, 1.27), 0.158), ((0.74, 1.18, 1.11), 0.152), ((1.0, 1.58, 0.82), 0.145), ((1.04, 1.99, 0.45), 0.137), ((0.84, 2.26, 0.18), 0.128), ((0.38, 2.31, 0.125), 0.119), ((-0.13, 2.18, 0.115), 0.109), ((-0.63, 1.89, 0.1), 0.097), ((-1.02, 1.43, 0.088), 0.083), ((-1.18, 0.87, 0.085), 0.068), ((-1.14, 0.38, 0.15), 0.054), ((-1.04, 0.2, 0.28), 0.038)]
+def coiled(degrees, reach, high):
+    a = np.radians(degrees)
+    return reach * np.sin(a), reach * np.cos(a), high
+
+
+NECK = [((0, -0.13, 2.48), 0.112), ((0, 0.0, 2.51), 0.124), ((0.02, 0.11, 2.42), 0.131), ((0.07, 0.14, 2.24), 0.138), ((0.15, 0.13, 2.02), 0.145), ((0.26, 0.1, 1.79), 0.153), ((0.39, 0.16, 1.61), 0.162), ((0.59, 0.25, 1.42), 0.168), ((0.82, 0.22, 1.13), 0.171), ((0.86, 0.1, 0.91), 0.172)]
+LOOP = [(around(a), GIRTH) for a in range(98, 370, 18)]
+TAIL = [(around(386, 0.845, 0.05), 0.17), (around(404, 0.86, 0.13), 0.167), (around(421, 0.89, 0.23), 0.164), (around(438, 0.92, 0.34), 0.161), (coiled(98, 0.97, 0.33), 0.158), (coiled(125, 0.95, 0.2), 0.156), (coiled(152, 0.88, 0.155), 0.153), (coiled(180, 0.81, 0.15), 0.15), (coiled(208, 0.84, 0.148), 0.148), (coiled(236, 0.87, 0.145), 0.145), (coiled(264, 0.86, 0.142), 0.142), (coiled(292, 0.77, 0.138), 0.138), (coiled(318, 0.65, 0.134), 0.134), (coiled(342, 0.56, 0.13), 0.13), ((0.1, 0.53, 0.125), 0.125), ((0.4, 0.61, 0.12), 0.12), ((0.68, 0.82, 0.115), 0.112), ((0.83, 1.1, 0.13), 0.098), ((0.81, 1.39, 0.22), 0.078), ((0.7, 1.6, 0.39), 0.045)]
 SPINE = [(*spot, r) for spot, r in NECK + LOOP + TAIL]
 
 
 def outward(knot, spot):
-    if knot < len(NECK) - 2:
+    if knot < len(NECK) - 4:
         return np.array((0, 1, 0.25))
     if knot < len(NECK) + len(LOOP) + 1:
         return unit(spot - HUB)
-    return unit(spot - np.array((0, 0.7, 0.3))) * 0.5 + RISE
+    return unit(spot * (1, 1, 0)) + RISE * np.interp(knot - len(NECK) - len(LOOP), (3, 14, 17), (0.3, 0.3, 1.2))
 
 
 class Body(Tube):
@@ -73,7 +78,7 @@ def near(point):
     return float(BODY.where(np.array([point], float))[0][0])
 
 
-CHEST, JOINT, CROSS, LEG, GROUND = near((-0.02, 0.76, 1.79)), near(around(46)), near(around(349, back=0.05)), near((1.0, 1.58, 0.82)), near((0.38, 2.31, 0.125))
+CHEST, JOINT, CROSS, LEG, GROUND = near((0.26, 0.1, 1.79)), near(around(98)), near(around(386, 0.845, 0.05)), near(coiled(125, 0.95, 0.2)), near(coiled(318, 0.65, 0.134))
 
 
 def scaled(tube, around, stretch):
@@ -99,7 +104,7 @@ def scaled(tube, around, stretch):
 
 SCALES = scaled(BODY, 14, 1.5)
 PLATES = np.cumsum(BODY.length / (BODY.count - 1) / (PLATE * np.interp(BODY.radius, (0.04, 0.16), (0.55, 1))))
-FIRST = float(np.interp(near(around(60)), np.linspace(0, 1, BODY.count), PLATES))
+FIRST = float(np.interp(near(around(120)), np.linspace(0, 1, BODY.count), PLATES))
 
 
 def width(along):
@@ -289,7 +294,7 @@ def crest():
         if u > 0.97 or BODY.field((BODY.at(u, BACK, 0.09)[0] + BODY.ahead([u])[0] * 0.07)[:, None])[0] < 0.02:
             continue
         low = ease(-0.35, -0.68, BODY.out(u, BACK)[0][2]) * (u < CROSS)
-        thin, main = np.interp(u, (LEG, 0.97), (1, 0.5)), k % 3 == 0
+        thin, main = np.interp(u, (CROSS, LEG, 0.97), (1, 0.75, 0.45)), k % 3 == 0
         made.append((u, 1.0, (0.3 if main else 0.19) * thin * (1 - 0.4 * low), (0.074 if main else 0.05) * thin, (0.036 if main else 0.027) * thin, 0.07))
     return gathered([blade(BODY.at(u, BACK, -0.03)[0], BODY.ahead([u])[0] + BODY.out(u, BACK)[0] * lift, BODY.out(u, BACK)[0], long, wide, thick, -bend) for u, lift, long, wide, thick, bend in made])
 
@@ -307,15 +312,20 @@ def spun(x, z, clock):
 
 
 def faced(P):
-    return np.where(P[1] < 0, P[0], -P[0]), np.abs(P[1]), P[2]
+    return P[0], -P[1], P[2]
+
+
+def ribbed(x, z):
+    return ease(0.7, 0.9, np.cos(12 * np.arctan2(x, z))) * ease(0.12, 0.2, np.hypot(x, z))
 
 
 def disc(P):
     x, h, z = faced(P)
     r = np.hypot(x, z)
-    enamel = np.maximum(r - 0.72, h - FACE + 0.006 * ease(0.012, 0.006, np.abs(r - 0.405)))
-    rim = np.maximum(np.abs(r - 0.675) - 0.055, np.maximum(0.8 * (h - 0.104) + 0.6 * np.maximum(0.652 - r, r - 0.692), h - 0.104))
-    return np.minimum(enamel, rim)
+    enamel = np.maximum(np.maximum(r - 0.72, -h), h - FACE + 0.006 * ease(0.012, 0.006, np.abs(r - 0.405)))
+    rim = np.maximum(np.maximum(np.abs(r - 0.675) - 0.055, -h - 0.104), np.maximum(0.8 * (h - 0.104) + 0.6 * np.maximum(0.652 - r, r - 0.692), h - 0.104))
+    case = np.maximum(h, 0.5 * (((r / 0.67) ** 2.6 + (np.maximum(-h, 0) / 0.55) ** 2.6) ** (1 / 2.6) - 1 - 0.025 * ribbed(x, z)))
+    return np.minimum(np.minimum(enamel, rim), case)
 
 
 def enamel(place, normal):
@@ -335,7 +345,8 @@ def enamel(place, normal):
     cut = np.maximum(ease(0.0085, 0.004, minute) * ease(0.664, 0.668, r), ease(0.014, 0.009, heavy)) * ease(0.654, 0.658, r) * ease(0.69, 0.686, r)
     brass = mixed(brass, tint(UMBER), cut * 0.85)
     brass = mixed(brass, tint(SHINE), ease(0.01, 0.003, np.abs(r - 0.65)) * 0.7)
-    return mixed(color, brass, ease(0.615, 0.621, r + 0.2 * np.clip(h - FACE - 0.008, 0, 0.1)))
+    case = mixed(mixed(ENAMEL, VIOLET, 0.3 + 0.9 * (spots - 0.5) + ease(0.3, 0.65, r) * 0.5), metal(place, 0.5), np.maximum(ribbed(x, z), ease(0.16, 0.15, r)) * 0.95)
+    return mixed(mixed(color, brass, ease(0.615, 0.621, r + 0.2 * np.clip(h - FACE - 0.008, 0, 0.1))), case, ease(-0.095, -0.107, h))
 
 
 def hours(x, z):
@@ -443,11 +454,11 @@ def build():
     low, high = BODY.middle.min(0) - 0.25, BODY.middle.max(0) + 0.25
     dragon.add('body', voxels(BODY.field, low, high, 0.0115), hide, relief, wear=0.35)
 
-    dragon.add('dial', CLOCK.moved(voxels(disc, (-0.8, -0.14, -0.8), (0.8, 0.14, 0.8), 0.0075)), local(enamel, CLOCK), wear=0.25)
-    dragon.add('gears', CLOCK.moved(voxels(gears, (-0.33, -0.16, -0.48), (0.33, 0.16, -0.06), 0.005)), local(turned, CLOCK), wear=0.5)
+    dragon.add('dial', CLOCK.moved(voxels(disc, (-0.8, -0.14, -0.8), (0.8, 0.64, 0.8), 0.0075)), local(enamel, CLOCK), wear=0.25)
+    dragon.add('gears', CLOCK.moved(voxels(gears, (-0.33, -0.16, -0.48), (0.33, 0.02, -0.06), 0.005)), local(turned, CLOCK), wear=0.5)
     for name, outline, low, high, reach in (('hours', hours, 0.03, 0.088, 0.62), ('minute', minute, 0.1, 0.13, 0.48), ('hour', hour, 0.126, 0.156, 0.4)):
-        dragon.add(name, CLOCK.moved(voxels(standing(outline, low, high), (-reach, -0.2, -reach), (reach, 0.2, reach), 0.0055)), local(glowing(outline), CLOCK), wear=0)
-    dragon.add('boss', CLOCK.moved(voxels(boss, (-0.11, -0.22, -0.11), (0.11, 0.22, 0.11), 0.006)), local(lambda place, normal: metal(place, 0.75), CLOCK), wear=0.4)
+        dragon.add(name, CLOCK.moved(voxels(standing(outline, low, high), (-reach, -0.2, -reach), (reach, 0.02, reach), 0.0055)), local(glowing(outline), CLOCK), wear=0)
+    dragon.add('boss', CLOCK.moved(voxels(boss, (-0.11, -0.22, -0.11), (0.11, 0.02, 0.11), 0.006)), local(lambda place, normal: metal(place, 0.75), CLOCK), wear=0.4)
 
     mesh, traits = crest()
     dragon.add('crest', mesh, gilded(), None, traits, 0.3)

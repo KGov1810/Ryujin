@@ -111,7 +111,7 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   renge: { mouth: new THREE.Vector3(0, 2.02, 1.04), light: { stars: '#ffe6ef', edge: '#ff9cc0' } },
   goshiki: { mouth: new THREE.Vector3(0.07, 1.82, 1.81), light: { stars: '#ffffff', edge: '#d9c8ff' } },
   kogane: { mouth: new THREE.Vector3(-0.48, 1.38, 1.07), light: { stars: '#fff3b8', edge: '#ffcf5a' } },
-  toki: { mouth: new THREE.Vector3(0.03, 2.08, 0.84), light: { stars: '#d8f8ff', edge: '#8fdcf4' } },
+  toki: { mouth: new THREE.Vector3(-0.03, 2.12, 0.79), light: { stars: '#d8f8ff', edge: '#8fdcf4' } },
 };
 
 const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);

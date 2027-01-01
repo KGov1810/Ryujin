@@ -97,7 +97,7 @@ const shapes: Record<string, Shape> = {
   renge: { height: 2.85, turn: 0, depth: 1, detail: statue, head: { at: [0, 2.16, 0.67], radius: 0.37 }, marks: { stars: [], glow: [{ hue: [36, 54], saturation: [0.45, 0.62], value: [0.6, 0.85], strength: 0.5 }] } },
   goshiki: { height: 2.7, turn: 0, depth: 1, detail: statue, head: { at: [0.07, 1.99, 1.49], radius: 0.36 }, marks: { stars: [], glow: [{ hue: [0, 360], saturation: [0.42, 0.54], value: [0.6, 0.74], strength: 0.6 }] } },
   kogane: { height: 2.2, turn: 0, depth: 1, detail: statue, head: { at: [-0.52, 1.51, 0.77], radius: 0.42 }, marks: { stars: [], glow: [] } },
-  toki: { height: 2.9, turn: 0, depth: 1, detail: statue, head: { at: [0.03, 2.19, 0.53], radius: 0.4 }, marks: { stars: [], glow: [{ hue: [180, 200], saturation: [0.25, 0.45], value: [0.75, 0.95], strength: 0.7 }] } },
+  toki: { height: 2.9, turn: 0, depth: 1, detail: statue, head: { at: [-0.03, 2.22, 0.48], radius: 0.4 }, marks: { stars: [], glow: [{ hue: [180, 200], saturation: [0.25, 0.45], value: [0.75, 0.95], strength: 0.7 }] } },
   soldier: { height: 1.15, turn: 0, depth: 1, detail: hunter },
   runner: { height: 1.05, turn: 0, depth: 1, detail: hunter },
   swarm: { height: 0.62, turn: 0, depth: 1, detail: hound },
