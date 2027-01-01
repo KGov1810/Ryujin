@@ -3,7 +3,7 @@ import type { FloorOutcome, LiveBattle, Mate, Player, RoomListing, RoomNews, Roo
 import { createBattle, crewTeamSize, dragonIds, enlist, floorLevel, recordPlan, sameRank, skilled } from '@ryujin/sim';
 import { noQuests } from '../packages/client/test/players.ts';
 import { createGame, leaveGame, openMap, startCard, waitForGame } from './explorer.ts';
-import { expect, test } from './test.ts';
+import { expect, takeTime, test } from './test.ts';
 
 const PHONES = [{ width: 320, height: 568 }, { width: 393, height: 852 }, { width: 852, height: 393 }];
 const TINY = 0.2;
@@ -53,7 +53,7 @@ const listing = (mates: string[], isFighting = false): RoomListing => ({ code: '
 test('the open rooms are listed, and the full or fighting ones stay shut', async ({ page }) => {
   await pretend(page, [listing(NAMES.slice(0, 1)), listing([NAMES[2]!, NAMES[0]!], true), listing(['Aki', 'Ren', 'Yuna', 'Sora'])]);
   const rows = page.locator('#tenkaku-rooms button');
-  await expect(rows).toHaveText([/Salon de Alexandre-Louis.*1 joueur sur 4/, /Salon de Bartholomé 2000.*combat en cours/, /Salon de Aki.*4 joueurs sur 4/]);
+  await expect(rows).toHaveText([/Salon d’Alexandre-Louis.*1 joueur sur 4/, /Salon de Bartholomé 2000.*combat en cours/, /Salon d’Aki.*4 joueurs sur 4/]);
   await expect(rows.nth(0)).toBeEnabled();
   await expect(rows.nth(1)).toBeDisabled();
   await expect(rows.nth(2)).toBeDisabled();
@@ -216,7 +216,7 @@ test('the battle goes on behind the menu, and only its own dragons obey', async 
   await page.locator('#resume').click();
   const at = await page.evaluate((cell) => window.ryujin!.game.screenOf(cell), hex);
   await page.locator('#scene').click({ position: at });
-  await expect(page.locator('#details-name')).toHaveText(`Okibi de ${NAMES[0]}, niveau 60`);
+  await expect(page.locator('#details-name')).toHaveText(`Okibi d’${NAMES[0]}, niveau 60`);
   await expect(page.locator('#retreat')).toBeHidden();
   await page.locator('#speed').click();
   await expect.poll(() => heard.at(-1)).toEqual({ type: 'ask', kind: 'pace' });
@@ -291,7 +291,8 @@ test('a shared victory shows the damage of each player and never sends the last 
     sent.push(route.request().url());
     return route.abort();
   });
-  const { say } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  const daily: Player['quests']['daily'] = [{ id: 'explorer', dragon: null, goal: 3, difficulty: 1, progress: 1 }];
+  const { say, heard } = await pretend(page, [listing(NAMES.slice(0, 1))], roomOf(2), { ...player, quests: { ...player.quests, daily } });
   await page.locator('#tenkaku-back').click();
   await startCard(page);
   await page.locator('#speed').click();
@@ -312,7 +313,7 @@ test('a shared victory shows the damage of each player and never sends the last 
   say({ type: 'gains', battle: 'two', outcome });
   await expect(page.locator('#gains-shards')).toHaveText('+60');
   await expect(page.locator('#gains-challenge')).toHaveText('Première victoire à cet étage !');
-  await expect(page.locator('#gains-quests')).toContainText('Boss de l’étage 4 vaincu');
+  await expect(page.locator('#gains-quests li')).toHaveText([/Boss de l’étage 4 vaincu/, 'Les étages de Tenkaku ne comptent pas pour les quêtes du jour.']);
   await expect(page.locator('#gains-open')).toBeVisible();
   await expect(page.locator('#mates-report li')).toHaveText(NAMES.slice(0, 2).map((name) => new RegExp(`${name}.*dégâts`)));
   expect(await battleOf(page)).toMatchObject({ status: 'won', fingerprint: battle.fingerprint });
@@ -321,7 +322,11 @@ test('a shared victory shows the damage of each player and never sends the last 
     await page.setViewportSize(phone);
     expect(await overflowOf(page, '#result'), `at ${phone.width}`).toBe(0);
   }
-  await page.locator('#leave').click();
+  await page.locator('#gains-open').click();
+  await expect(page.locator('body')).toHaveAttribute('data-screen', 'hoard');
+  await expect.poll(() => heard.at(-1)).toEqual({ type: 'leave' });
+  await page.locator('#hoard').getByRole('button', { name: 'Accueil' }).click();
+  await openMap(page);
   await startCard(page);
   await expect(page.locator('#speed')).toHaveText('×2');
   await expect(page.locator('#mates')).toBeHidden();
@@ -418,6 +423,43 @@ test('leaving while a room opens leaves its door closed', async ({ page }) => {
   await expect(page.locator('#tenkaku-open')).toBeEnabled();
 });
 
+test('a friend’s room is kept when the answer for one’s own comes late', async ({ page }) => {
+  await pretend(page, [listing(NAMES.slice(0, 1))]);
+  let answer = (): void => {};
+  await page.route('**/api/rooms', async (route) => {
+    if (route.request().method() === 'GET') return route.fulfill({ json: [] });
+    await new Promise<void>((resolve) => (answer = resolve));
+    await route.fulfill({ status: 201, json: { ...listing([player.name]), code: 'MINE' } });
+  });
+  const dialed: string[] = [];
+  await page.routeWebSocket('**/api/rooms/*', (route) => {
+    const [, friend] = /rooms\/([A-Z]{4})/.exec(route.url())!;
+    dialed.push(friend!);
+    route.send(JSON.stringify({ type: 'room', room: { ...roomOf(2), code: friend! } } satisfies RoomNews));
+  });
+  const opened = page.waitForResponse((response) => response.url().endsWith('/api/rooms') && response.request().method() === 'POST');
+  await page.locator('#tenkaku-open').click();
+  await page.locator('#tenkaku-rooms button').click();
+  await expect(code(page)).toHaveText('WMWM');
+  answer();
+  await opened;
+  await page.waitForTimeout(500);
+  await expect(code(page)).toHaveText('WMWM');
+  expect(dialed).toEqual(['WMWM']);
+});
+
+test('an old version reloads itself once, then says how to start again', async ({ page }) => {
+  await pretend(page, []);
+  await page.route('**/api/rooms', (route) => (route.request().method() === 'GET' ? route.fulfill({ json: [] }) : route.fulfill({ status: 409, json: { error: 'outdated' } })));
+  const reloaded = page.waitForEvent('load');
+  await page.locator('#tenkaku-open').click();
+  await reloaded;
+  await waitForGame(page);
+  await openTenkaku(page);
+  await page.locator('#tenkaku-open').click();
+  await expect(page.locator('#tenkaku-error')).toHaveText('Une nouvelle version du jeu est disponible. Ferme le jeu et rouvre-le.');
+});
+
 test('a battle played on another phone is left alone, and no longer asked for once the player moves on', async ({ page }) => {
   const seen = await reopen(page, () => false);
   await expect.poll(() => seen.asked).toBeGreaterThan(2);
@@ -433,6 +475,7 @@ async function invite(browser: Browser, baseURL: string, name: string): Promise<
   const context = await browser.newContext({ baseURL });
   await context.addInitScript((ratio) => Object.defineProperty(window, 'devicePixelRatio', { get: () => ratio }), TINY);
   await context.addInitScript(drawSeldom, UNHURRIED);
+  await takeTime(context);
   const page = await context.newPage();
   await createGame(page, name);
   return page;
@@ -454,7 +497,7 @@ test('two phones see the same battle to the end, even after a cut and a closed g
   await expect(code(page)).toHaveText(/^[A-Z]{4}$/);
   await guest.goto('/?debug&drawing=page');
   await openTenkaku(guest);
-  await guest.getByRole('button', { name: new RegExp(`Salon de Aki ${run}`) }).click();
+  await guest.getByRole('button', { name: new RegExp(`Salon d’Aki ${run}`) }).click();
   await act(guest).click();
   await expect(page.locator('#tenkaku-note')).toHaveText('Tout le monde est prêt !');
   await act(page).click();

@@ -29,6 +29,7 @@ describe('the handbook', () => {
   it('tells the rules of the tower with its own figures', () => {
     expect(topicOf('La tour à plusieurs').text).toContain('de 2 à 4 joueurs');
     expect(topicOf('Vos dragons').list).toEqual([['2 joueurs', '9 dragons chacun au plus.'], ['3 joueurs', '6 dragons chacun au plus.'], ['4 joueurs', '5 dragons chacun au plus.']]);
+    expect(topicOf('Combattre ensemble').text).toContain('Seuls les bonus de Kodama et de l’âme Moisson restent à leur joueur.');
     expect(topicOf('Les étages').text).toContain('Il y en a 20');
     expect(topicOf('Les étages').list![0]).toEqual(['Forêt', 'Étages 1 à 4, difficulté 3 à 12. Boss : le Grand Veneur.']);
     expect(topicOf('Les étages').list!.at(-1)).toEqual(['Ciel d’orage', 'Étages 17 à 20, difficulté 51 à 60. Boss : Raiko.']);

@@ -1,4 +1,4 @@
-import { beatOf, breedOf, enemies, enemyPosition, nearestTo, ticksUntilSkill } from '@ryujin/sim';
+import { beatOf, breedOf, enemies, enemyPosition, isSheltered, nearestTo, ticksUntilSkill } from '@ryujin/sim';
 import type { Battle, BattleEvent, DragonId, Hex } from '@ryujin/sim';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -268,7 +268,7 @@ export class Harpoons {
     const hunter = battle.enemies.find(({ kind, health }) => enemies[kind].harpoon && health > 0);
     if (!hunter) return;
     const until = ticksUntilSkill(beatOf(enemies[hunter.kind])!, battle.tick + alpha - hunter.born);
-    const prey = until < AIMING ? nearestTo(enemyPosition(battle.level, hunter.progress, hunter.route), battle.dragons) : undefined;
+    const prey = until < AIMING ? nearestTo(enemyPosition(battle.level, hunter.progress, hunter.route), battle.dragons.filter((dragon) => !isSheltered(battle, dragon))) : undefined;
     const hand = this.crowd.originOf(hunter.id);
     if (!prey || !hand) return;
     const { uMark, uHand, uTip, uHeading, uSlack } = this.uniforms;

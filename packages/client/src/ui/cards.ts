@@ -8,7 +8,7 @@ export const ruleTexts: Readonly<Record<RuleId, { name: string; effect: string }
   pack: { name: 'Meute', effect: 'Les nuées sont 2 fois plus nombreuses.' },
   twin: { name: 'Deux entrées', effect: 'Les ennemis arrivent de deux côtés.' },
   famine: { name: 'Disette', effect: 'Tu commences avec 2 énergies de moins.' },
-  fury: { name: 'Fureur', effect: 'Les pouvoirs coûtent 30 % de moins, mais les ennemis ont 20 % de vie en plus.' },
+  fury: { name: 'Fureur', effect: 'Les pouvoirs coûtent 30 % de moins, mais les ennemis ont un peu plus de vie.' },
 };
 
 export const challengeTexts: Readonly<Record<ChallengeId, string>> = {
@@ -110,7 +110,7 @@ export const effortTexts: Readonly<Record<Effort, string>> = {
 
 export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trait: string }>>> = {
   glider: { name: 'Planeurs', trait: 'ils volent tout droit vers le sanctuaire.' },
-  bearer: { name: 'Porte-boucliers', trait: 'moitié moins de dégâts, sauf les brûlures.' },
+  bearer: { name: 'Porte-boucliers', trait: 'moitié moins de dégâts, sauf les brûlures et le poison.' },
   healer: { name: 'Guérisseurs', trait: 'ils soignent les ennemis proches.' },
   colossus: { name: 'Colosse', trait: 'très résistant, il prend 5 vies s’il passe.' },
   huntsman: { name: 'Le Grand Veneur', trait: 'libère tes dragons de ses filets et ne le laisse pas passer !' },
@@ -120,7 +120,7 @@ export const enemyTexts: Readonly<Partial<Record<EnemyKind, { name: string; trai
   harpooner: { name: 'Le Harponneur', trait: 'repose vite les dragons qu’il te renvoie et ne le laisse pas passer !' },
   plated: { name: 'Cuirassiers', trait: 'leur armure casse après 6 coups.' },
   smith: { name: 'Le Forgeron', trait: 'bats les ennemis à qui il donne une armure et ne le laisse pas passer !' },
-  berserker: { name: 'Enragés', trait: 'rien ne les ralentit, ne les gèle ni ne les bloque.' },
+  berserker: { name: 'Enragés', trait: 'aucun dragon ne les ralentit, ne les gèle ni ne les bloque.' },
   balloon: { name: 'Ballons', trait: 'ils larguent des soldats en chemin.' },
   commodore: { name: 'Raiko', trait: 'il vole au-dessus de tout : frappe-le et ne le laisse pas passer !' },
 };

@@ -1,8 +1,14 @@
-import { careful, dragonIds, recordPlan, replay, sameRank, soulIds, souls, suits, trainingLevel } from '@ryujin/sim';
+import { careful, dragonIds, recordPlan, rehearse, replay, sameRank, soulIds, souls, suits, trainingLevel, witnessOf } from '@ryujin/sim';
 import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
-import { describe, expect, it } from 'vitest';
-import { bareText, describeLoss, effortsOf, gainText, giftText, hurtsMore, measureGain, sureGain } from '../src/ui/drill-report.ts';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { bareText, describeLoss, DrillReport, effortsOf, gainText, giftText, hurtsMore, measureGain, sureGain } from '../src/ui/drill-report.ts';
 import type { Effort } from '../src/ui/drill-report.ts';
+import { Part } from './parts.ts';
+
+vi.mock('@ryujin/sim', async (load) => {
+  const sim = await load<typeof import('@ryujin/sim')>();
+  return { ...sim, rehearse: vi.fn(sim.rehearse), witnessOf: vi.fn(sim.witnessOf) };
+});
 
 const SEED = 9;
 const team: DragonId[] = ['okibi', 'shizuku', 'hibana'];
@@ -53,6 +59,15 @@ describe('what a soul adds', () => {
     expect(grown).toBeLessThanOrEqual(Math.ceil(own));
   });
 
+  it('is the average of several draws for a soul that depends on luck', async () => {
+    const { battle, recording } = drillWith({ hibana: 'fury' });
+    const dealt = (worn: Souls): number[] => [0, 1, 2, 3].map((draw) => rehearse(battle, SEED, recording, worn, SEED + draw).stats.dealt.hibana!);
+    const [usual, lucky] = [dealt({}), dealt({ hibana: 'fury' })];
+    const gainOf = (draws: number): number => Math.round((100 * lucky.slice(0, draws).reduce((sum, damage) => sum + damage)) / usual.slice(0, draws).reduce((sum, damage) => sum + damage) - 100);
+    expect(gainOf(4)).not.toBe(gainOf(1));
+    expect(await measureGain(battle, SEED, recording, { dragon: 'hibana', soul: 'fury' })).toBe(gainOf(4));
+  });
+
   it('grows with the rarity', async () => {
     const gains = await Promise.all((['force', 'fury', 'twin', 'ryujin'] as const).map((soul) => gainWith('hibana', soul)));
     expect(gains).toEqual(gains.toSorted((a, b) => a - b));
@@ -75,6 +90,46 @@ describe('what a soul adds', () => {
   it('is shown in damage for every soul that hurts more', () => {
     expect(soulIds.filter((id) => !hurtsMore(id))).toEqual(['economy', 'mist', 'wisdom', 'kinship', 'cadence', 'harvest', 'banner', 'hourglass', 'beacon']);
     expect(dragonIds.some((id) => suits('fury', id))).toBe(true);
+  });
+});
+
+describe('the report on the screen', () => {
+  let page: Part;
+  const part = (id: string): Part => page.querySelector(id);
+  const { battle, recording } = drillWith({ okibi: 'fury', hibana: 'growth' });
+  const nextRehearsal = () => vi.waitFor(() => expect(rehearse).toHaveBeenCalled(), { interval: 1 });
+
+  beforeEach(() => {
+    vi.mocked(rehearse).mockClear();
+    vi.mocked(witnessOf).mockClear();
+    page = new Part();
+    vi.stubGlobal('document', { baseURI: 'http://localhost/', getElementById: part, createElement: () => new Part() });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('plays the battle itself again only once, however many souls it measures', async () => {
+    await new DrillReport().show(battle, SEED, recording);
+    expect(rehearse).toHaveBeenCalledTimes(10);
+    expect(witnessOf).toHaveBeenCalledTimes(1);
+    const gains = part('report-efforts').children.map((row) => row.querySelector('strong').textContent).filter(Boolean);
+    expect(gains).toEqual(await Promise.all(effortsOf(battle).filter(({ soul }) => soul).map(async ({ dragon, soul }) => gainText(await measureGain(battle, SEED, recording, { dragon, soul: soul! })))));
+  });
+
+  it.each<[string, (report: DrillReport) => void]>([
+    ['another battle starts', (report) => report.hide()],
+    ['the player leaves the page', () => (part('result').hidden = true)],
+  ])('stops between two rehearsals as soon as %s', async (_, leave) => {
+    const report = new DrillReport();
+    const shown = report.show(battle, SEED, recording);
+    await nextRehearsal();
+    leave(report);
+    const played = vi.mocked(rehearse).mock.calls.length;
+    await shown;
+    expect(rehearse).toHaveBeenCalledTimes(played);
+    expect(played).toBeLessThan(8);
   });
 });
 

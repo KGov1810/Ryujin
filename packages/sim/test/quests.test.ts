@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, soulIds, spiral, starterIds } from '../src/index.ts';
-import type { Battle, Card, DailyId, DailyQuest, Feats, Quest } from '../src/index.ts';
+import { createBattle, dailyIds, describeCard, dragonIds, dragons, drawQuests, forestEdge, isDone, levelOf, lowestDifficulty, MAX_FUSIONS, playPlan, progressIn, questIds, quests, QUESTS_PER_DAY, questShards, reached, skilled, soulIds, reachablePlaces, spiral, starterIds } from '../src/index.ts';
+import type { Battle, Card, DailyId, DailyQuest, Feats, Hex, Quest } from '../src/index.ts';
 import { createRandom } from '../src/random.ts';
 
 const DAYS = 20_000;
 const farAway = Array.from({ length: 3000 }, (_, place) => spiral(place)).find((hex) => describeCard(hex).difficulty === 28)!;
-const veteran = { rank: 30, reach: 40, owned: dragonIds, events: [{ hex: farAway }] };
+const veteran = { rank: 30, difficulty: 28, owned: dragonIds, events: [{ hex: farAway }] };
 const nobody: Feats = { lesson: 0, reach: 0, rank: 1, won: 0, hunts: 0, events: 0, challenges: 0, dragons: 3, stars: 0, rare: 0, epic: 0, souls: 0, kinds: 0, bosses: [], climbed: [], lands: {} };
 const ladders = ['reach', 'won', 'hunts', 'events', 'rank', 'challenges', 'dragons', 'stars', 'rare', 'epic', 'souls', 'kinds'] as const;
 const goalsOf = (kind: Quest['kind']): number[] => quests.filter((quest) => quest.kind === kind).map(({ goal }) => goal);
@@ -42,9 +42,24 @@ describe('the quests of a day', () => {
     for (const events of [[], [{ hex: spiral(1) }]]) expect(new Set(drawMany({ ...veteran, events }, 2000).flat().map(({ id }) => id))).toEqual(new Set(dailyIds.filter((id) => id !== 'festive')));
   });
 
-  it('ask for cards near the level of the player, that the map already offers', () => {
-    const asked = (rank: number, reach: number) => [...new Set(drawMany({ ...veteran, rank, reach }, 20).flat().map(({ difficulty }) => difficulty))];
-    expect([asked(30, 40), asked(30, 27), asked(30, 12), asked(3, 9), asked(2, 9), asked(1, 0)]).toEqual([[28], [28], [13], [1], [1], [1]]);
+  it('ask for cards near the level of the player', () => {
+    const far = Array<number>(9).fill(40);
+    expect([30, 12, 3, 2, 1].map((rank) => lowestDifficulty(rank, far))).toEqual([28, 10, 1, 1, 1]);
+    expect(new Set(drawMany(veteran, 20).flat().map(({ difficulty }) => difficulty))).toEqual(new Set([28]));
+  });
+
+  it('count at least a third of the open cards, however low the explored lands are for the level', () => {
+    expect([lowestDifficulty(30, [13, 13, 9, 8, 7, 7, 6, 5, 5]), lowestDifficulty(30, [4, 2]), lowestDifficulty(30, [1, 1, 1, 1, 1, 1]), lowestDifficulty(30, [])]).toEqual([9, 4, 1, 1]);
+    const random = createRandom(5);
+    const won: Hex[] = [];
+    for (let wins = 0; wins < 120; wins++) {
+      const open = reachablePlaces(won);
+      const difficulties = open.map((hex) => describeCard(hex).difficulty);
+      const asked = lowestDifficulty(60, difficulties);
+      expect(difficulties.filter((difficulty) => difficulty >= asked).length).toBeGreaterThanOrEqual(open.length / 3);
+      expect(difficulties.filter((difficulty) => difficulty > asked).length).toBeLessThan(open.length / 3);
+      won.push(open[random.below(open.length)]!);
+    }
   });
 
   it('ask for a dragon the player owns, and only in the quest of the companion', () => {

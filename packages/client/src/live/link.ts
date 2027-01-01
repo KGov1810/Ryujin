@@ -46,7 +46,7 @@ export class Link {
     this.dial = how;
     const { signal } = this.watching;
     window.addEventListener('online', () => this.hurry(), { signal });
-    document.addEventListener('visibilitychange', () => !document.hidden && this.check(), { signal });
+    document.addEventListener('visibilitychange', () => !document.hidden && this.wake(), { signal });
     this.round = window.setInterval(() => this.check(), ROUND);
     this.connect();
   }
@@ -108,10 +108,10 @@ export class Link {
       this.cutSince = Date.now();
       this.listener.cut(true);
     }
-    if (Date.now() - this.cutSince > PATIENCE) return this.finish('offline');
+    if (!document.hidden && Date.now() - this.cutSince > PATIENCE) return this.finish('offline');
     const delay = DELAYS[Math.min(this.tries, DELAYS.length - 1)]!;
     this.tries += 1;
-    this.retry = window.setTimeout(() => this.connect(), delay);
+    this.retry = window.setTimeout(() => !document.hidden && this.connect(), delay);
   }
 
   private check(): void {
@@ -125,8 +125,15 @@ export class Link {
     }
   }
 
+  private wake(): void {
+    this.tries = 0;
+    if (this.cutSince !== null) this.cutSince = Date.now();
+    this.hurry();
+    this.check();
+  }
+
   private hurry(): void {
-    if (this.isOver || this.line) return;
+    if (this.isOver || this.line || document.hidden) return;
     this.tries = 0;
     this.connect();
   }

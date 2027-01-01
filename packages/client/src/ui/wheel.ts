@@ -110,10 +110,6 @@ export class FortuneWheel {
   open(): void {
     this.panel.scrollTop = 0;
     this.leave();
-    if (this.wheel) {
-      this.seen = this.wheel.day;
-      retainDay(this.seen);
-    }
     this.place(this.wheel?.spin ? restOf(this.wheel.spin.prize, () => 0.5) : START);
     this.update();
   }
@@ -138,7 +134,9 @@ export class FortuneWheel {
   }
 
   private show(wheel: Wheel): void {
-    const { spin, spins } = wheel;
+    const { spin, spins, day } = wheel;
+    if (this.seen !== day) retainDay(day);
+    this.seen = day;
     this.tell(spin ? describeSpin(spin, spins, this.isFresh) : READY);
     this.showGift(wheel);
     this.light(spin);

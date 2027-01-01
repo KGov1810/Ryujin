@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { canPlace, canUnleash, createBattle, dragonIds, dragons, enemies, enemyPosition, fromOffset, HEALTH_UNIT, POISON_LIMIT, sameRank, step, TICKS_PER_SECOND } from '../src/index.ts';
-import type { DragonId, EnemyKind } from '../src/index.ts';
-import { advanceTo, beside, COLUMNS, field, lostBy, put, road, row, unleash, wait } from './field.ts';
+import { canPlace, canUnleash, createBattle, dragonIds, dragons, enemies, enemyPosition, fromOffset, HEALTH_UNIT, MAX_FUSIONS, POISON_LIMIT, sameRank, step, TICKS_PER_SECOND } from '../src/index.ts';
+import type { DragonId, EnemyKind, PowerCheck } from '../src/index.ts';
+import { advanceTo, beside, COLUMNS, field, fusedField, lostBy, put, road, row, unleash, wait } from './field.ts';
 
 describe('a team', () => {
   it('is the only one allowed on the field', () => {
@@ -70,6 +70,17 @@ describe('ishigaki', () => {
     expect(runner.progress).toBe(from);
     wait(battle, 5);
     expect(runner.progress).toBeGreaterThan(from);
+  });
+
+  it('keeps its wall for an enemy that it can stop', () => {
+    const facing = (kind: EnemyKind, swayed = 0): PowerCheck => {
+      const battle = field([kind, 1]);
+      wait(battle, 1, put('ishigaki', row[8]!));
+      Object.assign(advanceTo(battle, 6600), { swayed });
+      return canUnleash(battle, 'ishigaki');
+    };
+    expect([facing('soldier'), facing('colossus', 1)]).toEqual(['ok', 'ok']);
+    expect([facing('soldier', 2), facing('berserker'), facing('huntsman'), facing('glider')]).toEqual(Array(4).fill('empty'));
   });
 });
 
@@ -289,6 +300,28 @@ describe('tsukikage', () => {
     const battle = field(['soldier', 1]);
     wait(battle, 5, put('tsukikage', beside(12)));
     expect(canUnleash(battle, 'tsukikage')).toBe('ok');
+  });
+
+  it.each(['nichirin', 'shizuku', 'hibana'] as const)('gives %s the whole of its bonus, however fast it attacks', (id) => {
+    const LONG = 6000;
+    const attacksDuring = (friends: DragonId[], fusions = 0, haste = 0): number => {
+      const battle = fusedField(fusions, ['colossus', 1]);
+      const enemy = advanceTo(battle, 5000);
+      wait(battle, 1, put(id, beside(5)), ...friends.map((friend) => put(friend, beside(6))));
+      for (let tick = 0; tick < LONG; tick++) {
+        Object.assign(enemy, { progress: 5000, health: enemy.maxHealth });
+        if (haste > 0) battle.haste = { percent: haste, ticks: 2 };
+        step(battle, []);
+      }
+      return battle.dragons[0]!.attacks;
+    };
+    const { cooldown } = dragons[id];
+    const expected = (bonus: number): number => LONG / ((100 * cooldown) / (100 + bonus) + 1);
+    expect(Math.abs(attacksDuring([]) - expected(0))).toBeLessThanOrEqual(3);
+    expect(attacksDuring(['tsukikage']) / expected(15)).toBeCloseTo(1, 1);
+    expect(attacksDuring(['tsukikage'], MAX_FUSIONS) / expected(25)).toBeCloseTo(1, 1);
+    expect(attacksDuring(['tsukikage']) / attacksDuring([])).toBeGreaterThan(1.1);
+    expect(attacksDuring(['tsukikage'], 0, 100) / expected(100)).toBeCloseTo(1, 1);
   });
 });
 

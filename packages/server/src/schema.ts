@@ -134,6 +134,7 @@ const ADDED_COLUMNS = [
 ];
 
 const FIRST_WIN = "FROM expeditions AS won WHERE won.player = victories.player AND won.q = victories.q AND won.r = victories.r AND won.outcome ->> 'experience' > 0";
+const LEFT_TO_RECALL = 'CREATE INDEX IF NOT EXISTS victories_to_recall ON victories (player) WHERE won_challenge IS NULL';
 const RECALL_VICTORIES = `UPDATE victories SET won_event = (SELECT won.event ${FIRST_WIN}), won_challenge = coalesce((SELECT won.outcome ->> 'challenge' ${FIRST_WIN}), 0) WHERE won_challenge IS NULL`;
 
 export function prepareSchema(sql: SqlStorage): void {
@@ -142,6 +143,7 @@ export function prepareSchema(sql: SqlStorage): void {
     const columns = sql.exec<{ name: string }>('SELECT name FROM pragma_table_info(?)', table).toArray();
     if (!columns.some(({ name }) => name === column)) sql.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
   }
+  sql.exec(LEFT_TO_RECALL);
   sql.exec(RECALL_VICTORIES);
 }
 

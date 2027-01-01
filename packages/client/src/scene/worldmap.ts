@@ -18,6 +18,7 @@ import { breeze, halosOf } from './materials.ts';
 import type { Halo } from './materials.ts';
 import { pagodaPieces } from './pagoda.ts';
 import { FLAG_RATIO, flagHeight, flagOf, medalOf, plateHeight, plateOf, plateRatio } from './plates.ts';
+import { questLantern } from './quest-lantern.ts';
 import { SIZE, topOf } from './stands.ts';
 import type { Stand } from './stands.ts';
 import { TowerKit } from './towers.ts';
@@ -103,9 +104,9 @@ export class WorldMap extends MapSight {
     return this.lands.placeAt(hex);
   }
 
-  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = []): void {
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = [], asked: number | null = null): void {
     const before = this.isExplored ? this.won : null;
-    super.explore(won, rank, team, events, climbed);
+    super.explore(won, rank, team, events, climbed, asked);
     this.isExplored = true;
     const known = this.won;
     if (!before || known.size !== before.size || [...known].some((key) => !before.has(key))) {
@@ -315,6 +316,7 @@ export class WorldMap extends MapSight {
       sprite.position.copy(plateSpot(hex));
       sprite.center.set(0.5, PLATE.anchor);
       sprite.renderOrder = PLATE_ORDER;
+      if (kind === 'open' && this.asked !== null && card.difficulty >= this.asked) sprite.add(questLantern(plateRatio(card)));
       plates.push({ hex, sprite, ratio: plateRatio(card), isNew: past !== null && !isMarked(hex, past.placeAt(hex)) });
     }
     this.skirt.position.setX(x + width / 2).setZ(z + depth / 2);

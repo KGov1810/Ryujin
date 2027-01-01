@@ -1,7 +1,7 @@
-import { canPlace, createBattle, enemyPosition, forest, forestEdge, parseTerrain, routeLength, sameRank, step, toPlane } from '@ryujin/sim';
+import { buildableCells, canPlace, createBattle, enemyPosition, enlist, floorLevel, forest, forestEdge, MOST_PLAYERS, parseTerrain, routeLength, sameRank, seats, step, toPlane } from '@ryujin/sim';
 import type { Battle, DragonId, Hex, Level, Zone } from '@ryujin/sim';
 import * as THREE from 'three';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 beforeEach(() => {
   vi.resetModules();
@@ -337,4 +337,46 @@ it('never draws more instances than it has room for', async () => {
   battle.zones = Array.from({ length: 60 }, (_, id) => ({ ...zone, id, kind: 'thorns' as const }));
   show(battle);
   expect(leaves.count).toBeLessThanOrEqual(leaves.instanceMatrix.count);
+});
+
+describe('a full team in Tenkaku', () => {
+  it('gives each of four furious Suigin all his spikes', async () => {
+    const { show, spikes } = await createZones();
+    const battle = createBattle(forestEdge, 1, enlist(seats.map(() => ({ ranks: sameRank(['suigin'], 1), fusions: {}, souls: {} }))).ranks);
+    battle.energy.fill(100);
+    const cells = buildableCells(forestEdge);
+    step(battle, battle.fighters.map((dragon, i) => ({ type: 'place', dragon, hex: cells[i]! })));
+    battle.dragons[0]!.fury = 80;
+    show(battle);
+    const alone = spikes.count;
+    for (const placed of battle.dragons) placed.fury = 80;
+    show(battle);
+    expect([battle.dragons.length, spikes.count]).toEqual([MOST_PLAYERS, MOST_PLAYERS * alone]);
+  });
+
+  it.each([6, 8])('builds four whole ramparts where they take the most stones (floor %i)', async (floor) => {
+    const { show, blocks, tiles, towers, earth } = await createZones();
+    const battle = besieged(floorLevel(floor, MOST_PLAYERS), { q: -1, r: 7 });
+    const counts = (): number[] => [blocks, tiles, towers, earth].map(({ count }) => count);
+    show(battle);
+    const alone = counts();
+    battle.zones = seats.map((seat) => ({ ...battle.zones[0]!, id: seat + 1 }));
+    show(battle);
+    expect(counts()).toEqual(alone.map((count) => MOST_PLAYERS * count));
+  });
+
+  const JUNGLES = 8;
+  const HEDGES = 4;
+
+  it.each([thorns, lava])('draws every patch of $kind of four dragons', async (patch) => {
+    const { show, lavas, clinkers, stems, coils, leaves, blossoms } = await createZones();
+    const battle = battleOf('wakaba', 'kazan');
+    const countOf = (zones: Zone[]): number => {
+      battle.zones = zones;
+      show(battle);
+      return [lavas, clinkers, stems, coils, leaves, blossoms].reduce((sum, { count }) => sum + count, 0);
+    };
+    const patches = Array.from({ length: MOST_PLAYERS * (JUNGLES + HEDGES) }, (_, i) => ({ ...patch, id: i + 1, at: { x: i * 3000, z: 0 }, age: 20, left: i % 3 ? JUNGLE - 20 : 40 }));
+    expect(countOf(patches)).toBe(patches.reduce((sum, one) => sum + countOf([one]), 0));
+  });
 });

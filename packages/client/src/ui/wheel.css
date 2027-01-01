@@ -47,7 +47,7 @@ body:has(#wheel:not([hidden])) { background: #9c7248; }
 .wheel-halo { position: absolute; inset: 1%; border-radius: 50%; box-shadow: 0 0 34px 16px rgb(255 214 110 / 0.95); opacity: 0; }
 .is-fresh .wheel-halo { animation: wheel-halo 1300ms ease-out; }
 
-#wheel-news { display: flex; flex-direction: column; justify-content: center; width: var(--part); min-height: 76px; }
+#wheel-news { display: flex; flex: none; flex-direction: column; justify-content: center; width: var(--part); min-height: 76px; }
 #wheel-title { font-size: 28px; font-weight: 600; line-height: 1.1; text-wrap: balance; }
 #wheel-detail { margin-top: 3px; font-size: 18px; line-height: 1.25; text-wrap: balance; }
 .is-fresh #wheel-title { animation: wheel-prize 420ms var(--press); }

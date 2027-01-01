@@ -1,5 +1,5 @@
-import { buildableCells, createBattle, enlist, fighterOf, floorLevel, sameRank, step } from '@ryujin/sim';
-import type { Battle, Command, DragonId } from '@ryujin/sim';
+import { buildableCells, canUnleash, createBattle, enlist, fighterOf, floorLevel, sameRank, step } from '@ryujin/sim';
+import type { Battle, Command, DragonId, Fighter, Recording, SoulId } from '@ryujin/sim';
 import type { Player, RoomNews, RoomState } from '@ryujin/server/protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LiveHand } from '../src/live/hand.ts';
@@ -52,16 +52,36 @@ describe('the hand of a player among others', () => {
   let sent: Command[];
   let promised: string[];
   let hand: LiveHand;
+  let recording: Recording;
 
-  beforeEach(() => {
-    const lineup = { ranks: sameRank(team, 5), fusions: {}, souls: {} };
-    battle = createBattle(level, 1, enlist([lineup, lineup]).ranks);
+  function sit(mine: readonly DragonId[], souls: Partial<Record<DragonId, SoulId>> = {}): void {
+    const crew = enlist([{ ranks: sameRank(team, 5), fusions: {}, souls: {} }, { ranks: sameRank(mine, 5), fusions: {}, souls }]);
+    battle = createBattle(level, 1, crew.ranks, crew.fusions, crew.souls);
     battle.energy = [50, 4];
     sent = [];
     promised = [];
-    const game = { battle, promise: (dragon: string) => promised.push(dragon) } as unknown as Play;
+    recording = [];
+    const game = { battle, recording, promise: (dragon: string) => promised.push(dragon) } as unknown as Play;
     hand = new LiveHand(game, 1, (command) => sent.push(command));
-  });
+  }
+
+  function serve(): void {
+    const commands = sent.splice(0);
+    recording.push(...commands.map((command) => ({ tick: battle.tick, command })));
+    step(battle, commands);
+  }
+
+  function waitFor(dragon: Fighter): void {
+    battle.energy[1] = 50;
+    hand.place(dragon, cells[0]!);
+    serve();
+    while (battle.status === 'running' && canUnleash(battle, dragon) !== 'ok') {
+      battle.lives = level.lives;
+      step(battle, []);
+    }
+  }
+
+  beforeEach(() => sit(team));
 
   it('asks the server, shows the dragon at once and does not ask twice', () => {
     expect(hand.place(mine, cells[0]!)).toBe('ok');
@@ -74,9 +94,40 @@ describe('the hand of a player among others', () => {
   it('counts the energy it has already asked for', () => {
     expect(hand.place(mine, cells[0]!)).toBe('ok');
     expect(hand.place(other, cells[1]!)).toBe('energy');
-    for (const command of sent) step(battle, [command]);
+    serve();
     battle.energy[1] = 3;
     expect(hand.place(other, cells[1]!)).toBe('ok');
+  });
+
+  it.each([
+    ['okibi', {}],
+    ['okibi', { okibi: 'cadence' }],
+    ['kodama', {}],
+    ['kogane', {}],
+  ] as const)('counts the price of a power of %s with %j only until the server takes it', (dragon, souls) => {
+    sit([dragon, 'shizuku'], souls);
+    const caster = fighterOf(dragon, 1);
+    waitFor(caster);
+    battle.energy[1] = 30;
+    expect(hand.unleash(caster)).toBe('ok');
+    battle.energy[1] = 3;
+    expect(hand.place(other, cells[1]!)).toBe('energy');
+    battle.energy[1] = 20;
+    serve();
+    battle.energy[1] = 3;
+    expect(hand.place(other, cells[1]!)).toBe('ok');
+  });
+
+  it('launches again a power that its soul has recharged at once', () => {
+    sit(team, { okibi: 'hourglass' });
+    waitFor(mine);
+    battle.energy[1] = 50;
+    expect(hand.unleash(mine)).toBe('ok');
+    expect(hand.unleash(mine)).toBe('recharging');
+    serve();
+    battle.recharge[mine] = 0;
+    while (canUnleash(battle, mine) !== 'ok') step(battle, []);
+    expect(hand.unleash(mine)).toBe('ok');
   });
 
   it('asks again when the server never answered', () => {
@@ -190,6 +241,47 @@ describe('the link with the room', () => {
     expect(FakeLine.lines).toHaveLength(1);
     vi.advanceTimersByTime(20_000);
     expect(FakeLine.lines.length).toBeGreaterThan(1);
+  });
+
+  it('stays away while the page is hidden, and comes back as soon as it is shown', () => {
+    page.hidden = true;
+    last().drop(1001);
+    vi.advanceTimersByTime(60_000);
+    window.dispatchEvent(new Event('online'));
+    expect([FakeLine.lines.length, party.isCut]).toEqual([1, true]);
+    page.hidden = false;
+    page.dispatchEvent(new Event('visibilitychange'));
+    expect(FakeLine.lines).toHaveLength(2);
+    last().say({ type: 'room', room });
+    expect([calls, party.isCut]).toEqual([[], false]);
+  });
+
+  it('gives itself two new minutes when the page is shown again, however long it was hidden', () => {
+    last().drop();
+    vi.advanceTimersByTime(400);
+    page.hidden = true;
+    vi.setSystemTime(Date.now() + 600_000);
+    last().drop();
+    expect(calls).toEqual([]);
+    page.hidden = false;
+    page.dispatchEvent(new Event('visibilitychange'));
+    last().drop();
+    vi.advanceTimersByTime(400);
+    expect([calls, last().readyState]).toEqual([[], 0]);
+    for (let i = 0; i < 60; i++) {
+      vi.advanceTimersByTime(5000);
+      if (last().readyState !== 3) last().drop();
+    }
+    expect(calls).toEqual(['over "offline"']);
+  });
+
+  it('drops a call that slept with the page, and dials again', () => {
+    last().drop();
+    vi.advanceTimersByTime(400);
+    vi.setSystemTime(Date.now() + 600_000);
+    page.dispatchEvent(new Event('visibilitychange'));
+    vi.advanceTimersByTime(400);
+    expect([calls, FakeLine.lines.length]).toEqual([[], 3]);
   });
 
   it('does not come back when it is refused, replaced or sent away', () => {

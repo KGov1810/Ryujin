@@ -1,4 +1,4 @@
-import { biomeRules, counts, dailyIds, dragons, floorsOf, INTACT_LIVES, quests, reached } from '@ryujin/sim';
+import { biomeRules, dailyIds, dragons, floorsOf, INTACT_LIVES, quests, reached } from '@ryujin/sim';
 import type { Biome, BiomeKind, Card, DailyId, DragonId, Feats, LadderKind, Quest } from '@ryujin/sim';
 import type { QuestLog, QuestStep } from '@ryujin/server/protocol';
 import { counted, listed } from './bestiary.ts';
@@ -104,10 +104,25 @@ export const finishedToday = ({ daily }: QuestLog): number => daily.filter(({ pr
 
 export function describeCondition({ daily }: QuestLog): string {
   const difficulty = Math.max(1, ...daily.map((quest) => quest.difficulty));
-  return difficulty > 1 ? `Seules comptent les cartes gagnées de difficulté ${difficulty} ou plus.` : 'Seuls les combats gagnés comptent.';
+  return difficulty > 1 ? `Gagne des cartes de difficulté ${difficulty} ou plus : une lanterne les signale sur la carte du monde.` : 'Gagne des cartes sur la carte du monde.';
 }
 
-export const advances = ({ daily }: QuestLog, card: Pick<Card, 'difficulty'>): boolean => daily.some((quest) => quest.progress < quest.goal && counts(quest, card));
+export function askedDifficulty({ daily }: QuestLog): number | null {
+  const left = daily.filter(({ progress, goal }) => progress < goal);
+  return left.length > 0 ? Math.min(...left.map(({ difficulty }) => difficulty)) : null;
+}
+
+export function advances(log: QuestLog, { difficulty }: Pick<Card, 'difficulty'>): boolean {
+  const asked = askedDifficulty(log);
+  return asked !== null && difficulty >= asked;
+}
+
+export function explainStill(log: QuestLog, card: Pick<Card, 'difficulty'> | null, steps: readonly QuestStep[]): string {
+  const asked = askedDifficulty(log);
+  if (asked === null || steps.some(({ id }) => isDaily(id))) return '';
+  if (!card) return 'Les étages de Tenkaku ne comptent pas pour les quêtes du jour.';
+  return advances(log, card) ? '' : `Trop facile pour les quêtes du jour : il faut une carte de difficulté ${asked} ou plus.`;
+}
 
 export const describeNews = ({ count, shards }: QuestLog['news']): string => `${count > 1 ? `${formatCount(count)} quêtes finies` : 'Une quête finie'}${shards > 0 ? ` : +${describeShards(shards)}` : ''} !`;
 

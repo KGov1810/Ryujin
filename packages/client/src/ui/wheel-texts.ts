@@ -28,7 +28,7 @@ function detailOf({ prize, shards, draws }: Spin, isFresh: boolean): string {
   const [draw] = draws;
   if (prize === 'experience') return shards > 0 ? 'Ton équipe est au niveau maximum : des éclats remplacent l’expérience.' : 'Elle va à toi et à chaque dragon de ton équipe.';
   if (prize === 'soul') return 'Elle t’attend dans « Mes âmes ».';
-  if (draw) return isFresh ? 'Un dragon répond à ton appel.' : `${dragons[draw.dragon].name}. ${describeFate(draw)}`;
+  if (draw) return isFresh ? 'Un dragon répond à ton appel.' : `${dragons[draw.dragon].name}. ${describeFate(draw)}${draw.fate === 'new' ? '' : '.'}`;
   return 'Ils sont déjà dans ta réserve.';
 }
 

@@ -80,7 +80,7 @@
   .nest-bed { --egg: 164px; grid-row: 1 / 5; height: 100%; min-height: 210px; }
   .nest-bed img { bottom: calc(50% - 82px); }
   .nest-bed i { bottom: calc(50% - var(--egg) * 0.76); }
-  #hoard-owned.page { grid-area: 2 / 1; }
+  #hoard-owned.page { grid-area: 2 / 1; padding-left: max(var(--side), env(safe-area-inset-left)); }
   #hoard-lot { grid-area: 2 / 2; align-self: stretch; box-sizing: border-box; width: 408px; padding: 14px max(20px, env(safe-area-inset-right)) 14px 20px; border: solid var(--burn); border-width: 0 0 0 2px; box-shadow: -6px 0 12px rgb(48 18 4 / 0.5); overflow-y: auto; }
 }
 

@@ -429,7 +429,7 @@ it('tells the player when an update drops a kept victory', async () => {
   const [battle, error] = dropped.mock.calls[0] as [string, ServerError];
   expect(battle).toBe('battle');
   expect(explainOutcome(error)).toBe('Ta victoire n’a pas pu être comptée : le jeu a été mis à jour. Tu peux rejouer la carte.');
-  expect(explain(error)).toContain('Recharge la page');
+  expect(explain(error)).toContain('Ferme le jeu et rouvre-le');
 });
 
 it('sees no lesson and no tip in the answers of the server before them', async () => {

@@ -49,7 +49,8 @@ Chacune donne 20 éclats, et les 3 finies en donnent 20 de plus. Elles changent 
 **Cas particuliers**
 
 - Seuls les combats gagnés comptent, car le serveur ne vérifie que ceux-là. L’écran le dit.
-- La carte doit être à 2 niveaux du joueur ou plus dure. Voir [Après tes premiers essais](#après-tes-premiers-essais).
+- La carte doit être à 2 niveaux du joueur ou plus dure, et au moins un tiers des cartes ouvertes comptent toujours. Voir [Après tes premiers essais](#après-tes-premiers-essais).
+- Les étages de Tenkaku ne comptent pas.
 - Les 3 quêtes d’une journée sont toujours différentes.
 - Une quête n’est tirée que si tu peux la finir le jour même. « Jour de fête » demande donc un événement encore disponible.
 - Un combat commencé avant minuit et fini après compte pour le nouveau jour.
@@ -84,9 +85,18 @@ Retours du 27 décembre 2026, après la mise en ligne des quêtes.
 **Quêtes du jour : une difficulté minimale.** Une carte de niveau 1 suffisait à finir la journée. Seules comptent maintenant les cartes dont la difficulté atteint ton niveau moins 2.
 
 - Elle est fixée au tirage de minuit et affichée au-dessus des quêtes. La fiche d’une carte dit si elle fait avancer tes quêtes.
-- Si tu n’as pas encore exploré aussi loin, elle descend à la carte la plus dure que tu peux atteindre.
+- Si tu n’as pas encore exploré aussi loin, elle descend pour qu’au moins un tiers de tes cartes ouvertes comptent. Elle peut encore baisser dans la journée, jamais monter.
+- Une lanterne signale ces cartes sur la carte du monde, sauf si elles comptent toutes. La carte conseillée en fait partie.
+- Une victoire qui ne fait avancer aucune quête du jour dit pourquoi.
 - « Jour de fête » n’est tirée que si un événement du jour est assez difficile.
 - Dans mes combats simulés, un joueur correct gagne 68 à 98 % du temps à cette difficulté, selon son niveau. À la difficulté 1, il gagne presque toujours.
+
+Retour du 1er janvier 2027 : « les quêtes du jour ne marchent pas ». La difficulté demandée dépassait toujours la carte la plus dure déjà gagnée, dès que le niveau montait plus vite que l’exploration. Dans mes simulations, un joueur de niveau 13 avec 60 victoires :
+
+| | Cartes ouvertes | Cartes qui comptent | Sur 5 victoires, celles qui comptent |
+| --- | --- | --- | --- |
+| Avant | 61 | 4 | 0,4 |
+| **Maintenant** | 61 | **26** | **2,4** |
 
 **Fusions : le prix double à chaque étoile.** Il faut 1, 2, 4, 8, puis 16 doublons, au lieu d’un seul à chaque fois. Les fusions déjà faites restent.
 

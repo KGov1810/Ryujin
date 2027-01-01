@@ -21,12 +21,13 @@ interface Server {
   asked: number;
   tips: TipId[];
   won: [number, number][];
+  endsIn: number;
 }
 
-const serve = (part: Partial<Server> = {}): Server => ({ spin: spinOf('shards-25'), spins: 3, day: DAY, isSpun: false, isCut: false, asked: 0, tips: [], won: [[1, 0]], ...part });
+const serve = (part: Partial<Server> = {}): Server => ({ spin: spinOf('shards-25'), spins: 3, day: DAY, isSpun: false, isCut: false, asked: 0, tips: [], won: [[1, 0]], endsIn: 3_600_000, ...part });
 
-function playerOf({ spin, spins, day, isSpun, tips, won }: Server): Player {
-  return { name: 'Alexandre-Louis', rank: 7, experience: 0, shards: isSpun ? 340 + spin.shards : 340, dragons: team, team: team.map(({ id }) => id), sealed: 1, events: [], quests: noQuests, lesson: null, tips, eventsEndIn: 3_600_000, souls: [], won, wheel: { day, spins: isSpun ? spins + 1 : spins, spin: isSpun ? spin : null } };
+function playerOf({ spin, spins, day, isSpun, tips, won, endsIn }: Server): Player {
+  return { name: 'Alexandre-Louis', rank: 7, experience: 0, shards: isSpun ? 340 + spin.shards : 340, dragons: team, team: team.map(({ id }) => id), sealed: 1, events: [], quests: noQuests, lesson: null, tips, eventsEndIn: endsIn, souls: [], won, wheel: { day, spins: isSpun ? spins + 1 : spins, spin: isSpun ? spin : null } };
 }
 
 async function openGame(page: Page, server: Server): Promise<void> {
@@ -91,6 +92,38 @@ test('a new day opens the wheel again, once', async ({ page }) => {
   server.day += 1;
   await visit(page);
   await expect(wheel(page)).toBeVisible();
+});
+
+test('midnight passing on the wheel does not open it a second time', async ({ page }) => {
+  const server = serve({ isSpun: true, endsIn: 3000 });
+  await openGame(page, server);
+  Object.assign(server, { day: DAY + 1, isSpun: false, endsIn: 3_600_000 });
+  await opener(page).click();
+  await expect(title(page)).toHaveText('Ton tour du jour t’attend');
+  await goHome(page);
+  await expect(page.locator('#home')).toBeVisible();
+  await expect(wheel(page)).toBeHidden();
+});
+
+test('the longest prize is read above the button, under the disc', async ({ page }) => {
+  await page.setViewportSize(PHONES[0]!);
+  await openGame(page, serve({ isSpun: true, spin: spinOf('experience', { experience: 1234, isSoulGifted: true }), spins: 6 }));
+  await opener(page).click();
+  for (const phone of [PHONES[0]!, { width: 360, height: 740 }, PHONES[1]!]) {
+    await page.setViewportSize(phone);
+    const [disc, words, detail, button] = await page.evaluate(() => {
+      const boxOf = (id: string, isText = false): { top: number; bottom: number } => {
+        const range = document.createRange();
+        range.selectNodeContents(document.getElementById(id)!);
+        const { top, bottom } = isText ? range.getBoundingClientRect() : document.getElementById(id)!.getBoundingClientRect();
+        return { top, bottom };
+      };
+      return [boxOf('wheel-stage'), boxOf('wheel-title', true), boxOf('wheel-detail', true), boxOf('wheel-turn')];
+    });
+    expect(words!.top, `title at ${phone.width}`).toBeGreaterThanOrEqual(disc!.bottom - 1);
+    expect(detail!.bottom, `text at ${phone.width}`).toBeLessThanOrEqual(button!.top + 1);
+    await expect(turn(page)).toBeInViewport({ ratio: 0.99 });
+  }
 });
 
 test('nothing hides the home page of a beginner, of a finished day or of a pointed tip', async ({ page }) => {

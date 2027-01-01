@@ -452,12 +452,10 @@ test('a graphics context lost while the sanctuary loads costs neither a second d
   expect(asked).toHaveLength(5);
 });
 
-test('the terrain comes back behind the souls after the summon', async ({ page }) => {
+test('the terrain comes back behind the home page after the summon', async ({ page }) => {
   await visit(page, []);
   await openSanctuary(page);
   await goHome(page);
-  await page.locator('#open-hoard').click();
-  await expect(page.locator('#nest')).toBeVisible();
   await expect(body(page)).not.toHaveClass(/has-sanctuary/);
   const terrain = () => page.evaluate(async () => {
     const { stage, rig } = window.ryujin!.game;

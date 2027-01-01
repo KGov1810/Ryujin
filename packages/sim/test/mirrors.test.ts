@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { attackOf, attackRangeOf, canUnleash, dragonIds, dragons, enemies, HEALTH_UNIT, MAX_FUSIONS, modelOf, stageOf } from '../src/index.ts';
+import { attackOf, attackRangeOf, canUnleash, createBattle, dragonIds, dragons, enemies, HEALTH_UNIT, MAX_FUSIONS, modelOf, POISON_LIMIT, sameRank, stageOf } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Fighter, PlacedDragon } from '../src/index.ts';
-import { advanceTo, beside, field, fusedField, lostBy, put, row, unleash, wait } from './field.ts';
+import { advanceTo, beside, field, fusedField, lostBy, put, road, row, unleash, wait } from './field.ts';
 
 const { kagami } = dragons;
 const others = dragonIds.filter((id) => id !== 'kagami');
@@ -89,6 +89,18 @@ describe('the attack of Kagami', () => {
     expect(poison).toBeUndefined();
     expect(rhythm?.poison).toMatchObject({ stacks: 1, damage: 0.42 });
     expect(rhythm!.every * (cooldown + 1)).toBeGreaterThanOrEqual(dragons.dokunuma.cooldown + 1);
+  });
+
+  it.each([undefined, 'ponderous'] as const)('piles the poison of Dokunuma up, even with the soul %s', (soul) => {
+    const battle = createBattle(road([['colossus', 1]]), 3, sameRank(dragonIds, 1), {}, soul && { kagami: soul });
+    const enemy = advanceTo(battle, 5000);
+    wait(battle, 1, put('dokunuma', beside(6)), put('kagami', beside(5)));
+    battle.dragons.find(({ id }) => id === 'dokunuma')!.cooldown = 1_000_000;
+    for (let tick = 0; tick < 700; tick++) {
+      Object.assign(enemy, { progress: 5000, health: enemy.maxHealth });
+      wait(battle, 1);
+    }
+    expect(enemy.poisonStacks).toBe(POISON_LIMIT);
   });
 
   it('keeps the reach of the model for a blow all around', () => {

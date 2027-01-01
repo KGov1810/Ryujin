@@ -1,4 +1,4 @@
-import { biomeRules, buildableCells, createBattle, enemies, forestEdge, groundOf, hexKey, isDiving, isFlooded, parseTerrain, sameRank, step, TERRAIN_COLUMNS, TERRAIN_ROWS, TICKS_PER_SECOND, TIDE } from '@ryujin/sim';
+import { biomeRules, buildableCells, createBattle, enemies, forestEdge, groundOf, hexDistance, hexKey, isDiving, isFlooded, parseTerrain, sameRank, step, TERRAIN_COLUMNS, TERRAIN_ROWS, TICKS_PER_SECOND, TIDE } from '@ryujin/sim';
 import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind, Hex, Level } from '@ryujin/sim';
 import * as THREE from 'three';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -14,7 +14,7 @@ import { harpooner } from '../src/scene/harpooner.ts';
 import { tellCalm } from '../src/scene/motion.ts';
 import { wetnessOf } from '../src/scene/reef.ts';
 import { createTerrain } from '../src/scene/terrain.ts';
-import { hexToWorld, worldToHex } from '../src/scene/units.ts';
+import { hexToWorld, toWorld, worldToHex } from '../src/scene/units.ts';
 
 vi.mock('../src/scene/models.ts', () => ({ modelOf: () => null, readyModel: () => null }));
 
@@ -204,10 +204,11 @@ describe('the diver', () => {
 describe('the harpooner', () => {
   const places: [DragonId, Hex][] = [['okibi', dryCells[3]!], ['shizuku', dryCells[8]!], ['hibana', dryCells[14]!]];
 
-  function hunt(calm = false) {
+  function hunt(calm = false, team = places) {
     tellCalm(calm);
     const reef = openReef();
-    const battle = battleOf(places, [['harpooner', 2000]]);
+    const battle = battleOf(team, [['harpooner', 2000]]);
+    Object.assign(battle.enemies[0]!, { health: 1_000_000, maxHealth: 1_000_000 });
     battle.spawned = battle.spawns.length;
     const seen: { marked: string | null; isFlying: boolean }[] = [];
     for (;;) {
@@ -228,6 +229,27 @@ describe('the harpooner', () => {
     expect(seen.slice(-warned.length)).toEqual(warned);
     expect(warned.at(-1)!.marked).toBe(hexKey(event.hex));
     expect(warned.some(({ isFlying }) => isFlying)).toBe(!calm);
+  });
+
+  it('aims past the dragons that Mamori protects', () => {
+    const { event: thrown } = hunt();
+    const [far, near, hunter] = [dryCells[14]!, thrown.hex, toWorld(thrown.from)];
+    const awayFromHunter = (hex: Hex): number => hexToWorld(hex).distanceTo(hunter);
+    const beside = dryCells.filter((hex) => hexDistance(hex, near) === 1).toSorted((a, b) => awayFromHunter(b) - awayFromHunter(a))[0]!;
+    const { seen, event } = hunt(false, [['okibi', near], ['mamori', beside], ['hibana', far]]);
+    expect(event.dragon).not.toBe('okibi');
+    expect(seen.at(-1)!.marked).toBe(hexKey(event.hex));
+    expect(seen.map(({ marked }) => marked)).not.toContain(hexKey(near));
+  });
+
+  it('aims at nobody while every dragon is protected', () => {
+    const { show, isEmpty } = openReef();
+    const battle = battleOf(places, [['harpooner', 2000]]);
+    battle.shelter = 1;
+    for (; battle.tick < 100; battle.tick++) {
+      show(battle);
+      expect(isEmpty()).toBe(true);
+    }
   });
 
   it('strikes the cell of the dragon, then drags it to the hunter and leaves nothing', () => {

@@ -1,5 +1,5 @@
-import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, isPatron, MAX_TICKS, rehearse, replay, souls, TICKS_PER_SECOND } from '@ryujin/sim';
-import type { Battle, DragonId, Recording, SoulId, Souls } from '@ryujin/sim';
+import { breedOf, dragons, FUSION_DAMAGE, HEALTH_UNIT, isPatron, MAX_TICKS, rehearse, replay, souls, TICKS_PER_SECOND, witnessOf } from '@ryujin/sim';
+import type { Battle, DragonId, Recording, SoulId, Souls, Witness } from '@ryujin/sim';
 import { element, setText } from './dom.ts';
 import { showSoul } from './souls.ts';
 import { formatCount } from './summon-texts.ts';
@@ -33,7 +33,7 @@ export function sureGain(soul: SoulId, fusions: number): number {
 
 const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
-export async function measureGain(battle: Battle, seed: number, recording: Recording, { dragon, soul }: { dragon: DragonId; soul: SoulId }): Promise<number> {
+export async function measureGain(battle: Battle, seed: number, recording: Recording, { dragon, soul }: { dragon: DragonId; soul: SoulId }, witness?: Witness, isShown = (): boolean => true): Promise<number> {
   const { souls: worn, fusions } = battle;
   const { doubling, repeating, pace = 0, range = 0 } = souls[soul];
   const tries = Array.from({ length: doubling || repeating ? LUCKY_TRIES : 1 }, (_, i) => seed + i);
@@ -41,7 +41,8 @@ export async function measureGain(battle: Battle, seed: number, recording: Recor
     let dealt = 0;
     for (const luck of tries) {
       await pause();
-      dealt += dealtBy(rehearse(battle, seed, recording, kept, luck), dragon);
+      if (!isShown()) break;
+      dealt += dealtBy(rehearse(battle, seed, recording, kept, luck, witness), dragon);
     }
     return dealt;
   };
@@ -101,6 +102,8 @@ export class DrillReport {
 
   async show(battle: Battle, seed: number, recording: Recording): Promise<void> {
     this.shown = battle;
+    const isShown = (): boolean => this.shown === battle && !element('result').hidden;
+    let witness: Witness | undefined;
     const efforts = effortsOf(battle);
     const isBare = efforts.every(({ soul }) => !soul);
     const rows = efforts.map((effort) => createRow(effort, efforts[0]!.damage));
@@ -112,8 +115,11 @@ export class DrillReport {
     setText(element('report-bare'), bareText(replay(battle.level, seed, battle.ranks, recording, battle.fusions)));
     for (const [i, { dragon, soul, damage }] of efforts.entries()) {
       if (!soul || !hurtsMore(soul) || damage === 0) continue;
-      const gain = await measureGain(battle, seed, recording, { dragon, soul });
-      if (this.shown !== battle) return;
+      await pause();
+      if (!isShown()) return;
+      witness ??= witnessOf(battle, seed, recording);
+      const gain = await measureGain(battle, seed, recording, { dragon, soul }, witness, isShown);
+      if (!isShown()) return;
       setText(rows[i]!.querySelector('strong')!, gainText(gain));
     }
   }

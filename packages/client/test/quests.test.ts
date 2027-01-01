@@ -2,7 +2,7 @@ import type { QuestLog } from '@ryujin/server/protocol';
 import { dailyIds, questIds, quests } from '@ryujin/sim';
 import type { Feats } from '@ryujin/sim';
 import { describe, expect, it } from 'vitest';
-import { advances, dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
+import { advances, askedDifficulty, dailyTexts, describeCondition, describeCount, describeGain, describeLadder, describeMoves, describeNews, explainStill, finishedToday, journeyKinds, labelQuests, nameStep, successKinds } from '../src/ui/quest-texts.ts';
 import { noQuests } from './players.ts';
 
 const feats: Feats = { ...noQuests.feats, reach: 13, rank: 17, rare: 6, souls: 14, bosses: ['forest', 'marsh'], climbed: [], lands: { forest: 9, marsh: 4 } };
@@ -34,13 +34,22 @@ describe('the difficulty of the day', () => {
   const daily = (difficulty: number, progress = 0): QuestLog => ({ ...noQuests, daily: [{ id: 'explorer', dragon: null, goal: 3, difficulty, progress }] });
 
   it('is told, unless every card counts', () => {
-    expect(describeCondition(daily(15))).toBe('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
-    expect([describeCondition(daily(1)), describeCondition(noQuests)]).toEqual(Array(2).fill('Seuls les combats gagnés comptent.'));
+    expect(describeCondition(daily(15))).toBe('Gagne des cartes de difficulté 15 ou plus : une lanterne les signale sur la carte du monde.');
+    expect([describeCondition(daily(1)), describeCondition(noQuests)]).toEqual(Array(2).fill('Gagne des cartes sur la carte du monde.'));
   });
 
   it('tells which cards move a quest', () => {
     expect([14, 15, 30].map((difficulty) => advances(daily(15), { difficulty }))).toEqual([false, true, true]);
     expect(advances(daily(15, 3), { difficulty: 30 })).toBe(false);
+    expect([daily(15), daily(15, 3), noQuests].map(askedDifficulty)).toEqual([15, null, null]);
+  });
+
+  it('explains a victory that moved no quest of the day', () => {
+    const explorer = { id: 'explorer', progress: 1, goal: 3, shards: 0, souls: 0 };
+    const ladder = { id: 'rank-10', progress: 10, goal: 10, shards: 50, souls: 1 };
+    expect(explainStill(daily(15), { difficulty: 14 }, [ladder])).toBe('Trop facile pour les quêtes du jour : il faut une carte de difficulté 15 ou plus.');
+    expect(explainStill(daily(15), null, [])).toBe('Les étages de Tenkaku ne comptent pas pour les quêtes du jour.');
+    expect([explainStill(daily(15), { difficulty: 15 }, []), explainStill(daily(15), { difficulty: 20 }, [explorer]), explainStill(daily(15, 3), { difficulty: 2 }, []), explainStill(daily(15, 3), null, [])]).toEqual(['', '', '', '']);
   });
 });
 

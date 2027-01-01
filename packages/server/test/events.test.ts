@@ -187,6 +187,34 @@ describe('winning on an event', () => {
     expect(body.player.events.some(({ hex }) => hexKey(hex) === hexKey(FIRST))).toBe(false);
   });
 
+  it('leaves two events to the new day when the battle ends after midnight', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    const { body: ticket } = await startBattle(cookie);
+    const recording = winningRecording(ticket);
+    for (let day = 0; day < 15; day++) {
+      await query('DELETE FROM victories; UPDATE expeditions SET outcome = NULL; UPDATE players SET quests_day = quests_day - 1');
+      await passMidnight();
+      const { won, player } = (await finishBattle(cookie, ticket.id, recording)).body;
+      expect([won, player.events.length]).toEqual([true, 2]);
+    }
+  });
+
+  it('never puts an event of the new day on the card being played', async () => {
+    const { cookie } = await join('Hana');
+    await startBattle(cookie, SECOND);
+    await startBattle(cookie);
+    const seen = new Set<string>();
+    for (let day = 0; day < 25; day++) {
+      await passMidnight();
+      const { events } = (await me(cookie)).body;
+      expect(events).toHaveLength(2);
+      for (const { hex } of events) seen.add(hexKey(hex));
+    }
+    expect(seen).not.toContain(hexKey(FIRST));
+    expect(seen).toContain(hexKey(SECOND));
+  });
+
   it('gives nothing for a defeat nor for a card already won', async () => {
     const { cookie } = await join('Hana');
     await plan([FIRST, 'rain']);

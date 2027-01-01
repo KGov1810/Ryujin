@@ -310,6 +310,32 @@ describe('a victory on a phone that several players share', () => {
     expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
   });
 
+  it('waits for its own player, even when the session ended before the battle', async () => {
+    const account = createAccount();
+    await account.load();
+    await account.startBattle(card, []);
+    vi.mocked(fetch).mockResolvedValueOnce(Response.json({ error: 'signed-out' }, { status: 401 }));
+    await account.refresh();
+    expect(account.status).toBe('guest');
+    isCut = true;
+    await account.finishBattle('battle', []);
+    [isCut, name] = [false, 'Ren'];
+    await account.recover('code');
+    await wait(RECONNECTION_DELAY);
+    expect(kept()).toEqual(['battle']);
+  });
+
+  it('is not told to someone else when the network is away', async () => {
+    const account = createAccount();
+    await leaveVictory(account);
+    name = 'Ren';
+    await account.recover('code');
+    await wait();
+    [isCut, told] = [true, []];
+    await account.finishBattle('other', []);
+    expect([refusals(), kept()]).toEqual([[['other', 'offline']], ['battle', 'other']]);
+  });
+
   it('survives the end of the account of someone else', async () => {
     const account = createAccount();
     await leaveVictory(account);
@@ -329,6 +355,21 @@ describe('a victory on a phone that several players share', () => {
     name = 'Kévin II';
     await account.rename(name);
     await wait(RECONNECTION_DELAY);
+    expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
+  });
+
+  it('is still sent by itself after a failure of the server, once its player has a new name', async () => {
+    const account = createAccount();
+    await account.load();
+    await account.startBattle(card, []);
+    isCut = true;
+    await account.finishBattle('battle', []);
+    [isCut, name, sick] = [false, 'Kévin II', ['battle']];
+    await account.rename(name);
+    await wait(RECONNECTION_DELAY);
+    expect([kept(), refusals().at(-1)]).toEqual([['battle'], ['battle', 'internal']]);
+    sick = [];
+    await wait(RECONNECTION_DELAY * 2);
     expect([kept(), refusals().at(-1)]).toEqual([[], ['battle', 'counted']]);
   });
 });

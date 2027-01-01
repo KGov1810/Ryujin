@@ -35,6 +35,8 @@ export function describeClimb({ floor, isFirst, experience, shards }: FloorOutco
   return `Étage ${floor} gagné avec tes amis : ${gains}.`;
 }
 
+export const ofName = (name: string): string => (/^[aeiouyàâäæéèêëîïôöœùûü]/i.test(name) ? `d’${name}` : `de ${name}`);
+
 export function listingText({ mates, isFighting }: RoomListing): string {
   if (isFighting) return 'Combat en cours';
   return `${mates.length} joueur${mates.length > 1 ? 's' : ''} sur ${MOST_PLAYERS}`;

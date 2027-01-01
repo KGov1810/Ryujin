@@ -1,13 +1,12 @@
 import { turnAway } from './door.ts';
 import { assertOwnPage, readSession, refuse, Refusal } from './http.ts';
-import { GUEST, LIVE_RULES } from './room.ts';
+import { GUEST } from './room.ts';
 
 export { Realm } from './realm.ts';
 export { Room } from './room.ts';
 
 async function enterRoom(request: Request, env: Env, code: string): Promise<Response> {
   if (request.headers.get('upgrade')?.toLowerCase() !== 'websocket') throw new Refusal(426, 'request');
-  if (new URL(request.url).searchParams.get('rules') !== LIVE_RULES) return turnAway('outdated');
   const guest = await env.REALM.getByName('ryujin').admit(readSession(request), code);
   if (!guest) return turnAway(guest === null ? 'signed-out' : 'room');
   const headers = new Headers(request.headers);

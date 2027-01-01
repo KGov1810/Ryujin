@@ -31,7 +31,7 @@ const describeDaily = ({ daily }: QuestLog): QuestLine[] => daily.map(({ id, dra
 
 const describeFullDay = (log: QuestLog): QuestLine => ({ title: 'Les 3 quêtes du jour', detail: '', progress: finishedToday(log), goal: log.daily.length, gain: describeGain({ shards: FULL_DAY_SHARDS, souls: 0 }) });
 
-export function showSteps(steps: readonly QuestStep[]): void {
+export function showSteps(steps: readonly QuestStep[], note = ''): void {
   const finished = steps.filter(({ progress, goal }) => progress === goal);
   const moving = steps.filter(({ progress, goal }) => progress < goal);
   const rows = finished.map((step) => {
@@ -39,7 +39,7 @@ export function showSteps(steps: readonly QuestStep[]): void {
     row.append(create('span', '', nameStep(step.id)), create('b', '', describeGain(step)));
     return row;
   });
-  element('gains-quests').replaceChildren(...rows, ...(moving.length > 0 ? [create('li', '', describeMoves(moving))] : []));
+  element('gains-quests').replaceChildren(...rows, ...(moving.length > 0 ? [create('li', '', describeMoves(moving))] : []), ...(note ? [create('li', 'is-note', note)] : []));
 }
 
 export class Quests {

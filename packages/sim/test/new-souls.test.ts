@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUnleash, costOf, createBattle, dragonIds, dragons, energyOf, HEALTH_UNIT, powerCostOf, rangeOf, rechargeOf, sameRank, seatOf, soulIds, souls, step, suits } from '../src/index.ts';
+import { canUnleash, costOf, createBattle, dragonIds, dragons, energyOf, HEALTH_UNIT, POISON_LIMIT, powerCostOf, rangeOf, rechargeOf, sameRank, seatOf, soulIds, souls, step, suits } from '../src/index.ts';
 import type { Battle, BattleEvent, DragonId, Enemy, EnemyKind, SoulId, Souls } from '../src/index.ts';
 import { advanceTo, beside, lostBy, put, road, unleash, wait } from './field.ts';
 
@@ -83,6 +83,16 @@ describe('double-edged souls', () => {
     const ratio = attacksDuring(4000, { hayate: 'ponderous' }, { hayate: 3 }) / attacksDuring(4000, {}, { hayate: 3 });
     expect(ratio).toBeGreaterThan(0.78);
     expect(ratio).toBeLessThan(0.82);
+  });
+
+  it('ponderous lets the poison of Dokunuma pile up between two slower attacks', () => {
+    const { battle, enemy } = arena({ dokunuma: 'ponderous' }, { dokunuma: 3 });
+    placedOf(battle, 'dokunuma').cooldown = 0;
+    for (let tick = 0; tick < 500; tick++) {
+      Object.assign(enemy, { progress: LONE, health: enemy.maxHealth });
+      wait(battle, 1);
+    }
+    expect(enemy.poisonStacks).toBe(POISON_LIMIT);
   });
 
   it('demon hits much harder and seals the power', () => {

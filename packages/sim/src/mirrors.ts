@@ -41,7 +41,7 @@ function reflect({ id, name, rarity, cost, range, cooldown, mirrors, power, dama
     ...(stun && { stun: Math.max(1, Math.round(stun * pace)) }),
     ...(thorns && { thorns: { ...thorns, damage: lessen(thorns.damage, pace) } }),
     ...(rhythm && { rhythm: { ...rhythm, every: everyFew(rhythm.every), ...(rhythm.damage !== undefined && { damage: lessen(rhythm.damage) }) } }),
-    ...(poison && { rhythm: { every: everyFew(1), poison: { ...poison, damage: lessen(poison.damage) } } }),
+    ...(poison && { rhythm: { every: everyFew(1), poison: { ...poison, damage: lessen(poison.damage), ticks: Math.max(poison.ticks, everyFew(1) * (cooldown + 1) + 1) } } }),
     ...(spores && { spores: { ...spores, damage: lessen(spores.damage) } }),
     ...(breaths && { breaths: { ...breaths, cycle: breaths.cycle.map((breath) => ({ ...breath, ...(breath.burn && { burn: { ...breath.burn, damage: lessen(breath.burn.damage) } }), ...(breath.poison && { poison: { ...breath.poison, damage: lessen(breath.poison.damage, pace) } }) })) } }),
     ...(wisps && !wisps.every && { splash: wisps.radius, grounded: true as const }),

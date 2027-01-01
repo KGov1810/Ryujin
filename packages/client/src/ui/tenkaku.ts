@@ -11,7 +11,7 @@ import { explain } from './messages.ts';
 import { createRecruit, fill, withDragon } from './squad.ts';
 import type { Squad } from './squad.ts';
 import { create } from './summon-tiles.ts';
-import { climbedBy, closedFloor, floorText, guestNote, hostNote, limitOf, listingText, mateText, prizeText, teamNote } from './tenkaku-texts.ts';
+import { climbedBy, closedFloor, floorText, guestNote, hostNote, limitOf, listingText, mateText, ofName, prizeText, teamNote } from './tenkaku-texts.ts';
 import { TowerPicker } from './tower-picker.ts';
 
 const REFRESH = 5000;
@@ -26,6 +26,7 @@ export interface TenkakuActions extends Pick<PartyListener, 'begin' | 'follow' |
   leave(): void;
   isFighting(): boolean;
   isIdle(): boolean;
+  reload(): boolean;
   say(message: string, duration?: number): void;
 }
 
@@ -176,6 +177,7 @@ export class Tenkaku {
   private close(reason: Parameters<PartyListener['over']>[0]): void {
     const wasShown = this.isShown;
     if (!wasShown && !this.actions.isFighting()) return this.update();
+    if (reason === 'outdated' && this.actions.reload()) return;
     if (!wasShown) this.actions.show();
     this.update();
     setText(this.error, reason ? explain(new ServerError(reason)) : '');
@@ -187,10 +189,11 @@ export class Tenkaku {
     this.setBusy(true);
     try {
       const { code, floor } = await this.account.openRoom(this.floor);
-      if (!this.isShown) return;
+      if (!this.isShown || this.party.code) return;
       this.join(code);
       this.wished = floor === this.floor ? null : this.floor;
     } catch (error) {
+      if (error instanceof ServerError && error.code === 'outdated' && this.actions.reload()) return;
       setText(this.error, explain(error));
     } finally {
       this.setBusy(false);
@@ -231,7 +234,7 @@ export class Tenkaku {
     const isMine = mates.some(({ name }) => name === this.player?.name);
     const button = createButton('', () => this.join(code));
     button.disabled = !isMine && (isFighting || mates.length >= MOST_PLAYERS);
-    button.append(create('strong', '', `Salon de ${mates[0]!.name}`), create('span', '', `Étage ${floor}, ${listingText(room).toLocaleLowerCase('fr')}`));
+    button.append(create('strong', '', `Salon ${ofName(mates[0]!.name)}`), create('span', '', `Étage ${floor}, ${listingText(room).toLocaleLowerCase('fr')}`));
     row.append(button);
     return row;
   }

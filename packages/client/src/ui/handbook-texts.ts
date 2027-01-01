@@ -83,7 +83,7 @@ export const chapters: readonly Chapter[] = [
       { title: 'La tour à plusieurs', text: `Défendez le même sanctuaire en direct, de ${LEAST_PLAYERS} à ${MOST_PLAYERS} joueurs, chacun sur son téléphone. Touche la tour ronde, à droite de la carte du monde.` },
       { title: 'Le salon', text: 'Choisis un étage et ouvre un salon, ou rejoins celui d’un ami. Chacun prend ses dragons et touche « Prêt ». Celui qui a ouvert le salon lance le combat.' },
       { title: 'Vos dragons', text: 'Plus vous êtes nombreux, moins chacun en prend. Un anneau de couleur montre à qui est chaque dragon.', list: crews.map((players) => [`${players} joueurs`, `${shareOf(players)} dragons chacun au plus.`]) },
-      { title: 'Combattre ensemble', text: 'Chacun a son énergie, et un ennemi battu en donne à tout le monde. Seul le bonus de Kodama reste à son joueur. Tu ne commandes que tes dragons, mais tu peux libérer du filet celui d’un ami.' },
+      { title: 'Combattre ensemble', text: 'Chacun a son énergie, et un ennemi battu en donne à tout le monde. Seuls les bonus de Kodama et de l’âme Moisson restent à leur joueur. Tu ne commandes que tes dragons, mais tu peux libérer du filet celui d’un ami.' },
       { title: 'Décider ensemble', text: 'La vague suivante en avance et la vitesse ×2 demandent l’accord de tous. Il n’y a pas de pause : le combat continue pendant que tu ouvres le menu.' },
       { title: 'Les étages', text: `Il y en a ${FLOORS}. Gagner un étage ouvre le suivant. Avec un ami, tu peux aussi en rejoindre un plus haut.`, list: lands.map(floorsIn) },
       { title: 'Gagner un étage', text: `La première victoire donne ${FLOOR_SHARDS} éclats, et une âme scellée si l’étage a un boss. Le regagner ne donne que la moitié de l’expérience. Perdre ne coûte rien.` },
@@ -115,7 +115,7 @@ export const chapters: readonly Chapter[] = [
     id: 'quests',
     title: 'Quêtes et partie',
     topics: [
-      { title: 'Quêtes du jour', text: `Tu en as ${QUESTS_PER_DAY} jusqu’à minuit. Chacune donne ${describeShards(DAILY_SHARDS)}, et les finir toutes en donne ${FULL_DAY_SHARDS} de plus. Seules comptent les cartes assez difficiles : la page des quêtes dit à partir de combien.` },
+      { title: 'Quêtes du jour', text: `Tu en as ${QUESTS_PER_DAY} jusqu’à minuit. Chacune donne ${describeShards(DAILY_SHARDS)}, et les finir toutes en donne ${FULL_DAY_SHARDS} de plus. Seules comptent les cartes du monde assez difficiles : une lanterne les signale sur la carte. Les étages de Tenkaku ne comptent pas.` },
       { title: 'Roue du jour', text: `Un tour gratuit par jour, depuis l’accueil : des éclats, de l’expérience, une âme ou un dragon. Chaque ${SPINS_PER_SOUL}e tour offre une âme en plus, même si tu sautes des jours.` },
       { title: 'Voyage et succès', text: 'Ces quêtes se font une seule fois. Elles sont payées dès que tu les finis, sans rien toucher.' },
       { title: 'Entraînement', text: `Essaie tous les dragons, toutes les âmes et les ${biomes.length} boss sur le terrain de ton choix. Tu n’y gagnes rien et tu n’y perds rien.` },
