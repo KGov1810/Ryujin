@@ -1,6 +1,6 @@
 # Les 12 derniers dragons : formes et portraits
 
-**État : validé le 1er janvier 2027.** Suite de l'[étape 10](../../step-10.md), qui fixe leurs règles. Mêmes principes que les [8 dragons précédents](2026-12-29-new-dragons-design.md).
+**État : formes et portraits terminés le 1er janvier 2027.** Essai sur iPhone avec neuf de ces dragons : 60 images par seconde, netteté ×2,00. Suite de l'[étape 10](../../step-10.md), qui fixe leurs règles. Mêmes principes que les [8 dragons précédents](2026-12-29-new-dragons-design.md).
 
 ## Pourquoi
 
