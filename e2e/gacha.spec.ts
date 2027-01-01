@@ -116,6 +116,7 @@ test('the offered soul is opened, worn, wins a card and is recycled', async ({ p
   await page.getByRole('button', { name: 'Retour à la collection' }).click();
   await page.locator('#gallery').getByRole('button', { name: 'Accueil' }).click();
   await page.getByRole('button', { name: /^Mes âmes/ }).click();
+  await openTab(page, 'hoard/owned');
   await page.locator('.lot:visible').click();
   await page.getByRole('button', { name: /^Recycler/ }).click();
   await page.getByRole('button', { name: /^Confirmer/ }).click();
