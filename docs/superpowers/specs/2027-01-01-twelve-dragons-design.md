@@ -66,7 +66,7 @@ Ces changements touchent à l’idée du dragon. Ils ont été validés le 1er j
 | **Iai** | Debout comme un samouraï, chapeau sur la tête | À quatre pattes, chapeau sur la nuque | Moins humain, et la tête reste visible d'en haut |
 | **Kogane** | Assis, patte levée comme un chat porte-bonheur | Enroulé autour de ses pièces | Moins jouet, et plus loin de Nichirin |
 | **Mogura** | Sort d'un tas de terre | Corps entier, terre collée au dos | Le tas de terre jurerait dans le volcan ou le récif |
-| **Toki** | Horloge presque droite | Horloge inclinée à 45° vers l'arrière, cadran des deux côtés | Presque droite, elle se voit mal d'en haut |
+| **Toki** | Horloge presque droite | Horloge couchée à 68° vers l'arrière, dos fermé par un boîtier | Presque droite, elle se voit mal d'en haut. À 45°, essayée en jeu, le corps la cachait quand Toki visait vers le haut |
 
 ### Ressemblances à éviter
 

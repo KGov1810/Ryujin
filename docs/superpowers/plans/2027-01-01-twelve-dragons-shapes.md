@@ -57,7 +57,7 @@
 
 **Interfaces:**
 - Consumes : `standing`, `shooter`, `board`, `loaded` de `portraits.ts` ; `TILT` de `scene/camera.ts` ; `WINDUP` et `RELEASE` de `scene/strikes.ts` ; `aim`, `attack`, `unleash` et `update` de `DragonView`.
-- Produces : `window.greys(...ids: DragonId[]): Promise<string>`, appelée par `node scripts/portraits.ts --greys <dragons…>`, qui écrit `docs/superpowers/captures/dragons/greys.png`. `--lineup` garde ses arguments et gagne une rangée.
+- Produces : `window.greys(...ids: DragonId[]): Promise<string>`, appelée par `node scripts/portraits.ts --greys <dragons…>`, qui écrit `docs/superpowers/captures/dragons/greys-<premier dragon>.png`. `--lineup` garde ses arguments et gagne une rangée.
 
 - [ ] **Step 1: Préparer la branche.** Le dossier `.claude/worktrees/twelve-dragons` est déjà sur `feat/twelve-dragon-shapes`. Y reprendre `origin/main`, relancer le contrôle des branches en cours de `CLAUDE.md`, puis `npm ci`.
 - [ ] **Step 2: Premier commit et envoi.** La spec et ce plan : `docs: design and plan the shapes of the last twelve dragons`. Envoyer la branche, puis donner à l'utilisateur le lien pour ouvrir la pull request en brouillon (`gh` n'est pas installé).
@@ -103,7 +103,7 @@
 | Taiko | Opus | 2,4 | aucune | `#ffe9b0`, `#8fb4ff` | Inazuma |
 | Mogura | Sonnet | 1,8 | aucune | `#ffe2c0`, `#d09a70` | Sabi |
 | Kumo | Opus | 2 | yeux et motif de l'abdomen : `hue [0, 15]`, force 0,6 | `#e6dcff`, `#a98cff` | Dokunuma |
-| Renge | Sonnet | 2,7 | cœur du lotus : `hue [42, 55]`, force 0,5 | `#ffe6ef`, `#ff9cc0` | Tatsuko |
+| Renge | Sonnet | 2,85 | cœur du lotus : `hue [42, 55]`, force 0,5 | `#ffe6ef`, `#ff9cc0` | Tatsuko |
 | Goshiki | Opus | 2,7 | bouts des cinq queues, force 0,6 | `#ffffff`, `#d9c8ff` | Kitsunebi |
 | Kogane | Opus | 2,2 | aucune | `#fff3b8`, `#ffcf5a` | Nichirin |
 | Toki | Opus | 2,9 | aiguilles et heures : `hue [180, 200]`, force 0,7 | `#d8f8ff`, `#8fdcf4` | Enishi |
@@ -124,7 +124,7 @@ Opus invente les formes difficiles. Sonnet prend les trois qui suivent de près 
 | Mamori | Talismans épais de 0,03, en rangées qui se recouvrent |
 | Iai | Chapeau large de 1,1 derrière les cornes ; fourreau collé au flanc sur toute sa longueur |
 | Kogane | Tas de pièces haut de 0,5 au plus, large de 1,6 |
-| Toki | Anneau large de 2 ; horloge inclinée de 45° et soudée à l'anneau sur tout son bord |
+| Toki | Anneau large de 2 ; horloge couchée à 68°, dos fermé, et soudée à l'anneau sur tout son bord |
 | Goshiki | Queues épaisses de 0,1 au moins, bouts larges de 0,35 |
 | Renge | Lotus large de 1,7, moustaches de 0,03 |
 | Suzaku | Plumes de queue longues de 1,6, œil large de 0,3 |
@@ -181,7 +181,7 @@ it('keeps the eight legs of Kumo from afar', async () => {
 **Files:** ceux de la recette, et `SOURCES.md`.
 
 - [ ] **Step 1: Suivre la recette** pour les quatre.
-- [ ] **Step 2: Vérifier Toki de dos.** Le cadran se lit aussi sur la quatrième vue de la planche.
+- [ ] **Step 2: Vérifier Toki de dos.** Le cadran se lit depuis la caméra de combat, dans les huit directions.
 - [ ] **Step 3: Commit**, une fois les quatre validés : `feat: sculpt Renge, Goshiki, Kogane and Toki`. Envoyer la branche.
 
 ### Task 6: Finir la branche (session principale)

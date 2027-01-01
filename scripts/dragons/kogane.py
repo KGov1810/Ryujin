@@ -50,7 +50,7 @@ def rowof(knot):
     return float(BODY.where(np.array([SPINE[knot][:3]]))[0][0])
 
 
-WITHERS, CHEST, LOIN, HIP, THIN = rowof(4), rowof(6), rowof(11), rowof(14), rowof(19)
+WITHERS, CHEST, LOIN, HIP = rowof(4), rowof(6), rowof(11), rowof(14)
 
 
 def heap(x, y):
