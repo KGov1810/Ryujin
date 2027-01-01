@@ -4,7 +4,7 @@ import type { Friend, Player } from '@ryujin/server/protocol';
 import type { MapSight } from '../scene/map-sight.ts';
 import { biomeTexts, challengeTexts, effortTexts, eventTexts, noticeOf, ruleTexts } from './cards.ts';
 import { createButton, element, setLabel, setText } from './dom.ts';
-import { advances } from './quest-texts.ts';
+import { advances, askedDifficulty } from './quest-texts.ts';
 import { formatCount } from './summon-texts.ts';
 import { climbedBy } from './tenkaku-texts.ts';
 
@@ -60,7 +60,8 @@ export class Atlas {
     setText(element('map-shards'), formatCount(player.shards));
     setText(element('map-tenkaku').querySelector('b')!, `${climbedBy(player).length}/${FLOORS}`);
     setLabel(element('map-tenkaku'), `Tenkaku, étages gagnés : ${climbedBy(player).length} sur ${FLOORS}`);
-    this.map.explore(player.won, player.rank, this.team, player.events, climbedBy(player));
+    const asked = askedDifficulty(player.quests);
+    this.map.explore(player.won, player.rank, this.team, player.events, climbedBy(player), asked === 1 ? null : asked);
     const events = JSON.stringify(player.events);
     if (events === this.events) return;
     this.events = events;
@@ -96,8 +97,10 @@ export class Atlas {
     const last = near ?? (player.won.length > 0 ? { q: player.won.at(-1)![0], r: player.won.at(-1)![1] } : { q: 0, r: 0 });
     const effort = (hex: Hex): number => Math.abs(describeCard(hex).difficulty - this.rank) * 2 + hexDistance(hex, last);
     const places = this.map.openPlaces();
+    const counting = places.filter((hex) => advances(player.quests, describeCard(hex)));
+    const choices = counting.length > 0 ? counting : places;
     const isOpen = near !== null && this.map.placeAt(near) === 'open';
-    this.next = isOpen ? near : places.reduce((best, hex) => (effort(hex) < effort(best) ? hex : best), places[0]!);
+    this.next = isOpen ? near : choices.reduce((best, hex) => (effort(hex) < effort(best) ? hex : best), choices[0]!);
     if (isOpen && isChosen) {
       this.choose(near);
       return this.keepInSight();

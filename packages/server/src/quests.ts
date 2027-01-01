@@ -24,9 +24,12 @@ export class QuestBook {
     this.sql = sql;
   }
 
-  prepare(player: string, today: number, contextOf: () => QuestContext): void {
+  prepare(player: string, today: number, lowest: number, contextOf: () => QuestContext): void {
     const { day } = this.sql.exec<{ day: number | null }>('SELECT quests_day AS day FROM players WHERE id = ?', player).one();
-    if (day === today) return;
+    if (day === today) {
+      this.sql.exec('UPDATE daily_quests SET difficulty = ?1 WHERE player = ?2 AND difficulty > ?1', lowest, player);
+      return;
+    }
     this.sql.exec('DELETE FROM daily_quests WHERE player = ?', player);
     for (const { id, goal, dragon, difficulty } of drawQuests(contextOf(), randomBelow)) this.sql.exec('INSERT INTO daily_quests (player, quest, dragon, goal, difficulty) VALUES (?, ?, ?, ?, ?)', player, id, dragon, goal, difficulty);
     this.sql.exec('UPDATE players SET quests_day = ? WHERE id = ?', today, player);

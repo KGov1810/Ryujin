@@ -114,7 +114,7 @@ test('the page shows what to do, how far it is and what it gives', async ({ page
   await expect(line(page, 'Maître des pouvoirs')).toHaveCount(0);
   await expect(line(page, 'Atteindre le niveau 20')).toContainText('+50 éclats, 1 âme');
   await expect(line(page, 'Battre le boss de chaque biome')).toContainText('Il reste : le Harponneur, le Forgeron et Raiko.');
-  await expect(page.locator('#quest-condition')).toHaveText('Seules comptent les cartes gagnées de difficulté 15 ou plus.');
+  await expect(page.locator('#quest-condition')).toHaveText('Gagne des cartes de difficulté 15 ou plus : une lanterne les signale sur la carte du monde.');
   await expect(line(page, 'Finir le tutoriel')).toContainText('+100 éclats');
   await expect(line(page, 'Gagner 5 cartes dans chaque biome')).toContainText('Il reste : sur le récif (4/5), au volcan (3/5) et dans l’orage (0/5).');
   await openTab(page, 'quests/success');
@@ -208,6 +208,39 @@ test('the victory shows the quests it finished, then the ones it moved', async (
     await page.locator('#replay').scrollIntoViewIfNeeded();
     await expect(page.locator('#replay')).toBeInViewport({ ratio: 0.99 });
   }
+});
+
+test('a victory too easy for the quests of the day says why it moved none', async ({ page }) => {
+  await openAs(page, { ...player, quests: { ...quests, news: quiet } });
+  const hex = { q: 1, r: 0 };
+  const ticket: Ticket = { id: 'battle-1', seed: 7, hex, event: null, ranks: { okibi: 17, shizuku: 17, hibana: 17 }, fusions: {}, souls: {} };
+  const outcome: Outcome = { won: true, challenge: false, event: null, soul: false, experience: 36, shards: 12, quests: [], player: { ...player, won: [[1, 0]] } };
+  await page.route('**/api/battles', (route) => route.fulfill({ status: 201, json: ticket }));
+  await page.route('**/api/battles/*/finish', (route) => route.fulfill({ json: outcome }));
+  await openMap(page);
+  await startCard(page);
+  await playToVictory(page, { ticket, card: describeCard(hex) });
+  await expect(page.locator('#gains-quests li')).toHaveText(['Trop facile pour les quêtes du jour : il faut une carte de difficulté 15 ou plus.']);
+  await expect(page.locator('#result')).toBeVisible();
+  for (const phone of PHONES) {
+    await page.setViewportSize(phone);
+    expect(await overflowOf(page, '#result')).toBe(0);
+  }
+});
+
+test('the map opens on a card that moves the quests of the day, and hangs a lantern on each of them', async ({ page }) => {
+  const won = Array.from({ length: 6 }, (_, i): [number, number] => [0, i + 1]);
+  const daily = quests.daily.map((quest) => ({ ...quest, difficulty: 5 }));
+  await openAs(page, { ...player, won, quests: { ...quests, daily, news: quiet } });
+  await openMap(page);
+  const lit = () => page.evaluate(() => {
+    const { map } = window.ryujin!.game;
+    return map.openPlaces().filter(({ q, r }) => map.object.getObjectByName(`plate ${q},${r}`)?.getObjectByName('lantern')).map((hex) => map.cardAt(hex).difficulty);
+  });
+  await expect.poll(async () => (await lit()).length).toBeGreaterThan(3);
+  expect(Math.min(...(await lit()))).toBe(5);
+  await page.locator('#map-next').press('Enter');
+  await expect(page.locator('#sheet-quests')).toBeVisible();
 });
 
 test('a real victory moves the quests of a real game', async ({ page }) => {

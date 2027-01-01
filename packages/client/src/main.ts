@@ -509,7 +509,7 @@ async function boot(): Promise<void> {
   function hearVerdict(battle: string, verdict: Verdict): void {
     const screen = document.body.dataset['screen'];
     const isShown = battle === ticket?.id && (screen === 'result' || (screen === 'play' && game.battle.status === 'won'));
-    if (isShown) return profile.showVerdict(before, verdict);
+    if (isShown) return profile.showVerdict(before, verdict, card);
     const news = explainLateVerdict(verdict);
     if (news) hud.say(news, 8000);
   }

@@ -22,7 +22,7 @@ export interface DailyQuest {
 
 export interface QuestContext {
   rank: number;
-  reach: number;
+  difficulty: number;
   owned: readonly DragonId[];
   events: readonly Pick<DailyEvent, 'hex'>[];
 }
@@ -33,6 +33,7 @@ export const FULL_DAY_SHARDS = 20;
 export const INTACT_LIVES = 15;
 const FIRST_LONG_QUESTS = 6;
 const RANKS_BELOW = 2;
+const ONE_CARD_IN = 3;
 
 interface DailyRule {
   goal: number;
@@ -56,10 +57,12 @@ function goalOf(id: DailyId, rank: number): number {
   return rank < FIRST_LONG_QUESTS ? shorter : goal;
 }
 
-export const lowestDifficulty = (rank: number, reach: number): number => Math.max(1, Math.min(rank - RANKS_BELOW, reach + 1));
+export function lowestDifficulty(rank: number, open: readonly number[]): number {
+  const hardest = open.toSorted((one, other) => other - one);
+  return Math.max(1, Math.min(rank - RANKS_BELOW, hardest[Math.ceil(open.length / ONE_CARD_IN) - 1] ?? 1));
+}
 
-export function drawQuests({ rank, reach, owned, events }: QuestContext, below: Below): DailyQuest[] {
-  const difficulty = lowestDifficulty(rank, reach);
+export function drawQuests({ rank, difficulty, owned, events }: QuestContext, below: Below): DailyQuest[] {
   const hasEvent = events.some(({ hex }) => describeCard(hex).difficulty >= difficulty);
   const left = dailyIds.filter((id) => id !== 'festive' || hasEvent);
   return Array.from({ length: QUESTS_PER_DAY }, () => {

@@ -291,7 +291,8 @@ test('a shared victory shows the damage of each player and never sends the last 
     sent.push(route.request().url());
     return route.abort();
   });
-  const { say, heard } = await pretend(page, [listing(NAMES.slice(0, 1))]);
+  const daily: Player['quests']['daily'] = [{ id: 'explorer', dragon: null, goal: 3, difficulty: 1, progress: 1 }];
+  const { say, heard } = await pretend(page, [listing(NAMES.slice(0, 1))], roomOf(2), { ...player, quests: { ...player.quests, daily } });
   await page.locator('#tenkaku-back').click();
   await startCard(page);
   await page.locator('#speed').click();
@@ -312,7 +313,7 @@ test('a shared victory shows the damage of each player and never sends the last 
   say({ type: 'gains', battle: 'two', outcome });
   await expect(page.locator('#gains-shards')).toHaveText('+60');
   await expect(page.locator('#gains-challenge')).toHaveText('Première victoire à cet étage !');
-  await expect(page.locator('#gains-quests')).toContainText('Boss de l’étage 4 vaincu');
+  await expect(page.locator('#gains-quests li')).toHaveText([/Boss de l’étage 4 vaincu/, 'Les étages de Tenkaku ne comptent pas pour les quêtes du jour.']);
   await expect(page.locator('#gains-open')).toBeVisible();
   await expect(page.locator('#mates-report li')).toHaveText(NAMES.slice(0, 2).map((name) => new RegExp(`${name}.*dégâts`)));
   expect(await battleOf(page)).toMatchObject({ status: 'won', fingerprint: battle.fingerprint });

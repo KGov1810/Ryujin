@@ -114,11 +114,30 @@ describe('a victory', () => {
   it('moves nothing on a card too easy for the day, and says how hard it must be', async () => {
     const { cookie } = await join('Hana');
     await strengthenAll();
+    await discover([1, 2, 3, 4].map((r) => ({ q: 0, r })));
     await ask(daily('explorer', 0, 3), daily('companion', 0, 1, 'okibi'), daily('bulwark', 0, 600));
     await query('UPDATE daily_quests SET difficulty = 2');
     const { quests: steps, player } = await win(cookie);
     expect(steps).toEqual([]);
     expect(player.quests.daily.map(({ difficulty, progress }) => [difficulty, progress])).toEqual([[2, 0], [2, 0], [2, 0]]);
+  });
+
+  it('moves quests drawn too hard for the explored lands, from the same day', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    await ask(daily('explorer', 0, 3), daily('companion', 0, 1, 'kurayami'), daily('festive', 0, 1));
+    await query('UPDATE daily_quests SET difficulty = 9');
+    expect((await me(cookie)).body.quests.daily.map(({ difficulty }) => difficulty)).toEqual([1, 1, 1]);
+    await query('UPDATE daily_quests SET difficulty = 9');
+    expect((await win(cookie)).quests).toEqual([{ id: 'explorer', progress: 1, goal: 3, shards: 0, souls: 0 }]);
+  });
+
+  it('never makes the quests of the day harder', async () => {
+    const { cookie } = await join('Hana');
+    await strengthenAll();
+    await ask(daily('explorer', 0, 3), daily('companion', 0, 1, 'okibi'), daily('bulwark', 0, 600));
+    await discover([1, 2, 3, 4].map((r) => ({ q: 0, r })));
+    expect((await me(cookie)).body.quests.daily.map(({ difficulty }) => difficulty)).toEqual([1, 1, 1]);
   });
 
   it('counts once, even when it is sent twice', async () => {

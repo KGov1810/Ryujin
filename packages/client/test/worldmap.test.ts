@@ -60,6 +60,17 @@ it('keeps the plate of a boss in sight when the way to it opens', () => {
   expect([map.placeAt(den), plate(map, den)]).toEqual(['open', true]);
 });
 
+it('hangs a lantern on the plates of the open cards that move the quests of the day', () => {
+  const map = opened([{ q: 1, r: 0 }, { q: 2, r: 0 }]);
+  const lit = (): string[] => map.openPlaces().filter((hex) => map.object.getObjectByName(`plate ${hexKey(hex)}`)!.getObjectByName('lantern')).map(hexKey).sort();
+  expect(lit()).toEqual([]);
+  map.explore(pairs([{ q: 1, r: 0 }, { q: 2, r: 0 }]), 6, 3, [], [], 2);
+  expect(lit()).toEqual(map.openPlaces().filter((hex) => hexDistance(hex, SANCTUARY) >= 2).map(hexKey).sort());
+  expect(lit().length).toBeGreaterThan(2);
+  map.explore(pairs([{ q: 1, r: 0 }, { q: 2, r: 0 }]), 6, 3, [], [], null);
+  expect(lit()).toEqual([]);
+});
+
 it.each(['marsh', 'reef', 'volcano', 'storm'] as const)('plants the trees of the biome %s there, and nowhere else', (biome) => {
   const planted = (map: WorldMap): Set<THREE.BufferGeometry> => {
     const shapes = new Set<THREE.BufferGeometry>();

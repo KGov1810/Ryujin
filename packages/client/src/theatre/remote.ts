@@ -24,9 +24,9 @@ class RemoteMap extends MapSight {
     super.resize(width, height, bottom, right);
   }
 
-  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = []): void {
-    super.explore(won, rank, team, events, climbed);
-    this.send({ map: ['explore', won, rank, team, events, climbed] });
+  override explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = [], asked: number | null = null): void {
+    super.explore(won, rank, team, events, climbed, asked);
+    this.send({ map: ['explore', won, rank, team, events, climbed, asked] });
   }
 
   override welcome(friends: readonly Friend[]): void {

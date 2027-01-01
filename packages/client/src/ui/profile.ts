@@ -1,11 +1,12 @@
 import { CHALLENGE_EXPERIENCE, experienceToNext, GROWTH_PER_RANK, MAX_RANK } from '@ryujin/sim';
-import type { Progress } from '@ryujin/sim';
+import type { Card, Progress } from '@ryujin/sim';
 import type { FloorOutcome, Outcome, Player } from '@ryujin/server/protocol';
 import { ServerError } from '../account.ts';
 import type { Account, Verdict } from '../account.ts';
 import { element, setText } from './dom.ts';
 import { disputed, explain, explainOutcome, explainRenewal } from './messages.ts';
 import { eventTexts } from './cards.ts';
+import { explainStill } from './quest-texts.ts';
 import { showSteps } from './quests.ts';
 import { chanceText } from './soul-offers.ts';
 import { formatCount } from './summon-texts.ts';
@@ -77,10 +78,10 @@ export class Profile {
     this.showNews('Vérification de ta victoire…');
   }
 
-  showVerdict(before: Player | null, verdict: Verdict): void {
+  showVerdict(before: Player | null, verdict: Verdict, card: Card | null): void {
     if (verdict instanceof ServerError) return this.showNews(explainOutcome(verdict));
     if (!verdict.won) return this.showNews(disputed);
-    this.showGains(before, verdict);
+    this.showGains(before, verdict, card);
   }
 
   hideOutcome(): void {
@@ -97,7 +98,7 @@ export class Profile {
   }
 
   showClimb(before: Player | null, outcome: FloorOutcome): void {
-    this.showProgress(before, outcome);
+    this.showProgress(before, outcome, null);
     setText(element('gains-challenge'), outcome.isFirst ? 'Première victoire à cet étage !' : 'Étage déjà gagné : moitié de l’expérience.');
     setText(element('gains-event'), '');
     setText(element('gains-luck'), '');
@@ -105,9 +106,9 @@ export class Profile {
     setText(element('gains-odds'), '');
   }
 
-  private showGains(before: Player | null, outcome: Outcome): void {
+  private showGains(before: Player | null, outcome: Outcome, card: Card | null): void {
     const { experience, soul, challenge, event, quests = [] } = outcome;
-    this.showProgress(before, outcome);
+    this.showProgress(before, outcome, card);
     setText(element('gains-challenge'), challenge ? `Défi réussi : +${CHALLENGE_EXPERIENCE} % d’expérience` : 'Défi manqué');
     setText(element('gains-event'), event ? `${eventTexts[event].name} : ${eventTexts[event].gain}` : '');
     element('gains-soul').hidden = !soul;
@@ -115,7 +116,7 @@ export class Profile {
     setText(element('gains-luck'), soul || experience === 0 || quests.some(({ souls }) => souls > 0) ? '' : `Pas d’âme cette fois (${chanceText(event)}).`);
   }
 
-  private showProgress(before: Player | null, { experience, shards, player, quests = [] }: Pick<Outcome, 'experience' | 'shards' | 'player' | 'quests'>): void {
+  private showProgress(before: Player | null, { experience, shards, player, quests = [] }: Pick<Outcome, 'experience' | 'shards' | 'player' | 'quests'>, card: Card | null): void {
     const promoted = before !== null && player.rank > before.rank;
     const start = !before || promoted ? 0 : shareOf(before);
     element('gains').hidden = false;
@@ -123,7 +124,7 @@ export class Profile {
     setText(element('gains-experience'), `+${experience}`);
     setText(element('gains-shards'), `+${shards}`);
     setText(element('gains-text'), promoted ? `Niveau ${player.rank} atteint ! Tes dragons gagnent ${GROWTH_PER_RANK} % de dégâts.` : describeProgress(player));
-    showSteps(quests);
+    showSteps(quests, explainStill((before ?? player).quests, card, quests));
     element('gains-bar').style.setProperty('--start', String(start));
     element('gains-bar').style.setProperty('--share', String(shareOf(player)));
   }

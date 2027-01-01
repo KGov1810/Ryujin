@@ -42,6 +42,7 @@ export class MapSight {
   protected rank = 1;
   protected team = STARTING_TEAM;
   protected climbed: readonly number[] = [];
+  protected asked: number | null = null;
   private readonly ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
   private readonly raycaster = new THREE.Raycaster();
   private readonly wanted = new THREE.Vector3();
@@ -63,8 +64,9 @@ export class MapSight {
     return cardOf(hex, this.events.find((daily) => sameHex(daily.hex, hex))?.event);
   }
 
-  explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = []): void {
+  explore(won: readonly (readonly [number, number])[], rank: number, team: number, events: readonly DailyEvent[] = [], climbed: readonly number[] = [], asked: number | null = null): void {
     this.climbed = climbed;
+    this.asked = asked;
     this.rank = rank;
     this.team = team;
     this.events = events;

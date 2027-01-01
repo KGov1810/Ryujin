@@ -115,7 +115,7 @@ export const chapters: readonly Chapter[] = [
     id: 'quests',
     title: 'Quêtes et partie',
     topics: [
-      { title: 'Quêtes du jour', text: `Tu en as ${QUESTS_PER_DAY} jusqu’à minuit. Chacune donne ${describeShards(DAILY_SHARDS)}, et les finir toutes en donne ${FULL_DAY_SHARDS} de plus. Seules comptent les cartes assez difficiles : la page des quêtes dit à partir de combien.` },
+      { title: 'Quêtes du jour', text: `Tu en as ${QUESTS_PER_DAY} jusqu’à minuit. Chacune donne ${describeShards(DAILY_SHARDS)}, et les finir toutes en donne ${FULL_DAY_SHARDS} de plus. Seules comptent les cartes du monde assez difficiles : une lanterne les signale sur la carte. Les étages de Tenkaku ne comptent pas.` },
       { title: 'Roue du jour', text: `Un tour gratuit par jour, depuis l’accueil : des éclats, de l’expérience, une âme ou un dragon. Chaque ${SPINS_PER_SOUL}e tour offre une âme en plus, même si tu sautes des jours.` },
       { title: 'Voyage et succès', text: 'Ces quêtes se font une seule fois. Elles sont payées dès que tu les finis, sans rien toucher.' },
       { title: 'Entraînement', text: `Essaie tous les dragons, toutes les âmes et les ${biomes.length} boss sur le terrain de ton choix. Tu n’y gagnes rien et tu n’y perds rien.` },
