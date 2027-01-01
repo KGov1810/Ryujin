@@ -32,6 +32,10 @@ All models except Kodama, the dragons listed as sculpted in Blender and the five
 | Kiba | none: sculpted in Blender by code for this project |
 | Mamori | none: sculpted in Blender by code for this project |
 | Suzaku | none: sculpted in Blender by code for this project |
+| Iai | none: sculpted in Blender by code for this project |
+| Taiko | none: sculpted in Blender by code for this project |
+| Mogura | none: sculpted in Blender by code for this project |
+| Kumo | none: sculpted in Blender by code for this project |
 | Ryūsei | `Meshy_AI_comet_dragon_3d_20261223_image-to-3d-texture.glb` |
 | Gaikotsu | `Meshy_AI_Chunky_Bone_Dragon_20261223_image-to-3d-texture.glb` |
 | Nichirin | `Meshy_AI_Golden_Sun_Dragon_3D_20261223_image-to-3d-texture.glb` |

@@ -104,6 +104,10 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   kiba: { mouth: new THREE.Vector3(-0.22, 1.62, 1.53), light: { stars: '#fff1d6', edge: '#e0808a' } },
   mamori: { mouth: new THREE.Vector3(-0.23, 1.76, 0.93), light: { stars: '#fff3cf', edge: '#ffb39a' } },
   suzaku: { mouth: new THREE.Vector3(0, 1.7, 1.73), light: { stars: '#ffe7a8', edge: '#ff8a4a' } },
+  iai: { mouth: new THREE.Vector3(0, 1.19, 1.79), light: { stars: '#ffffff', edge: '#c3cbe0' } },
+  taiko: { mouth: new THREE.Vector3(-0.08, 1.66, 0.91), light: { stars: '#ffe9b0', edge: '#8fb4ff' } },
+  mogura: { mouth: new THREE.Vector3(0, 1.08, 1.59), light: { stars: '#ffe2c0', edge: '#d09a70' } },
+  kumo: { mouth: new THREE.Vector3(0, 1.2, 1.68), light: { stars: '#e6dcff', edge: '#a98cff' } },
 };
 
 const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);
