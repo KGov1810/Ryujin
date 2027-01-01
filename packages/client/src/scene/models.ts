@@ -26,6 +26,7 @@ export const sculptedIds = [
   'nichirin', 'kurayami',
   'kinoko', 'kiba', 'mamori', 'suzaku',
   'iai', 'taiko', 'mogura', 'kumo',
+  'renge', 'goshiki', 'kogane', 'toki',
 ] as const satisfies readonly DragonId[];
 
 const hunterNames: HunterName[] = ['soldier', 'runner', 'swarm', 'bearer', 'healer', 'colossus'];

@@ -52,10 +52,10 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   mogura: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.34, 0.14, 0], span: 1.25 },
   taiko: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.26, -0.1, 0], span: 1.65 },
   mamori: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.34, 0.03, 0], span: 1.5 },
-  goshiki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.17, 0], span: 1.6 },
+  goshiki: { look: [-0.2, 1.4], from: [0.05, 0.12, 1], aim: [0.17, 0.08, 0], span: 2.2 },
   iai: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.42, 0.17, 0], span: 1.4 },
-  kogane: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.3, 0.1, 0], span: 1.7 },
-  toki: { look: [-1, 0.95], from: [0.1, 0.2, 1], aim: [0.35, 0.05, 0], span: 1.75 },
+  kogane: { look: [-1, 1.4], from: [0.1, 0.3, 1], aim: [0.45, -0.2, 0], span: 2.2 },
+  toki: { look: [-1, 1.4], from: [0.1, 0.22, 1], aim: [0.18, -0.26, 0], span: 2.1 },
   suzaku: { look: [-1, 1.5], from: [0.1, 0.2, 1], aim: [0.38, 0.12, 0], span: 1.6 },
 };
 
