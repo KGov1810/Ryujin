@@ -4,8 +4,8 @@ from kit import TAU, Frame, Sculpt, Tube, ball, blend, carve, clouded, cracks, e
 
 PEARL, NACRE, MIST, DUSK, SHADE, INK = '#e2d8ca', '#c8bdb9', '#948fa6', '#6c677d', '#433e51', '#17141c'
 ROSE, MINT, SKY = '#cd9595', '#88b69d', '#88a8cd'
-EMBER, ICE, GOLD, WATER, JADE = '#9c4f3e', '#86abc0', '#a18648', '#41688f', '#5c9679'
-FLAME, FROST, FLASH, WAVE, WIND = ('#cc6753', '#a8452f', '#73291f'), ('#66acd0', '#4785ab', '#2d5c7d'), ('#d2a95c', '#a97d3b', '#6f4f24'), ('#5a86c9', '#41659b', '#28426e'), ('#5cc29a', '#418f72', '#285c49')
+EMBER, ICE, GOLD, VENOM, JADE = '#9c4f3e', '#86abc0', '#a18648', '#6b4a8a', '#5c9679'
+FLAME, FROST, FLASH, POISON, WIND = ('#cc6753', '#a8452f', '#73291f'), ('#66acd0', '#4785ab', '#2d5c7d'), ('#d2a95c', '#a97d3b', '#6f4f24'), ('#9065c4', '#6a4699', '#40296b'), ('#5cc29a', '#418f72', '#285c49')
 HEAD = Frame((0, -1.02, 2.15), pitch=0.3, size=0.9)
 SPINE, UNDER = -np.pi / 2, np.pi / 2
 RISE = np.array((0, 0, 1.0))
@@ -269,7 +269,7 @@ def fibre(color, share, cos, sin, seed, deep):
     return mixed(color, color * 0.7, ease(-0.2, -0.7, sin) * 0.5)
 
 
-HUES = tuple(tint(hue) for hue in ('#92402d', '#c9a673', '#47896c', '#93bed2', '#375f90'))
+HUES = tuple(tint(hue) for hue in ('#92402d', '#c9a673', '#47896c', '#93bed2', '#5f4380'))
 
 
 def silk(place, normal, share, cos, sin, own, seed):
@@ -518,12 +518,12 @@ def flowing(place, normal):
     wave = np.min([chain(place.T, crest) for crest in CRESTS], axis=0)
     crest = ease(0.012, 0.002, wave)
     band = np.abs((swirl / TAU * 3 + 0.3 * clouded(place * 5, 5)) % 1 - 0.5) * 2
-    color = mixed(WAVE[1], WAVE[0], ease(0.25, 0.6, clouded(place * 6, 4) + 0.5 * (place[:, 1] - 0.2)))
-    color = mixed(color, tint('#8fb3dd'), ease(0.24, 0.08, band) * 0.7)
-    color = mixed(color, tint(WAVE[2]), ease(0.7, 0.95, band) * 0.5)
-    color = mixed(color, tint('#a9c4e2'), ease(0.42, 0.6, place[:, 1]) * 0.5)
-    foam = mixed(WAVE[2], '#b3cbe3', ease(-0.03, 0.28, place[:, 1]))
-    return mixed(mixed(color, tint(WAVE[2]), ease(0.045, 0.012, wave) * 0.6), foam, crest)
+    color = mixed(POISON[1], POISON[0], ease(0.25, 0.6, clouded(place * 6, 4) + 0.5 * (place[:, 1] - 0.2)))
+    color = mixed(color, tint('#b493dd'), ease(0.24, 0.08, band) * 0.7)
+    color = mixed(color, tint(POISON[2]), ease(0.7, 0.95, band) * 0.5)
+    color = mixed(color, tint('#c6aee2'), ease(0.42, 0.6, place[:, 1]) * 0.5)
+    foam = mixed(POISON[2], '#cdb9e0', ease(-0.03, 0.28, place[:, 1]))
+    return mixed(mixed(color, tint(POISON[2]), ease(0.045, 0.012, wave) * 0.6), foam, crest)
 
 
 COIL = np.linspace(-0.9, TAU * 0.92, 26)
@@ -562,7 +562,7 @@ def windy(place, normal):
     return mixed(color, tint('#c0e2d2'), np.maximum(ease(0.72, 0.95, across) * 0.6, ease(0.75, 1.0, share) * 0.45))
 
 
-ENDS = (('flame', EMBER, flame, burning, (-0.28, -0.2, -0.22), (0.28, 0.7, 0.22)), ('crystal', ICE, crystal, glassy, (-0.36, -0.2, -0.32), (0.36, 0.7, 0.32)), ('bolt', GOLD, bolt, charged, (-0.28, -0.24, -0.24), (0.28, 0.92, 0.24)), ('drop', WATER, drop, flowing, (-0.26, -0.24, -0.26), (0.26, 0.66, 0.26)), ('swirl', JADE, swirl, windy, (-0.24, -0.28, -0.14), (0.3, 0.52, 0.18)))
+ENDS = (('flame', EMBER, flame, burning, (-0.28, -0.2, -0.22), (0.28, 0.7, 0.22)), ('crystal', ICE, crystal, glassy, (-0.36, -0.2, -0.32), (0.36, 0.7, 0.32)), ('bolt', GOLD, bolt, charged, (-0.28, -0.24, -0.24), (0.28, 0.92, 0.24)), ('drop', VENOM, drop, flowing, (-0.26, -0.24, -0.26), (0.26, 0.66, 0.26)), ('swirl', JADE, swirl, windy, (-0.24, -0.28, -0.14), (0.3, 0.52, 0.18)))
 
 
 def horn(place, normal, share, cos, sin, own, seed):
