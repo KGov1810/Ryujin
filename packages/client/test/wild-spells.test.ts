@@ -41,17 +41,17 @@ describe('the five breaths of Goshiki', () => {
   it('all look different, and start with fire', async () => {
     const looks = await Promise.all([0, 1, 2, 3, 4].map((breath) => lookOf(breath)));
     expect(new Set(looks.map((look) => JSON.stringify(look))).size).toBe(5);
-    expect(looks.map(({ sparks, crystals, streams, ribbons }) => [sparks.includes('flame'), crystals.includes('ice'), crystals.includes('lightning'), streams.includes('mud'), ribbons.includes('curl')].indexOf(true))).toEqual([0, 1, 2, 3, 4]);
-    expect((await lookOf()).sparks).toEqual(looks[0]!.sparks);
+    expect(looks.map(({ pieces, crystals, streams }) => [pieces.includes('ember'), crystals.includes('ice'), pieces.includes('bolt'), pieces.includes('drop'), streams.length > 0].indexOf(true))).toEqual([0, 1, 2, 3, 4]);
+    expect((await lookOf()).pieces).toEqual(looks[0]!.pieces);
   });
 
   it('are mixed two by two once fully fused, the last one with the first', async () => {
     const icy = await lookOf(1, 2);
     expect(icy.crystals).toContain('ice');
-    expect(icy.crystals).toContain('lightning');
+    expect(icy.pieces).toContain('bolt');
     const windy = await lookOf(4, 2);
-    expect(windy.ribbons).toContain('curl');
-    expect(windy.sparks).toContain('flame');
+    expect(windy.streams).toHaveLength(5);
+    expect(windy.pieces).toContain('ember');
   });
 });
 

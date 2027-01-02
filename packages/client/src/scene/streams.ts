@@ -31,6 +31,7 @@ const looks = {
   lacquer: { rim: '#6e0c12', deep: '#b3161c', bright: '#ee5a48' },
   ridge: { rim: '#3d261a', deep: '#74503a', bright: '#b08d6c' },
   pit: { rim: '#4a2f20', deep: '#150c09', bright: '#8a6146' },
+  volute: { rim: '#3c8568', deep: '#74b99b', bright: '#e3f4ea' },
   footprint: { rim: '#6f5836', deep: '#8d7248', bright: '#fff1d2' },
 } as const;
 
@@ -554,7 +555,7 @@ export class Streams extends Pool {
     const length = knots.at(-1)?.along ?? 0;
     const { rim, deep, bright } = looks[look];
     const shared = {
-      aShape: [indexes.indexOf(look), Math.random(), ragged, height],
+      aShape: [indexes.indexOf(look === 'volute' ? 'mercury' : look), Math.random(), ragged, height],
       aPace: [length, Math.max(grow, EPSILON), Math.max(fade, EPSILON), isCalm() ? 1 : 0],
       aHalf: [width / 2, tip / 2],
       aRim: tone(rim),
