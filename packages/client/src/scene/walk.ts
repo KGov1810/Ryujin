@@ -11,5 +11,5 @@ export function walkOf({ level, enemies: crowd }: Battle, id: number, at: THREE.
   const full = (enemies[kind].speed * ruleOf(level.rule).speed * footingOf(level, progress, route)) / (100 * PACE);
   const pace = (slowTicks > 0 ? (full * (100 - slowPercent)) / 100 : full) * TICKS_PER_SECOND * speed;
   const still = stunTicks / (TICKS_PER_SECOND * speed);
-  return (seconds) => (seconds <= still ? at.clone() : toWorld(enemyPosition(level, Math.trunc(progress + pace * (seconds - still)), route), at.y));
+  return (seconds) => toWorld(enemyPosition(level, Math.trunc(progress + pace * Math.max(0, seconds - still)), route), at.y);
 }
