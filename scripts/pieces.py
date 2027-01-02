@@ -401,7 +401,7 @@ def bubble():
     return piece, 'height'
 
 
-def petal(length, wide, notch=0.0, cup=0.3, tall=5, across=5, droop=0.0, peak=0.6, sharp=0.75):
+def blade(length, wide, notch=0.0, cup=0.3, tall=5, across=5, droop=0.0, peak=0.6, sharp=0.75):
     points = []
     for i in range(tall):
         q = i / (tall - 1)
@@ -416,7 +416,7 @@ def blossom():
     piece = Piece(7, ground=False)
     tilt = Vector((0, -0.42, 1)).to_track_quat('Z', 'Y').to_matrix().to_4x4()
     for k in range(5):
-        shape = petal(0.5, 0.235, notch=0.16, cup=0.34, tall=6, across=5, peak=0.72, sharp=0.62)
+        shape = blade(0.5, 0.235, notch=0.16, cup=0.34, tall=6, across=5, peak=0.72, sharp=0.62)
         paint = [ramp(p.y / 0.5, (0, '#e8788f'), (0.22, '#f9b9c4'), (0.5, '#ffe9ec'), (1, '#ffffff')) * (0.86 if abs(p.x) < 0.01 and p.y < 0.4 else 1) for p in shape[0]]
         lift = Matrix.Rotation(k * TAU / 5 + 0.05, 4, 'Z') @ Matrix.Translation((0, 0.02, 0.01 * (k % 2))) @ Matrix.Rotation(0.12 + 0.07 * (k % 2), 4, 'X') @ Matrix.Rotation(0.1, 4, 'Y')
         piece.add(shape, paint, glow=0.12, crease=SMOOTH, open_=True, place=tilt @ lift)
@@ -446,7 +446,7 @@ def spirit():
         piece.add(([Vector((x, out, z))] + ring, [(0, k + 1, (k + 1) % 8 + 1) for k in range(8)]), '#24402c', glow=0.4, open_=True, crease=SMOOTH, place=face)
     piece.add(tube([(0, 0.0, 0.93), (0.02, 0.0, 1.03)], (0.018, 0.012), 4), '#7fc04a', place=lean)
     for side in (-1, 1):
-        shape = petal(0.22, 0.1, cup=0.2, tall=4, across=3)
+        shape = blade(0.22, 0.1, cup=0.2, tall=4, across=3)
         turn = lean @ Matrix.Translation((0.02, 0.0, 1.02)) @ Matrix.Rotation(-side * 1.25 - 0.1, 4, 'Z') @ Matrix.Rotation(0.7, 4, 'X')
         piece.add(shape, [ramp(p.y, (0, '#6fae3a'), (0.2, '#c4f07a')) for p in shape[0]], crease=SMOOTH, open_=True, place=turn)
     return piece, 'height'
@@ -477,7 +477,7 @@ def lotus():
     piece = Piece(11, reach=0.18)
     for layer, (count, length, wide, raised, first) in enumerate(((7, 0.52, 0.17, 0.3, 0.0), (6, 0.42, 0.145, 0.62, 0.5), (5, 0.29, 0.1, 0.92, 0.2))):
         for k in range(count):
-            shape = petal(length, wide, cup=0.62, tall=7, across=5, droop=0.1 if layer == 0 else 0.02, peak=0.8, sharp=0.85)
+            shape = blade(length, wide, cup=0.62, tall=7, across=5, droop=0.1 if layer == 0 else 0.02, peak=0.8, sharp=0.85)
             paint = []
             for p in shape[0]:
                 q = p.y / length
@@ -1169,7 +1169,115 @@ def pane():
     return piece, 'width'
 
 
-MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip, swallow, plate, slab, peel, feather, firefly, foxfire, needle, pane)
+def fang():
+    piece = Piece(40, ground=False)
+    sides = 9
+    points, shades = [], []
+    for u in (0, 0.06, 0.15, 0.28, 0.43, 0.58, 0.73, 0.85, 0.94, 1):
+        middle = Vector((0.2 * math.sin(math.pi * (1 - u) ** 0.85) + 0.03 * u, 0, u))
+        wide = 0.114 * (1 - (1 - min(u / 0.78, 1)) ** 1.55) * math.sqrt(1 - (0.93 * max(0, (u - 0.74) / 0.26)) ** 2.4)
+        for k in range(sides):
+            angle = k / sides * TAU
+            flute = (k in (1, 5)) * smooth(0.2, 0.5, u) * (1 - smooth(0.8, 1, u))
+            away = wide * (1 - 0.14 * flute)
+            points.append(middle + Vector((math.cos(angle) * away * 1.16, math.sin(angle) * away * 0.92, 0)))
+            line = noise.noise(Vector((k * 1.7, 3.1, u * 2)))
+            share = 1 - u + line * 0.1
+            bone = ramp(share, (0, '#3a171b'), (0.09, '#6e4a38'), (0.2, '#b59a78'), (0.36, '#e4d0a6'), (0.7, '#f1e4c4'), (1, '#f8f1de'))
+            shades.append(mix(bone, '#8d6f52', flute * 0.5 + max(0, line) * 0.3 * u))
+    piece.add((points, rows(len(points) // sides, sides, True) + [tuple(range(len(points) - sides, len(points)))]), shades, glow=0.34, crease=70)
+    return piece, 'height'
+
+
+def stroke(piece, line, place, wide, color):
+    line = [Vector(point) for point in line]
+    ways = [(b - a).normalized() for a, b in zip(line, line[1:])]
+    points, shades = [], []
+    for i, at in enumerate(line):
+        first, second = ways[max(i - 1, 0)], ways[min(i, len(ways) - 1)]
+        across = first + second
+        across = across.normalized() if across.length > 0.3 else second
+        side = Vector((-across.y, across.x)) * wide * (1.15 - 0.55 * i / len(ways)) * min(1.5, 1 / max(0.3, across.dot(second)))
+        start = -first * wide * 0.5 if i == 0 else second * wide * 0.5 if i == len(ways) else Vector((0, 0))
+        points += [place(at + start - side), place(at + start + side)]
+        shades += [mix(color, '#7d0f12', 0.5 * i / len(ways))] * 2
+    piece.add((points, rows(len(line), 2)), shades, glow=0.4, open_=True)
+
+
+def talisman():
+    piece = Piece(41, ground=False)
+    sink = lambda x, z: 0.17 * min(z, 1.04 - z) - 0.02 * (1 - 16 * x * x)
+    levels = (0, 0.03, 0.26, 0.52, 0.76, 0.97, 1)
+    points, shades = [], []
+    for i, z in enumerate(levels):
+        for x in (-0.26, -0.225, 0, 0.225, 0.26):
+            points.append(Vector((x + 0.008 * math.sin(i * 2.3), sink(x, z) + 0.02, z)))
+            edge = abs(x) > 0.25 or i in (0, 6)
+            shades.append(mix(mix('#e2d3ad', '#f3e9d0', 0.5 + noise.noise(points[-1] * 5)), '#a98a58', 0.7 * edge + 0.3 * (i == 3)))
+    piece.add((points, rows(len(levels), 5)), shades, glow=0.42, open_=True, crease=12)
+    place = lambda at: Vector(((at.x - 0.5) * 0.52, sink((at.x - 0.5) * 0.52, 1 - at.y) + 0.008, 1 - at.y))
+    for line in ([(0.5, 0.09), (0.5, 0.54)], [(0.18, 0.23), (0.82, 0.2)], [(0.5, 0.33), (0.2, 0.53)], [(0.5, 0.33), (0.82, 0.51)], [(0.24, 0.66), (0.72, 0.62), (0.7, 0.85), (0.28, 0.87), (0.24, 0.64)]):
+        stroke(piece, line, place, 0.045, '#c11f16')
+    return piece, 'height'
+
+
+def plume():
+    piece = Piece(42, ground=False)
+    fire = ((0, '#8f1c0b'), (0.4, '#d8420f'), (0.72, '#f0801a'), (1, '#ffcb55'))
+    count = 11
+    for side in (-1, 1):
+        points, shades, faces = [], [], []
+        for i in range(count):
+            q = i / (count - 1)
+            z = 0.13 + 0.66 * q
+            long = 0.215 * math.sin(math.pi * (0.22 + 0.66 * q)) ** 0.8 * (1 + 0.1 * math.sin(i * 2.4 + side))
+            angle = 1.02 - 0.28 * q
+            way = Vector((side * math.sin(angle), 0, math.cos(angle)))
+            over = Vector((-side * math.cos(angle), 0, math.sin(angle)))
+            foot = Vector((0, 0, z))
+            start = len(points)
+            points += [foot - over * 0.024, foot + over * 0.032 + Vector((0, -0.012, 0)), foot + way * long * 0.55 - over * 0.04, foot + way * long * 0.55 + over * 0.032 + Vector((0, -0.022, 0)), foot + way * long * 1.06 + over * long * 0.22 + Vector((0, 0.012, 0))]
+            shades += [ramp(u, *fire) for u in (0, 0.1, 0.4, 0.62, 1)]
+            faces += [(start, start + 2, start + 3, start + 1), (start + 2, start + 4, start + 3)]
+        piece.add((points, faces), shades, glow=0.5, open_=True)
+    piece.add(tube([(0, -0.016, 0), (0, -0.016, 0.12), (0, -0.016, 0.84)], (0.006, 0.014, 0.008), 3), '#6a150c', glow=0.2)
+    outline = [(math.sin(t) * 0.115 * (1 - 0.05 * math.cos(t)), 0.115 * math.cos(t) + (0.055 if k == 0 else 0)) for k in range(12) for t in (k / 12 * TAU,)]
+    ring = lambda share, near, low=0.0: [Vector((x * share, near, 0.868 - low + z * share)) for x, z in outline]
+    fan = [(0, 1 + k, 1 + (k + 1) % 12) for k in range(12)]
+    piece.add(([Vector((0, -0.045, 0.868))] + ring(0.74, -0.034), fan), ['#f0a01e'] + ['#ffc23a'] * 12, glow=0.45, open_=True)
+    piece.add((ring(0.74, -0.034) + ring(1, -0.012), rows(2, 12, True)), ['#f6a52a'] * 12 + ['#a82a10'] * 12, glow=0.35, open_=True)
+    piece.add(([Vector((0, -0.058, 0.862))] + ring(0.4, -0.05, 0.006), fan), ['#1f1014'] + ['#3a1214'] * 12, glow=0.2, open_=True)
+    return piece, 'height'
+
+
+def redcap():
+    piece = Piece(43)
+    sides = 12
+    dome = ((0.5, 0.64), (0.475, 0.72), (0.385, 0.81), (0.24, 0.89), (0.1, 0.94), (0, 0.955))
+    streaks = ('#6b231e', '#94322b', '#a53f33', '#94322b', '#7d2822', '#94322b')
+    cap = [(0.1, 0.66, ('#8a6a3c',)), (0.47, 0.57, ('#e3cb9f', '#b98f5c')), (0.515, 0.6, ('#e3cb9f',))] + [(away, z, streaks) for away, z in dome]
+    points, shades = [], []
+    for away, z, tones in cap:
+        for k in range(sides):
+            angle = k / sides * TAU
+            warp = 1 + 0.07 * (math.sin(2 * angle + 0.6) + 0.7 * math.sin(3 * angle + 2))
+            points.append(polar(angle, away * warp, z + 0.056 * away * math.sin(2 * angle + 1.3)))
+            shades.append(tone(tones[k % len(tones)]))
+    piece.add((points, rows(len(cap), sides, True)), shades, crease=60)
+    stalk = lathe([(0.15, 0), (0.1, 0.16), (0.085, 0.4), (0.1, 0.68)], 7)
+    piece.add(stalk, lambda point, _: ramp(point.z, (0, '#b39a76'), (0.3, '#dccaa6'), (0.68, '#a58a62')), crease=SMOOTH)
+    for angle, away, size in ((0.3, 0.2, 0.08), (1.7, 0.31, 0.074), (2.9, 0.16, 0.086), (4.1, 0.33, 0.086), (5.2, 0.24, 0.074), (5.95, 0.41, 0.07)):
+        middle = polar(angle, away, float(np.interp(away, [a for a, _ in dome[::-1]], [z for _, z in dome[::-1]])))
+        out = Vector((middle.x * 0.9, middle.y * 0.9, 0.55)).normalized()
+        side = out.cross(UP).normalized()
+        lift = side.cross(out)
+        low = [middle - out * 0.03 + (side * math.cos(a) + lift * math.sin(a)) * size * (1 + 0.25 * math.sin(a * 2 + angle * 5)) for a in (i / 5 * TAU for i in range(5))]
+        top = [middle + out * 0.045 + (point - middle + out * 0.03) * 0.62 for point in low]
+        piece.add((low + top, rows(2, 5, True) + [(5, 6, 7, 8, 9)]), ['#c3a582'] * 5 + ['#ecdcc2'] * 5)
+    return piece, 'height'
+
+
+MAKERS = (column, block, tile, tower, mushroom, toadstool, bubble, blossom, spirit, leaf, lotus, thorn, grave, hand, crow, reaper, scythe, star, coral, starfish, volcano, sun, moon, eye, icecube, tuft, palm, skeleton, lip, swallow, plate, slab, peel, feather, firefly, foxfire, needle, pane, fang, talisman, plume, redcap)
 
 pieces = {}
 for make in MAKERS:
