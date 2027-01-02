@@ -27,6 +27,7 @@ const AIRBORNE = 1;
 const AFLOAT = new THREE.Vector3(0, 0.1, -0.3);
 const WRAPS = [[0.6, 0.085, 0.4, 9.2], [0.3, 0.075, 2.6, 8.6], [0.88, 0.075, 4.4, 8.6], [0.45, 0.07, 1.4, 8], [1, 0.055, 5.5, 7.4], [0.72, 0.065, 3.4, 7]] as const;
 const SNUG = 0.31;
+const BULK = 1.5;
 const PACE = 0.025;
 const HELD = 0.62;
 const BREAK = HIT + HELD * 0.8;
@@ -58,17 +59,17 @@ function headings(road: Road, center: THREE.Vector3): (at: THREE.Vector3) => num
 }
 
 export const kumo: Spell = {
-  attack: (effects, { from, points: [target], walks: [walk = () => target.clone()] }) => {
+  attack: (effects, { from, points: [target], walks: [walk = () => target.clone()], girth = 1 }) => {
     const pace = walk(HIT + HELD).sub(walk(HIT)).setY(0).divideScalar(HELD);
     const shift = target.y > AIRBORNE ? AFLOAT : pace.clone().normalize().multiplyScalar(-BACK);
     const heartAt = (seconds: number): THREE.Vector3 => walk(HIT).addScaledVector(pace, seconds - HIT).setY(target.y - FEET).add(shift);
-    effects.ribbons.cut('cobweb', from, above(heartAt(HIT), CHEST), 0.085, 0.16, HIT * DRAWN);
+    effects.ribbons.cut('cobweb', from, above(heartAt(HIT), CHEST * girth), 0.085, 0.16, HIT * DRAWN);
     WRAPS.forEach(([height, width, turn, arc], i) => effects.later(HIT + i * PACE, () => {
-      const at = heartAt(HIT + i * PACE).add(new THREE.Vector3(0, height * Math.cos(LEAN), -height * Math.sin(LEAN)));
-      effects.ribbons.wrap(at, pace, SNUG, width, turn, arc, HELD + i * PACE);
+      const at = heartAt(HIT + i * PACE).add(new THREE.Vector3(0, height * Math.cos(LEAN), -height * Math.sin(LEAN)).multiplyScalar(girth));
+      effects.ribbons.wrap(at, pace, SNUG * girth * (girth > 1 ? BULK : 1), width * girth, turn, arc, HELD + i * PACE);
     }));
-    effects.later(HIT, () => scraps(effects, above(heartAt(HIT), CHEST), 9, 1.6, 0.08));
-    effects.later(BREAK, () => scraps(effects, above(heartAt(BREAK), CHEST), 16, 1.5, 0.1));
+    effects.later(HIT, () => scraps(effects, above(heartAt(HIT), CHEST * girth), 9, 1.6, 0.08));
+    effects.later(BREAK, () => scraps(effects, above(heartAt(BREAK), CHEST * girth), 16, 1.5, 0.1));
   },
   power: (effects, { center, points, road }) => {
     if (isCalm() || points.length === 0) return;

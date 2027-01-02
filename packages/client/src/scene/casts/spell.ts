@@ -11,6 +11,7 @@ export interface Shot {
   radius: number;
   points: readonly [THREE.Vector3, ...THREE.Vector3[]];
   walks: readonly Walk[];
+  girth?: number;
   special: boolean;
   heat: number;
   road: Road;

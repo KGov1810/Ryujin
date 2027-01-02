@@ -16,7 +16,7 @@ import { STRIKE } from './scene/casts/toki.ts';
 import { Charms } from './scene/charms.ts';
 import { DragonView, prepareDragon, uploadDragon } from './scene/dragons.ts';
 import { Effects } from './scene/effects.ts';
-import { EnemyCrowd } from './scene/enemies.ts';
+import { EnemyCrowd, girthOf } from './scene/enemies.ts';
 import { Foxfires } from './scene/foxfires.ts';
 import { Glows } from './scene/glows.ts';
 import { Growths, sizeOf } from './scene/growths.ts';
@@ -533,7 +533,7 @@ export class Game extends Board {
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
     this.react(targets, reactions[breed]?.attack, view.object.position);
-    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(attackRangeOf(this.battle, placed, special ? rhythm : definition)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road(), ...(breath !== undefined && { breath, mixed: definition.breaths?.mixed ?? 1 }), ...(breed !== breedOf(dragon) && { copied: true as const }) });
+    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(attackRangeOf(this.battle, placed, special ? rhythm : definition)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), girth: girthOf(this.battle.enemies.find(({ id }) => id === targets[0])?.kind), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road(), ...(breath !== undefined && { breath, mixed: definition.breaths?.mixed ?? 1 }), ...(breed !== breedOf(dragon) && { copied: true as const }) });
     if (fierce) this.effects.rage(view.mouth(), points);
   }
 
