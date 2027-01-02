@@ -34,12 +34,22 @@ it.each([['soldier', 1], ['runner', 2]] as const)('knows that a %s walks slowly 
   expect(walk(1.5).distanceTo(toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4))).toBeLessThan(0.05);
 });
 
+it.each([0, 20])('starts from where a pushed enemy is now, with %i ticks of stun', (stunTicks) => {
+  const battle = meet('soldier');
+  const enemy = battle.enemies[0]!;
+  const before = toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4);
+  Object.assign(enemy, { stunTicks, progress: enemy.progress - 2000 });
+  expect(walkOf(battle, enemy.id, before, 1)(0)).toEqual(toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4));
+});
+
 it('waits for an enemy who cannot move, or who is gone', () => {
   const battle = meet('soldier');
   const enemy = battle.enemies[0]!;
   const at = toWorld(enemyPosition(battle.level, enemy.progress, enemy.route), 0.4);
   enemy.stunTicks = 20;
   expect(walkOf(battle, enemy.id, at, 1)(1)).toEqual(at);
+  expect(walkOf(battle, enemy.id, at, 2)(1)).not.toEqual(at);
+  expect(walkOf(battle, enemy.id, at, 2)(1)).toEqual(walkOf({ ...battle, enemies: [{ ...enemy, stunTicks: 0 }] }, enemy.id, at, 2)(0.5));
   Object.assign(enemy, { stunTicks: 0, barred: 20 });
   expect(walkOf(battle, enemy.id, at, 1)(1)).toEqual(at);
   expect(walkOf(battle, 9999, at, 1)(1)).toEqual(at);

@@ -3,7 +3,7 @@ import { Pool, noise, tone } from './pool.ts';
 
 const CAPACITY = 320;
 const STEPS = 32;
-const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4, cut: 5, cord: 6, curl: 7, flame: 8 };
+const paths = { trail: 0, orbit: 1, beam: 2, blade: 3, whip: 4, cut: 5, cord: 6, curl: 7, flame: 8, wrap: 9 };
 const STRANDS = [-1, 1] as const;
 export const WHIP_HIT = 0.2;
 const THROWN = 0.16;
@@ -30,9 +30,10 @@ const palettes = {
   silk: SILK,
   breath: ['#5c9685', '#dfead9'],
   glint: ['#c39a48', '#fbf4dd'],
-  cobweb: ['#b9c4d2', '#ffffff'],
+  cobweb: ['#aaa5c4', '#f7f5fc'],
   lotus: ['#e0588f', '#ffe1ec'],
   venom: ['#7a2aa8', '#c6f04e'],
+  lacquer: ['#8c1016', '#ee5a48'],
 } as const satisfies Record<string, readonly [string, string]>;
 
 export type RibbonElement = keyof typeof palettes;
@@ -122,11 +123,23 @@ const vertexShader = `
     return aFrom + aTo * s + vec3(length(aTo) * 0.13 * sway, 0.0, 0.0);
   }
 
+  vec3 wrap(float u, float t) {
+    float seconds = t * aLife.y;
+    float wound = 1.0 - pow(1.0 - min(1.0, seconds / 0.16), 2.0);
+    float loose = 1.0 - smoothstep(0.02, 0.2, seconds);
+    float slip = smoothstep(0.7, 1.0, t);
+    float angle = aShape.z + u * aShape.w * wound;
+    float radius = aTo.y * (1.0 + loose * (0.35 + 0.9 * u * u) + slip * 0.5);
+    float height = (sin(angle + aShape.z * 1.7) * 0.14 + (u - 0.5) * 0.16) - slip * slip * 0.45;
+    return aFrom + vec3(aTo.x, 0.0, aTo.z) * seconds + vec3(cos(angle) * radius, height, sin(angle) * radius);
+  }
+
   float girth(float u) {
     return (0.35 + 0.65 * pow(max(0.0, sin(3.1416 * clamp(u * 0.82 + 0.16, 0.0, 1.0))), 0.7)) * (1.0 - 0.55 * u * u * u) * min(1.0, (1.0 - u) * 14.0 + 0.1);
   }
 
   vec3 pathAt(float u, float t) {
+    if (aShape.x > 8.5) return wrap(u, t);
     if (aShape.x > 7.5) return flame(u, t);
     if (aShape.x > 6.5) return curl(u, t);
     if (aShape.x > 5.5) return cord(u, t);
@@ -151,7 +164,7 @@ const vertexShader = `
     vec3 next = (viewMatrix * vec4(pathAt(u + 0.02, t), 1.0)).xyz;
     vec3 before = (viewMatrix * vec4(pathAt(u - 0.02, t), 1.0)).xyz;
     vec3 across = normalize(cross(next - before + vec3(0.00001), here));
-    float taper = aShape.x > 7.5 ? sin(3.1416 * pow(clamp(u, 0.0, 1.0), 0.6)) * (1.0 - 0.5 * t) : aShape.x > 6.5 ? pow(max(0.0, sin(3.1416 * clamp(u * 0.9 + 0.06, 0.0, 1.0))), 0.6) : aShape.x > 5.5 ? min(1.0, (1.0 - t) * aLife.y * 10.0) : aShape.x > 4.5 ? pow(max(0.0, sin(3.1416 * pow(u, 1.4))), 0.8) : aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
+    float taper = aShape.x > 8.5 ? pow(max(0.0, sin(3.1416 * clamp(u * 0.94 + 0.03, 0.0, 1.0))), 0.4) : aShape.x > 7.5 ? sin(3.1416 * pow(clamp(u, 0.0, 1.0), 0.6)) * (1.0 - 0.5 * t) : aShape.x > 6.5 ? pow(max(0.0, sin(3.1416 * clamp(u * 0.9 + 0.06, 0.0, 1.0))), 0.6) : aShape.x > 5.5 ? min(1.0, (1.0 - t) * aLife.y * 10.0) : aShape.x > 4.5 ? pow(max(0.0, sin(3.1416 * pow(u, 1.4))), 0.8) : aShape.x > 3.5 ? girth(u) : aShape.x > 2.5 ? max(0.0, sin(3.1416 * u)) : aShape.x < 1.5 ? sqrt(max(0.0, sin(3.1416 * u))) : 1.0;
     gl_Position = projectionMatrix * vec4(here + across * position.x * 2.0 * aShape.y * taper, 1.0);
   }
 `;
@@ -165,6 +178,15 @@ const fragmentShader = `
   void main() {
     float t = vState.x;
     float edge = abs(vSpot.x);
+    if (vState.y > 8.5) {
+      float fibre = noise(vec2(vSpot.y * 5.0 + vState.z, vSpot.x * 4.5)) * 0.6 + noise(vec2(vSpot.y * 9.0 + vState.z * 3.0, vSpot.x * 9.0)) * 0.4;
+      float inside = 1.0 - edge + (fibre - 0.5) * 0.5;
+      vec3 silk = mix(vDeep, vBright, smoothstep(0.1, 0.5, inside));
+      float solid = smoothstep(0.0, 0.14, inside) * smoothstep(0.0, 0.1, fibre + 0.75 - smoothstep(0.6, 1.0, t) * 1.6);
+      if (solid < 0.01) discard;
+      gl_FragColor = vec4(silk * solid, solid);
+      return;
+    }
     if (vState.y > 7.5) {
       float torn = noise(vec2(vSpot.x * 2.0 + vState.z, vSpot.y * 4.0 - t * 5.0));
       float rim = edge + (torn - 0.5) * 0.5;
@@ -287,6 +309,10 @@ export class Ribbons extends Pool {
 
   flame(at: THREE.Vector3, way: THREE.Vector3, width: number, turn: number, span: number): void {
     this.lay('foxfire', 'flame', at, way.toArray(), [width, turn, 0], span);
+  }
+
+  wrap(at: THREE.Vector3, pace: THREE.Vector3, radius: number, width: number, turn: number, arc: number, span: number): void {
+    this.lay('cobweb', 'wrap', at, [pace.x, radius, pace.z], [width, turn, arc], span);
   }
 
   private lay(element: RibbonElement, path: keyof typeof paths, from: THREE.Vector3, to: number[], shape: number[], span: number): void {

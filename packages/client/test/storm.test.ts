@@ -323,7 +323,7 @@ describe('the flying hunters', () => {
     battle.spawns = (['balloon', 'commodore'] as const).map((kind) => ({ ...battle.spawns[0]!, tick: 1, kind, route: 'air', progress: 2000, health: enemies[kind].health * 100 }));
     step(battle, []);
     crowd.update(battle, 1, FRAME, 1, camera);
-    const shadows = crowd.object.children.at(-4) as THREE.InstancedMesh;
+    const shadows = crowd.object.children.at(-5) as THREE.InstancedMesh;
     const matrix = new THREE.Matrix4();
     const areas = battle.enemies.map((_, i) => {
       shadows.getMatrixAt(i, matrix);

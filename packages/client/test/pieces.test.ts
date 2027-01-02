@@ -48,7 +48,7 @@ const smoothed = (glsl: string): ((...values: number[]) => number) => {
 
 describe('the file', () => {
   it('is light and holds every shape', () => {
-    expect(file.length).toBeLessThanOrEqual(500 * 1024);
+    expect(file.length).toBeLessThanOrEqual(650 * 1024);
     expect([...geometries.keys()].sort()).toEqual([...pieceShapes].sort());
   });
 
@@ -168,6 +168,26 @@ it('neither flies nor sways with reduced motion', async () => {
   const moves = (index: number): boolean => [...valuesOf('leaf', 'aPath', index), ...valuesOf('leaf', 'aSway', index)].some((value) => value !== 0);
   expect([moves(0), moves(1)]).toEqual([true, false]);
   expect(meshOf('leaf').count).toBe(2);
+});
+
+it('leans a piece, lets it pivot on its foot, and holds the last angle with reduced motion', async () => {
+  const { pieces, meshOf, valuesOf } = await openPieces();
+  const way = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0));
+  const from = here.clone().add(new THREE.Vector3(0, 2, 0));
+  pieces.show('column', here, { size: 1, span: 1 });
+  pieces.show('column', here, { size: 2, span: 1, way, from, tilt: { from: -1, to: 0.5, start: 0.1, end: 0.4 } });
+  const placed = new THREE.Matrix4();
+  meshOf('column').getMatrixAt(1, placed);
+  const top = new THREE.Vector3(0, 1, 0).applyMatrix4(placed);
+  expect([top.x, top.y, top.z].map((side) => Number(side.toFixed(5)))).toEqual([here.x + 2, here.y, here.z]);
+  const path = new THREE.Vector3(...valuesOf('column', 'aPath', 1).slice(0, 3)).applyMatrix4(placed);
+  expect(path.distanceTo(from)).toBeLessThan(1e-5);
+  const rounded = (index: number): number[] => valuesOf('column', 'aTilt', index).map((value) => Number(value.toFixed(3)));
+  expect(rounded(0).slice(0, 2)).toEqual([0, 0]);
+  expect(rounded(1)).toEqual([-1, 0.5, 0.1, 0.4]);
+  calm = true;
+  pieces.show('column', here, { size: 1, span: 1, tilt: { from: -1, to: 0.5 } });
+  expect(rounded(2).slice(0, 2)).toEqual([0.5, 0.5]);
 });
 
 describe('loading', () => {

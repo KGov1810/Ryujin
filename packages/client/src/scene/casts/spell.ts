@@ -11,11 +11,13 @@ export interface Shot {
   radius: number;
   points: readonly [THREE.Vector3, ...THREE.Vector3[]];
   walks: readonly Walk[];
+  girth?: number;
   special: boolean;
   heat: number;
   road: Road;
   breath?: number;
   mixed?: number;
+  copied?: true;
 }
 
 export interface Cast {
@@ -30,6 +32,10 @@ export interface Cast {
   dragons: THREE.Vector3[];
   road: Road;
   shrine?: THREE.Vector3;
+  copied?: true;
+  ids?: readonly number[];
+  girths?: readonly number[];
+  stands?: (dragon: number) => boolean;
 }
 
 export interface Spell {

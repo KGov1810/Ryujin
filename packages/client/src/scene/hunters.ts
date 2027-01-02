@@ -396,11 +396,28 @@ function motion(kind: EnemyKind, sculpted: boolean): string {
   return [constants(rig, gaits[kind]), footing, turns, rig.legs.length > 0 ? treading : '', quadruped ? galloping : walking(kind, rig)].join('\n');
 }
 
+const parted = `
+  vec3 cutWay = vec3(cleft.x, sqrt(max(0.0, 1.0 - dot(cleft.xy, cleft.xy))), cleft.y);
+  float cutSide = dot(posed, cutWay) - cleft.z * cutWay.y;
+  float cutGap = cutSide < 0.0 ? -cleft.w : cleft.w;
+  transformed = posed + cutWay * cutGap;
+  vCleft = vec2(cutSide + cutGap, cleft.w);
+`;
+
 const tinted = `
   float edge = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 2.0);
   outgoingLight += diffuseColor.rgb * uLift;
+  if (vTint.b < 0.0) {
+    vec3 own = abs(outgoingLight);
+    float tone = dot(own, vec3(0.5, 0.9, 0.6));
+    vec3 brass = mix(mix(vec3(0.105, 0.05, 0.014), vec3(0.527, 0.309, 0.078), smoothstep(0.0, 0.26, tone)), vec3(0.791, 0.658, 0.371), smoothstep(0.35, 0.8, tone));
+    vec3 enamel = mix(vec3(0.006, 0.01, 0.055), vec3(0.051, 0.102, 0.332), smoothstep(0.05, 0.55, tone));
+    outgoingLight = mix(enamel, brass, smoothstep(0.0, 0.04, own.r - own.b));
+  }
   outgoingLight += max(vTint - 1.0, 0.0) * (0.22 + edge * 0.5);
   outgoingLight += vec3(1.0, 0.92, 0.78) * edge * 0.12;
+  float cut = vCleft.y - abs(vCleft.x);
+  if (cut > 0.0) outgoingLight = mix(vec3(1.0), vec3(0.02, 0.03, 0.06), smoothstep(0.02, 0.035, cut));
   #include <opaque_fragment>
 `;
 
@@ -409,11 +426,11 @@ export function hunterMaterial(kind: EnemyKind, model: HunterModel | null, flatS
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { uLift: { value: model ? 0.75 : 0.15 } });
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vTint;\n${motion(kind, model !== null)}`)
+      .replace('#include <common>', `#include <common>\nattribute vec4 cleft;\nvarying vec2 vCleft;\nvarying vec3 vTint;\n${motion(kind, model !== null)}`)
       .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nvec3 posed = pose(position, objectNormal);')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed = posed;\nvTint = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\nvTint = instanceColor.rgb;\n#endif');
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\n${parted}\nvTint = vec3(1.0);\n#ifdef USE_INSTANCING_COLOR\nvTint = instanceColor.rgb;\n#endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uLift;\nvarying vec3 vTint;')
+      .replace('#include <common>', '#include <common>\nuniform float uLift;\nvarying vec2 vCleft;\nvarying vec3 vTint;')
       .replace('#include <opaque_fragment>', tinted);
   };
   material.customProgramCacheKey = () => `hunter-${kind}-${model ? 'sculpted' : 'built'}`;

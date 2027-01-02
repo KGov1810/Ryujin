@@ -2,15 +2,24 @@ import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 import { castFrom, shadeMaterial } from './shade.ts';
 
-export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip', 'swallow', 'plate', 'slab', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'pane'] as const;
+export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip', 'swallow', 'plate', 'slab', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'pane', 'fang', 'talisman', 'plume', 'redcap', 'net', 'worm', 'petal', 'koban', 'coin', 'clockhand', 'gear', 'rubble', 'ember', 'bolt', 'drop'] as const;
 
 export type PieceShape = (typeof pieceShapes)[number];
+
+export interface Tilt {
+  from: number;
+  to?: number;
+  start?: number;
+  end?: number;
+}
 
 export interface PieceStyle {
   size: number | THREE.Vector3;
   span: number;
   turn?: number;
-  tint?: string;
+  way?: THREE.Quaternion;
+  tilt?: Tilt;
+  tint?: string | THREE.Color;
   rise?: number;
   fall?: number;
   from?: THREE.Vector3;
@@ -30,10 +39,12 @@ const SMALLEST = 0.001;
 const ARC = 0.3;
 const STEEP = 0.5;
 const LEVEL = 0;
-const fields = { aLife: 4, aPath: 4, aSway: 4 } as const;
+const UPRIGHT: Tilt = { from: 0 };
+const fields = { aLife: 4, aPath: 4, aSway: 4, aTilt: 4 } as const;
 const glassy: ReadonlySet<PieceShape> = new Set(['bubble', 'icecube']);
-const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube', 'peel', 'feather', 'firefly', 'foxfire', 'needle']);
-const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star', 'plate', 'slab', 'peel', 'feather', 'pane']);
+const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'talisman', 'plume', 'redcap', 'net', 'worm', 'petal', 'koban', 'coin', 'ember', 'bolt', 'drop']);
+const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star', 'plate', 'slab', 'peel', 'feather', 'pane', 'koban', 'coin']);
+const spinning: ReadonlySet<PieceShape> = new Set(['scythe', 'gear']);
 const flapping: ReadonlySet<PieceShape> = new Set(['crow', 'swallow', 'firefly']);
 const warmUps = ['column', 'bubble'] as const satisfies readonly PieceShape[];
 
@@ -50,6 +61,7 @@ const declarations = `
   attribute vec4 aLife;
   attribute vec4 aPath;
   attribute vec4 aSway;
+  attribute vec4 aTilt;
   uniform float uTime;
   varying float vGlow;
   ${growth}
@@ -63,6 +75,11 @@ const declarations = `
     float s = sin(angle);
     return mat3(c, 0.0, -s, 0.0, 1.0, 0.0, s, 0.0, c);
   }
+  mat3 tilted(float angle) {
+    float c = cos(angle);
+    float s = sin(angle);
+    return mat3(1.0, 0.0, 0.0, 0.0, c, s, 0.0, -s, c);
+  }
 `;
 
 const posing = `
@@ -71,7 +88,7 @@ const posing = `
   float left = 1.0 - flight * (0.4 + 0.6 * flight);
   float isFlying = dot(aPath, aPath) > 0.0 ? 1.0 : 0.0;
   vec3 stretch = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
-  mat3 turned = swept(aSway.z * smoothstep(aLife.z, 1.0 - aLife.w, age)) * rolled(aSway.w * isFlying * left);
+  mat3 turned = swept(aSway.z * smoothstep(aLife.z, 1.0 - aLife.w, age)) * rolled(aSway.w * isFlying * left) * tilted(mix(aTilt.x, aTilt.y, smoothstep(aTilt.z, aTilt.w, age)));
 `;
 
 const turning = `
@@ -152,7 +169,7 @@ export class Pieces {
     this.object.visible = true;
   }
 
-  show(shape: PieceShape, at: THREE.Vector3, { size, span, turn = 0, tint = '#ffffff', rise = SHARE, fall = SHARE, from, sway = 0 }: PieceStyle): void {
+  show(shape: PieceShape, at: THREE.Vector3, { size, span, turn = 0, way, tilt = UPRIGHT, tint = '#ffffff', rise = SHARE, fall = SHARE, from, sway = 0 }: PieceStyle): void {
     const troop = this.troopOf(shape);
     if (!troop) return;
     const { mesh, starts, ends } = troop;
@@ -161,16 +178,18 @@ export class Pieces {
     const index = this.placeIn(troop);
     starts[index] = now;
     ends[index] = now + span;
-    const angle = Number.isFinite(turn) ? turn : 0;
+    const stance = way ?? new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Number.isFinite(turn) ? turn : 0);
     const scale = (typeof size === 'number' ? new THREE.Vector3(size, size, size) : size.clone()).max(new THREE.Vector3(SMALLEST, SMALLEST, SMALLEST));
-    mesh.setMatrixAt(index, new THREE.Matrix4().compose(at, new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, angle), scale));
+    mesh.setMatrixAt(index, new THREE.Matrix4().compose(at, stance, scale));
     mesh.setColorAt(index, new THREE.Color(tint));
     const path = from && !isStill ? from.clone().sub(at) : new THREE.Vector3();
-    const lift = Math.max(0, ARC * Math.hypot(path.x, path.z) - STEEP * Math.abs(path.y));
+    const lift = way ? 0 : Math.max(0, ARC * Math.hypot(path.x, path.z) - STEEP * Math.abs(path.y));
     const move = isStill ? 0 : sway;
     this.write(mesh.geometry.getAttribute('aLife'), index, [now, span, rise, fall]);
-    this.write(mesh.geometry.getAttribute('aPath'), index, [...path.applyAxisAngle(THREE.Object3D.DEFAULT_UP, -angle).divide(scale).toArray(), lift / scale.y]);
-    this.write(mesh.geometry.getAttribute('aSway'), index, [...(flapping.has(shape) ? [0, move, 0] : shape === 'scythe' ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) ? 5 : 0]);
+    this.write(mesh.geometry.getAttribute('aPath'), index, [...path.applyQuaternion(stance.clone().invert()).divide(scale).toArray(), lift / scale.y]);
+    this.write(mesh.geometry.getAttribute('aSway'), index, [...(flapping.has(shape) ? [0, move, 0] : spinning.has(shape) ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) && !way ? 5 : 0]);
+    const { from: first, to: last = 0, start = 0, end = rise } = tilt;
+    this.write(mesh.geometry.getAttribute('aTilt'), index, [isStill ? last : first, last, start, Math.max(end, start + SMALLEST)]);
     for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) this.send(attribute, index);
     mesh.count = Math.max(mesh.count, index + 1);
     mesh.visible = true;

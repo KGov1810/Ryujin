@@ -1,7 +1,7 @@
 import { createBattle, enemies, enemyPosition, forestEdge, step } from '@ryujin/sim';
 import type { Battle, BattleEvent, EnemyKind, RuleId } from '@ryujin/sim';
 import * as THREE from 'three';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const models = vi.hoisted(() => ({ modelOf: vi.fn(), readyModel: vi.fn() }));
 vi.mock('../src/scene/models.ts', () => models);
@@ -25,7 +25,7 @@ function battleWith(...kinds: EnemyKind[]): Battle {
 async function createCrowd() {
   const { EnemyCrowd } = await import('../src/scene/enemies.ts');
   const crowd = new EnemyCrowd();
-  const meshes = crowd.object.children as THREE.InstancedMesh[];
+  const meshes = crowd.object.children.filter((child) => child instanceof THREE.InstancedMesh);
   return { show: (battle: Battle) => crowd.update(battle, 1, 0.016, 1, camera), meshes, crowd };
 }
 
@@ -156,7 +156,83 @@ it('replaces the commodore by its model, and keeps it in the air without joints'
   show(battleWith('commodore'));
   const body = meshes[Object.keys(enemies).indexOf('commodore')]!;
   expect((body.material as THREE.MeshLambertMaterial).map).toBe(model.map);
-  expect(Object.keys(body.geometry.attributes).sort()).toEqual(['jolt', 'normal', 'position', 'stride', 'uv']);
+  expect(Object.keys(body.geometry.attributes).sort()).toEqual(['cleft', 'jolt', 'normal', 'position', 'stride', 'uv']);
+});
+
+it('stays under the sixteen attributes of a phone', async () => {
+  const { meshes } = await createCrowd();
+  const slots = { instanceMatrix: 4, instanceColor: 1 };
+  for (const body of meshes.slice(0, Object.keys(enemies).length)) expect(Object.keys(body.geometry.attributes).length + slots.instanceMatrix + slots.instanceColor).toBeLessThanOrEqual(16);
+});
+
+describe('a body that is cleft', () => {
+  const gapOf = (body: THREE.InstancedMesh, slot = 0): number => body.geometry.getAttribute('cleft').getW(slot);
+
+  it('parts after the wait, then closes exactly', async () => {
+    const { show, meshes, crowd } = await createCrowd();
+    const battle = battleWith('soldier', 'soldier', 'glider');
+    show(battle);
+    crowd.cleave([0, 2], 0.32);
+    const gaps = Array.from({ length: 80 }, () => {
+      show(battle);
+      return gapOf(meshes[0]!);
+    });
+    expect(gaps.slice(0, 19)).toEqual(Array.from({ length: 19 }, () => 0));
+    expect(Math.max(...gaps)).toBeGreaterThan(0.1);
+    expect(gaps.slice(55).every((gap) => gap === 0)).toBe(true);
+    expect(gapOf(meshes[0]!, 1)).toBe(0);
+  });
+
+  it('opens a flying enemy too, and stays whole with reduced motion', async () => {
+    for (const calm of [false, true]) {
+      vi.resetModules();
+      vi.stubGlobal('window', { matchMedia: () => ({ matches: calm }) });
+      const { show, meshes, crowd } = await createCrowd();
+      const battle = battleWith('glider');
+      crowd.cleave([0], 0);
+      for (let i = 0; i < 8; i++) show(battle);
+      expect(gapOf(meshes[Object.keys(enemies).indexOf('glider')]!) > 0).toBe(!calm);
+    }
+  });
+});
+
+it('turns an enemy to brass when the needle lands, and leaves the others to the ice', async () => {
+  const { show, meshes, crowd } = await createCrowd();
+  const battle = battleWith('soldier', 'soldier');
+  show(battle);
+  for (const enemy of battle.enemies) Object.assign(enemy, { stunTicks: 80 });
+  for (const id of [0, 1]) crowd.ice(id);
+  crowd.seize(0, 'clockhand', 0.1);
+  const tintOf = (slot: number): number[] => {
+    const tint = new THREE.Color();
+    meshes[0]!.getColorAt(slot, tint);
+    return tint.toArray().map((value) => Number(value.toFixed(2)));
+  };
+  show(battle);
+  const [flying, iced] = [tintOf(0), tintOf(1)];
+  expect(flying).toEqual([1, 1, 1]);
+  for (let i = 0; i < 10; i++) show(battle);
+  expect(tintOf(1)).toEqual(iced);
+  expect(tintOf(0)[0]).toBeGreaterThan(tintOf(0)[2]! * 2);
+});
+
+it('keeps a net on a stopped enemy, then lets it go', async () => {
+  const { show, crowd } = await createCrowd();
+  crowd.dress(new Map([['net', new THREE.BoxGeometry()]]));
+  const battle = battleWith('soldier', 'soldier');
+  const netsOf = (): number => {
+    let count = 0;
+    crowd.object.traverse((node) => { if (node.name === 'net') count = (node as THREE.InstancedMesh).count; });
+    return count;
+  };
+  battle.enemies[0]!.stunTicks = 30;
+  crowd.seize(0, 'net');
+  crowd.seize(1, 'net');
+  show(battle);
+  expect(netsOf()).toBe(1);
+  battle.enemies[0]!.stunTicks = 0;
+  for (let i = 0; i < 40; i++) show(battle);
+  expect(netsOf()).toBe(0);
 });
 
 it('remembers the height of a glider that dies, and lays its shadow on the land', async () => {

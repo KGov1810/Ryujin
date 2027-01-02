@@ -6,9 +6,10 @@ import { toWorld } from './units.ts';
 
 export function walkOf({ level, enemies: crowd }: Battle, id: number, at: THREE.Vector3, speed: number): Walk {
   const enemy = crowd.find((other) => other.id === id);
-  if (!enemy || enemy.stunTicks > 0 || enemy.heldBy || enemy.barred > 0) return () => at.clone();
-  const { progress, route, kind, slowTicks, slowPercent } = enemy;
+  if (!enemy || enemy.heldBy || enemy.barred > 0) return () => at.clone();
+  const { progress, route, kind, slowTicks, slowPercent, stunTicks } = enemy;
   const full = (enemies[kind].speed * ruleOf(level.rule).speed * footingOf(level, progress, route)) / (100 * PACE);
   const pace = (slowTicks > 0 ? (full * (100 - slowPercent)) / 100 : full) * TICKS_PER_SECOND * speed;
-  return (seconds) => toWorld(enemyPosition(level, Math.trunc(progress + pace * seconds), route), at.y);
+  const still = stunTicks / (TICKS_PER_SECOND * speed);
+  return (seconds) => toWorld(enemyPosition(level, Math.trunc(progress + pace * Math.max(0, seconds - still)), route), at.y);
 }
