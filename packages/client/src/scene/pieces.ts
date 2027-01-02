@@ -24,12 +24,14 @@ export interface PieceStyle {
   fall?: number;
   from?: THREE.Vector3;
   sway?: number;
+  stays?: () => boolean;
 }
 
 interface Troop {
   mesh: THREE.InstancedMesh<THREE.BufferGeometry>;
   starts: number[];
   ends: number[];
+  stays: PieceStyle['stays'][];
 }
 
 const CAPACITY = 160;
@@ -169,7 +171,7 @@ export class Pieces {
     this.object.visible = true;
   }
 
-  show(shape: PieceShape, at: THREE.Vector3, { size, span, turn = 0, way, tilt = UPRIGHT, tint = '#ffffff', rise = SHARE, fall = SHARE, from, sway = 0 }: PieceStyle): void {
+  show(shape: PieceShape, at: THREE.Vector3, { size, span, turn = 0, way, tilt = UPRIGHT, tint = '#ffffff', rise = SHARE, fall = SHARE, from, sway = 0, stays }: PieceStyle): void {
     const troop = this.troopOf(shape);
     if (!troop) return;
     const { mesh, starts, ends } = troop;
@@ -178,6 +180,7 @@ export class Pieces {
     const index = this.placeIn(troop);
     starts[index] = now;
     ends[index] = now + span;
+    troop.stays[index] = stays;
     const stance = way ?? new THREE.Quaternion().setFromAxisAngle(THREE.Object3D.DEFAULT_UP, Number.isFinite(turn) ? turn : 0);
     const scale = (typeof size === 'number' ? new THREE.Vector3(size, size, size) : size.clone()).max(new THREE.Vector3(SMALLEST, SMALLEST, SMALLEST));
     mesh.setMatrixAt(index, new THREE.Matrix4().compose(at, stance, scale));
@@ -204,8 +207,10 @@ export class Pieces {
     }
     if (!this.object.visible) return;
     this.object.visible = false;
-    for (const { mesh, starts, ends } of this.troops.values()) {
+    for (const troop of this.troops.values()) {
+      const { mesh, starts, ends } = troop;
       if (!mesh.visible) continue;
+      this.dismiss(troop);
       if (ends.some((end) => end > this.time.value)) {
         this.object.visible = true;
         continue;
@@ -222,6 +227,16 @@ export class Pieces {
       mesh.visible = false;
       mesh.count = starts.length = ends.length = 0;
     }
+  }
+
+  private dismiss({ mesh, starts, ends, stays }: Troop): void {
+    ends.forEach((end, index) => {
+      if (end <= this.time.value || (stays[index]?.() ?? true)) return;
+      const life = mesh.geometry.getAttribute('aLife') as THREE.InstancedBufferAttribute;
+      life.setX(index, 2 * starts[index]! - end);
+      this.send(life, index);
+      ends[index] = this.time.value;
+    });
   }
 
   private placeIn({ starts, ends }: Troop): number {
@@ -247,7 +262,7 @@ export class Pieces {
     mesh.frustumCulled = false;
     if (!light.has(shape)) castFrom(mesh, this.shade);
     this.object.add(mesh);
-    const troop: Troop = { mesh, starts: [], ends: [] };
+    const troop: Troop = { mesh, starts: [], ends: [], stays: [] };
     this.troops.set(shape, troop);
     return troop;
   }

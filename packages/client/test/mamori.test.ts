@@ -89,6 +89,31 @@ describe('the Protection of Mamori', () => {
     expect(dragons.map((dragon) => tied.some(({ at }) => flat(at, dragon) < 0.87))).toEqual([true, true, false]);
   });
 
+  it.each([0.3, 0.7, 1.2, 1.8])('clears at once the talismans of a dragon sold %d s after the cast', async (sale) => {
+    const { powers, effects, play } = await openStage();
+    const dragons = teamOf(3);
+    let isSold = false;
+    powers.mamori(effects, castAt([], { dragons, stands: (i) => i !== 2 || !isSold }));
+    const leftAt = (dragon: THREE.Vector3): number => {
+      const mesh = effects.pieces.object.children.find(({ name }) => name === 'talisman') as THREE.InstancedMesh | undefined;
+      if (!mesh?.visible) return 0;
+      const life = mesh.geometry.getAttribute('aLife');
+      return Array.from({ length: mesh.count }, (_, i) => i).filter((i) => {
+        const placed = new THREE.Matrix4();
+        mesh.getMatrixAt(i, placed);
+        return effects.pieces['time'].value < life.getX(i) + life.getY(i) && flat(new THREE.Vector3().setFromMatrixPosition(placed), dragon) < 0.87;
+      }).length;
+    };
+    play(sale);
+    if (sale > 0.6) expect(leftAt(dragons[2]!)).toBeGreaterThan(0);
+    isSold = true;
+    for (let time = sale; time < 2.1; time += 0.1) {
+      play(0.1);
+      expect(leftAt(dragons[2]!)).toBe(0);
+      if (time > 0.7 && time < 1.9) expect(leftAt(dragons[0]!)).toBeGreaterThan(0);
+    }
+  });
+
   it('bends the grass away from the road and the dragons', async () => {
     const { powers, effects, shown, wait } = await watch();
     const cast = castAt([], { dragons: teamOf(3) });
