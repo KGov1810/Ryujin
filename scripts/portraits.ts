@@ -19,7 +19,7 @@ try {
   const page = await browser.newPage();
   await page.goto(`${server.resolvedUrls!.local[0]}portraits.html`);
   await page.waitForFunction(() => 'portrait' in window);
-  const ask = async (name: 'portrait' | 'lineup' | 'shadows', ids: DragonId[] = []): Promise<Buffer> => {
+  const ask = async (name: 'portrait' | 'lineup' | 'shadows' | 'greys', ids: DragonId[] = []): Promise<Buffer> => {
     const url = await page.evaluate(([call, dragons]) => (window as unknown as Record<string, (...ids: string[]) => Promise<string>>)[call]!(...dragons), [name, ids] as const);
     return Buffer.from(url.split(',')[1]!, 'base64');
   };
@@ -29,6 +29,7 @@ try {
     console.log(`${FOLDER}/${name}.png`);
   };
   if (flags.includes('--shadows')) keep('shadows', await ask('shadows'));
+  else if (flags.includes('--greys')) keep(`greys-${asked[0]!}`, await ask('greys', asked));
   else if (flags.includes('--lineup')) keep(asked[0]!, await ask('lineup', asked));
   else for (const id of chosen) {
     const bytes = await ask('portrait', [id]);

@@ -100,6 +100,18 @@ const sculptures: Record<(typeof sculptedIds)[number], Sculpture> = {
   gaikotsu: { mouth: new THREE.Vector3(-0.02, 2.2, 0.36), light: { stars: '#c8ffe6', edge: '#6fe8b4' } },
   nichirin: { mouth: new THREE.Vector3(0.12, 2.02, 0.8), light: { stars: '#fff3c4', edge: '#ffd27a' } },
   kurayami: { mouth: new THREE.Vector3(0, 2, 0.61), light: { stars: '#f0d8ff', edge: '#a050ff' } },
+  kinoko: { mouth: new THREE.Vector3(-0.19, 1.23, 1.62), light: { stars: '#fff0c4', edge: '#ffb078' } },
+  kiba: { mouth: new THREE.Vector3(-0.22, 1.62, 1.53), light: { stars: '#fff1d6', edge: '#e0808a' } },
+  mamori: { mouth: new THREE.Vector3(-0.23, 1.76, 0.93), light: { stars: '#fff3cf', edge: '#ffb39a' } },
+  suzaku: { mouth: new THREE.Vector3(0, 1.7, 1.73), light: { stars: '#ffe7a8', edge: '#ff8a4a' } },
+  iai: { mouth: new THREE.Vector3(0, 1.19, 1.79), light: { stars: '#ffffff', edge: '#c3cbe0' } },
+  taiko: { mouth: new THREE.Vector3(-0.08, 1.66, 0.91), light: { stars: '#ffe9b0', edge: '#8fb4ff' } },
+  mogura: { mouth: new THREE.Vector3(0, 1.08, 1.59), light: { stars: '#ffe2c0', edge: '#d09a70' } },
+  kumo: { mouth: new THREE.Vector3(0, 1.2, 1.68), light: { stars: '#e6dcff', edge: '#a98cff' } },
+  renge: { mouth: new THREE.Vector3(0, 2.02, 1.04), light: { stars: '#ffe6ef', edge: '#ff9cc0' } },
+  goshiki: { mouth: new THREE.Vector3(0.07, 1.82, 1.81), light: { stars: '#ffffff', edge: '#d9c8ff' } },
+  kogane: { mouth: new THREE.Vector3(-0.48, 1.38, 1.07), light: { stars: '#fff3b8', edge: '#ffcf5a' } },
+  toki: { mouth: new THREE.Vector3(-0.03, 2.12, 0.79), light: { stars: '#d8f8ff', edge: '#8fdcf4' } },
 };
 
 const shadowShape = new THREE.CircleGeometry(0.88, 20).rotateX(-Math.PI / 2);

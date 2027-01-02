@@ -4,12 +4,14 @@ import * as THREE from 'three';
 import { TILT } from './src/scene/camera.ts';
 import { DragonView } from './src/scene/dragons.ts';
 import { modelOf, sculptedIds } from './src/scene/models.ts';
+import { RELEASE, WINDUP } from './src/scene/strikes.ts';
 
 declare global {
   interface Window {
     portrait?: (id: DragonId) => Promise<string>;
     lineup?: (id: DragonId, beside: DragonId) => Promise<string>;
     shadows?: () => Promise<string>;
+    greys?: (...ids: DragonId[]) => Promise<string>;
   }
 }
 
@@ -43,18 +45,18 @@ const poses: Record<DragonId, { look: [number, number]; from: [number, number, n
   nichirin: { look: [-1, 0.5], from: [0.1, 0.2, 1], aim: [0.3, 0.2, 0], span: 1.6 },
   kurayami: { look: [-1, 0.35], from: [0.1, 0.2, 1], aim: [0.3, 0.18, 0], span: 1.45 },
   enishi: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.31, 0.07, 0], span: 1.35 },
-  kinoko: { look: [-1, 1.1], from: [0.1, 0.15, 1], aim: [0.42, 0.36, 0], span: 2.05 },
-  kiba: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.5, 0.05, 0], span: 1.75 },
-  kumo: { look: [-1, 1.5], from: [0.1, 0.25, 1], aim: [0.3, 0.2, 0], span: 1.65 },
+  kinoko: { look: [-1, 1.1], from: [0.1, 0.15, 1], aim: [0.4, 0.2, 0], span: 1.75 },
+  kiba: { look: [-1, 1.3], from: [0.1, 0.2, 1], aim: [0.36, 0.06, 0], span: 1.55 },
+  kumo: { look: [-1, 1.8], from: [0.1, 0.42, 1], aim: [0.34, 0.3, 0], span: 1.35 },
   renge: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.27, 0.12, 0], span: 1.55 },
-  mogura: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.45, 0.02, 0], span: 1.75 },
-  taiko: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.3, 0.02, 0], span: 1.75 },
-  mamori: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.38, 0.1, 0], span: 1.75 },
-  goshiki: { look: [-1, 0.75], from: [0.1, 0.2, 1], aim: [0.4, 0.17, 0], span: 1.6 },
-  iai: { look: [-1, 0.75], from: [0.1, 0.05, 1], aim: [0.43, 0.12, 0], span: 1.75 },
-  kogane: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.3, 0.1, 0], span: 1.7 },
-  toki: { look: [-1, 0.95], from: [0.1, 0.2, 1], aim: [0.35, 0.05, 0], span: 1.75 },
-  suzaku: { look: [-1, 0.85], from: [0.1, 0.2, 1], aim: [0.38, 0.17, 0], span: 1.7 },
+  mogura: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.34, 0.14, 0], span: 1.25 },
+  taiko: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.26, -0.1, 0], span: 1.65 },
+  mamori: { look: [-1, 0.9], from: [0.1, 0.2, 1], aim: [0.34, 0.03, 0], span: 1.5 },
+  goshiki: { look: [-0.2, 1.4], from: [0.05, 0.12, 1], aim: [0.17, 0.08, 0], span: 2.2 },
+  iai: { look: [-1, 1.1], from: [0.1, 0.2, 1], aim: [0.42, 0.17, 0], span: 1.4 },
+  kogane: { look: [-1, 1.4], from: [0.1, 0.3, 1], aim: [0.45, -0.2, 0], span: 2.2 },
+  toki: { look: [-1, 1.4], from: [0.1, 0.5, 1], aim: [0.04, -0.34, 0], span: 2.3 },
+  suzaku: { look: [-1, 1.5], from: [0.1, 0.2, 1], aim: [0.38, 0.12, 0], span: 1.6 },
 };
 
 const canvas = document.querySelector<HTMLCanvasElement>('#portrait')!;
@@ -99,10 +101,30 @@ window.portrait = async (id) => {
   return small.toDataURL('image/webp', 0.8);
 };
 
-const [WIDTH, TALL, SMALL] = [1600, 560, 440];
+const [WIDTH, TALL, SMALL, ACTION] = [1600, 560, 440, 400];
 const STAGES = [0.55, 0.8, 1.08];
 const GROUNDS = ['#7f9a5a', '#24262f'];
 const VIEWS = [[-1, 1.1], [0, 1], [-1, 0], [0, -1]] as const;
+const FOE = new THREE.Vector3(-3.4, 0, 3.7);
+const PAPER = '#f2efe6';
+const LABEL = 24;
+
+const moments: readonly ((view: DragonView) => void)[] = [
+  () => undefined,
+  (view) => {
+    view.aim(FOE, WINDUP);
+    view.update(WINDUP, 0);
+  },
+  (view) => {
+    view.attack(FOE);
+    view.update(RELEASE * 0.99, 0);
+  },
+  (view) => {
+    view.unleash();
+    view.update(0.3, 0);
+    view.object.position.y -= 0.9;
+  },
+];
 
 function board(width: number, height: number): { pen: CanvasRenderingContext2D; url: () => string } {
   const sheet = Object.assign(document.createElement('canvas'), { width, height });
@@ -123,11 +145,11 @@ function standing(id: DragonId, [x, z]: readonly [number, number], at = 0, size 
 
 function shooter() {
   const film = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
-  return (pen: CanvasRenderingContext2D, views: DragonView[], [x, y, width, height]: readonly [number, number, number, number], high: number, tilt: number, ground: string, flat?: string): void => {
+  return (pen: CanvasRenderingContext2D, views: DragonView[], [x, y, width, height]: readonly [number, number, number, number], high: number, tilt: number, ground: string, matter: THREE.Material | null = null): void => {
     const sun = new THREE.DirectionalLight('#fff1d6', 2);
     sun.position.set(-2, 4, 4);
     const scene = new THREE.Scene().add(...views.map(({ object }) => object), new THREE.HemisphereLight('#ffffff', '#8a7fa8', 2), sun);
-    if (flat) scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: flat });
+    scene.overrideMaterial = matter;
     const half = high / 2;
     const wide = (half * width) / height;
     const camera = new THREE.OrthographicCamera(-wide, wide, half, -half, 0.1, 60);
@@ -142,9 +164,17 @@ function shooter() {
   };
 }
 
+function label(pen: CanvasRenderingContext2D, name: string, x: number, y: number, width: number): void {
+  pen.fillStyle = PAPER;
+  pen.fillRect(x, y, width, LABEL);
+  pen.fillStyle = '#22242b';
+  pen.font = '16px sans-serif';
+  pen.fillText(name, x + 12, y + 16);
+}
+
 window.lineup = async (id, beside) => {
   await Promise.all([loaded(id), loaded(beside)]);
-  const { pen, url } = board(WIDTH, TALL + SMALL);
+  const { pen, url } = board(WIDTH, TALL + SMALL + ACTION);
   const shoot = shooter();
   const side = WIDTH / VIEWS.length;
   VIEWS.forEach((look, i) => shoot(pen, [standing(id, look)], [i * side, 0, side, TALL], 4.1, 0.2, i % 2 ? '#8c9a8f' : '#96a499'));
@@ -152,24 +182,45 @@ window.lineup = async (id, beside) => {
   const sizes = dragons[id].molts ? STAGES : [1];
   const each = SMALL / GROUNDS.length;
   GROUNDS.forEach((ground, i) => shoot(pen, [...sizes.map((size, n) => standing(id, [-1, 1], (n - sizes.length) * 2.8, size)), standing(beside, [-1, 1], 2.8)], [WIDTH / 2, TALL + i * each, WIDTH / 2, each], 7.6, TILT, ground));
+  const wide = WIDTH / moments.length;
+  moments.forEach((act, i) => {
+    const view = standing(id, [FOE.x, FOE.z]);
+    act(view);
+    shoot(pen, [view], [i * wide, TALL + SMALL, wide, ACTION], 5.2, 0.35, i % 2 ? '#8c9a8f' : '#96a499');
+  });
   return url();
 };
 
 window.shadows = async () => {
   await Promise.all(dragonIds.map(loaded));
   const [columns, side] = [7, 230];
-  const { pen, url } = board(columns * side, Math.ceil(dragonIds.length / columns) * (side + 24));
+  const { pen, url } = board(columns * side, Math.ceil(dragonIds.length / columns) * (side + LABEL));
   const shoot = shooter();
+  const ink = new THREE.MeshBasicMaterial({ color: '#4a4d57' });
   dragonIds.forEach((id, i) => {
-    const [x, y] = [(i % columns) * side, Math.floor(i / columns) * (side + 24)];
+    const [x, y] = [(i % columns) * side, Math.floor(i / columns) * (side + LABEL)];
     const view = standing(id, [-1, 1.1]);
     view.object.children[0]!.visible = false;
-    shoot(pen, [view], [x, y, side, side], 3.4, 0.35, '#f2efe6', '#4a4d57');
-    pen.fillStyle = '#f2efe6';
-    pen.fillRect(x, y + side, side, 24);
-    pen.fillStyle = '#22242b';
-    pen.font = '16px sans-serif';
-    pen.fillText(dragons[id].name, x + 12, y + side + 16);
+    shoot(pen, [view], [x, y, side, side], 3.4, 0.35, PAPER, ink);
+    label(pen, dragons[id].name, x, y + side, side);
+  });
+  return url();
+};
+
+window.greys = async (...ids) => {
+  await Promise.all(ids.map(loaded));
+  const [columns, side] = [4, 300];
+  const { pen, url } = board(columns * side * 2, Math.ceil(ids.length / columns) * (side + LABEL));
+  const shoot = shooter();
+  const clay = new THREE.MeshLambertMaterial({ color: '#9a9ca3' });
+  ids.forEach((id, i) => {
+    const [x, y] = [(i % columns) * side * 2, Math.floor(i / columns) * (side + LABEL)];
+    [0.2, TILT].forEach((tilt, n) => {
+      const view = standing(id, VIEWS[0]);
+      view.object.children[0]!.visible = false;
+      shoot(pen, [view], [x + n * side, y, side, side], 3.2, tilt, PAPER, clay);
+    });
+    label(pen, dragons[id].name, x, y + side, side * 2);
   });
   return url();
 };

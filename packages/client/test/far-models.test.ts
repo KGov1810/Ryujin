@@ -45,3 +45,14 @@ it('leaves alone a model that is already light, or already done', async () => {
   const done = await addFarModel(modelAt('okibi'));
   expect(await addFarModel(done)).toBe(done);
 });
+
+it('keeps the eight feet of Kumo from afar', async () => {
+  const far = (await shapesIn(await addFarModel(modelAt('kumo')))).get('far')!;
+  const position = far.getAttribute('position');
+  const feet: THREE.Vector3[] = [];
+  for (const i of far.index!.array) {
+    const point = new THREE.Vector3().fromBufferAttribute(position, i);
+    if (point.y < 0.08 && feet.every((foot) => foot.distanceTo(point) > 0.4)) feet.push(point);
+  }
+  expect(feet).toHaveLength(8);
+});
