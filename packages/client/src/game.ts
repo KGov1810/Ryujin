@@ -24,7 +24,7 @@ import { HexHighlight, looks } from './scene/highlight.ts';
 import { modelOf, releaseDragonModels } from './scene/models.ts';
 import { isCalm } from './scene/motion.ts';
 import { Nets } from './scene/nets.ts';
-import { reactions } from './scene/reactions.ts';
+import { MAW, reactions } from './scene/reactions.ts';
 import type { Reaction } from './scene/reactions.ts';
 import type { Cast, Road } from './scene/casts/spell.ts';
 import { SeatRings } from './scene/seat-rings.ts';
@@ -164,6 +164,7 @@ export class Game extends Board {
     this.views.clear();
     this.nets.clear();
     this.vials.clear();
+    this.webs.clear();
     this.weather?.clear?.();
     this.effects.clear();
     void this.effects.load();
@@ -336,7 +337,7 @@ export class Game extends Board {
     this.rig.update(visible);
     if (!isCalm()) this.terrain.update(this.time);
     this.crowd.pace = this.speed;
-    this.crowd.update(this.battle, alpha, visible, this.time, this.rig.camera);
+    this.crowd.update(this.battle, alpha, this.paused ? 0 : visible, this.time, this.rig.camera);
     for (const [id, view] of this.views) this.views.set(id, view.renewed());
     this.vials.update(this.battle, alpha, this.paused ? 0 : visible, this.time, this.rise);
     this.weather?.update(this.battle, alpha, this.paused ? 0 : visible, this.time);
@@ -469,7 +470,7 @@ export class Game extends Board {
     if (event.type === 'vial') this.playVial(event);
     if (event.type === 'mend' && dragonOf(event.dragon).mends && this.views.has(event.dragon)) mendShrine(this.effects, this.views.get(event.dragon)!.mouth(), this.shrine);
     if (event.type === 'drum') this.playDrum(event);
-    if (event.type === 'swallow') swallow(this.effects, toWorld(event.from), toWorld(event.at));
+    if (event.type === 'swallow') swallow(this.effects, toWorld(event.from), walkOf(this.battle, event.enemy, toWorld(event.at), this.speed)(MAW.out));
     if (event.type === 'rewind') this.playRewind(event);
     if (event.type === 'revive') {
       relight(this.effects, this.shrine);
@@ -533,7 +534,7 @@ export class Game extends Board {
     const special = rhythm !== undefined && placed.attacks % rhythm.every === 0;
     if (special && rhythm.stun) for (const id of targets) this.crowd.ice(id);
     this.react(targets, reactions[breed]?.attack, view.object.position);
-    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(attackRangeOf(this.battle, placed, special ? rhythm : definition)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), girth: girthOf(this.battle.enemies.find(({ id }) => id === targets[0])?.kind), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road(), ...(breath !== undefined && { breath, mixed: definition.breaths?.mixed ?? 1 }), ...(breed !== breedOf(dragon) && { copied: true as const }) });
+    attacks[breed](this.effects, { from: view.mouth(), center: view.object.position.clone(), radius: radiusOf(attackRangeOf(this.battle, placed, special ? rhythm : definition)), points: [first, ...points.slice(1)], walks: points.map((point, i) => walkOf(this.battle, targets[i]!, point, this.speed)), girth: this.widthOf(targets[0]!), special, heat: beam ? Math.min(1, (this.battle.tick - placed.since) / FULL_HEAT) : 0, road: this.road(), ...(breath !== undefined && { breath, mixed: definition.breaths?.mixed ?? 1 }), ...(breed !== breedOf(dragon) && { copied: true as const }) });
     if (fierce) this.effects.rage(view.mouth(), points);
   }
 
@@ -565,6 +566,7 @@ export class Game extends Board {
     const placed = this.battle.dragons.find((d) => d.id === dragon)!;
     const range = power.range === undefined ? 0 : powerRangeOf(this.level, source, placed.hex);
     const stage = power.fury || power.molt || power.rolls ? (this.views.get(source) ?? view) : view;
+    const standing = [...this.views.keys()];
     const cast: Cast = {
       center: stage.object.position.clone(),
       radius: radiusOf(range),
@@ -578,10 +580,16 @@ export class Game extends Board {
       road: this.road(),
       shrine: this.shrine,
       ids: targets,
+      girths: targets.map((id) => this.widthOf(id)),
+      stands: (i) => this.views.has(standing[i]!),
     };
     if (source !== dragon) powers[breedOf(dragon)](this.effects, { ...cast, center: view.object.position.clone() });
     powers[breed](this.effects, { ...cast, ...(breed !== breedOf(dragon) && { copied: true as const }) });
     this.rig.jolt();
+  }
+
+  private widthOf(enemy: number): number {
+    return girthOf(this.battle.enemies.find(({ id }) => id === enemy)?.kind);
   }
 
   private react(targets: readonly number[], reaction: Reaction | undefined, toward: THREE.Vector3): void {

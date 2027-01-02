@@ -17,7 +17,7 @@ const ON_EDGE = 1.35;
 
 const THROW = { coins: 8, flight: 0.2, apart: 0.006, size: 0.46, chest: 0.8, drop: 0.2, stay: 0.5, reach: 1.15 };
 
-export const MOST_COINS = 100;
+const MOST_COINS = 100;
 const RAIN = { size: 0.58, leave: 0.04, leaving: 0.56, first: 0.84, shower: 0.62, fall: 0.36, hat: 1.15, drop: 0.24, stay: 0.58, leap: 1.5 };
 const SPOT = { reach: 1.35, wider: 0.04, side: 1.15, tries: 8, clear: 0.55, past: 0.4 };
 

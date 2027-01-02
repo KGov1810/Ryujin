@@ -80,6 +80,15 @@ describe('the Protection of Mamori', () => {
     expect(shown.length).toBeLessThanOrEqual(160);
   });
 
+  it('ties nothing where a dragon was sold in the meantime', async () => {
+    const { powers, effects, flights, wait } = await watch();
+    const dragons = teamOf(3);
+    powers.mamori(effects, castAt([], { dragons, stands: (i) => i !== 2 }));
+    wait(3);
+    const tied = flights().filter(({ time }) => time > 1.5);
+    expect(dragons.map((dragon) => tied.some(({ at }) => flat(at, dragon) < 0.87))).toEqual([true, true, false]);
+  });
+
   it('bends the grass away from the road and the dragons', async () => {
     const { powers, effects, shown, wait } = await watch();
     const cast = castAt([], { dragons: teamOf(3) });

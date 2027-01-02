@@ -70,6 +70,8 @@ export class Holds {
   }
 
   seize(id: number, kind: HoldKind, wait = 0): void {
+    const held = this.held.get(id);
+    if (held?.kind === kind && held.fallen < 0) return;
     this.held.set(id, { kind, wait, age: 0, fallen: -1, at: new THREE.Vector3(), width: 1 });
   }
 

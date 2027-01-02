@@ -121,7 +121,7 @@ function resound(effects: Effects, center: THREE.Vector3): void {
 }
 
 export function beat(effects: Effects, center: THREE.Vector3, radius: number, points: readonly THREE.Vector3[], roll?: Roll, road: Road = []): void {
-  const index = roll ? (4 - roll.left + 5) % 5 : 0;
+  const index = roll ? (14 - (roll.left % 5)) % 5 : 0;
   const force = roll ? 0.4 + 0.15 * index : 0.7;
   const span = roll?.seconds ?? ALONE;
   const line = lineOf(road, center, radius, points);

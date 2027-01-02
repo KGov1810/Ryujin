@@ -65,3 +65,43 @@ it('shows a dragon that was moved while the page was away on its new cell, with 
   const reached = Array.from({ length: object.count }, (_, i) => new THREE.Vector3().fromArray(object.instanceMatrix.array, i * 16 + 12)).map(cellOf);
   expect(reached).toContain(hexKey(to));
 });
+
+function openPeaceful(dragon: DragonId) {
+  const { game } = openAgainst('soldier', [dragon]);
+  game.place(dragon, besideGate);
+  while (game.battle.enemies.length === 0) game.skip(1);
+  game.battle.enemies[0]!.progress = 1000;
+  Object.assign(game.battle.enemies[0]!, { health: 1e6, maxHealth: 1e6 });
+  return game;
+}
+
+it('tells Taiko how long each beat of its roll has to stay, so that all the commas leave together', () => {
+  const game = openPeaceful('taiko');
+  const run = vi.spyOn(game['effects'].streams, 'run');
+  expect(game.unleash('taiko')).toBe('ok');
+  const ends: number[] = [];
+  for (let tick = 1; tick <= 70; tick++) {
+    run.mockClear();
+    Object.assign(game.battle.dragons[0]!, { cooldown: 99, trick: 99 });
+    game.skip(1);
+    game['effects'].update(1 / 20);
+    for (const [look, , { span }] of run.mock.calls) if (look === 'lacquer' && span > 0.4) ends.push(tick / 20 + span);
+  }
+  expect(ends.length).toBeGreaterThanOrEqual(4);
+  for (const end of ends) expect(Math.abs(end - ends[0]!)).toBeLessThan(0.2);
+});
+
+it('plants a needle on every enemy Toki stops, and holds still during a pause', () => {
+  const game = openPeaceful('toki');
+  const seize = vi.spyOn(game['crowd'], 'seize');
+  const update = vi.spyOn(game['crowd'], 'update');
+  const { id } = game.battle.enemies[0]!;
+  expect(game.unleash('toki')).toBe('ok');
+  game.skip(1);
+  game.paused = false;
+  expect(seize).toHaveBeenCalledWith(id, 'clockhand', expect.any(Number));
+  game.frame(16);
+  game.paused = true;
+  game.frame(32);
+  expect(update.mock.calls.map(([, , elapsed]) => elapsed > 0)).toEqual([true, false]);
+});

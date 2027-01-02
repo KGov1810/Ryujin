@@ -65,6 +65,16 @@ it('waits for the needle that is still in the air', async () => {
   expect([holds.has(0, 'clockhand'), holds.awaits(0)]).toEqual([true, false]);
 });
 
+it('stays when the same hold is cast again', async () => {
+  const { holds, show, counts } = await open();
+  holds.seize(0, 'clockhand', 0.1);
+  for (let i = 0; i < 4; i++) show([80]);
+  holds.seize(0, 'clockhand', 0.4);
+  show([80]);
+  expect(counts()['clockhand']).toBe(1);
+  expect(holds.has(0, 'clockhand')).toBe(true);
+});
+
 it('falls with the enemy that dies, and forgets everything when the battle starts again', async () => {
   const { holds, show, counts } = await open();
   for (const id of [0, 1]) holds.seize(id, 'net');

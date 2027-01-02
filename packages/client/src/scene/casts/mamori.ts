@@ -101,7 +101,7 @@ function grass(effects: Effects, center: THREE.Vector3, road: Road, dragons: rea
   });
 }
 
-function shelter(effects: Effects, center: THREE.Vector3, dragon: THREE.Vector3, count: number): void {
+function shelter(effects: Effects, center: THREE.Vector3, dragon: THREE.Vector3, count: number, isThere: () => boolean): void {
   for (let i = 0; i < count; i++) {
     const [side, row] = ARMOUR[i]!;
     const low = row > 1 ? 1 : 0;
@@ -110,6 +110,7 @@ function shelter(effects: Effects, center: THREE.Vector3, dragon: THREE.Vector3,
     const turn = side * (0.75 + 0.2 * low);
     effects.later(wait, () => effects.pieces.show('talisman', seat, { size: PLATE, span: GATHER + 0.08 - wait, from: onBack(center), turn, tilt: { from: TUMBLE[i % 2]!, to: -0.85, end: FLIGHT / (GATHER + 0.08 - wait) }, rise: FLIGHT / (GATHER + 0.08 - wait), fall: 0.06 }));
     effects.later(GATHER, () => {
+      if (!isThere()) return;
       const { at, way, size } = perch(dragon, i, SCALE);
       const span = TIED - GATHER - (i < 3 ? 0 : 0.14);
       effects.pieces.show('talisman', at, { size, way, span, from: seat, rise: (ARRIVAL - GATHER) / span, fall: 0.1 });
@@ -140,10 +141,10 @@ export const mamori: Spell = {
       burn(effects, at);
     });
   },
-  power: (effects, { center, road, dragons }) => {
+  power: (effects, { center, road, dragons, stands = () => true }) => {
     for (const wave of WAVES) effects.later(wave, () => blow(effects, center));
     grass(effects, center, road, dragons);
     const count = THREE.MathUtils.clamp(Math.trunc(FLYING / 2 / dragons.length), 1, MOST);
-    for (const dragon of dragons) shelter(effects, center, dragon, count);
+    dragons.forEach((dragon, i) => shelter(effects, center, dragon, count, () => stands(i)));
   },
 };

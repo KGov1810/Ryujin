@@ -34,7 +34,7 @@ const BREAK = HIT + HELD * 0.8;
 
 export const slantOf = ({ x, z }: THREE.Vector3): number => SLANT * Math.sin(x * 5.1 + z * 3.7) + (Math.sin(x * 2.3 - z * 4.9) > 0 ? Math.PI : 0);
 
-export const spotOn = (at: THREE.Vector3, heading: number, [along, across]: Spot): THREE.Vector3 => at.clone().add(new THREE.Vector3(along * Math.cos(heading) - across * Math.sin(heading), 0, along * Math.sin(heading) + across * Math.cos(heading)));
+const spotOn = (at: THREE.Vector3, heading: number, [along, across]: Spot): THREE.Vector3 => at.clone().add(new THREE.Vector3(along * Math.cos(heading) - across * Math.sin(heading), 0, along * Math.sin(heading) + across * Math.cos(heading)));
 
 function scraps(effects: Effects, at: THREE.Vector3, count: number, pace: number, size: number): void {
   effects.several(count, (share) => effects.sparks.emit({ look: 'petal', at, velocity: around(share * FULL_TURN + spread(0.5), pace * between(0.4, 1.1), between(0.8, 2)), color: pick(SILK), size: size * between(0.7, 1.2), span: between(0.35, 0.55), gravity: 6 }));

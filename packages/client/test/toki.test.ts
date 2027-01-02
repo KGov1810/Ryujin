@@ -127,6 +127,14 @@ describe('the Temps figé of Toki', () => {
     }
   });
 
+  it('plants a needle as long as the enemy is wide', async () => {
+    const { plantedAt } = await import('../src/scene/holds.ts');
+    const { powers, effects, pieces, wait } = await watch();
+    powers.toki(effects, castAt([new THREE.Vector3(3, 0, 2)], { ids: [7], girths: [2.3] }));
+    wait(1);
+    expect(new Set(pieces.filter(({ time }) => time > 0.1).map(({ style }) => style.size))).toEqual(new Set([plantedAt(7, new THREE.Vector3(), 2.3).length]));
+  });
+
   it('throws nothing at an enemy it does not stop', async () => {
     const { powers, effects, pieces, wait } = await watch();
     const points = crowdOf(2);

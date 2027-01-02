@@ -123,6 +123,7 @@ describe('the webs on the road', () => {
     const battle: Battle = createBattle(forestEdge, 1, sameRank(['kumo'], 1));
     while (battle.enemies.length === 0) step(battle, []);
     battle.wisps = wisps;
+    Object.assign(battle, { dragons: [{ id: 'kumo' }] });
     const show = (time: number): void => webs.update(battle, time, () => 0, wayAt);
     const placed = (index: number): THREE.Matrix4 => {
       const matrix = new THREE.Matrix4();
@@ -189,6 +190,16 @@ describe('the webs on the road', () => {
     show(9.3);
     expect(pull(0)[3]).toBeGreaterThan(0);
     show(9.7);
+    expect(webs.object.count).toBe(0);
+  });
+
+  it('leave with Kumo, without catching an enemy another dragon has stunned', async () => {
+    const { battle, webs, enemy, show } = await hang([webOn(4)]);
+    enemy.progress = 3600;
+    show(0);
+    Object.assign(battle, { wisps: [], dragons: [] });
+    enemy.stunTicks = 30;
+    show(1);
     expect(webs.object.count).toBe(0);
   });
 

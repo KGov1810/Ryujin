@@ -85,8 +85,8 @@ export function standOf(id: number, at: THREE.Vector3, heading: THREE.Vector3): 
   return at.clone().add(new THREE.Vector3(heading.z * lane, GROUND, -heading.x * lane));
 }
 
-function plunge(effects: Effects, hub: THREE.Vector3, id: number, stand: THREE.Vector3, blows: number): void {
-  const { foot, way: lean, length: size } = plantedAt(id, stand, 1);
+function plunge(effects: Effects, hub: THREE.Vector3, id: number, stand: THREE.Vector3, girth: number, blows: number): void {
+  const { foot, way: lean, length: size } = plantedAt(id, stand, girth);
   const landed = new THREE.Quaternion().setFromUnitVectors(UP, lean);
   const angle = Math.atan2(stand.z - hub.z, stand.x - hub.x) + FAN.spread * (((id * 0.618) % 1) * 2 - 1);
   const out = around(angle, 1, 0.3).normalize();
@@ -138,16 +138,16 @@ export const toki: Spell = {
     effects.later(THROUGH + 0.05, () => effects.ribbons.cut('glint', beyond, back, 0.08, bow * 0.8, 0.45));
     effects.later(TURNED + 0.08, () => effects.ribbons.cut('glint', back, hub, 0.05, bow * 0.2, 0.6));
   },
-  power: (effects, { center, points, walks, road, ids, shrine = shrineOf(road, center) }) => {
+  power: (effects, { center, points, walks, road, ids, girths, shrine = shrineOf(road, center) }) => {
     const hub = dialOf(center);
     file(effects, hub, new THREE.Vector3(), 8, BRASS);
-    const held = walks.map((walk, i) => ({ id: ids?.[i] ?? i, at: walk(0), walk })).filter(({ walk }) => isHeld(walk));
+    const held = walks.map((walk, i) => ({ id: ids?.[i] ?? i, girth: girths?.[i] ?? 1, at: walk(0), walk })).filter(({ walk }) => isHeld(walk));
     const blows = THREE.MathUtils.clamp(Math.trunc(PIECES / held.length) - 2, 1, 3);
     const headingAt = headingsOf(road, shrine);
-    for (const { id, at } of held) {
+    for (const { id, girth, at } of held) {
       const stand = standOf(id, at, headingAt(at));
-      const { foot, way, length } = plantedAt(id, stand, 1);
-      if (!isCalm()) plunge(effects, hub, id, stand, blows);
+      const { foot, way, length } = plantedAt(id, stand, girth);
+      if (!isCalm()) plunge(effects, hub, id, stand, girth, blows);
       effects.later(AIMED, () => effects.ribbons.cut('glint', foot.clone().addScaledVector(way, length + DROP), foot, 0.07, 0, 0.28));
       effects.later(STRIKE, () => halt(effects, foot, points.length <= MANY));
     }

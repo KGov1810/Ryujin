@@ -34,6 +34,8 @@ export interface Cast {
   shrine?: THREE.Vector3;
   copied?: true;
   ids?: readonly number[];
+  girths?: readonly number[];
+  stands?: (dragon: number) => boolean;
 }
 
 export interface Spell {

@@ -118,6 +118,7 @@ interface Hung {
   wisp: Wisp;
   born: number;
   fold: Fold;
+  turn: number;
   prey?: { id: number; at: THREE.Vector3; since: number; freed?: number };
 }
 
@@ -160,7 +161,7 @@ export class Webs {
       if (wisp.hold === undefined) continue;
       spun.add(wisp.id);
       if (this.hung.has(wisp.id)) continue;
-      this.hung.set(wisp.id, { wisp, born: time + STEP * thrown++, fold: foldAt(battle.level, wisp.hex) });
+      this.hung.set(wisp.id, { wisp, born: time + STEP * thrown++, fold: foldAt(battle.level, wisp.hex), turn: way(wisp.hex) });
       if (!wisp.isStrewn) this.onSpin(wisp.dragon, placeOf(wisp));
     }
     const matrix = new THREE.Matrix4();
@@ -173,7 +174,7 @@ export class Webs {
         const { born, fold, prey } = web;
         const slant = slantOf(at);
         const open = prey ? 1 : spread(time - born - FLIGHT);
-        matrix.compose(at, new THREE.Quaternion().setFromAxisAngle(up, -way(web.wisp.hex) - slant), new THREE.Vector3(open, 1, open && 1));
+        matrix.compose(at, new THREE.Quaternion().setFromAxisAngle(up, -web.turn - slant), new THREE.Vector3(open, 1, open && 1));
         this.object.setMatrixAt(count, matrix);
         folds.setXY(count, fold[0] * Math.sign(Math.cos(slant)), fold[1]);
         const pull = prey ? prey.at.clone().applyMatrix4(matrix.clone().invert()) : at.set(0, 0, 0);
@@ -185,10 +186,16 @@ export class Webs {
     this.object.instanceMatrix.needsUpdate = pulls.needsUpdate = folds.needsUpdate = count > 0;
   }
 
-  private close(web: Hung, { enemies, level }: Battle, at: THREE.Vector3, time: number): boolean {
+  clear(): void {
+    this.hung.clear();
+    this.object.count = 0;
+  }
+
+  private close(web: Hung, { enemies, level, dragons }: Battle, at: THREE.Vector3, time: number): boolean {
     const spotOf = ({ progress, route }: Enemy): THREE.Vector3 => toWorld(enemyPosition(level, progress, route));
     const held = enemies.filter(({ id, stunTicks }) => stunTicks > 0 && (!web.prey || web.prey.id === id));
     if (!web.prey) {
+      if (!dragons.some(({ id }) => id === web.wisp.dragon)) return false;
       const caught = held.find((enemy) => spotOf(enemy).distanceTo(at.clone().setY(0)) < CAUGHT);
       if (!caught) return false;
       web.prey = { id: caught.id, at: spotOf(caught), since: time };

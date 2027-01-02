@@ -136,6 +136,13 @@ describe('the roll of Taiko', () => {
     expect(flying).toEqual([]);
   });
 
+  it.each([5, 10, 11, 13, 26])('still paints when Kagami prolongs it, with %i beats left', async (left) => {
+    const { painted, drum, wait } = await watch();
+    drum([TARGET], { left, seconds: 1 });
+    wait(0.5);
+    expect(painted).toHaveLength(1);
+  });
+
   it('paints beside the enemies when the road is unknown', async () => {
     const { painted, drum, wait } = await watch();
     drum([TARGET, new THREE.Vector3(-3, 0, 2)], { left: 4, seconds: 1 }, []);
