@@ -101,24 +101,26 @@ function grass(effects: Effects, center: THREE.Vector3, road: Road, dragons: rea
   });
 }
 
-function shelter(effects: Effects, center: THREE.Vector3, dragon: THREE.Vector3, count: number, isThere: () => boolean): void {
+function shelter(effects: Effects, center: THREE.Vector3, dragon: THREE.Vector3, count: number, stands: () => boolean): void {
+  let isThere = true;
+  const stays = (): boolean => (isThere &&= stands());
   for (let i = 0; i < count; i++) {
     const [side, row] = ARMOUR[i]!;
     const low = row > 1 ? 1 : 0;
     const seat = dragon.clone().add(new THREE.Vector3(side * (0.42 + 0.2 * low), 1.15 - 0.32 * low, row % 2 ? -0.18 : 0.26));
     const wait = LEAVE + i * GAP;
     const turn = side * (0.75 + 0.2 * low);
-    effects.later(wait, () => effects.pieces.show('talisman', seat, { size: PLATE, span: GATHER + 0.08 - wait, from: onBack(center), turn, tilt: { from: TUMBLE[i % 2]!, to: -0.85, end: FLIGHT / (GATHER + 0.08 - wait) }, rise: FLIGHT / (GATHER + 0.08 - wait), fall: 0.06 }));
+    effects.later(wait, () => stays() && effects.pieces.show('talisman', seat, { size: PLATE, span: GATHER + 0.08 - wait, from: onBack(center), turn, tilt: { from: TUMBLE[i % 2]!, to: -0.85, end: FLIGHT / (GATHER + 0.08 - wait) }, rise: FLIGHT / (GATHER + 0.08 - wait), fall: 0.06, stays }));
     effects.later(GATHER, () => {
-      if (!isThere()) return;
+      if (!stays()) return;
       const { at, way, size } = perch(dragon, i, SCALE);
       const span = TIED - GATHER - (i < 3 ? 0 : 0.14);
-      effects.pieces.show('talisman', at, { size, way, span, from: seat, rise: (ARRIVAL - GATHER) / span, fall: 0.1 });
+      effects.pieces.show('talisman', at, { size, way, span, from: seat, rise: (ARRIVAL - GATHER) / span, fall: 0.1, stays });
     });
   }
   const shoulder = above(dragon, 1.1);
   const back = above(center, 1.2);
-  if (dragon.distanceTo(center) > 0) effects.later(LEAVE, () => pull(effects, back, shoulder, CORD, FLIGHT, 0.14));
+  if (dragon.distanceTo(center) > 0) effects.later(LEAVE, () => stays() && pull(effects, back, shoulder, CORD, FLIGHT, 0.14));
 }
 
 export const mamori: Spell = {
