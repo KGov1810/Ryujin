@@ -55,24 +55,6 @@ describe('the five breaths of Goshiki', () => {
   });
 });
 
-describe('the golden rain of Kogane', () => {
-  const falling = (sparks: readonly Spark[]): Spark[] => sparks.filter(({ look, at }) => look === 'seal' && at.y > 5);
-
-  it.each([[10, 10], [40, 40], [200, 40]])('drops, for %i energy, %i coins', async (energy, coins) => {
-    const { MOST_COINS } = await import('../src/scene/casts/kogane.ts');
-    expect(MOST_COINS).toBe(40);
-    const enemies = crowdOf(3);
-    const sparks = falling(await sparksOf(({ powers, effects }) => powers.kogane(effects, castAt(Array.from({ length: energy }, (_, i) => enemies[i % 3]!)))));
-    expect(sparks).toHaveLength(coins);
-    for (const { at } of sparks) expect(Math.min(...enemies.map((enemy) => flat(enemy, at)))).toBeLessThan(0.6);
-  });
-
-  it('has fewer coins with reduced motion', async () => {
-    calm = true;
-    expect(falling(await sparksOf(({ powers, effects }) => powers.kogane(effects, castAt(crowdOf(200)))))).toHaveLength(12);
-  });
-});
-
 describe('the webs of Kumo', () => {
   const fire: Wisp = { id: 1, dragon: 'kitsunebi', hex: forestEdge.path[3]!, isStrewn: false, damage: 86, radius: 1800 };
   const webAt = (id: number, change: Partial<Wisp> = {}): Wisp => ({ id, dragon: 'kumo', hex: forestEdge.path[id]!, isStrewn: false, damage: 90, radius: 800, hold: 30, ...change });
@@ -85,7 +67,7 @@ describe('the webs of Kumo', () => {
     const [fires, webs] = [new Foxfires(), new Webs()];
     const spun: { spider: string; at: THREE.Vector3 }[] = [];
     webs.onSpin = (spider, at) => spun.push({ spider, at });
-    const show = (time: number): void => [fires, webs].forEach((layer) => layer.update(battle, time, () => 0));
+    const show = (time: number): void => [fires, webs].forEach((layer) => layer.update(battle, time, () => 0, () => 0));
     const flames = fires.object.children[1] as THREE.InstancedMesh;
     const placed = new THREE.Matrix4();
     const sizeOf = (index: number): number => {
@@ -156,23 +138,25 @@ describe('the special actions', () => {
     expect(drawn()).toBe(0);
   });
 
-  it('a swallowed enemy leaves a hole behind, then another where it comes out', async () => {
+  it('a swallowed enemy leaves a hole behind, then a ridge of earth up to where it comes out', async () => {
     const stage = await openStage();
-    const mark = vi.spyOn(stage.effects.rings, 'mark');
+    const run = vi.spyOn(stage.effects.streams, 'run');
     await acts.swallow(stage);
-    expect(mark.mock.calls.map(([, at]) => at.x)).toEqual([FROM.x]);
-    stage.play(0.3);
-    expect(mark.mock.calls.map(([, at]) => at.x)).toEqual([FROM.x, TO.x]);
+    expect(run.mock.calls.map(([look]) => look)).toEqual(['pit']);
+    stage.play(1.1);
+    expect(run.mock.calls.map(([look]) => look)).toEqual(['pit', 'ridge', 'ridge']);
+    const tunnel = run.mock.calls[1]![1];
+    expect([tunnel[0]!.x, tunnel.at(-1)!.x]).toEqual([FROM.x, TO.x]);
   });
 
-  it('a rewound enemy leaves a trail from where it was to where it is back', async () => {
+  it('a rewound enemy leaves its footprints from where it was to where it is back', async () => {
     const stage = await openStage();
-    const trail = vi.spyOn(stage.effects.ribbons, 'trail');
+    const run = vi.spyOn(stage.effects.streams, 'run');
     await acts.rewind(stage);
-    expect(trail).toHaveBeenCalledTimes(4);
-    for (const [element, from, to] of trail.mock.calls) {
-      expect(element).toBe('lightning');
-      expect([from.x, to.x]).toEqual([FROM.x, TO.x]);
+    expect(run).toHaveBeenCalledTimes(2);
+    for (const [look, path] of run.mock.calls) {
+      expect(look).toBe('footprint');
+      expect([path[0]!.x, path.at(-1)!.x]).toEqual([FROM.x, TO.x]);
     }
   });
 
@@ -183,8 +167,8 @@ describe('the special actions', () => {
   });
 });
 
-describe('an enemy swallowed by Mogura', () => {
-  async function swallowed() {
+describe.each(['swallow', 'power'] as const)('an enemy taken underground by the %s of Mogura', (type) => {
+  async function swallowed(back = 4000) {
     const { EnemyCrowd } = await import('../src/scene/enemies.ts');
     const { hexToWorld } = await import('../src/scene/units.ts');
     const battle = createBattle(forestEdge, 1);
@@ -194,8 +178,9 @@ describe('an enemy swallowed by Mogura', () => {
     battle.enemies = [enemy!];
     enemy!.progress = 6000;
     crowd.remember(battle);
-    enemy!.progress = 2000;
-    const event: BattleEvent = { type: 'swallow', dragon: 'mogura', enemy: enemy!.id, from: toPlane(forestEdge.path[6]!), at: toPlane(forestEdge.path[2]!) };
+    enemy!.progress -= back;
+    const from = toPlane(forestEdge.path[6]!);
+    const event: BattleEvent = type === 'swallow' ? { type, dragon: 'mogura', enemy: enemy!.id, from, at: toPlane(forestEdge.path[2]!) } : { type, dragon: 'mogura', source: 'mogura', targets: [enemy!.id], at: [from], rocks: [], strays: 0 };
     crowd.follow(battle, [event]);
     const camera = new THREE.PerspectiveCamera();
     const show = (elapsed: number): THREE.Vector3 => {
@@ -205,17 +190,30 @@ describe('an enemy swallowed by Mogura', () => {
       body.getMatrixAt(0, placed);
       return new THREE.Vector3().setFromMatrixPosition(placed);
     };
-    return { show, home: hexToWorld(forestEdge.path[2]!) };
+    return { show, enemy: enemy!, hole: hexToWorld(forestEdge.path[6]!), home: hexToWorld(forestEdge.path[2]!) };
   }
 
-  it('waits under the ground where it comes out, without sliding along the road', async () => {
-    const { show, home } = await swallowed();
-    const buried = show(0.05);
+  it('sinks where it stood, waits under the ground, then comes out at its new place', async () => {
+    const { show, hole, home } = await swallowed();
+    const taken = show(0.05);
+    expect(flat(taken, hole)).toBeLessThan(0.5);
+    expect(taken.y).toBeGreaterThan(-0.3);
+    const buried = show(0.7);
     expect(flat(buried, home)).toBeLessThan(0.5);
     expect(buried.y).toBeLessThan(-1);
     const out = show(1);
     expect(flat(out, home)).toBeLessThan(0.5);
     expect(out.y).toBeGreaterThan(-0.2);
+  });
+
+  it('comes out where it has walked to under the ground, without sliding', async () => {
+    const { show, enemy } = await swallowed();
+    show(0.75);
+    enemy.progress += 1500;
+    const before = show(0.05);
+    const after = show(0.7);
+    expect(before.y).toBeLessThan(-1);
+    expect(flat(before, after)).toBeLessThan(0.05);
   });
 
   it('is there at once with reduced motion', async () => {

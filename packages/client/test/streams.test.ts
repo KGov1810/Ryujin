@@ -96,6 +96,18 @@ describe('the streams', () => {
   });
 });
 
+it.each(['steel', 'lacquer', 'ridge', 'pit', 'footprint'] as const)('follows two bends without a gap in %s', async (look) => {
+  const { streams, segments } = await openStreams();
+  streams.run(look, bend, { ...style, width: 1.6, tip: 0.1 });
+  const laid = segments();
+  expect(laid).toHaveLength(bend.length - 1);
+  expect(laid.flatMap((values) => Object.values(values).flat()).every(Number.isFinite)).toBe(true);
+  laid.slice(1).forEach((next, i) => {
+    expect(next['aFrom']).toEqual(laid[i]!['aTo']);
+    expect(next['aReach']!.slice(0, 2)).toEqual(laid[i]!['aReach']!.slice(2));
+  });
+});
+
 describe('the road in reach', () => {
   const cell = (q: number, r: number): THREE.Vector3 => spot(1.732 * (q + r / 2), 1.5 * r, -0.12);
   const path = [cell(0, 0), cell(1, 0), cell(2, 0), cell(2, 1), cell(2, 2), cell(2, 3), cell(2, 4)];

@@ -140,5 +140,5 @@ it.each([
   });
   for (const id of team) powers[id](effects, castAt(crowdOf(20)));
   for (; time < 2.5; time += 1 / 30) effects.update(1 / 30);
-  for (const pool of [effects.rings, effects.crystals, effects.ribbons, effects.sparks]) expect(ends.has(pool), pool.constructor.name).toBe(true);
+  for (const pool of [effects.crystals, effects.ribbons, effects.sparks]) expect(ends.has(pool), pool.constructor.name).toBe(true);
 });

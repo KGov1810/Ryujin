@@ -16,6 +16,7 @@ export interface Shot {
   road: Road;
   breath?: number;
   mixed?: number;
+  copied?: true;
 }
 
 export interface Cast {
@@ -30,6 +31,8 @@ export interface Cast {
   dragons: THREE.Vector3[];
   road: Road;
   shrine?: THREE.Vector3;
+  copied?: true;
+  ids?: readonly number[];
 }
 
 export interface Spell {

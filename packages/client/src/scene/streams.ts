@@ -27,6 +27,11 @@ const looks = {
   sand: { rim: '#8a6a3e', deep: '#c9a972', bright: '#fffaf0' },
   rust: { rim: '#2c1911', deep: '#573222', bright: '#8c5636' },
   jade: { rim: '#c4e8d2', deep: '#2c8562', bright: '#74c6a0' },
+  steel: { rim: '#ffffff', deep: '#1d2a3c', bright: '#8fa3b8' },
+  lacquer: { rim: '#6e0c12', deep: '#b3161c', bright: '#ee5a48' },
+  ridge: { rim: '#3d261a', deep: '#74503a', bright: '#b08d6c' },
+  pit: { rim: '#4a2f20', deep: '#150c09', bright: '#8a6146' },
+  footprint: { rim: '#6f5836', deep: '#8d7248', bright: '#fff1d2' },
 } as const;
 
 export type StreamLook = keyof typeof looks;
@@ -383,6 +388,79 @@ const fragmentShader = `
       float glow = mix(smoothstep(0.0, 0.14, seconds), 1.0, vCalm) * (1.0 - smoothstep(0.6, 1.0, late));
       alpha = smoothstep(0.0, 0.06, edge) * mix(0.72, 0.94, heat) * glow;
       shade = 0.0;
+    } else if (look > 16.5) {
+      float big = w * 5.0;
+      float pace = s / (0.3 * big) + seed * 7.0;
+      float foot = mod(floor(pace), 2.0) < 0.5 ? -1.0 : 1.0;
+      vec2 sole = vec2((fract(pace) - 0.5) * 0.3, (vSpot.y - foot * w * 0.55) / big);
+      float heel = length(sole * vec2(1.0, 1.7) - vec2(-0.05, 0.0)) - 0.055;
+      float toes = length(sole * vec2(1.0, 1.45) - vec2(0.045, 0.0)) - 0.07;
+      edge = -min(heel, toes) * big;
+      float kept = smoothstep(0.0, 0.3, s - vPace.x * leaving * 1.2 + 0.2) * (1.0 - vCalm * leaving);
+      alpha = smoothstep(0.0, pixel * 1.5, edge) * 0.72 * kept;
+      color = mix(vRim, vDeep, smoothstep(0.0, 0.05, edge));
+      shade = 0.0;
+      color = mix(color, vBright, smoothstep(0.025, 0.0, edge) * step(0.0, sole.y * side) * 0.35);
+    } else if (look > 15.5) {
+      vec2 spot = vec2(s, vSpot.y) + seed * 30.0;
+      float big = noise(spot * 1.5);
+      float grit = noise(spot * 4.6) * 0.6 + noise(spot * 10.0) * 0.4;
+      edge += (big - 0.62) * w * 0.5 + (grit - 0.5) * 0.16 - leaving * w * 1.5;
+      vec2 down = vec2(ahead.y * (behind < s ? 1.0 : -1.0) * blunt, vSide.y * clamp(vSpot.y / max(0.001, body), -1.0, 1.0));
+      float south = down.x + down.y;
+      float wall = smoothstep(0.0, w * 0.6, edge);
+      float dark = smoothstep(-0.3, 0.25, south + (noise(spot * 2.3 + 11.0) - 0.5) * 0.45 - 0.5 * smoothstep(0.3, 0.0, wall)) * smoothstep(0.02, 0.12, edge);
+      color = mix(vRim, vBright, smoothstep(0.3, 0.72, grit)) * (1.1 - 0.35 * wall);
+      color *= 0.86 + 0.3 * noise(spot * 20.0);
+      color = mix(color, vDeep, dark);
+      color = mix(color, vBright * 1.12, smoothstep(0.13, 0.03, edge) * 0.8);
+      alpha = solid = smoothstep(0.0, pixel * 1.5, edge);
+      shade = 0.0;
+    } else if (look > 14.5) {
+      vec2 spot = vec2(s, vSpot.y) + seed * 30.0;
+      float sunk = leaving * leaving;
+      vec2 loose = spot + (vec2(noise(spot * 3.3), noise(spot * 3.3 + 31.0)) - 0.5) * 0.36;
+      float dense = max(1.0, 0.62 / w);
+      vec4 clod = plate(loose * 2.3 * dense);
+      vec4 lump = plate(loose * 5.6 * sqrt(dense) + 9.0);
+      float grit = noise(spot * 13.0) * 0.6 + noise(spot * 24.0) * 0.4;
+      edge += (noise(spot * 2.4) - 0.6) * w * 0.8 + (clod.z - 0.5) * w * 0.35 + (grit - 0.5) * 0.06 - sunk * w * 1.6;
+      float gap = mix(1.0, smoothstep(0.0, 0.3, clod.y - clod.x), smoothstep(0.3, 0.7, noise(spot * 1.9 + 50.0)));
+      float facing = dot(vSide, SUN) * x * 1.05 + clod.w * dot(ahead, SUN) * 0.35 + lump.w * 0.6;
+      color = mix(vRim, vDeep, 0.25 + 0.75 * gap);
+      color = mix(color, vBright, smoothstep(0.05, 0.6, facing + (lump.z - 0.5) * 0.9) * gap * (0.4 + 0.3 * lump.z));
+      color *= 0.62 + 0.72 * grit - 0.34 * smoothstep(0.0, 0.7, -facing);
+      color = mix(color, vRim * 0.8, smoothstep(0.07, 0.0, edge) * 0.7);
+      alpha = solid = smoothstep(0.0, pixel * 1.5, edge);
+      shade = smoothstep(-0.2, 0.04, edge) * (0.34 - 0.24 * dot(vSide * side, SUN)) * (1.0 - sunk);
+    } else if (look > 13.5) {
+      float hair = noise(vec2(s * 0.22 * scale + seed * 30.0, x * 6.5 + seed * 70.0)) * 0.6 + noise(vec2(seed * 50.0, x * 15.0 + seed * 20.0)) * 0.4;
+      float bristle = smoothstep(0.26, 0.7, hair);
+      float dry = max(0.8 - behind / (w * 4.0), 0.86 - s / (w * 1.7));
+      float wetness = bristle + 0.16 - dry;
+      vec4 flake = plate(vec2(s, d) * 3.1 + seed * 30.0);
+      float gone = smoothstep(flake.z - 0.06, flake.z, leaving * 1.25 - 0.2);
+      float crack = smoothstep(0.07, 0.02, flake.y - flake.x) * smoothstep(0.0, 0.22, leaving);
+      color = mix(vRim * 1.5, vDeep, smoothstep(0.15, 0.5, hair));
+      color = mix(color, vBright, smoothstep(0.56, 0.78, hair) * 0.62);
+      color = mix(color, vec3(1.0, 0.82, 0.74), smoothstep(0.68, 0.8, noise(vec2(s * 0.7, x * 4.0) + seed * 20.0)) * 0.4 * (1.0 - leaving));
+      color = mix(color, vRim, max(smoothstep(0.06 + pixel, 0.02, edge) * 0.8, smoothstep(0.2, 0.06, wetness)));
+      color = mix(color, vec3(0.16, 0.02, 0.03), crack * 0.85);
+      alpha = solid * smoothstep(0.0, 0.05 + pixel, wetness) * (1.0 - gone);
+      shade *= 0.8 * alpha;
+    } else if (look > 12.5) {
+      float y = abs(vSpot.y);
+      float share = clamp(s / vPace.x, 0.0, 1.0);
+      float since = seconds - ragged;
+      float gape = ragged > 0.0 ? smoothstep(0.0, 0.09, since) * (1.0 - smoothstep(0.22, 0.5, since)) : 0.0;
+      float lens = w * gape * sqrt(max(0.0, 4.0 * share * (1.0 - share)));
+      float line = max(0.04, pixel * 1.2) * smoothstep(0.0, min(0.9, vPace.x * 0.25), min(behind, s)) * (1.0 - leaving);
+      edge = lens + line - y;
+      alpha = solid = smoothstep(0.0, pixel, edge);
+      float inner = smoothstep(line, line + pixel, edge);
+      color = mix(vRim, mix(vDeep, vBright, smoothstep(-0.2, 1.1, vSpot.y * vSide.y / max(0.001, lens))), inner * step(0.01, lens));
+      alpha *= 1.0 - 0.5 * inner;
+      shade = smoothstep(-0.1, 0.0, edge) * 0.22 * (1.0 - leaving);
     } else if (look > 11.5) {
       vec2 spot = vec2(s, vSpot.y) + seed * 30.0;
       edge += (noise(spot * vec2(2.6, 5.0)) - 0.44) * w * 1.9 + (noise(spot * vec2(5.0, 12.0)) - 0.5) * w * 0.4 - s * 0.1 - leaving * w * 1.3;

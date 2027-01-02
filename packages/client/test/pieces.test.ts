@@ -48,7 +48,7 @@ const smoothed = (glsl: string): ((...values: number[]) => number) => {
 
 describe('the file', () => {
   it('is light and holds every shape', () => {
-    expect(file.length).toBeLessThanOrEqual(600 * 1024);
+    expect(file.length).toBeLessThanOrEqual(650 * 1024);
     expect([...geometries.keys()].sort()).toEqual([...pieceShapes].sort());
   });
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isCalm } from './motion.ts';
 import { castFrom, shadeMaterial } from './shade.ts';
 
-export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip', 'swallow', 'plate', 'slab', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'pane', 'fang', 'talisman', 'plume', 'redcap'] as const;
+export const pieceShapes = ['column', 'block', 'tile', 'tower', 'mushroom', 'toadstool', 'bubble', 'blossom', 'spirit', 'leaf', 'lotus', 'thorn', 'grave', 'hand', 'crow', 'reaper', 'scythe', 'star', 'coral', 'starfish', 'volcano', 'sun', 'moon', 'eye', 'icecube', 'tuft', 'palm', 'skeleton', 'lip', 'swallow', 'plate', 'slab', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'pane', 'fang', 'talisman', 'plume', 'redcap', 'net', 'worm', 'petal', 'koban', 'coin', 'clockhand', 'gear', 'rubble', 'ember', 'bolt', 'drop'] as const;
 
 export type PieceShape = (typeof pieceShapes)[number];
 
@@ -19,7 +19,7 @@ export interface PieceStyle {
   turn?: number;
   way?: THREE.Quaternion;
   tilt?: Tilt;
-  tint?: string;
+  tint?: string | THREE.Color;
   rise?: number;
   fall?: number;
   from?: THREE.Vector3;
@@ -42,8 +42,9 @@ const LEVEL = 0;
 const UPRIGHT: Tilt = { from: 0 };
 const fields = { aLife: 4, aPath: 4, aSway: 4, aTilt: 4 } as const;
 const glassy: ReadonlySet<PieceShape> = new Set(['bubble', 'icecube']);
-const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'talisman', 'plume', 'redcap']);
-const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star', 'plate', 'slab', 'peel', 'feather', 'pane']);
+const light: ReadonlySet<PieceShape> = new Set(['leaf', 'blossom', 'star', 'starfish', 'tuft', 'bubble', 'icecube', 'peel', 'feather', 'firefly', 'foxfire', 'needle', 'talisman', 'plume', 'redcap', 'net', 'worm', 'petal', 'koban', 'coin', 'ember', 'bolt', 'drop']);
+const tumbling: ReadonlySet<PieceShape> = new Set(['block', 'tile', 'leaf', 'star', 'plate', 'slab', 'peel', 'feather', 'pane', 'koban', 'coin']);
+const spinning: ReadonlySet<PieceShape> = new Set(['scythe', 'gear']);
 const flapping: ReadonlySet<PieceShape> = new Set(['crow', 'swallow', 'firefly']);
 const warmUps = ['column', 'bubble'] as const satisfies readonly PieceShape[];
 
@@ -186,7 +187,7 @@ export class Pieces {
     const move = isStill ? 0 : sway;
     this.write(mesh.geometry.getAttribute('aLife'), index, [now, span, rise, fall]);
     this.write(mesh.geometry.getAttribute('aPath'), index, [...path.applyQuaternion(stance.clone().invert()).divide(scale).toArray(), lift / scale.y]);
-    this.write(mesh.geometry.getAttribute('aSway'), index, [...(flapping.has(shape) ? [0, move, 0] : shape === 'scythe' ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) && !way ? 5 : 0]);
+    this.write(mesh.geometry.getAttribute('aSway'), index, [...(flapping.has(shape) ? [0, move, 0] : spinning.has(shape) ? [0, 0, move] : [move, 0, 0]), path.lengthSq() > 0 && tumbling.has(shape) && !way ? 5 : 0]);
     const { from: first, to: last = 0, start = 0, end = rise } = tilt;
     this.write(mesh.geometry.getAttribute('aTilt'), index, [isStill ? last : first, last, start, Math.max(end, start + SMALLEST)]);
     for (const attribute of [mesh.instanceMatrix, mesh.instanceColor!]) this.send(attribute, index);

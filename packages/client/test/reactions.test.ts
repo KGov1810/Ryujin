@@ -18,7 +18,7 @@ beforeEach(() => {
   models.readyModel.mockReturnValue(null);
 });
 
-const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull', 'crystal', 'smoulder', 'soak', 'corrode'];
+const all: Reaction[] = ['freeze', 'sicken', 'char', 'toss', 'shake', 'pull', 'crystal', 'smoulder', 'soak', 'corrode', 'lacquer', 'gild'];
 
 function battleWith(...kinds: EnemyKind[]): Battle {
   const battle = createBattle(forestEdge, 1);
@@ -77,7 +77,9 @@ it('gives each dragon of the spec its reactions, and leaves the quake of Kurogan
     enishi: { attack: 'shake' },
     kiba: { attack: 'shake', power: 'shake' },
     iai: { attack: 'shake', power: 'shake' },
-    mogura: { attack: 'shake', power: 'toss' },
+    taiko: { attack: 'lacquer' },
+    kogane: { attack: 'gild' },
+    mogura: { attack: 'shake' },
     suzaku: { attack: 'smoulder', power: 'smoulder' },
   });
   expect(Object.keys(reactions).every((id) => (dragonIds as string[]).includes(id))).toBe(true);
